@@ -12,20 +12,24 @@ import {
 
 function montar(idioma: Idioma) {
   const guardado = new Map<string, string>();
+  const cambios: Idioma[] = [];
   const i18n = crearI18n(idioma);
-  sincronizarDocumento(i18n, { setItem: (k, v) => void guardado.set(k, v) });
+  sincronizarDocumento(i18n, {
+    almacen: { setItem: (k, v) => void guardado.set(k, v) },
+    alCambiarIdioma: (nuevo) => cambios.push(nuevo),
+  });
   render(
     <I18nextProvider i18n={i18n}>
       <App />
     </I18nextProvider>,
   );
-  return { guardado };
+  return { guardado, cambios };
 }
 
 afterEach(cleanup);
 
-describe('App bilingüe', () => {
-  it('muestra español por defecto con <html lang="es-PE">', () => {
+describe('App bilingüe (principio IX)', () => {
+  it('en español usa <html lang="es-PE"> y marca ES en el selector', () => {
     montar('es');
     expect(screen.getByText('No necesitas crear una cuenta.')).toBeTruthy();
     expect(document.documentElement.lang).toBe('es-PE');
@@ -34,8 +38,8 @@ describe('App bilingüe', () => {
     );
   });
 
-  it('el selector visible cambia todo a inglés y recuerda la elección', async () => {
-    const { guardado } = montar('es');
+  it('el selector visible cambia todo a inglés, lo recuerda y actualiza ?lang=', async () => {
+    const { guardado, cambios } = montar('es');
     fireEvent.click(screen.getByRole('button', { name: 'English' }));
     expect(await screen.findByText('You don’t need to create an account.')).toBeTruthy();
     expect(screen.queryByText('No necesitas crear una cuenta.')).toBeNull();
@@ -46,6 +50,7 @@ describe('App bilingüe', () => {
     );
     expect(screen.getByRole('group', { name: 'Language' })).toBeTruthy();
     expect(guardado.get(CLAVE_IDIOMA_GUARDADO)).toBe('en');
+    expect(cambios).toEqual(['en']);
   });
 
   it('el selector muestra ES y EN', () => {

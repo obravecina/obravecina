@@ -64,17 +64,20 @@ Razón: pedir una cuenta aleja a los vecinos y acumula datos personales innecesa
   escritas antes de implementarse.
 - Cada requisito FR-### MUST tener al menos una prueba que cite su ID.
 
-### IX. Español claro por defecto, inglés completo y accesible
+### IX. Bilingüe, claro y accesible
 
-Español claro por defecto e inglés completo. Ningún texto fijo en el código: todo pasa por el
-catálogo de mensajes es/en. Meta WCAG 2.2 AA, y funciona en un Android de gama media con datos
-móviles.
+Bilingüe, claro y accesible. Español e inglés completos; el idioma sigue al navegador (español si
+está en español, inglés en cualquier otro caso), con selector ES/EN visible. Ningún texto fijo en
+el código: todo pasa por el catálogo de mensajes es/en. Textos sencillos, meta WCAG 2.2 AA, y
+funciona en un Android de gama media con datos móviles.
 
-- El español es el idioma por defecto y el inglés MUST estar completo: cada clave del catálogo
-  existe en los dos idiomas.
+- Español e inglés MUST estar completos: cada clave del catálogo existe en los dos idiomas.
+- El idioma sigue al navegador: español si su idioma principal es español, inglés en cualquier
+  otro caso. `?lang=es` o `?lang=en` en la URL y la elección hecha con el selector tienen
+  prioridad sobre el navegador.
+- El selector ES/EN MUST estar siempre visible.
 - Ningún texto visible o leído por lectores de pantalla MUST estar fijo en el código.
-- La persona elige el idioma con un selector ES/EN siempre visible.
-- Meta: WCAG 2.2 AA.
+- Textos sencillos. Meta: WCAG 2.2 AA.
 - La aplicación MUST funcionar en un Android de gama media con datos móviles.
 
 ### X. Solo datos de demostración
@@ -122,4 +125,4 @@ móviles.
   o una sección, PATCH si se aclara la redacción.
 - Cada revisión de pull request verifica que el cambio cumple con estos principios.
 
-**Versión**: 2.0.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
+**Versión**: 3.0.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
