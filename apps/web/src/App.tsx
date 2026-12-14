@@ -1,9 +1,18 @@
+import { useTranslation } from 'react-i18next';
+import { SelectorIdioma } from './componentes/SelectorIdioma.js';
+
 export function App() {
+  const { t } = useTranslation();
   return (
-    <main>
-      <h1>ObraVecina</h1>
-      <p>Toma una foto desde un punto fijo y cuéntanos qué te parece la obra.</p>
-      <p>No necesitas crear una cuenta.</p>
-    </main>
+    <>
+      <header>
+        <SelectorIdioma />
+      </header>
+      <main>
+        <h1>{t('app.nombre')}</h1>
+        <p>{t('inicio.instrucciones')}</p>
+        <p>{t('inicio.sinCuenta')}</p>
+      </main>
+    </>
   );
 }

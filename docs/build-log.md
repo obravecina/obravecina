@@ -110,3 +110,38 @@ Installed plugins:
 - Probar `scripts/agentes.sh` con una tarea real después del push (necesita `origin`).
 - Paquetes de Homebrew que quedaron de la instalación de fnm (`libgit2`, `libssh2`, `llhttp`,
   `ninja`): siguen esperando tu decisión. No forman parte de este repositorio.
+
+## 2026-12-14: cambio de alcance, app bilingüe
+
+### Hecho
+
+- **Constitución 2.0.0.** El principio IX ahora dice: "Español claro por defecto e inglés
+  completo. Ningún texto fijo en el código: todo pasa por el catálogo de mensajes es/en. Meta
+  WCAG 2.2 AA, y funciona en un Android de gama media con datos móviles." Es un cambio MAJOR
+  porque la propia sección de gobierno dice que redefinir un principio es MAJOR. También se
+  agregó la línea de idiomas en "Restricciones técnicas".
+- **i18n en `apps/web`:** i18next 27 y react-i18next 18. Catálogos `es.ts` y `en.ts` con tipos,
+  detección propia (`detectarIdioma`), selector ES/EN visible, `<html lang>` y título
+  sincronizados, y la elección guardada en `localStorage`.
+- **Sin textos fijos:** regla local de ESLint `obravecina/sin-textos-fijos`
+  (`tools/eslint/sin-textos-fijos.js`), con pruebas de que detecta los textos fijos.
+- **Pruebas nuevas:** catálogos con las mismas claves, detección de idioma, la App en DOM
+  (happy-dom y Testing Library: cambio a inglés, `lang`, `aria-pressed`, elección guardada) y la
+  regla de lint. En total: 8 archivos, 28 pruebas, todas pasan. `pnpm lint`, `pnpm typecheck`
+  y `vite build` también pasan.
+- **README en inglés** con el subtítulo "ObraVecina — neighbors keep public works on track, one
+  photo at a time".
+- **ADR 0007** (`docs/adr/0007-idiomas.md`).
+
+### Decisiones
+
+- `eslint-plugin-i18next` 6.1.5 se probó y se descartó: con ESLint 10 no reporta nada. Se
+  reemplazó por la regla local.
+- Los demás documentos (constitución, ADRs, SECURITY.md, plantilla de PR, build log) siguen en
+  español. Solo el README pasó a inglés.
+
+### Pendiente
+
+- El manifiesto de la PWA y el `<title>` inicial de `index.html` están solo en español.
+- Los mensajes de la API para personas deberán pasar por catálogo cuando existan.
+- Commit en `main` local, sin push.

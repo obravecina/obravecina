@@ -64,9 +64,16 @@ Razón: pedir una cuenta aleja a los vecinos y acumula datos personales innecesa
   escritas antes de implementarse.
 - Cada requisito FR-### MUST tener al menos una prueba que cite su ID.
 
-### IX. Español claro y accesible
+### IX. Español claro por defecto, inglés completo y accesible
 
-- Textos sencillos en español.
+Español claro por defecto e inglés completo. Ningún texto fijo en el código: todo pasa por el
+catálogo de mensajes es/en. Meta WCAG 2.2 AA, y funciona en un Android de gama media con datos
+móviles.
+
+- El español es el idioma por defecto y el inglés MUST estar completo: cada clave del catálogo
+  existe en los dos idiomas.
+- Ningún texto visible o leído por lectores de pantalla MUST estar fijo en el código.
+- La persona elige el idioma con un selector ES/EN siempre visible.
 - Meta: WCAG 2.2 AA.
 - La aplicación MUST funcionar en un Android de gama media con datos móviles.
 
@@ -95,6 +102,8 @@ Razón: pedir una cuenta aleja a los vecinos y acumula datos personales innecesa
 
 - Monorepo con pnpm workspaces, TypeScript estricto, ESLint, Prettier y Vitest.
 - Frontend: PWA con React y Vite. API: Hono.
+- Idiomas: i18next con catálogos es/en en `apps/web/src/i18n/`. La regla de ESLint
+  `obravecina/sin-textos-fijos` bloquea los textos fijos en los componentes.
 - Los SDK de nube solo se permiten en `packages/adapters-*`. `packages/domain` y `packages/ports`
   no dependen de ninguna nube.
 
@@ -113,4 +122,4 @@ Razón: pedir una cuenta aleja a los vecinos y acumula datos personales innecesa
   o una sección, PATCH si se aclara la redacción.
 - Cada revisión de pull request verifica que el cambio cumple con estos principios.
 
-**Versión**: 1.0.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
+**Versión**: 2.0.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14

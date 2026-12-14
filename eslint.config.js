@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
+import obravecina from './tools/eslint/sin-textos-fijos.js';
 
 // Principio VI: ningún SDK de nube fuera de packages/adapters-*.
 const sdkDeNube = {
@@ -36,5 +37,12 @@ export default tseslint.config(
   {
     files: ['packages/adapters-*/**'],
     rules: { 'no-restricted-imports': 'off' },
+  },
+  // Principio IX: ningún texto fijo en los componentes; todo pasa por el catálogo es/en.
+  {
+    files: ['apps/web/src/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    plugins: { obravecina },
+    rules: { 'obravecina/sin-textos-fijos': 'error' },
   },
 );
