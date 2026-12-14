@@ -155,3 +155,26 @@ Installed plugins:
 - La organización de GitHub es `obravecina`. El CI no necesita cambios: gitleaks corre como
   binario, así que no pide la licencia `GITLEAKS_LICENSE` que la acción oficial exige a las
   organizaciones.
+
+## 2026-12-14: repositorio público
+
+- **El repositorio es público desde hoy:** <https://github.com/obravecina/obravecina>, en la
+  organización `obravecina`. La rama por defecto es `main`.
+- Revisión antes del primer push:
+  - La búsqueda de términos prohibidos con `git grep` (nombres de terceros que no deben
+    aparecer, rutas locales y correos personales) no encontró nada, ni en el árbol actual ni en
+    ningún commit del historial.
+  - `git log --format='%an <%ae>'`: los 3 commits son de `Marco Bejar` con la dirección
+    noreply de GitHub, igual que el committer.
+  - Una búsqueda manual de patrones de secretos (claves de AWS, GitHub, Slack y Google,
+    llaves privadas, contraseñas) y de archivos sensibles (`.env`, `.pem`, credenciales) en
+    todo el historial no encontró nada.
+- Primer CI en `main`: pasó. Gitleaks revisó todo el historial sin hallazgos. La revisión de
+  dependencias solo corre en PRs.
+- **Ruleset "Proteger main"** (activo, sobre la rama por defecto):
+  - exige pull request, con 0 aprobaciones (hay un solo desarrollador);
+  - exige que pasen los checks `Lint, tipos y pruebas`, `Gitleaks` y
+    `Revisión de dependencias`;
+  - bloquea el force push y el borrado de la rama;
+  - no tiene excepciones: el admin también entra por PR, y como admin puede editar el ruleset.
+- `@mbejar` es admin de la organización y del repositorio.
