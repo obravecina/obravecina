@@ -119,7 +119,10 @@ funciona en un Android de gama media con datos móviles.
 
 - Todo cambio entra por pull request. El CI (lint, tipos, pruebas, gitleaks y revisión de
   dependencias) MUST pasar antes de unir.
-- GitHub Actions se usa solo para el CI.
+- GitHub Actions se usa para el CI y para un único workflow de cron que llama a `/api/cron` cada
+  6 horas, porque Amplify no tiene tareas programadas. Ese workflow MUST tener el token de GitHub
+  sin ningún permiso, correr solo por horario o a mano, con tiempo límite corto, y usar solo el
+  secreto `CRON_SECRET`, enviado en un encabezado. No lleva credenciales de AWS (ADR 0009).
 - Cada pull request indica qué principios toca y qué requisitos FR-### cubre.
 
 ## Gobierno
@@ -130,4 +133,4 @@ funciona en un Android de gama media con datos móviles.
   o una sección, PATCH si se aclara la redacción.
 - Cada revisión de pull request verifica que el cambio cumple con estos principios.
 
-**Versión**: 3.1.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
+**Versión**: 3.2.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
