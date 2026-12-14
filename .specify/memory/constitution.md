@@ -21,6 +21,11 @@ Razón: los vecinos y los transeúntes no dieron su consentimiento para ser iden
 
 - Los vecinos participan sin registrarse y siguen sus preguntas con un código de caso.
 - Solo los funcionarios inician sesión, y el doble factor MUST ser obligatorio para ellos.
+- Excepción única: la municipalidad de demostración puede ofrecer el acceso "Entrar como
+  funcionario de demostración", sin doble factor, para que cualquier persona que evalúe el
+  proyecto pruebe el panel. Ese acceso MUST alcanzar solo los datos de esa municipalidad, con la
+  separación garantizada por row-level security, y sus datos MUST reiniciarse cada 6 horas.
+  Cualquier otra municipalidad MUST exigir doble factor siempre (ADR 0008).
 
 Razón: pedir una cuenta aleja a los vecinos y acumula datos personales innecesarios.
 
@@ -125,4 +130,4 @@ funciona en un Android de gama media con datos móviles.
   o una sección, PATCH si se aclara la redacción.
 - Cada revisión de pull request verifica que el cambio cumple con estos principios.
 
-**Versión**: 3.0.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
+**Versión**: 3.1.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
