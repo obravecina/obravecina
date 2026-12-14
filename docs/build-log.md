@@ -98,7 +98,9 @@ Installed plugins:
 - **Corregir el git de `/usr/local/bin`** (es una decisión tuya): quitar o renombrar ese enlace,
   o poner `/usr/bin` antes en el PATH. Hasta entonces, `scripts/agentes.sh` y `claude plugin`
   pueden fallar con el git viejo.
-- Crear el repositorio remoto y hacer push. CODEOWNERS ya apunta a `@mbejar`.
+- Crear el repositorio remoto en la organización de GitHub `obravecina` y hacer push. CODEOWNERS
+  ya apunta a `@mbejar`. Para que CODEOWNERS funcione en una organización, `@mbejar` necesita
+  permiso de escritura en el repositorio.
 - Activar el reporte privado de vulnerabilidades en GitHub, al que remite SECURITY.md.
 - Correr gitleaks en local antes del primer push. Aquí no se pudo: la sesión no tenía permiso
   para descargar y ejecutar el binario.
@@ -145,3 +147,11 @@ Installed plugins:
 - El manifiesto de la PWA y el `<title>` inicial de `index.html` están solo en español.
 - Los mensajes de la API para personas deberán pasar por catálogo cuando existan.
 - Commit en `main` local, sin push.
+
+## 2026-12-14: identidad de git y organización
+
+- `user.name` y `user.email` configurados solo en este repositorio (`git config --local`):
+  "Marco Bejar" y la dirección noreply de GitHub de `@mbejar`.
+- La organización de GitHub es `obravecina`. El CI no necesita cambios: gitleaks corre como
+  binario, así que no pide la licencia `GITLEAKS_LICENSE` que la acción oficial exige a las
+  organizaciones.
