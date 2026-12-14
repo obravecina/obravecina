@@ -1,0 +1,17 @@
+{
+  "name": "@obravecina/domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reglas del negocio, sin dependencias de nube.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

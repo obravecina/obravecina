@@ -1,0 +1,20 @@
+{
+  "name": "@obravecina/adapters-local",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Adaptadores locales: Docker con PostgreSQL, PostgREST y MinIO, y memoria para pruebas.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@obravecina/ports": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "enabledPlugins": { "aws-core@claude-plugins-official": true },
+  "permissions": {
+    "allow": ["Bash(pnpm *)", "Bash(git *)", "Bash(gh pr *)", "Bash(aws amplifygen3 local *)"],
+    "deny": [
+      "Bash(aws amplifygen3 deploy *)",
+      "Bash(aws amplifygen3 promote *)",
+      "Bash(aws amplifygen3 rollback *)",
+      "Bash(aws amplifygen3 branch delete *)",
+      "Bash(aws iam *)",
+      "Bash(git push origin main *)",
+      "Bash(rm -rf *)",
+      "Bash(sudo *)",
+      "Bash(brew *)"
+    ]
+  }
+}

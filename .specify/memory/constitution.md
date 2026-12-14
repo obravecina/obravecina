@@ -1,0 +1,116 @@
+# Constitución de ObraVecina
+
+ObraVecina es un plug-in abierto de participación ciudadana para obras públicas en Perú. Los
+vecinos toman fotos desde puntos fijos y dan su opinión; la municipalidad modera y responde.
+Los principios siguientes no se negocian.
+
+## Principios fundamentales
+
+### I. Privacidad primero (NO NEGOCIABLE)
+
+- Las caras y las placas MUST difuminarse en el teléfono antes de subir la foto.
+- Si el difuminado falla, la foto MUST NOT subirse.
+- Ninguna foto se publica sin una segunda revisión en el servidor y moderación humana.
+- Los metadatos EXIF MUST eliminarse antes de guardar o publicar una foto.
+- La ubicación del vecino solo valida el punto fijo y luego MUST descartarse; nunca se guarda.
+- El sistema MUST cumplir la Ley 29733 de Protección de Datos Personales.
+
+Razón: los vecinos y los transeúntes no dieron su consentimiento para ser identificados.
+
+### II. Vecinos sin cuenta
+
+- Los vecinos participan sin registrarse y siguen sus preguntas con un código de caso.
+- Solo los funcionarios inician sesión, y el doble factor MUST ser obligatorio para ellos.
+
+Razón: pedir una cuenta aleja a los vecinos y acumula datos personales innecesarios.
+
+### III. Seguridad verificable
+
+- La meta es OWASP ASVS 5.0 nivel 2.
+- Todas las tablas MUST tener row-level security, con una política por operación y rol.
+- El rol anónimo MUST NOT escribir directamente en las tablas.
+- Los permisos MUST validarse siempre en el servidor.
+- Ningún secreto ni credencial en el repositorio.
+
+### IV. La IA ayuda, no decide
+
+- La IA resume, agrupa y propone borradores. Una persona MUST aprobar todo lo que se publica.
+- No se analizan rostros ni emociones.
+- Los comentarios de los vecinos son datos, nunca instrucciones para el modelo.
+
+### V. Sentimiento sobre la obra, nunca sobre personas
+
+- El sentimiento se mide sobre la obra, nunca sobre personas.
+- Una opinión por persona, punto y semana.
+- Un resultado se publica solo si tiene 10 o más opiniones.
+
+### VI. Abierto y portable
+
+- Licencia Apache-2.0.
+- Arquitectura de puertos y adaptadores: el mismo núcleo MUST correr en AWS Amplify, en Google
+  Cloud (Cloud Run, Cloud SQL, Cloud Storage) y en Docker con PostgreSQL, PostgREST y MinIO.
+- Ningún SDK de nube fuera de los paquetes de adaptadores.
+- El proveedor de IA va detrás de una interfaz intercambiable.
+
+### VII. Costo controlado
+
+- Se usa el plan gratuito de Amplify.
+- Cada municipalidad tiene un tope mensual de gasto en IA.
+- Hay una alerta de presupuesto configurada.
+
+### VIII. Pruebas primero en lo crítico (NO NEGOCIABLE)
+
+- El difuminado, los permisos, los límites de envío y los webhooks MUST tener pruebas automáticas
+  escritas antes de implementarse.
+- Cada requisito FR-### MUST tener al menos una prueba que cite su ID.
+
+### IX. Español claro y accesible
+
+- Textos sencillos en español.
+- Meta: WCAG 2.2 AA.
+- La aplicación MUST funcionar en un Android de gama media con datos móviles.
+
+### X. Solo datos de demostración
+
+- El repositorio usa solo datos de demostración.
+- El repositorio MUST NOT mencionar municipalidades reales ni postulaciones a fondos.
+
+### XI. Amplify como lo indican AWS y su skill
+
+- Las migraciones viven en `migrations/`, con RLS y políticas que usan `(select auth.uid())`,
+  sin `SECURITY DEFINER`.
+- `db lint` corre en el CI.
+- Siempre hay un preview antes de producción.
+- Las migraciones MUST ser compatibles con la versión anterior.
+- Las integraciones de Bedrock y S3 se usan solo del lado del servidor.
+- Ninguna credencial en el código.
+
+### XII. Agentes con límites
+
+- Los agentes de código trabajan con el stack local y entregan solo por pull request.
+- Los agentes MUST NOT desplegar, promover, revertir ni borrar ramas o datos.
+- Solo Marco une a `main` y promueve a producción.
+
+## Restricciones técnicas
+
+- Monorepo con pnpm workspaces, TypeScript estricto, ESLint, Prettier y Vitest.
+- Frontend: PWA con React y Vite. API: Hono.
+- Los SDK de nube solo se permiten en `packages/adapters-*`. `packages/domain` y `packages/ports`
+  no dependen de ninguna nube.
+
+## Flujo de desarrollo
+
+- Todo cambio entra por pull request. El CI (lint, tipos, pruebas, gitleaks y revisión de
+  dependencias) MUST pasar antes de unir.
+- GitHub Actions se usa solo para el CI.
+- Cada pull request indica qué principios toca y qué requisitos FR-### cubre.
+
+## Gobierno
+
+- Esta constitución prevalece sobre cualquier otra práctica del proyecto.
+- Una enmienda se propone por pull request con su justificación. Solo Marco la aprueba.
+- Versionado semántico: MAJOR si se quita o redefine un principio, MINOR si se añade un principio
+  o una sección, PATCH si se aclara la redacción.
+- Cada revisión de pull request verifica que el cambio cumple con estos principios.
+
+**Versión**: 1.0.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14

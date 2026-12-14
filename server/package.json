@@ -1,0 +1,21 @@
+{
+  "name": "@obravecina/server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "API de ObraVecina con Hono.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+dist/
+coverage/
+dev-dist/
+.specify/
+.claude/skills/
+specs/
+LICENSE

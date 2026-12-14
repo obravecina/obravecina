@@ -1,0 +1,17 @@
+{
+  "name": "@obravecina/adapters-gcp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Adaptadores para Google Cloud. Único lugar con SDK de GCP.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}
