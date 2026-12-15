@@ -57,6 +57,7 @@ AWS no conectaba.
 | 2026-12-15 | Fase 2 de la 001: baterías contra el stack local | `backend-sdk-admin.md`, `backend-local-run.md`                                                         | Puntos, claves y registro del cron (10 pruebas) pasaron contra `localhost:3001` con credenciales de relleno, sin AWS. La de capturas espera T043                                                                                                                                                          |
 | 2026-12-15 | Registro del cron (T027)                         | `backend-auth-grants-rls.md`, `backend-available.md`                                                   | Sin `SECURITY DEFINER` ni funciones: la reserva de una tarea es un `upsert` con `ignoreDuplicates` y `select`, que solo devuelve la fila si este pedido la insertó                                                                                                                                        |
 | 2026-12-15 | Parámetros del cron                              | `backend-migrations-create.md`                                                                         | `cron.intervalo_horas` y `cron.llamadas_max_ventana` van en una migración nueva generada desde el catálogo; la de parámetros ya aplicada no se toca                                                                                                                                                       |
+| 2026-12-15 | Revisión del PR #12: secuencias                  | `backend-auth-grants-rls.md`, `backend-migrations-create.md`                                           | En el stack local, la secuencia de `cron_llamadas` ya no daba nada a `anon` ni a `authenticated` (`local db query` sobre `pg_class.relacl`). Igual se revoca en una migración nueva, para no depender de los privilegios por defecto, y pgTAP lo verifica                                                 |
 
 ### Diferencias entre el skill y el CLI
 
@@ -752,6 +753,14 @@ Rama `feat/001-fase-2`.
   service worker.
 - **Dependencias nuevas de desarrollo en la web:** `fake-indexeddb` (Apache-2.0), para probar
   IndexedDB, y `workbox-window` (MIT), que `virtual:pwa-register` necesita.
+- **Revisión del PR #12 (Opus):**
+  - se revoca la secuencia de `cron_llamadas` y hay aserciones de privilegios vacíos para `anon`
+    y `authenticated`;
+  - el registro de pedidos ya no anota mensajes de error por defecto, y una prueba recorre las
+    rutas `/v1/capturas*`;
+  - otra prueba compara el horario de `cron.yml` con `cron.intervalo_horas`;
+  - T078 monta `/api/cron` antes de definir `OBRAVECINA_URL`;
+  - el ADR 0009 anota los dos casos de las reservas.
 
 ## Pendiente
 
@@ -784,7 +793,8 @@ Rama `feat/001-fase-2`.
 - Reiniciar las sesiones de Claude Code y Gemini para que carguen el MCP `aws-mcp`. Las
   credenciales de AWS duran 12 horas y se renuevan sin navegador durante 90 días; después hay
   que volver a correr `aws login --profile obravecina`.
-- Conectar el contenedor y `/api/cron` en `server/src/main.ts` con T045 y T046. Para `preview`,
+- Conectar el contenedor en `server/src/main.ts` con T045 y T046, y `/api/cron` con T078, antes de
+  definir `OBRAVECINA_URL`. Para `preview`,
   Marco define `OBRAVECINA_NUBE=aws` y el secreto `CRON_SECRET` del entorno (el mismo que en
   GitHub Secrets).
 - Los ADR 0002 y 0012 todavía nombran MinIO como contexto histórico; se dejaron así.

@@ -1,7 +1,7 @@
 -- T012: claves_rotativas (001/data-model.md; D-07). Solo service_role la lee y la escribe: sin
 -- la clave del periodo, los ids anónimos de periodos distintos no se pueden unir (FR-017).
 begin;
-select plan(12);
+select plan(14);
 
 select has_table('public', 'claves_rotativas', 'existe claves_rotativas');
 select ok((select relrowsecurity from pg_class where oid = 'public.claves_rotativas'::regclass),
@@ -10,6 +10,11 @@ select is(
   (select count(*)::int from pg_policies
     where schemaname = 'public' and tablename = 'claves_rotativas'),
   0, 'no tiene políticas: anon y authenticated no ven ninguna fila');
+
+select table_privs_are('public', 'claves_rotativas', 'anon', ARRAY[]::text[],
+  'anon no tiene privilegios en claves_rotativas');
+select table_privs_are('public', 'claves_rotativas', 'authenticated', ARRAY[]::text[],
+  'authenticated no tiene privilegios en claves_rotativas');
 
 set local role service_role;
 select lives_ok(

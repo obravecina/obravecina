@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import {
+  conMensajeDeError,
   registrarPedidos,
+  rutasQueRegistrarianElCuerpo,
   sinRegistroDeCuerpo,
   type EntradaRegistro,
   type VariablesRegistro,
@@ -9,8 +11,9 @@ import {
 
 /**
  * La ubicación del vecino se usa solo para validar el punto y se descarta: no llega a ningún
- * registro (001 FR-004, SC-006; research.md D-22). El registrador de pedidos anota método, ruta
- * sin consulta, estado y duración; en las rutas marcadas, ni el cuerpo ni el mensaje de un error.
+ * registro (001 FR-004, SC-006; research.md D-22). El registrador anota método, ruta sin
+ * consulta, estado y duración. De un error, solo su tipo: el mensaje se abre a propósito por ruta,
+ * y nunca en las rutas marcadas con `sinRegistroDeCuerpo()`.
  */
 
 const UBICACION = { lat: -12.098765, lng: -77.031234, precision: 7.25 };
@@ -35,6 +38,13 @@ function app() {
   });
   a.post('/v1/otra/falla', async () => {
     throw new Error('Fallo sin datos del vecino');
+  });
+  a.post('/v1/abierta/falla', conMensajeDeError(), async () => {
+    throw new Error('Fallo sin datos del vecino');
+  });
+  a.post('/v1/capturas/abierta', sinRegistroDeCuerpo(), conMensajeDeError(), async (c) => {
+    const cuerpo = await c.req.json<typeof UBICACION>();
+    throw new Error(`Fuera del radio en ${cuerpo.lat}, ${cuerpo.lng}`);
   });
   return { a, entradas };
 }
@@ -81,10 +91,23 @@ describe('Registro de pedidos sin el cuerpo de las rutas marcadas', () => {
     sinUbicacion(entradas);
   });
 
-  it('en las rutas sin marca, el error conserva su mensaje para depurar', async () => {
+  it('FR-004: por defecto, ninguna ruta anota el mensaje de un error, solo su tipo', async () => {
     const { a, entradas } = app();
     await pedir(a, '/v1/otra/falla');
+    expect(entradas[0]?.error).toBe('Error');
+  });
+
+  it('una ruta sin datos de vecinos puede abrir el mensaje a propósito', async () => {
+    const { a, entradas } = app();
+    await pedir(a, '/v1/abierta/falla');
     expect(entradas[0]?.error).toBe('Error: Fallo sin datos del vecino');
+  });
+
+  it('FR-004: una ruta marcada no se puede abrir, ni con conMensajeDeError()', async () => {
+    const { a, entradas } = app();
+    await pedir(a, '/v1/capturas/abierta');
+    expect(entradas[0]?.error).toBe('Error');
+    sinUbicacion(entradas);
   });
 
   it('si el registrador falla, el pedido igual responde', async () => {
@@ -98,5 +121,28 @@ describe('Registro de pedidos sin el cuerpo de las rutas marcadas', () => {
     a.get('/salud', (c) => c.text('ok'));
     const res = await a.request('/salud');
     expect(res.status).toBe(200);
+  });
+});
+
+describe('rutasQueRegistrarianElCuerpo', () => {
+  it('FR-004: detecta una ruta de capturas sin marca, o abierta', () => {
+    const a = new Hono<VariablesRegistro>().basePath('/api');
+    a.post('/v1/capturas', sinRegistroDeCuerpo(), (c) => c.text('ok'));
+    a.post('/v1/capturas/olvidada', (c) => c.text('ok'));
+    a.post('/v1/capturas/abierta', sinRegistroDeCuerpo(), conMensajeDeError(), (c) => c.text('ok'));
+    a.get('/v1/puntos/:codigo', (c) => c.text('ok'));
+    expect(rutasQueRegistrarianElCuerpo(a.routes, '/api/v1/capturas').sort()).toEqual([
+      'POST /api/v1/capturas/abierta',
+      'POST /api/v1/capturas/olvidada',
+    ]);
+  });
+
+  it('acepta la marca puesta para todo el grupo con use()', () => {
+    const a = new Hono<VariablesRegistro>().basePath('/api');
+    a.use('/v1/capturas/*', sinRegistroDeCuerpo());
+    a.use('/v1/capturas', sinRegistroDeCuerpo());
+    a.post('/v1/capturas', (c) => c.text('ok'));
+    a.post('/v1/capturas/:id/confirmar', (c) => c.text('ok'));
+    expect(rutasQueRegistrarianElCuerpo(a.routes, '/api/v1/capturas')).toEqual([]);
   });
 });

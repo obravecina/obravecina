@@ -1,7 +1,7 @@
 -- T027: registro de /api/cron (ADR 0009). Solo service_role lo lee y lo escribe; una tarea se
 -- reserva una sola vez por ventana.
 begin;
-select plan(13);
+select plan(20);
 
 select has_table('public', 'cron_llamadas', 'existe cron_llamadas');
 select has_table('public', 'cron_tareas', 'existe cron_tareas');
@@ -13,6 +13,27 @@ select is(
   (select count(*)::int from pg_policies
     where schemaname = 'public' and tablename in ('cron_llamadas', 'cron_tareas')),
   0, 'no tienen políticas: anon y authenticated no ven ninguna fila');
+
+-- Revisión del PR #12: sin ningún privilegio para anon ni authenticated en las tablas ni en la
+-- secuencia, y ninguna secuencia de public abierta para ellos.
+select table_privs_are('public', 'cron_llamadas', 'anon', ARRAY[]::text[],
+  'anon no tiene privilegios en cron_llamadas');
+select table_privs_are('public', 'cron_llamadas', 'authenticated', ARRAY[]::text[],
+  'authenticated no tiene privilegios en cron_llamadas');
+select table_privs_are('public', 'cron_tareas', 'anon', ARRAY[]::text[],
+  'anon no tiene privilegios en cron_tareas');
+select table_privs_are('public', 'cron_tareas', 'authenticated', ARRAY[]::text[],
+  'authenticated no tiene privilegios en cron_tareas');
+select sequence_privs_are('public', 'cron_llamadas_id_seq', 'anon', ARRAY[]::text[],
+  'anon no tiene privilegios en la secuencia de cron_llamadas');
+select sequence_privs_are('public', 'cron_llamadas_id_seq', 'authenticated', ARRAY[]::text[],
+  'authenticated no tiene privilegios en la secuencia de cron_llamadas');
+select is(
+  (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'S'
+      and (has_sequence_privilege('anon', c.oid, 'USAGE,SELECT,UPDATE')
+        or has_sequence_privilege('authenticated', c.oid, 'USAGE,SELECT,UPDATE'))),
+  0, 'ninguna secuencia de public está abierta para anon ni authenticated');
 
 set local role service_role;
 select lives_ok(
