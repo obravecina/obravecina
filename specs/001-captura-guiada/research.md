@@ -150,10 +150,33 @@ leyeron de la copia local del skill.
 
 - **Decision**: Integración `s3` del Amplify nuevo, conectada a un bucket privado existente
   (variables `BUCKET_NAME` y `BUCKET_REGION`). El bucket tiene cifrado SSE-S3, bloqueo de acceso
-  público y una política que rechaza HTTP sin TLS. Prefijos:
-  - `cuarentena/`: con una regla de ciclo de vida que borra a 1 día;
-  - `aprobadas/`;
-  - `reducidas/`: versiones livianas de la especificación 007.
+  público, sin versionado (un borrado es definitivo) y una política que rechaza HTTP sin TLS.
+  - **Ojo con el nombre.** "Foto en cuarentena" (002 FR-009, 009 FR-019) es todo lo que todavía no
+    se moderó, y ocupa dos prefijos: `cuarentena/` (la subida sin revisar) y `revisadas/` (lo que
+    espera moderación). El borrado por plazo lo hace la app con el cron, porque los plazos son
+    parámetros que cambian por municipalidad u obra. Las reglas de ciclo de vida de S3 son solo
+    un respaldo, y su plazo nunca es menor que el máximo del rango del parámetro.
+
+  | Prefijo | Contenido | Borra la app (cron o acción) | Ciclo de vida de S3 (respaldo) |
+  |---|---|---|---|
+  | `cuarentena/` | archivo tal como llegó del teléfono, sin revisar | al terminar la revisión del servidor (002 D-38) | 1 día |
+  | `revisadas/` | versión revisada (y corregida si hizo falta), esperando moderación | al rechazarla, o al cumplir `fotos.cuarentena_max_dias` desde la captura (009 FR-019) | 15 días |
+  | `aprobadas/` | foto aprobada | al cumplir `fotos.aprobadas_tras_cierre_dias` desde el cierre de la obra (009 FR-019) | ninguno |
+  | `reducidas/` | versiones livianas de la 007 | junto con su foto aprobada | ninguno |
+
+  - **`cuarentena/`, 1 día.** El cron (cada 6 h) reintenta la revisión unas 4 veces antes de que
+    el respaldo borre la subida. Una subida que no se pudo revisar en un día no llega a
+    moderación (FR-009). Este plazo es de infraestructura, no un parámetro: S3 no lee la base.
+  - **`revisadas/`, 15 días.** Es el máximo del rango de `fotos.cuarentena_max_dias` (14 días,
+    que solo puede bajar) más un día. Si el cron falla, el respaldo no deja una foto sin moderar
+    mucho más allá de su plazo, y nunca la borra antes. Si cambia el rango del parámetro, cambia
+    esta regla.
+  - **`aprobadas/` y `reducidas/` no tienen regla.** Su plazo depende del cierre de la obra y se
+    suspende si la obra se reabre; S3 no puede saberlo.
+  - **Todo el bucket:** las subidas multiparte incompletas se borran a 1 día.
+  - S3 aplica el ciclo de vida de forma asíncrona: un objeto vencido puede tardar hasta un día
+    más en borrarse. Por eso el plazo exacto lo cumple el cron, no S3.
+  - Las reglas están en `platform/aws/s3-ciclo-de-vida.json`.
 
   El teléfono sube a `cuarentena/` con un **POST firmado** de 5 minutos, con
   `content-length-range` de hasta 1 MB y tipo `image/webp` o `image/jpeg`. La lectura de fotos
