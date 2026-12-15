@@ -1,0 +1,22 @@
+{
+  "Rules": [
+    {
+      "ID": "cuarentena-respaldo-1-dia",
+      "Filter": { "Prefix": "cuarentena/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 1 }
+    },
+    {
+      "ID": "revisadas-respaldo-15-dias",
+      "Filter": { "Prefix": "revisadas/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 15 }
+    },
+    {
+      "ID": "multiparte-incompleta-1-dia",
+      "Filter": {},
+      "Status": "Enabled",
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+    }
+  ]
+}

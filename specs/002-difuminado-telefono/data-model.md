@@ -48,8 +48,11 @@ Solo lectura pública; la escribe la migración que publica cada versión. El av
 | Prefijo | Contenido | Vida |
 |---|---|---|
 | `cuarentena/` | archivo recibido del teléfono | se borra al terminar la revisión; ciclo de vida de 1 día como respaldo |
-| `revisadas/` | versión revisada y, si hizo falta, corregida | hasta la moderación |
-| `aprobadas/` | foto aprobada (004) | mientras exista el punto |
+| `revisadas/` | versión revisada y, si hizo falta, corregida | hasta la moderación: se borra al rechazarla o al cumplir `fotos.cuarentena_max_dias` (009 FR-019); ciclo de vida de 15 días como respaldo |
+| `aprobadas/` | foto aprobada (004) | hasta cumplir `fotos.aprobadas_tras_cierre_dias` desde el cierre de la obra (009 FR-019) |
+
+"Foto en cuarentena" (FR-009) cubre `cuarentena/` y `revisadas/`: todo lo que todavía no se
+moderó. Detalle de plazos en 001/research.md D-08.
 
 Ninguna imagen de las zonas detectadas se guarda en ningún lugar (FR-016).
 
