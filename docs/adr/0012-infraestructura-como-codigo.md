@@ -3,6 +3,9 @@
 - Estado: aceptada
 - Fecha: 2026-12-14
 
+> **2026-12-15:** MinIO fue reemplazado por SeaweedFS como almacén compatible con S3 en Docker.
+> Ver [001/research.md, D-05](../../specs/001-captura-guiada/research.md#d-05-arquitectura-de-puertos-y-adaptadores-elegidos-por-puerto).
+
 ## Contexto
 
 El principio VI pide que el mismo núcleo corra en AWS Amplify, en Google Cloud y en Docker. Cada

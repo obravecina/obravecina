@@ -72,6 +72,8 @@ const captura = {
   ubicacionImprecisa: true,
   idAnonimoDia: 'id-anonimo-de-prueba',
   objeto: 'cuarentena/prueba.webp',
+  enviadaDesdeCola: true,
+  enviadaEn: new Date('2026-12-15T16:00:00.000Z'),
 };
 
 function filaCaptura(estado = 'reservada') {
@@ -85,6 +87,8 @@ function filaCaptura(estado = 'reservada') {
     id_anonimo_dia: captura.idAnonimoDia,
     estado,
     objeto: captura.objeto,
+    enviada_desde_cola: captura.enviadaDesdeCola,
+    enviada_en: '2026-12-15T16:00:00+00:00',
   };
 }
 
@@ -119,6 +123,8 @@ describe('RepositorioCapturasAmplify', () => {
     expect(Object.keys(p?.cuerpo as object).sort()).toEqual([
       'captura_manual',
       'capturada_en',
+      'enviada_desde_cola',
+      'enviada_en',
       'estado',
       'id_anonimo_dia',
       'modo_guia',

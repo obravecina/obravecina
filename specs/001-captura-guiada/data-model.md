@@ -33,7 +33,7 @@ tabla. Las escrituras de vecinos entran por el servidor como `service_role` (D-0
 |---|---|---|
 | `id` | `uuid` PK | |
 | `obra_id` | `uuid` FK → `obras` | obligatorio |
-| `codigo` | `text` | único, 8 caracteres de `2-9A-HJKMNP-Z` (sin 0, 1, I, L ni O; D-25) |
+| `codigo` | `text` | único, 8 caracteres de `23456789ABCDEFGHJKMNPQRSTVWXYZ` (sin 0, 1, I, L, O ni U; D-25; igual que `CodigoPunto` del contrato) |
 | `nombre_publico` | `text` | hasta 60 caracteres (005, FR-018) |
 | `lat`, `lng` | `numeric(9,6)` | rangos geográficos válidos |
 | `radio_m` | `smallint` | dentro del rango de `captura.radio_validacion_m` (FR-003); un trigger lo lee de `parametros_defecto`, sin literales |
@@ -52,6 +52,8 @@ tabla. Las escrituras de vecinos entran por el servidor como `service_role` (D-0
 | `modo_guia` | `text` | `completa` \| `solo_silueta` \| `sin_silueta` \| `manual` (FR-016) |
 | `captura_manual` | `boolean` | FR-009 |
 | `ubicacion_imprecisa` | `boolean` | FR-003 |
+| `enviada_desde_cola` | `boolean` | la foto esperó en `cola_envio` del teléfono antes de enviarse (FR-018); la moderación lo ve, como `captura_manual` y `ubicacion_imprecisa` |
+| `enviada_en` | `timestamptz` | cuándo llegó el pedido al servidor; con `capturada_en` muestra cuánto esperó la foto |
 | `id_anonimo_dia` | `text` | HMAC con la clave del día (D-07); **nunca** el token del teléfono |
 | `estado` | `text` | ver transiciones |
 | `objeto` | `text` | clave en el bucket; nunca el nombre original del archivo |
@@ -67,6 +69,12 @@ tabla. Las escrituras de vecinos entran por el servidor como `service_role` (D-0
   - `en_cuarentena → aprobada` o `rechazada`: moderación (004), después de la revisión del
     servidor (002);
   - `reservada → vencida`: no llegó el objeto en 15 min; el cron la limpia.
+  - Un reintento del mismo teléfono (por ejemplo, desde `cola_envio`) sobre una captura
+    `reservada` vuelve a firmar la subida de esa misma fila. Una `vencida` sigue contando para la
+    unicidad: ese teléfono ya no puede capturar ese punto ese día.
+- **Permisos**: `anon` y `authenticated` no tienen ningún permiso sobre `capturas`; la API las
+  lee y escribe con `service_role`, que solo puede cambiar `estado` y `objeto` de una fila ya
+  creada. La moderación (004) sumará sus políticas para funcionarios.
 
 ### `claves_rotativas` (común, D-07)
 
@@ -102,8 +110,12 @@ de ventanas anteriores. Sin datos de vecinos; solo `service_role` las lee y las 
 |---|---|---|
 | `dispositivo` | `tokenDispositivo` (256 bits aleatorios) | permanente; se borra con los datos de la app |
 | `preferencias` | idioma, versión del aviso de privacidad aceptada (D-26) | permanente |
-| `cola_envio` | foto **difuminada**, `punto_codigo`, `capturada_en`, `modo_guia`, marcas, intentos | hasta `captura.envio_pendiente_max_horas` desde la captura (FR-018) |
+| `cola_envio` | foto **difuminada**, `punto_codigo`, `capturada_en`, `modo_guia`, marcas, intentos y la **ubicación de la captura** (`lat`, `lng`, `precisionM`) | hasta `captura.envio_pendiente_max_horas` desde la captura (FR-018); la entrada entera, con su ubicación, se borra al enviarse, al vencer o si el vecino la borra (principio I) |
 | `cache_puntos` | ficha del punto y silueta (también en la caché de Workbox) | hasta que cambie el punto |
+
+La ubicación de `cola_envio` es la única copia de la ubicación del vecino fuera del pedido:
+sirve para que el servidor valide el radio cuando la foto se envía más tarde (FR-003, D-22), nunca
+llega a ninguna tabla y no se guarda en ningún otro almacén del teléfono.
 
 La foto sin difuminar no se guarda aquí: la regla es de la especificación 002, que solo permite
 una foto pendiente de difuminar en el espacio privado de la app, nunca en la galería.

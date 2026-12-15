@@ -16,6 +16,24 @@ trap limpiar EXIT
 
 psql_db() { "${compose[@]}" exec -T db psql -v ON_ERROR_STOP=1 -q -U postgres -d obravecina "$@"; }
 
+# La imagen de PostgreSQL arranca un servidor temporal solo por socket mientras se inicializa, y
+# después lo reinicia: `pg_isready` por socket puede decir "listo" antes de tiempo. Se espera por
+# TCP, que solo abre el servidor definitivo, y luego a que una consulta funcione.
+esperar_postgres() {
+  local intento
+  for intento in $(seq 1 60); do
+    if "${compose[@]}" exec -T db pg_isready -q -h 127.0.0.1 -U postgres -d obravecina &&
+      "${compose[@]}" exec -T db psql -q -h 127.0.0.1 -U postgres -d obravecina -c 'select 1' \
+        >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "PostgreSQL no quedó listo a tiempo." >&2
+  return 1
+}
+esperar_postgres
+
 psql_db -c 'create extension if not exists pgtap;'
 psql_db < "$raiz/platform/docker/auth.sql"
 

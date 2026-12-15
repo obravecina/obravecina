@@ -197,8 +197,10 @@ camina hasta entrar al radio y completa la captura.
   puede ver y borrar las fotos pendientes de envío.
 - **FR-019**: Antes de la primera captura en un teléfono, la app MUST mostrar un aviso de
   privacidad breve, en español e inglés, que explique qué se guarda y qué no (la ubicación no se
-  guarda; caras y placas se difuminan en el teléfono; un identificador anónimo que rota controla
-  el límite diario), con enlace a la política completa (Ley 29733). Sin aceptar el aviso, la
+  guarda en el servidor; si no hay señal, espera en el teléfono junto con la foto, como mucho
+  `captura.envio_pendiente_max_horas`, y se borra al enviarse, al vencer o si el vecino borra la
+  foto pendiente; caras y placas se difuminan en el teléfono; un identificador anónimo que rota
+  controla el límite diario), con enlace a la política completa (Ley 29733). Sin aceptar el aviso, la
   cámara no se abre. El aviso se vuelve a mostrar si su contenido cambia.
 
 ### Key Entities

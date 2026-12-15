@@ -71,15 +71,28 @@ paths:
               schema:
                 type: object
                 required: [disponible]
+                additionalProperties: false
                 properties:
                   disponible: { type: boolean }
                   motivo: { type: string, enum: [ya_capturado_hoy, punto_inactivo] }
+        '400':
+          description: El pedido no cumple el esquema (`pedido_invalido`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '404':
+          description: El código no existe (`punto_no_encontrado`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
   /v1/capturas:
     post:
       operationId: reservarCaptura
       summary: >
         Valida el radio en el servidor, aplica el límite diario y entrega un POST firmado para
-        subir la foto ya difuminada a la cuarentena. La ubicación se usa y se descarta.
+        subir la foto ya difuminada a la cuarentena. La ubicación se usa y se descarta. Si el
+        mismo teléfono ya tiene una reserva sin confirmar en ese punto y día, la vuelve a firmar
+        (reintento desde la cola) en vez de responder 409.
       requestBody:
         required: true
         content:
@@ -91,6 +104,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CapturaReservada' }
+        '400':
+          description: El pedido no cumple el esquema (`pedido_invalido`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '404':
+          description: El código no existe (`punto_no_encontrado`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
         '409':
           description: Ya hay una captura de este teléfono en este punto hoy (FR-017).
           content:
@@ -124,9 +147,22 @@ paths:
                 tokenDispositivo: { $ref: '#/components/schemas/TokenDispositivo' }
       responses:
         '202':
-          description: La captura quedó en cuarentena.
+          description: La captura quedó en cuarentena (también si ya lo estaba).
+        '400':
+          description: El pedido no cumple el esquema (`pedido_invalido`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
         '404':
-          description: No existe una reserva con ese id para este teléfono.
+          description: No existe una reserva vigente con ese id para este teléfono (`captura_no_encontrada`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '409':
+          description: El archivo todavía no está en la cuarentena (`archivo_no_recibido`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
 components:
   parameters:
     Codigo:
@@ -145,6 +181,7 @@ components:
     PuntoPublico:
       type: object
       required: [codigo, nombrePublico, lat, lng, radioM, estado, obra, parametros]
+      additionalProperties: false
       properties:
         codigo: { $ref: '#/components/schemas/CodigoPunto' }
         nombrePublico: { type: string, maxLength: 60 }
@@ -179,7 +216,7 @@ components:
         puntoCodigo: { $ref: '#/components/schemas/CodigoPunto' }
         tokenDispositivo: { $ref: '#/components/schemas/TokenDispositivo' }
         ubicacion:
-          description: Solo para validar el radio; no se guarda ni se registra (FR-004).
+          description: Solo para validar el radio; no se guarda ni se registra (FR-004). Es la del momento de la captura.
           type: object
           required: [lat, lng, precisionM]
           additionalProperties: false
@@ -190,11 +227,15 @@ components:
         capturadaEn: { type: string, format: date-time }
         modoGuia: { type: string, enum: [completa, solo_silueta, sin_silueta, manual] }
         capturaManual: { type: boolean }
+        desdeCola:
+          type: boolean
+          description: La foto esperó en la cola del teléfono (FR-018). La ubicación es la de la captura, guardada solo en esa cola.
         tipoMime: { type: string, enum: [image/webp, image/jpeg] }
         bytes: { type: integer, minimum: 1, maximum: 1048576 }
     CapturaReservada:
       type: object
       required: [capturaId, subida, expiraEn, ubicacionImprecisa]
+      additionalProperties: false
       properties:
         capturaId: { type: string, format: uuid }
         ubicacionImprecisa: { type: boolean, description: FR-003 }
@@ -218,4 +259,12 @@ components:
         status: { type: integer }
         codigo:
           type: string
-          enum: [punto_no_encontrado, punto_inactivo, fuera_del_radio, ya_capturado_hoy, captura_vencida, pedido_invalido]
+          enum:
+            - punto_no_encontrado
+            - punto_inactivo
+            - fuera_del_radio
+            - ya_capturado_hoy
+            - captura_vencida
+            - pedido_invalido
+            - captura_no_encontrada
+            - archivo_no_recibido

@@ -3,6 +3,9 @@ import { secureHeaders } from 'hono/secure-headers';
 import { problema } from './problema.js';
 import { registrarPedidos, type Registrador } from './middleware/sin-registro-de-cuerpo.js';
 import { crearRutaCron, type OpcionesCron } from './rutas/cron.js';
+import { crearRutasCapturas } from './rutas/v1/capturas.js';
+import type { DependenciasV1 } from './rutas/v1/dependencias.js';
+import { crearRutasPuntos } from './rutas/v1/puntos.js';
 
 /**
  * API de ObraVecina (001/research.md D-01 y D-02). Vive bajo /api: el adaptador de Node.js de
@@ -16,6 +19,8 @@ export interface OpcionesApp {
   readonly registrador?: Registrador;
   /** Monta `POST /api/cron` (ADR 0009). Sin estas opciones, la ruta no existe. */
   readonly cron?: OpcionesCron;
+  /** Monta las rutas /api/v1 de la captura (001 historia 1). Sin ellas, esas rutas no existen. */
+  readonly v1?: DependenciasV1;
 }
 
 export function crearApp(opciones: OpcionesApp = {}) {
@@ -45,6 +50,10 @@ export function crearApp(opciones: OpcionesApp = {}) {
 
   app.get('/salud', (c) => c.json({ estado: 'ok' }));
   if (opciones.cron) app.route('/cron', crearRutaCron(opciones.cron));
+  if (opciones.v1) {
+    app.route('/v1/puntos', crearRutasPuntos(opciones.v1));
+    app.route('/v1/capturas', crearRutasCapturas(opciones.v1));
+  }
 
   app.notFound((c) => problema(c, 404, 'no_encontrado', 'Not Found'));
   app.onError((_error, c) => problema(c, 500, 'error_interno', 'Internal Server Error'));

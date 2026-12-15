@@ -43,7 +43,11 @@ probarRepositorioCapturas('memoria', async () => ({
 
 probarAlmacenFotos('memoria', async () => {
   const almacen = new AlmacenFotosEnMemoria();
-  return { almacen, subir: (s, c, t) => almacen.subir(s, c, t) };
+  return {
+    almacen,
+    subir: (s, c, t) => almacen.subir(s, c, t),
+    descargar: (url) => almacen.descargar(url),
+  };
 });
 
 probarProveedorClaves('memoria', async () => ({ proveedor: new ProveedorClavesEnMemoria() }));

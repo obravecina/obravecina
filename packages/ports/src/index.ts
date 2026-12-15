@@ -25,9 +25,29 @@ export interface PuntoFoto {
   readonly fotoReferenciaId: string | null;
 }
 
+export type EstadoObra = 'activa' | 'terminada' | 'inactiva';
+
+/** Fila de la vista pública `v_puntos_publicos` (data-model.md): solo puntos de obras visibles. */
+export interface FichaPunto {
+  readonly codigo: string;
+  readonly nombrePublico: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly radioM: number;
+  readonly rumboRef: number;
+  readonly inclinacionRef: number;
+  readonly estado: EstadoPunto;
+  readonly obraNombre: string;
+  readonly obraEstado: EstadoObra;
+  /** Objeto de la silueta en el almacén de fotos, o `null` sin foto de referencia (FR-010). */
+  readonly siluetaObjeto: string | null;
+}
+
 export interface RepositorioPuntos {
   /** El punto con ese código, activo o no; `undefined` si no existe. */
   porCodigo(codigo: string): Promise<PuntoFoto | undefined>;
+  /** La ficha pública; `undefined` si no existe o su obra no es visible. */
+  fichaPublica(codigo: string): Promise<FichaPunto | undefined>;
 }
 
 export type ModoGuia = 'completa' | 'solo_silueta' | 'sin_silueta' | 'manual';
@@ -44,6 +64,10 @@ export interface NuevaCaptura {
   readonly idAnonimoDia: string;
   /** Clave del objeto en el almacén de fotos; nunca el nombre original del archivo. */
   readonly objeto: string;
+  /** La foto esperó en la cola del teléfono antes de enviarse (FR-018). */
+  readonly enviadaDesdeCola: boolean;
+  /** Cuándo llegó el pedido al servidor. */
+  readonly enviadaEn: Date;
 }
 
 export interface Captura extends NuevaCaptura {
@@ -63,6 +87,13 @@ export interface RepositorioCapturas {
    */
   reservar(captura: NuevaCaptura): Promise<ResultadoReserva>;
   obtener(id: string): Promise<Captura | undefined>;
+  /**
+   * La captura del punto con ese id anónimo. El id ya es del día (D-07), así que hay a lo más
+   * una. Sirve para reintentar una reserva que no llegó a subir su archivo.
+   */
+  delIdAnonimo(puntoId: string, idAnonimoDia: string): Promise<Captura | undefined>;
+  /** Pasa a `vencida` las reservas que llegaron antes de `antesDe` y dice cuántas. */
+  vencerReservas(antesDe: Date): Promise<number>;
   /**
    * Cambia el estado solo si el actual es `de` (data-model.md, transiciones). Devuelve `false` si
    * la captura no existe o ya tenía otro estado.
@@ -117,6 +148,8 @@ export interface AlmacenFotos {
   existe(objeto: string): Promise<boolean>;
   /** Bytes del objeto, o `undefined` si no existe. */
   leer(objeto: string): Promise<Uint8Array | undefined>;
+  /** URL firmada de lectura, de corta vida (D-08). Rechaza una clave que no cumple D-08. */
+  urlLectura(objeto: string, vigenciaS: number): Promise<string>;
 }
 
 // ---------------------------------------------------------------------------------------------

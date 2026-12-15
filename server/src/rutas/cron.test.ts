@@ -5,8 +5,16 @@ import {
   ProveedorClavesEnMemoria,
   RegistroCronEnMemoria,
   RelojFijo,
+  RepositorioCapturasEnMemoria,
 } from '@obravecina/adapters-local';
-import { crearRutaCron, tareaClavesVencidas, type TareaCron } from './cron.js';
+import { RESERVA_VENCE_MS } from '@obravecina/domain';
+import type { NuevaCaptura } from '@obravecina/ports';
+import {
+  crearRutaCron,
+  tareaClavesVencidas,
+  tareaReservasVencidas,
+  type TareaCron,
+} from './cron.js';
 
 /**
  * T014: `/api/cron` (ADR 0009; research.md D-11). Sin el secreto correcto responde 401 y no toca
@@ -194,6 +202,41 @@ describe('tarea claves_vencidas (D-07)', () => {
     const tarea = tareaClavesVencidas(claves);
     expect(tarea.nombre).toBe('claves_vencidas');
     expect(await tarea.correr(INICIO)).toBe(1);
+    expect(await tarea.correr(INICIO)).toBe(0);
+  });
+});
+
+describe('tarea reservas_vencidas (T047)', () => {
+  const captura = (n: number, enviadaEn: Date): NuevaCaptura => ({
+    puntoId: '00000000-0000-4000-8000-000000000101',
+    capturadaEn: enviadaEn,
+    modoGuia: 'completa',
+    capturaManual: false,
+    ubicacionImprecisa: false,
+    idAnonimoDia: `id-${n}`,
+    objeto: `cuarentena/objeto-${n}`,
+    enviadaDesdeCola: false,
+    enviadaEn,
+  });
+
+  it('pasa a vencida solo las reservas sin confirmar de hace más de 15 min', async () => {
+    const capturas = new RepositorioCapturasEnMemoria();
+    const vieja = await capturas.reservar(
+      captura(1, new Date(INICIO.getTime() - RESERVA_VENCE_MS - 1)),
+    );
+    const nueva = await capturas.reservar(
+      captura(2, new Date(INICIO.getTime() - RESERVA_VENCE_MS + 60_000)),
+    );
+    const confirmada = await capturas.reservar(captura(3, new Date(INICIO.getTime() - 3_600_000)));
+    if (!vieja.ok || !nueva.ok || !confirmada.ok) throw new Error('reserva');
+    await capturas.cambiarEstado(confirmada.captura.id, 'reservada', 'en_cuarentena');
+
+    const tarea = tareaReservasVencidas(capturas);
+    expect(tarea.nombre).toBe('reservas_vencidas');
+    expect(await tarea.correr(INICIO)).toBe(1);
+    expect((await capturas.obtener(vieja.captura.id))?.estado).toBe('vencida');
+    expect((await capturas.obtener(nueva.captura.id))?.estado).toBe('reservada');
+    expect((await capturas.obtener(confirmada.captura.id))?.estado).toBe('en_cuarentena');
     expect(await tarea.correr(INICIO)).toBe(0);
   });
 });
