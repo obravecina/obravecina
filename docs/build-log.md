@@ -63,6 +63,7 @@ AWS no conectaba.
 | 2026-12-15 | Historia 1 de la 001: baterías contra el stack local | `backend-sdk-admin.md`, `backend-local-run.md`                                                         | Las 18 pruebas de puntos, capturas, claves y cron pasaron contra `localhost:3001`, ya con la ficha pública, `enviada_desde_cola` y el vencimiento de reservas                                                                                                                                             |
 | 2026-12-15 | Silueta con URL firmada (T045)                       | `integration-aws.md`                                                                                   | La lectura usa `BUCKET_NAME` y `BUCKET_REGION` con `getSignedUrl` de `@aws-sdk/s3-request-presigner`, sin pasar la foto por el cómputo                                                                                                                                                                    |
 | 2026-12-15 | Nube y secreto del cron en `preview` (T078)          | `core-var.md`                                                                                          | El secreto se pasa por stdin con `var set CRON_SECRET --secret -e preview`, nunca como argumento. Los valores toman efecto en el próximo despliegue. Los comandos quedaron en `platform/aws/README.md` para Marco                                                                                         |
+| 2026-12-15 | 502 en `preview`: bundle ESM del servidor            | `debugging.md`, `getting-started.md`                                                                   | El registro de runtime mostró `Dynamic require of "node:https" is not supported` al cargar `server/dist/main.js`. El build agrega un `require` con `createRequire` en el encabezado, y el CI arranca el bundle y pide `/api/salud` (ADR 0004)                                                             |
 
 ### Diferencias entre el skill y el CLI
 
@@ -86,6 +87,9 @@ Lo que el CLI hizo distinto de lo que dice el skill, en la versión que usamos (
 - **La sesión guarda la IP y el navegador del usuario** (`ipAddress` y `userAgent`), y el skill no
   lo dice. En una app con datos personales importa: hay que informarlo en la política de
   privacidad y decidir cuándo se borran (004 FR-033 a FR-035).
+- **El skill no avisa de los `require` dinámicos en un bundle ESM.** Para el adaptador de
+  Node.js solo pide un servidor que escuche en `HOST` y `PORT` al cargar. Un bundle ESM de
+  esbuild con dependencias CommonJS (los SDK de AWS) se cae al cargar, y el sitio entero responde 502. Se arregla con un `require` creado por `createRequire` (ADR 0004).
 - **`local migration apply` avisa `no_api_grant` en las tablas solo de `service_role`** y sugiere
   dar permisos a `authenticated`. El skill dice que cada tabla lleva sus grants, pero no menciona
   tablas que la Data API no debe ver: aquí el aviso es esperado y seguirlo sería un error.
