@@ -138,6 +138,52 @@ aws amplifygen3 create --name obravecina --region us-east-2 --profile obravecina
 | `pnpm test:db` (pgTAP)                           | 47 pruebas, todas pasan                      |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`       | Pasan (153 pruebas en 12 archivos de Vitest) |
 
+## Primer despliegue a `preview` (2026-12-15)
+
+Marco creó la app con el comando de arriba y desplegó a `preview`. El despliegue falló con
+`INTERNAL_SERVICE_ERROR`.
+
+- **El fallo no viene de esbuild.**
+  - El log de despliegue sigue este orden (`debugging-build-runtime.md`): una línea `[auth]`,
+    las líneas `[migrate]` y después la salida de la instalación y del build. Este log termina
+    después de las migraciones: no tiene ni una línea de `pnpm install`.
+  - Un script de esbuild bloqueado se vería en la instalación (`ERR_PNPM_IGNORED_BUILDS`), y el
+    código de error sería `BUILD_FAILED`, no `INTERNAL_SERVICE_ERROR`.
+  - Además, `allowBuilds: esbuild: true` ya estaba en `pnpm-workspace.yaml`, en esta rama y en
+    `main`. `create` lista los paquetes con script de instalación que necesita el build, aunque ya
+    estén permitidos.
+  - esbuild es la única dependencia con script de instalación (0.28.2 y la 0.25.4 del adaptador),
+    y la regla va por nombre, así que cubre las dos. En un clon limpio,
+    `pnpm install --frozen-lockfile` compila las dos sin ignorar nada.
+- **Qué pasó, según el skill.** `INTERNAL_SERVICE_ERROR` es una falla del servicio, no del
+  build ni del SQL (`backend-troubleshooting-deploy-failures.md`).
+  - Se reintenta una vez. Si vuelve a fallar igual, no se reintenta más: se abre un caso en AWS
+    Support con los ids de los despliegues (con el sí de Marco) y se sigue trabajando en local.
+  - El plan Basic no permite abrir casos técnicos en AWS Support. Sin un plan de pago, el reporte
+    se hace con un ejemplo nuevo que reproduzca el fallo, sin ids (`troubleshooting.md`).
+- **Las 2 migraciones quedaron aplicadas.** Las migraciones aplicadas se quedan aunque el
+  despliegue falle, y el siguiente las salta. No se tocan:
+  - si se edita un archivo aplicado, la plataforma lo detecta por su checksum y rechaza todo el
+    despliegue (`checksum_mismatch`);
+  - si se renombra uno, falla con `missing from the submitted stack`.
+- **Antes de reintentar, comprobar que lo aplicado es igual al repositorio.** En el log pegado,
+  el SQL dice `ifnot exists` y `'entero','4'`, mientras el archivo dice `if not exists` y
+  `'entero', '4'`. Probablemente son espacios que se perdieron al copiar del terminal. Si la
+  plataforma guardó otro texto, el siguiente despliegue fallaría por checksum. Se comprueba con
+  una consulta que solo lee:
+
+  ```bash
+  aws amplifygen3 db query --env preview --profile obravecina \
+    "select migration_id, md5(ddl) from amplify.migrations order by 1"
+  ```
+
+  Los MD5 en el repositorio son:
+  - `20261215093700_parametros`: `f912c5e567b4d1a3e9557032609ca200`
+  - `20261215093704_base_municipalidades_obras`: `422f2b7e6322e0020111f19ff08e83b4`
+
+- **En el repositorio no hay nada que corregir.** El reintento lo hace Marco, con el mismo
+  `aws amplifygen3 deploy` a `preview`.
+
 ## Consecuencias
 
 - La app de AWS se crea con un solo comando, sin GitHub y sin previews por PR. Desplegar sigue

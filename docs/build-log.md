@@ -534,6 +534,13 @@ Los detalles y el comando de `create` están en el
 - `pnpm lint`, `pnpm typecheck` y `pnpm test` pasan (153 pruebas). `pnpm test:db` pasa
   (47 pruebas).
 
+## 2026-12-15: primer despliegue a `preview`
+
+- La app se creó sin GitHub. El primer despliegue a `preview` aplicó las 2 migraciones y falló
+  con `INTERNAL_SERVICE_ERROR`, antes de la instalación.
+- No viene de esbuild: `allowBuilds` ya lo permitía y el log no llega a `pnpm install`. Según el
+  skill, es una falla del servicio: se reintenta una vez. El detalle está en el ADR 0004.
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de
