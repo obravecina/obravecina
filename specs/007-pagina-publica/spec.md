@@ -166,7 +166,7 @@ que su enlace lleva a la página completa.
 ### Edge Cases
 
 - Una foto aprobada se retira más tarde (especificación 004): desaparece del time-lapse en la
-  siguiente actualización, como máximo en 5 minutos.
+  siguiente actualización, como máximo en `publica.actualizacion_max_min`.
 - Un punto se desactiva: su time-lapse sigue visible como histórico, marcado "Punto inactivo".
 - Una obra sin puntos ni opiniones: la página muestra la ficha oficial y una invitación a
   participar.
@@ -192,7 +192,8 @@ que su enlace lleva a la página completa.
   movimiento, y MUST tener siempre botones de reproducir y pausar y un control para ir cuadro por
   cuadro (WCAG 2.2, criterio 2.2.2).
 - **FR-004**: La página MUST mostrar el ánimo agregado y los temas de la obra y de cada punto con
-  las reglas de la especificación 003 (10 opiniones, últimas 4 semanas, base visible).
+  las reglas de la especificación 003 (`opinion.minimo_publicar`, `opinion.ventana_semanas`, base
+  visible).
 - **FR-005**: La página MUST mostrar las respuestas "nos dijeron, hicimos" publicadas y las
   preguntas frecuentes, con la regla de idioma de las especificaciones 004 y 006.
 - **FR-006**: La página MUST mostrar la ficha oficial de la obra con la fecha de la última
@@ -205,7 +206,7 @@ que su enlace lleva a la página completa.
 - **FR-009**: La página MUST servirse desde datos guardados, y la fuente oficial de datos de obras
   MUST consultarse solo en la actualización programada, nunca por cada visita.
 - **FR-010**: Las fotos aprobadas, las respuestas publicadas, las preguntas frecuentes y los
-  retiros MUST verse en la página en 5 minutos o menos.
+  retiros MUST verse en la página en `publica.actualizacion_max_min` o menos.
 - **FR-011**: Si la fuente oficial no responde, la página MUST mostrar los últimos datos guardados
   con su fecha, sin error.
 - **FR-012**: Cada obra MUST ofrecer una versión insertable compacta (time-lapse, ánimo, temas,
@@ -257,6 +258,10 @@ que su enlace lleva a la página completa.
 
 ## Assumptions
 
+- Los números de comportamiento se citan por su clave del catálogo de parámetros (principio
+  XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
+  inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
+  defecto.
 - "La API de datos" es la fuente oficial de datos públicos de obras, con un cupo de consultas;
   la carga y el contrato están en la especificación 008.
 - La ficha oficial se actualiza una vez al día por defecto.

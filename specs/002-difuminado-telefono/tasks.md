@@ -26,7 +26,8 @@ deben fallar. Cada FR-### tiene al menos una prueba con su ID en el nombre.
 Las mismas de [001/tasks.md](../001-captura-guiada/tasks.md): trabajo solo local, sin desplegar;
 ningún texto fijo; ningún SDK de nube fuera de los adaptadores. Además: solo modelos con licencia
 compatible con Apache-2.0 (research.md D-31); ninguna foto real de personas en el repositorio
-(research.md D-39).
+(research.md D-39); los números de comportamiento llegan a `procesarFoto` en `parametros`, leídos
+del catálogo (001/research.md D-17), y las pruebas usan sus valores por defecto.
 
 ---
 
@@ -45,7 +46,7 @@ compatible con Apache-2.0 (research.md D-31); ninguna foto real de personas en e
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T005 [P] Pruebas de propiedades en `packages/edge-blur/src/cajas.test.ts` con el nombre `FR-002`: el margen agrega un 25% por lado y se recorta a la imagen; la unión (NMS con IoU de 0,4) nunca pierde una caja aislada; las coordenadas de mosaico vuelven bien a la foto original.
+- [ ] T005 [P] Pruebas de propiedades en `packages/edge-blur/src/cajas.test.ts` con el nombre `FR-002`: el margen agrega `difuminado.margen_pct` por lado y se recorta a la imagen; la unión (NMS con IoU de 0,4) nunca pierde una caja aislada; las coordenadas de mosaico vuelven bien a la foto original.
 - [ ] T006 [P] Pruebas en `packages/edge-blur/src/mosaicos.test.ts` con los nombres `FR-003` y `FR-017`: los mosaicos de 640 px con 25% de traslape cubren toda la foto; la detección corre sobre la resolución original antes de reducir.
 - [ ] T007 [P] Batería de contrato de `edge-blur` en `packages/edge-blur/src/contrato.test.ts`, con las seis garantías de contracts/edge-blur.md y nombres `FR-002`, `FR-006`, `FR-007` y `FR-017`, usando un `Detector` falso y un `Lienzo` de referencia en memoria.
 
@@ -54,7 +55,7 @@ compatible con Apache-2.0 (research.md D-31); ninguna foto real de personas en e
 - [ ] T008 Crear `packages/edge-blur/src/puertos.ts` con `Detector`, `Lienzo`, `ImagenRGBA`, `Caja` y `Rect` exactamente como en contracts/edge-blur.md.
 - [ ] T009 [P] Implementar `packages/edge-blur/src/cajas.ts` (margen, recorte y NMS) hasta que pase T005.
 - [ ] T010 [P] Implementar `packages/edge-blur/src/mosaicos.ts` (D-32) hasta que pase T006.
-- [ ] T011 Implementar `packages/edge-blur/src/tratamiento.ts` (pixelado de `max(8 px, lado/8)` más desenfoque de `max(6 px, lado/10)`, D-33) y `procesarFoto` en `packages/edge-blur/src/index.ts` (detectar, difuminar, reducir a 2048 px, codificar en WebP 0,8 y bajar hasta 0,6 si pasa de 700 KB, D-34), conservando `puedeSubirse`, hasta que pase T007.
+- [ ] T011 Implementar `packages/edge-blur/src/tratamiento.ts` (pixelado de `max(8 px, lado/8)` más desenfoque de `max(6 px, lado/10)`, D-33) y `procesarFoto` en `packages/edge-blur/src/index.ts` (detectar, difuminar, reducir a `difuminado.lado_max_px`, codificar en WebP 0,8 y bajar hasta 0,6 si pasa de 700 KB, D-34), conservando `puedeSubirse`, hasta que pase T007.
 - [ ] T012 Crear `packages/edge-blur/src/manifiesto.ts` con nombre, versión y SHA-256 de cada modelo vigente, y la migración `migrations/0006_detectores.sql` con la tabla de data-model.md `detectores` (`nombre`, `version`, `sha256`, `estado`), con lectura pública y un solo `vigente` por nombre.
 - [ ] T013 Documentar los modelos en `docs/modelos/caras-yunet.md` y `docs/modelos/placas.md` según research.md D-31, con la licencia verificada de punta a punta (código, pesos y origen): LPD-YuNet de OpenCV Zoo (Apache-2.0, con su LICENSE y atribución) como candidato de placas, y open-image-models solo medido en local, sin publicar sus pesos, mientras no tengan licencia declarada. Sin entrenar ningún detector. Publicar los primeros ONNX con su huella en el manifiesto de T012.
 - [ ] T043 Medición temprana, justo después de T013 y antes del conjunto de 200 fotos: medir LPD-YuNet en local con una muestra de 20 a 30 fotos de evaluación con placas peruanas (del bucket privado, D-39), con el script mínimo `tools/evaluacion/muestra.ts` y el comando `pnpm evaluacion:muestra` (que luego reutiliza T037), y publicar el resultado tal cual en `docs/modelos/placas.md` (cobertura por placa legible, tamaño de placa y tiempo).
@@ -66,7 +67,7 @@ compatible con Apache-2.0 (research.md D-31); ninguna foto real de personas en e
 ## Phase 3: User Story 1 - La foto sale del teléfono ya protegida (Priority: P1) 🎯 MVP
 
 **Goal**: El teléfono cubre caras y placas, incluso lejanas, con margen; el vecino ve la foto
-protegida; el archivo sale sin metadatos y con 2048 px como máximo.
+protegida; el archivo sale sin metadatos y con `difuminado.lado_max_px` como máximo.
 
 **Independent Test**: quickstart.md, escenarios 1, 2, 3, 8 y 10.
 
@@ -93,7 +94,7 @@ protegida; el archivo sale sin metadatos y con 2048 px como máximo.
 ## Phase 4: User Story 3 - Si el difuminado falla, la foto no se sube (Priority: P1)
 
 **Goal**: Con modelos que no cargan, que no pasan la huella o que fallan, nada se sube; la foto
-queda pendiente en el espacio privado del sitio hasta 24 h.
+queda pendiente en el espacio privado del sitio hasta `difuminado.pendiente_max_horas`.
 
 **Independent Test**: quickstart.md, escenarios 4 y 5.
 
@@ -106,7 +107,7 @@ queda pendiente en el espacio privado del sitio hasta 24 h.
 ### Implementation for User Story 3
 
 - [ ] T025 [US3] Implementar en `apps/web/src/workers/difuminado.worker.ts` la descarga desde `/modelos/`, la verificación SHA-256 con `crypto.subtle` contra `manifiesto.ts` y la Cache Storage `modelos-v<n>` (data-model.md, teléfono), hasta que pase T022.
-- [ ] T026 [US3] Implementar `apps/web/src/cola/pendientes-difuminar.ts` con OPFS e IndexedDB según data-model.md (teléfono, `pendientes_difuminar`: `id`, `punto_codigo`, `capturada_en`, `intentos`), los reintentos y el borrado a las 24 h, hasta que pasen T023 y T024.
+- [ ] T026 [US3] Implementar `apps/web/src/cola/pendientes-difuminar.ts` con OPFS e IndexedDB según data-model.md (teléfono, `pendientes_difuminar`: `id`, `punto_codigo`, `capturada_en`, `intentos`), los reintentos y el borrado al cumplir `difuminado.pendiente_max_horas`, hasta que pasen T023 y T024.
 
 **Checkpoint**: US1 y US3 juntas cumplen el principio I en el teléfono.
 

@@ -57,7 +57,7 @@ Ninguna imagen de las zonas detectadas se guarda en ningún lugar (FR-016).
 
 | Almacén | Contenido | Vida |
 |---|---|---|
-| OPFS `pendientes/<id>` | foto original **sin difuminar** cuando el difuminado falló | hasta difuminarla o 24 h desde la captura (FR-007) |
+| OPFS `pendientes/<id>` | foto original **sin difuminar** cuando el difuminado falló | hasta difuminarla o `difuminado.pendiente_max_horas` desde la captura (FR-007) |
 | IndexedDB `pendientes_difuminar` | `id`, `punto_codigo`, `capturada_en`, `intentos`, último error | igual que su foto |
 | Cache Storage `modelos-v<n>` | modelos ONNX verificados por SHA-256 | hasta que cambie la versión |
 

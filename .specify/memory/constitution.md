@@ -13,19 +13,27 @@ Los principios siguientes no se negocian.
 - Ninguna foto se publica sin una segunda revisión en el servidor y moderación humana.
 - Los metadatos EXIF MUST eliminarse antes de guardar o publicar una foto.
 - La ubicación del vecino solo valida el punto fijo y luego MUST descartarse; nunca se guarda.
-- El sistema MUST cumplir la Ley 29733 de Protección de Datos Personales.
+- El sistema MUST cumplir la ley de protección de datos personales del país donde se instala,
+  que nombra su perfil de país (ADR 0011). En Perú es la Ley 29733 de Protección de Datos
+  Personales.
 
 Razón: los vecinos y los transeúntes no dieron su consentimiento para ser identificados.
 
 ### II. Vecinos sin cuenta
 
 - Los vecinos participan sin registrarse y siguen sus preguntas con un código de caso.
-- Solo los funcionarios inician sesión, y el doble factor MUST ser obligatorio para ellos.
+- Solo los funcionarios y las personas que operan la instalación inician sesión, y el doble
+  factor MUST ser obligatorio para ellos.
+- La operación de la instalación es un rol fuera de toda municipalidad. MUST usar doble factor
+  siempre, la excepción de demostración MUST NOT aplicarse a ese rol, y MUST NOT poder leer
+  opiniones, comentarios, preguntas ni fotos sin aprobar de los vecinos (ADR 0011).
 - Excepción única: la municipalidad de demostración puede ofrecer el acceso "Entrar como
   funcionario de demostración", sin doble factor, para que cualquier persona que evalúe el
   proyecto pruebe el panel. Ese acceso MUST alcanzar solo los datos de esa municipalidad, con la
   separación garantizada por row-level security, y sus datos MUST reiniciarse cada 6 horas.
-  Cualquier otra municipalidad MUST exigir doble factor siempre (ADR 0008).
+  La marca de demostración MUST ponerse solo al crear la municipalidad, con datos de
+  demostración, y MUST NOT poder ponerse ni quitarse después. Cualquier otra municipalidad
+  MUST exigir doble factor siempre (ADR 0008).
 
 Razón: pedir una cuenta aleja a los vecinos y acumula datos personales innecesarios.
 
@@ -106,6 +114,21 @@ funciona en un Android de gama media con datos móviles.
 - Los agentes MUST NOT desplegar, promover, revertir ni borrar ramas o datos.
 - Solo Marco une a `main` y promueve a producción.
 
+### XIII. Configurable con valores seguros
+
+- Todo parámetro del sistema MUST vivir en un catálogo único, con su clave, tipo, valor por
+  defecto, rango permitido, nivel que lo puede cambiar y textos en español e inglés. Ningún
+  número de comportamiento queda fijo fuera del catálogo.
+- Los valores se heredan en este orden: código → país → instalación → municipalidad → obra o
+  punto. Cada nivel solo puede elegir un valor dentro del rango que le deja el nivel de arriba.
+- Ningún parámetro MUST poder debilitar los principios I a V. Los parámetros de privacidad solo
+  se mueven hacia más privacidad (por ejemplo, plazos más cortos o umbrales más altos).
+- Cada cambio de valor MUST quedar en la auditoría (quién, cuándo, valor anterior y nuevo) y se
+  aplica desde la siguiente acción, nunca de forma retroactiva (ADR 0011).
+
+Razón: cada municipalidad y cada país es distinto, pero ninguna configuración puede quitar las
+protecciones que prometemos a los vecinos.
+
 ## Restricciones técnicas
 
 - Monorepo con pnpm workspaces, TypeScript estricto, ESLint, Prettier y Vitest.
@@ -133,4 +156,4 @@ funciona en un Android de gama media con datos móviles.
   o una sección, PATCH si se aclara la redacción.
 - Cada revisión de pull request verifica que el cambio cumple con estos principios.
 
-**Versión**: 3.2.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
+**Versión**: 3.3.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14

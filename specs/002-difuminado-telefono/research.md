@@ -12,7 +12,7 @@ adelante).
   1. mosaicos;
   2. detección;
   3. unión de cajas;
-  4. margen del 25%;
+  4. margen de `difuminado.margen_pct`;
   5. pixelado más desenfoque;
   6. reducción;
   7. nueva codificación.
@@ -68,8 +68,8 @@ adelante).
 - **Decision**: Se analiza la foto completa reducida a 640 px y, además, mosaicos de 640 px con
   25% de traslape sobre la foto a resolución completa de la cámara (FR-003, FR-017). Las cajas se
   unen con supresión de no máximos (umbral IoU de 0,4) en coordenadas de la foto original. El
-  umbral de confianza es bajo (0,35 para caras y 0,30 para placas), porque es mejor difuminar de
-  más que de menos.
+  umbral de confianza es bajo (`difuminado.umbral_caras` y `difuminado.umbral_placas`), porque es
+  mejor difuminar de más que de menos. Los dos solo pueden bajar (principio XIII).
 - **Rationale**: Una cara de 20 px en una foto de 4000 px desaparece al reducirla; el mosaico la
   conserva. El traslape evita perder caras partidas por el borde.
 - **Alternatives considered**: Solo la foto reducida (pierde caras lejanas); una sola pasada a
@@ -77,7 +77,7 @@ adelante).
 
 ## D-33. Tratamiento irreversible
 
-- **Decision**: Cada caja crece un 25% por lado y se recorta a la imagen. Primero se pixela con
+- **Decision**: Cada caja crece `difuminado.margen_pct` por lado y se recorta a la imagen. Primero se pixela con
   bloques de `max(8 px, lado/8)` y luego se aplica un desenfoque gaussiano de radio
   `max(6 px, lado/10)`. Las zonas que agrega el vecino reciben el mismo tratamiento (FR-005). La
   imagen final se **vuelve a codificar desde los píxeles** (`OffscreenCanvas.convertToBlob` en
@@ -89,8 +89,8 @@ adelante).
 ## D-34. Tamaño de envío
 
 - **Decision**: Se detecta sobre la foto completa; después de difuminar, se reduce al lado mayor
-  de 2048 px y se codifica en WebP de calidad 0,8. Si el archivo pasa de 700 KB, se baja la
-  calidad hasta 0,6 (SC-007).
+  `difuminado.lado_max_px` y se codifica en WebP de calidad 0,8. Si el archivo pasa de
+  `difuminado.peso_objetivo_kb` con margen (meta SC-007: 700 KB), se baja la calidad hasta 0,6.
 
 ## D-35. Rendimiento en gama media
 
@@ -121,7 +121,7 @@ adelante).
 - **Decision**: Si el difuminado falla, la foto original se guarda en el **sistema de archivos
   privado del origen** (OPFS), nunca en la galería ni en una descarga. Junto a ella se guarda un
   registro en IndexedDB (punto, momento de la captura, intentos). Se reintenta al abrir la app y
-  cuando los modelos vuelven a cargar. A las 24 horas de la captura se borra y se avisa (FR-007).
+  cuando los modelos vuelven a cargar. Al cumplir `difuminado.pendiente_max_horas` desde la captura se borra y se avisa (FR-007).
 - **Rationale**: OPFS es privado del sitio y no aparece en la galería.
 
 ## D-38. Revisión en el servidor dentro del límite de 60 s
@@ -138,7 +138,7 @@ adelante).
   `en_cuarentena_sin_revisar`, y `/api/cron` las reintenta en lotes que caben en 50 s. Ninguna
   pasa a moderación sin revisar (FR-009).
 - **Rationale**: El cómputo de Amplify corta cada pedido a los 60 s y no tiene trabajo en segundo
-  plano (skill `aws-amplify`, límites de despliegue). Procesar una foto de 2048 px tarda pocos
+  plano (skill `aws-amplify`, límites de despliegue). Procesar una foto de `difuminado.lado_max_px` tarda pocos
   segundos en Node.
 - **Alternatives considered**: Una cola con Lambda (más infraestructura, fuera del modelo de
   Amplify Gen 3 que pide el principio XI).

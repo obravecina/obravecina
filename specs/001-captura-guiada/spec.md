@@ -119,7 +119,7 @@ camina hasta entrar al radio y completa la captura.
   segundos la app ofrece el disparo manual, y la foto queda marcada como "captura manual" para la
   moderación (FR-009).
 - **GPS impreciso**: si la precisión reportada es peor que el radio del punto, la app pide
-  esperar o moverse a un lugar despejado durante hasta 30 segundos. Si sigue imprecisa pero el
+  esperar o moverse a un lugar despejado durante hasta `captura.espera_gps_s`. Si sigue imprecisa pero el
   punto queda dentro del margen de error, permite capturar y marca la foto como "ubicación
   imprecisa" (FR-003).
 - **GPS denegado**: la app explica que sin ubicación no se puede validar el punto y no habilita
@@ -130,8 +130,8 @@ camina hasta entrar al radio y completa la captura.
 - **Conexión lenta o sin datos al llegar**: la pantalla del punto y la silueta se cargan con el
   menor peso posible y quedan guardadas en el teléfono para la próxima visita; si nunca se
   cargaron y no hay datos, la app lo informa y permite reintentar.
-- **Sin datos al terminar la captura**: la foto difuminada espera en el teléfono hasta 24 horas
-  y se envía sola al volver la conexión; si vence el plazo, se descarta con un aviso (FR-018).
+- **Sin datos al terminar la captura**: la foto difuminada espera en el teléfono hasta
+  `captura.envio_pendiente_max_horas` y se envía sola al volver la conexión; si vence el plazo, se descarta con un aviso (FR-018).
 - **El vecino se mueve fuera del radio durante la captura**: la captura se suspende hasta volver.
 - **Segunda foto del mismo punto en el mismo día**: la app lo informa antes de abrir la cámara y
   no permite otra captura de ese punto hasta el día siguiente (FR-017).
@@ -143,9 +143,10 @@ camina hasta entrar al radio y completa la captura.
 - **FR-001**: El sistema MUST abrir un punto de foto concreto a partir de su código QR, y también
   a partir de la selección de un punto en el mapa.
 - **FR-002**: El vecino MUST poder completar una captura sin crear cuenta ni iniciar sesión.
-- **FR-003**: Cada punto de foto MUST tener un radio de validación configurable entre 20 y 30 m.
-  La captura solo se habilita si la ubicación del vecino está dentro de ese radio. Si la precisión
-  del GPS es peor que el radio, la app espera hasta 30 segundos a que mejore; si sigue imprecisa
+- **FR-003**: Cada punto de foto MUST tener un radio de validación
+  (`captura.radio_validacion_m`). La captura solo se habilita si la ubicación del vecino está
+  dentro de ese radio. Si la precisión del GPS es peor que el radio, la app espera hasta
+  `captura.espera_gps_s` a que mejore; si sigue imprecisa
   pero el punto queda dentro del margen de error de la posición, habilita la captura y marca la
   foto como "ubicación imprecisa" para la moderación. Si el punto queda fuera incluso con el
   margen de error, la captura no se habilita.
@@ -160,9 +161,9 @@ camina hasta entrar al radio y completa la captura.
   dentro de las tolerancias del punto y se mantenga estable durante un instante breve.
 - **FR-008**: Si la brújula no existe o el vecino no da el permiso de orientación, la guía MUST
   funcionar solo con la silueta (más la inclinación si está disponible), con disparo automático.
-- **FR-009**: Si después de 20 segundos con la cámara activa la imagen no se alinea, el sistema
-  MUST ofrecer un botón de disparo manual. La foto queda marcada como "captura manual" y la
-  moderación la revisa con más cuidado. Antes de esos 20 segundos solo existe el disparo
+- **FR-009**: Si después de `captura.disparo_manual_tras_s` con la cámara activa la imagen no se
+  alinea, el sistema MUST ofrecer un botón de disparo manual. La foto queda marcada como "captura
+  manual" y la moderación la revisa con más cuidado. Antes de ese plazo solo existe el disparo
   automático.
 - **FR-010**: Si el punto no tiene foto aprobada, la guía MUST usar el rumbo y la inclinación de
   referencia del punto, sin silueta.
@@ -179,13 +180,14 @@ camina hasta entrar al radio y completa la captura.
   (WCAG 2.2 AA).
 - **FR-016**: Cada captura MUST registrar el modo de guía usado (completa, solo silueta, sin
   silueta o manual) para la moderación y para medir la calidad.
-- **FR-017**: El sistema MUST aceptar como máximo una captura por teléfono, punto y día. El
+- **FR-017**: El sistema MUST aceptar como máximo `captura.fotos_por_telefono_punto_dia` capturas
+  por teléfono, punto y día. El
   control usa un identificador anónimo del teléfono que rota (no se guarda ningún dato que
   identifique al vecino). Si el vecino ya fotografió ese punto hoy, la app se lo dice antes de
   abrir la cámara y lo invita a volver mañana o a fotografiar otro punto.
 - **FR-018**: Si no hay conexión al terminar la captura, la foto ya difuminada (nunca la
   original) MUST quedar guardada en el teléfono y enviarse sola cuando vuelva la conexión, hasta
-  24 horas después de tomada. Pasado ese plazo se descarta y el vecino ve un aviso. El vecino
+  `captura.envio_pendiente_max_horas` después de tomada. Pasado ese plazo se descarta y el vecino ve un aviso. El vecino
   puede ver y borrar las fotos pendientes de envío.
 - **FR-019**: Antes de la primera captura en un teléfono, la app MUST mostrar un aviso de
   privacidad breve, en español e inglés, que explique qué se guarda y qué no (la ubicación no se
@@ -197,7 +199,7 @@ camina hasta entrar al radio y completa la captura.
 
 - **Obra**: obra pública con su nombre, su ubicación y su estado (activa o cerrada).
 - **Punto de foto**: lugar fijo desde donde se fotografía una obra. Tiene ubicación, radio de
-  validación (20 a 30 m), rumbo e inclinación de referencia, estado (activo o inactivo), su
+  validación (`captura.radio_validacion_m`), rumbo e inclinación de referencia, estado (activo o inactivo), su
   código QR y la última foto aprobada, que sirve de silueta.
 - **Captura**: foto tomada desde un punto, todavía sin difuminar. Guarda el punto, el momento, el
   modo de guía, si fue manual, si la ubicación fue imprecisa y el identificador anónimo rotativo
@@ -222,13 +224,19 @@ camina hasta entrar al radio y completa la captura.
 
 ## Assumptions
 
+- Los números de comportamiento se citan por su clave del catálogo de parámetros (principio
+  XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
+  inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
+  defecto.
 - Cada punto tiene su propio QR impreso en un cartel en sitio; el QR lleva a la app abierta en ese
   punto.
-- Tolerancias iniciales: rumbo ±10°, inclinación ±5° y coincidencia con la silueta suficiente para
+- Tolerancias: rumbo `captura.tolerancia_rumbo_grados`, inclinación
+  `captura.tolerancia_inclinacion_grados` y coincidencia con la silueta suficiente para
   que el encuadre sea comparable. Se ajustarán con las pruebas en campo.
 - El time-lapse (007) y la moderación (004) usan el modo de guía registrado.
 - El difuminado, los reintentos cuando fallan los modelos y la cuarentena son parte de la
-  especificación 002. La espera de hasta 24 horas por falta de conexión es parte de esta (FR-018).
+  especificación 002. La espera por falta de conexión (`captura.envio_pendiente_max_horas`) es
+  parte de esta (FR-018).
 - La opinión posterior a la foto es parte de la especificación 003.
 - Los puntos y sus valores de referencia los crea la municipalidad (004) o vienen de propuestas
   aprobadas (005).

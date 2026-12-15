@@ -178,11 +178,12 @@ corren pruebas de contrato contra cada adaptador de nube (AWS, GCP y Docker).
 
 ### Edge Cases
 
-- El receptor de eventos no responde durante horas: los reintentos se detienen después de 24
-  horas y el evento queda marcado como fallido, visible en el panel.
-- El receptor recibe un evento con una marca de tiempo de hace más de 5 minutos: debe
+- El receptor de eventos no responde durante horas: los reintentos se detienen después de
+  `webhook.reintentos_max_horas` y el evento queda marcado como fallido, visible en el panel.
+- El receptor recibe un evento con una marca de tiempo más vieja que
+  `webhook.tolerancia_marca_tiempo_min`: debe
   descartarlo como posible repetición; la documentación lo indica.
-- El integrador cambia su secreto: durante 24 horas los eventos se firman con el secreto viejo y
+- El integrador cambia su secreto: durante `webhook.rotacion_secreto_horas` los eventos se firman con el secreto viejo y
   el nuevo, para que pueda rotarlo sin cortes.
 - Un CUI con formato inválido: se rechaza con un error claro.
 - Un `PUT` cambia el área de una obra con propuestas pendientes: las propuestas se revisan otra
@@ -191,7 +192,7 @@ corren pruebas de contrato contra cada adaptador de nube (AWS, GCP y Docker).
   terminada o inactiva.
 - Un CSV muy grande: se procesa en segundo plano y el panel avisa cuando el informe está listo.
 - Una obra de la municipalidad de demostración: sus eventos solo van a receptores de esa
-  municipalidad, y su reinicio cada 6 horas no emite eventos.
+  municipalidad, y su reinicio cada `demo.reinicio_horas` no emite eventos.
 
 ## Requirements *(mandatory)*
 
@@ -207,12 +208,13 @@ corren pruebas de contrato contra cada adaptador de nube (AWS, GCP y Docker).
   base, temas, metas, respuestas publicadas y puntos) y del time-lapse de cada punto (fotos
   aprobadas en orden, con fecha y enlaces a sus versiones).
 - **FR-005**: Las respuestas de lectura MUST seguir las mismas reglas de privacidad que la página
-  pública (especificación 007): regla de 10 opiniones, sin comentarios, códigos de caso,
+  pública (especificación 007): regla de `opinion.minimo_publicar`, sin comentarios, códigos de caso,
   contactos ni datos de funcionarios.
 - **FR-006**: Las lecturas MUST servirse desde datos guardados, sin consultar la fuente oficial de
   datos por cada pedido.
-- **FR-007**: La lectura MUST ser pública sin clave, con límites de uso por origen; con clave, los
-  límites MUST ser más altos. Al superarlos, la respuesta MUST indicarlo y decir cuándo volver a
+- **FR-007**: La lectura MUST ser pública sin clave, con límites de uso por origen
+  (`api.limite_sin_clave_por_min`); con clave, los límites MUST ser más altos
+  (`api.limite_con_clave_por_min`). Al superarlos, la respuesta MUST indicarlo y decir cuándo volver a
   intentar. La lectura con o sin clave MUST devolver el mismo contenido.
 - **FR-008**: Una clave MUST poder escribir solo obras de su propia municipalidad, con la
   separación garantizada por row-level security.
@@ -221,16 +223,16 @@ corren pruebas de contrato contra cada adaptador de nube (AWS, GCP y Docker).
 - **FR-010**: Cada envío de evento MUST llevar una firma HMAC-SHA256, calculada con el secreto del
   receptor sobre la marca de tiempo y el cuerpo, la marca de tiempo y una clave de idempotencia
   única por evento.
-- **FR-011**: Si el receptor falla, el envío MUST reintentarse con esperas crecientes durante 24
-  horas como máximo, con la misma clave de idempotencia. Los envíos fallidos MUST verse en el
+- **FR-011**: Si el receptor falla, el envío MUST reintentarse con esperas crecientes durante
+  `webhook.reintentos_max_horas` como máximo, con la misma clave de idempotencia. Los envíos fallidos MUST verse en el
   panel.
-- **FR-012**: `punto.sin_fotos` MUST enviarse una sola vez cuando un punto cumple 14 días sin
-  fotos aprobadas, y no otra vez hasta que el punto vuelva a tener fotos.
+- **FR-012**: `punto.sin_fotos` MUST enviarse una sola vez cuando un punto cumple
+  `panel.punto_sin_fotos_dias` días sin fotos aprobadas, y no otra vez hasta que el punto vuelva a tener fotos.
 - **FR-013**: `resumen.semanal` MUST enviarse al inicio de cada semana con los datos agregados de
   la semana anterior.
 - **FR-014**: Ningún evento MUST llevar nada que no esté en la página pública: ni comentarios,
   ni códigos de caso, ni contactos, ni datos de funcionarios, ni fotos sin aprobar.
-- **FR-015**: El receptor MUST poder rotar su secreto; durante 24 horas los eventos MUST firmarse
+- **FR-015**: El receptor MUST poder rotar su secreto; durante `webhook.rotacion_secreto_horas` los eventos MUST firmarse
   con el secreto viejo y el nuevo.
 - **FR-016**: Una administradora MUST poder cargar obras con un archivo CSV desde el panel. Cada
   fila MUST validarse y aplicarse con las mismas reglas que `PUT /v1/obras/{cui}`, y el panel
@@ -295,6 +297,10 @@ corren pruebas de contrato contra cada adaptador de nube (AWS, GCP y Docker).
 
 ## Assumptions
 
+- Los números de comportamiento se citan por su clave del catálogo de parámetros (principio
+  XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
+  inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
+  defecto.
 - El CUI es el código único de inversión de cada obra pública en Perú y sirve como identificador
   estable.
 - La ficha oficial de la página pública (especificaciones 006 y 007) sale de las cargas por esta
@@ -302,5 +308,6 @@ corren pruebas de contrato contra cada adaptador de nube (AWS, GCP y Docker).
   pasa por esta misma validación.
 - El área de trabajo se envía como un polígono en coordenadas geográficas estándar.
 - La lectura del resumen y del time-lapse expone solo datos que ya son públicos en la página.
-- La semana va de lunes a domingo en la hora de Perú, como en la especificación 003.
+- La semana va de lunes a domingo en la zona horaria del perfil de país, como en la
+  especificación 003. En Perú es America/Lima (UTC−5).
 - Solo se usan obras, CUI y clientes de demostración (principio X).

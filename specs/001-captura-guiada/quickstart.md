@@ -4,6 +4,10 @@ Guía para comprobar de punta a punta que la especificación 001 funciona. No co
 implementación: los detalles están en [data-model.md](./data-model.md), en
 [contracts/](./contracts/) y, más adelante, en `tasks.md`.
 
+
+Los escenarios usan los valores por defecto del catálogo de parámetros (especificación 009,
+principio XIII). Una prueba que cambia un valor lo dice de forma explícita.
+
 ## Requisitos
 
 - Node 24 y pnpm 12 (corepack).

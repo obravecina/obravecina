@@ -169,21 +169,22 @@ comportan la propuesta y la aprobación.
 
 ### Edge Cases
 
-- La vecina no tiene buena señal de ubicación: se aplica la misma espera de hasta 30 segundos que
-  en la captura (especificación 001); si el margen de error no permite saber si está fuera del
-  área y a 300 m o menos, no se puede proponer desde ahí.
+- La vecina no tiene buena señal de ubicación: se aplica la misma espera
+  (`captura.espera_gps_s`) que en la captura (especificación 001); si el margen de error no
+  permite saber si está fuera del área y a `propuesta.distancia_max_m` o menos, no se puede proponer desde ahí.
 - El teléfono no tiene brújula: la vecina indica el rumbo tocando en el mapa hacia dónde mira la
   cámara.
 - El difuminado de la primera foto falla: la propuesta no se envía y queda pendiente como
   cualquier foto (especificación 002).
-- Sin conexión: la propuesta se guarda junto con su foto pendiente hasta 24 horas.
+- Sin conexión: la propuesta se guarda junto con su foto pendiente hasta
+  `captura.envio_pendiente_max_horas`.
 - Dos propuestas casi iguales llegan el mismo día desde teléfonos distintos: la segunda se marca
   como posible duplicado de la primera, aunque esta aún no esté aprobada.
 - El motivo escrito por la vecina trae un nombre, un DNI o un teléfono: pasa por el mismo filtro
   que los comentarios (especificación 003).
 - La obra cambia de área después de recibir propuestas: las propuestas pendientes se revisan otra
   vez contra la nueva área y el funcionario ve el resultado.
-- Una propuesta queda sin revisar 30 días: el panel la resalta como atrasada.
+- Una propuesta queda sin revisar `propuesta.atrasada_dias` días: el panel la resalta como atrasada.
 
 ## Requirements *(mandatory)*
 
@@ -191,15 +192,15 @@ comportan la propuesta y la aprobación.
 
 - **FR-001**: Desde la página de una obra, un vecino MUST poder proponer un punto nuevo sin
   cuenta, con ubicación, rumbo de la cámara (medido por el teléfono o marcado en el mapa si no hay
-  brújula), primera foto y motivo (hasta 200 caracteres). La app MUST NOT pedir dirección
+  brújula), primera foto y motivo (hasta `propuesta.motivo_max_caracteres` caracteres). La app MUST NOT pedir dirección
   postal.
 - **FR-002**: La primera foto MUST pasar por el difuminado en el teléfono y la cuarentena del
   servidor (especificación 002), y la pantalla MUST mostrar "No ingreses a la obra".
-- **FR-003**: El sistema MUST rechazar la propuesta si la ubicación está a más de 300 m del borde
-  del área de la obra o dentro de ella, con un mensaje claro en el idioma activo.
+- **FR-003**: El sistema MUST rechazar la propuesta si la ubicación está a más de
+  `propuesta.distancia_max_m` del borde del área de la obra o dentro de ella, con un mensaje claro en el idioma activo.
 - **FR-004**: El sistema MUST marcar la propuesta como "posible duplicado" si existe un punto
-  activo, o una propuesta pendiente, a menos de 15 m y con un rumbo que difiere en menos de 30
-  grados. La marca no impide el envío.
+  activo, o una propuesta pendiente, a menos de `propuesta.duplicado_distancia_m` y con un rumbo que
+  difiere en menos de `propuesta.duplicado_rumbo_grados`. La marca no impide el envío.
 - **FR-005**: Al enviar, el vecino MUST recibir un código de propuesta difícil de adivinar, y la
   app MUST guardar en el teléfono la lista de sus propuestas.
 - **FR-006**: Un funcionario con rol de moderación MUST poder aprobar, ajustar y aprobar,
@@ -214,9 +215,10 @@ comportan la propuesta y la aprobación.
 - **FR-010**: Con el código, cualquier persona MUST poder ver el estado de la propuesta (en
   revisión, aprobada, ajustada, fusionada o rechazada) y, si fue rechazada, su motivo en el
   idioma activo. La vista MUST NOT mostrar la foto ni el motivo escrito por el vecino.
-- **FR-011**: El sistema MUST aceptar una sola propuesta por teléfono, obra y semana, con el mismo
+- **FR-011**: El sistema MUST aceptar como máximo `propuesta.por_telefono_obra_semana` propuestas
+  por teléfono, obra y semana, con el mismo
   tipo de identificador anónimo que rota cada semana que usa la especificación 003.
-- **FR-012**: Cada obra MUST tener un máximo de puntos activos configurable por la municipalidad.
+- **FR-012**: Cada obra MUST tener un máximo de puntos activos (`obra.puntos_max_activos`).
   Las propuestas MUST seguir aceptándose cuando la obra está en su máximo, y la app MUST avisar
   antes de empezar: "Esta obra ya tiene todos sus puntos; tu propuesta podría reemplazar a uno o
   unirse a uno existente". Un funcionario MUST NOT poder aprobar una propuesta que supere el
@@ -233,7 +235,7 @@ comportan la propuesta y la aprobación.
 - **FR-017**: Las pruebas automáticas de las revisiones de distancia, área y duplicado, y del
   límite semanal, MUST escribirse antes de implementarlas (principio VIII).
 - **FR-018**: Al aprobar, o al ajustar y aprobar, el funcionario MUST poner al punto un nombre
-  público corto de referencia (hasta 60 caracteres). La página pública MUST mostrar ese nombre y
+  público corto de referencia (hasta `punto.nombre_max_caracteres` caracteres). La página pública MUST mostrar ese nombre y
   MUST NOT mostrar el motivo escrito por el vecino.
 
 ### Key Entities
@@ -242,7 +244,7 @@ comportan la propuesta y la aprobación.
   motivo filtrado, código de propuesta, marca de posible duplicado (con el punto o propuesta
   parecido), estado y motivo de rechazo.
 - **Área de la obra**: polígono del lugar de trabajo. Define "dentro de la obra" y desde dónde se
-  miden los 300 m.
+  mide `propuesta.distancia_max_m`.
 - **Punto de foto**: el mismo de la especificación 001; una propuesta aprobada crea uno, con el
   nombre público que pone el funcionario.
 - **Motivo de rechazo**: lista fija con texto en español y en inglés.
@@ -263,8 +265,11 @@ comportan la propuesta y la aprobación.
 
 ## Assumptions
 
-- La distancia de 300 m se mide desde el borde del área de la obra.
-- El máximo de puntos activos por obra es 12 por defecto.
+- Los números de comportamiento se citan por su clave del catálogo de parámetros (principio
+  XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
+  inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
+  defecto.
+- La distancia `propuesta.distancia_max_m` se mide desde el borde del área de la obra.
 - Los motivos de rechazo por defecto son: "No muestra la obra", "Ya existe un punto que muestra
   este lugar", "El lugar no es seguro", "El lugar es privado" y "Otro".
 - Las colas y el panel son de la especificación 004; el mapa con los puntos aprobados es de la

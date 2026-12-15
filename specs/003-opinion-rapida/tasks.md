@@ -26,7 +26,8 @@ FR-018): sus pruebas van primero y deben fallar. Cada FR-### tiene al menos una 
 
 Las mismas de [001/tasks.md](../001-captura-guiada/tasks.md). Además: la IP nunca se guarda ni
 se registra (FR-019), el comentario nunca es público (FR-009) y el filtro de datos personales no
-usa IA (research.md D-42).
+usa IA (research.md D-42). Los números se leen del catálogo (001/research.md D-17, T069 de la
+001), también en las vistas SQL con `parametro_vigente`.
 
 ---
 
@@ -41,7 +42,7 @@ usa IA (research.md D-42).
 
 **⚠️ CRITICAL**: Bloquea todas las historias de la 003.
 
-- [ ] T003 Migración `migrations/0008_temas.sql`: tabla de data-model.md `temas` (`municipalidad_id`, `texto_es`, `texto_en`, `orden`, `estado`) con 8 activos como máximo por municipalidad (disparador de validación sin `SECURITY DEFINER`), lectura pública de los activos y escritura solo para el rol de administración (la tabla de roles llega con 004: dejar la política escrita contra `roles_funcionario` y crear ahora una tabla mínima si aún no existe), más las semillas de temas base de demostración (research.md D-47).
+- [ ] T003 Migración `migrations/0008_temas.sql`: tabla de data-model.md `temas` (`municipalidad_id`, `texto_es`, `texto_en`, `orden`, `estado`) con `opinion.temas_max_activos` activos como máximo por municipalidad (disparador de validación sin `SECURITY DEFINER`), lectura pública de los activos y escritura solo para el rol de administración (la tabla de roles llega con 004: dejar la política escrita contra `roles_funcionario` y crear ahora una tabla mínima si aún no existe), más las semillas de temas base de demostración (research.md D-47).
 - [ ] T004 Actualizar `packages/ports/src/index.ts`: `Opinion` y `RepositorioOpiniones` según data-model.md `opiniones`, más `RepositorioTemas`, `RepositorioHuellas`, y `RepositorioGrupos`; extender la batería `tests/contrato/puertos.ts` y los adaptadores en memoria de `packages/adapters-local/src/memoria.ts`.
 
 ---
@@ -56,7 +57,7 @@ comentario opcional, o salta el paso.
 ### Tests for User Story 1 ⚠️
 
 - [ ] T005 [P] [US1] Prueba de contrato de `GET /v1/municipalidades/{id}/temas` y `POST /v1/opiniones` contra `contracts/opinion.openapi.yaml` en `tests/contrato/opinion.api.test.ts`.
-- [ ] T006 [P] [US1] Pruebas de ruta en `server/src/rutas/v1/opiniones.test.ts` con los nombres `FR-001`, `FR-002` y `FR-007`: sin captura válida del mismo teléfono y punto, con menos de 24 h, responde 422 (research.md D-40); la fila guardada no tiene `captura_id` ni token; los límites de calificación, temas y comentario de data-model.md `opiniones` se validan.
+- [ ] T006 [P] [US1] Pruebas de ruta en `server/src/rutas/v1/opiniones.test.ts` con los nombres `FR-001`, `FR-002` y `FR-007`: sin captura válida del mismo teléfono y punto, con menos de `captura.envio_pendiente_max_horas`, responde 422 (research.md D-40); la fila guardada no tiene `captura_id` ni token; los límites de calificación, temas y comentario de data-model.md `opiniones` se validan.
 - [ ] T007 [P] [US1] Prueba e2e en `tests/e2e/opinion.spec.ts` con los nombres `FR-001`, `FR-003`, `FR-004`, `FR-013` y SC-001: la pantalla aparece después del envío; con solo la calificación se envía en menos de 10 s; "Ahora no" vuelve al inicio sin tocar la foto; en inglés todo aparece en inglés, temas incluidos.
 - [ ] T008 [P] [US1] Prueba e2e de accesibilidad en `tests/e2e/a11y-opinion.spec.ts` con el nombre `FR-014`: cada valor de la escala tiene etiqueta, se usa con teclado y lector de pantalla y no depende solo del color; axe sin errores críticos.
 
@@ -111,7 +112,7 @@ solo lo ve la municipalidad.
 
 ## Phase 6: User Story 4 - Resultados solo con 10 o más opiniones (Priority: P2)
 
-**Goal**: Promedio, distribución y temas solo con 10 o más opiniones en las últimas 4 semanas,
+**Goal**: Promedio, distribución y temas solo con `opinion.minimo_publicar` o más opiniones en las últimas `opinion.ventana_semanas` semanas,
 con su base visible; la obra suma sus puntos; la tendencia semanal sigue la misma regla.
 
 **Independent Test**: quickstart.md, escenario 4.
@@ -131,7 +132,7 @@ con su base visible; la obra suma sus puntos; la tendencia semanal sigue la mism
 ## Phase 7: User Story 5 - Aviso de opiniones coordinadas (Priority: P2)
 
 **Goal**: Los grupos iguales desde pocas redes y pocos teléfonos se separan del resultado y se
-advierten, sin bloquear ni borrar nada; las huellas viven 48 h.
+advierten, sin bloquear ni borrar nada; las huellas viven `opinion.huella_red_horas`.
 
 **Independent Test**: quickstart.md, escenarios 5 y 6.
 
@@ -147,7 +148,7 @@ advierten, sin bloquear ni borrar nada; las huellas viven 48 h.
 - [ ] T031 [US5] Migración `migrations/0011_huellas_y_grupos.sql`: tablas de data-model.md `huellas_opinion` (`opinion_id`, `huella_red`, `id_anonimo_semana`, `borrar_despues_de`) y `grupos_sospechosos` (`punto_id`, `dia`, `calificacion`, `temas`, `cantidad`, `redes`, `telefonos`, `estado`, `decidido_por`, `decidido_en`), con grants y RLS, hasta que pasen T028 y T030.
 - [ ] T032 [US5] Implementar `packages/domain/src/grupos-coordinados.ts` (umbrales de research.md D-44 como constantes), hasta que pase T027.
 - [ ] T033 [US5] Implementar `server/src/middleware/sin-ip-en-registros.ts`, hasta que pase T029, y en `server/src/rutas/v1/opiniones.ts` el cálculo de la huella con la clave `huella_red_dia` (research.md D-43) y la detección después de cada opinión, sin cambiar la respuesta.
-- [ ] T034 [US5] Agregar a `server/src/rutas/cron.ts` el borrado de huellas y claves de más de 48 h (FR-019).
+- [ ] T034 [US5] Agregar a `server/src/rutas/cron.ts` el borrado de huellas y claves más viejas que `opinion.huella_red_horas` (FR-019).
 - [ ] T035 [US5] Agregar a `packages/adapters-aws` y `packages/adapters-local` la lectura de la IP del cliente desde el encabezado correcto de cada nube, detrás de un puerto `OrigenPedido`, y probarla en la batería de contrato.
 - [ ] T036 [US5] Actualizar en `apps/web/src/i18n/es.ts` y `en.ts` el texto del aviso de privacidad con la huella temporal de red (FR-021), de modo que cambie su versión y vuelva a mostrarse (001, FR-019), y agregar la prueba `FR-021` en `apps/web/src/privacidad/aviso.test.ts`.
 

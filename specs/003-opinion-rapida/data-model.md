@@ -26,8 +26,8 @@ Lectura pública de los temas activos; escritura solo de funcionarios con rol de
 | `punto_id`, `obra_id` | `uuid` FK | |
 | `semana` | `date` | lunes de la semana de la captura en `America/Lima` (D-41) |
 | `calificacion` | `smallint` | 1 a 5 (FR-002) |
-| `temas` | `uuid[]` | 0 a 3 elementos, temas de la municipalidad de la obra |
-| `comentario` | `text` nullable | ya filtrado (D-42), 280 caracteres como máximo |
+| `temas` | `uuid[]` | 0 a `opinion.temas_max_por_opinion` elementos, temas de la municipalidad de la obra |
+| `comentario` | `text` nullable | ya filtrado (D-42), `opinion.comentario_max_caracteres` como máximo |
 | `comentario_tuvo_ocultamiento` | `boolean` | |
 | `estado_comentario` | `text` nullable | `pendiente` \| `aprobado` \| `rechazado` (D-46) |
 | `id_anonimo_semana` | `text` | **único** (D-41) |
@@ -42,14 +42,14 @@ Lectura pública de los temas activos; escritura solo de funcionarios con rol de
 
   Nunca se borra (FR-012).
 
-## `huellas_opinion` (vive 48 h)
+## `huellas_opinion` (vive `opinion.huella_red_horas`)
 
 | Campo | Tipo | Reglas |
 |---|---|---|
 | `opinion_id` | `uuid` FK | |
 | `huella_red` | `text` | HMAC con la clave del día (D-43) |
 | `id_anonimo_semana` | `text` | para contar teléfonos distintos (FR-020) |
-| `borrar_despues_de` | `timestamptz` | `creada + 48 h`; el cron borra (FR-019) |
+| `borrar_despues_de` | `timestamptz` | `creada + opinion.huella_red_horas`; el cron borra (FR-019) |
 
 Solo `service_role`; ninguna política para `anon` ni `authenticated`.
 
@@ -69,9 +69,9 @@ Solo `service_role`; ninguna política para `anon` ni `authenticated`.
 
 | Vista | Columnas | Regla |
 |---|---|---|
-| `v_resultado_punto` | `punto_id`, `base`, `pocas_opiniones`, `promedio`, `distribucion[5]`, `temas_top` | últimas 4 semanas; con `base < 10`, cifras nulas |
+| `v_resultado_punto` | `punto_id`, `base`, `pocas_opiniones`, `promedio`, `distribucion[5]`, `temas_top` | últimas `opinion.ventana_semanas` semanas; con `base` menor que `opinion.minimo_publicar`, cifras nulas |
 | `v_resultado_obra` | igual, por `obra_id` | suma de todos los puntos (FR-022) |
-| `v_tendencia_semanal` | `obra_id`, `punto_id` nullable, `semana`, `base`, `pocas_opiniones`, `promedio` | cifra solo si `base ≥ 10` (FR-023) |
+| `v_tendencia_semanal` | `obra_id`, `punto_id` nullable, `semana`, `base`, `pocas_opiniones`, `promedio` | cifra solo si `base` llega a `opinion.minimo_publicar` (FR-023) |
 
 ## `adopciones` (piloto, fuera del MVP; D-48)
 

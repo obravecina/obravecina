@@ -252,11 +252,13 @@ datos; todos los intentos fallan.
   o otra persona con rol de administración de su misma municipalidad reinicia su segundo factor;
   el reinicio queda en la auditoría. Nunca se reinicia solo con un enlace por correo.
 - La única administradora pierde su teléfono y sus códigos: solo la persona que opera la
-  instalación puede reiniciar su segundo factor, y queda en la auditoría.
+  instalación puede reiniciar su segundo factor, después de verificarla fuera del sistema, y
+  queda en la auditoría (especificación 009, historia 4 y FR-004).
 - Una sesión de demostración está abierta cuando corre el reinicio: la sesión sigue, pero ve los
   datos ya reiniciados.
-- Alguien intenta marcar como demostración una municipalidad que no lo es: solo la persona que
-  opera la instalación puede poner esa marca, y queda en la auditoría.
+- Alguien intenta marcar como demostración una municipalidad que no lo es: se rechaza. La marca
+  solo se pone al crear la municipalidad y no se puede poner ni quitar después (especificación
+  009, FR-003).
 - Se dan de baja a una funcionaria: sus sesiones abiertas se cierran en la siguiente acción y sus
   entradas de auditoría se conservan.
 - Una municipalidad se queda sin administradoras: solo la persona que opera la instalación puede
@@ -283,17 +285,19 @@ datos; todos los intentos fallan.
 - **FR-003**: El segundo factor MUST ser un código de 6 dígitos de una aplicación de
   autenticación. El funcionario MAY registrar además una llave de acceso del teléfono (passkey)
   como alternativa.
-- **FR-004**: La sesión MUST cerrarse tras 30 minutos sin actividad y MUST durar como máximo 12
-  horas.
+- **FR-004**: La sesión MUST cerrarse tras `panel.sesion_inactividad_min` sin actividad y MUST
+  durar como máximo `panel.sesion_max_horas`.
 - **FR-005**: Para cada obra, el panel MUST mostrar: preocupaciones (promedio, distribución y
-  temas más marcados de las últimas 4 semanas), tendencia semanal, puntos sin fotos, y contadores
+  temas más marcados de las últimas `opinion.ventana_semanas` semanas), tendencia semanal, puntos sin fotos, y contadores
   de fotos y comentarios por moderar, preguntas y puntos propuestos por revisar. Las cifras de
-  opinión MUST seguir la regla de 10 opiniones de la especificación 003.
+  opinión MUST seguir la regla de `opinion.minimo_publicar` de la especificación 003.
 - **FR-006**: Un punto MUST figurar en "Puntos sin fotos" cuando no tenga capturas aprobadas en
-  los últimos 14 días, con la fecha de su última foto aprobada.
+  los últimos `panel.punto_sin_fotos_dias` días, con la fecha de su última foto aprobada.
 - **FR-007**: La cola de fotos MUST mostrar el punto, la fecha, las marcas de la captura
-  ("captura manual", "ubicación imprecisa", "corregida en servidor") y MUST ordenar primero las
-  "corregidas en servidor" y luego las más antiguas.
+  ("captura manual", "ubicación imprecisa", "corregida en servidor") y la fecha en que se
+  borrará. MUST ordenar primero las "Por vencer" (a `fotos.aviso_por_vencer_dias` o menos de
+  cumplir `fotos.cuarentena_max_dias`; especificación 009, FR-019), luego las "corregidas en
+  servidor" y luego las más antiguas.
 - **FR-008**: Para cada foto, el funcionario con rol de moderación MUST poder aprobarla,
   difuminar zonas extra antes de aprobarla o rechazarla con un motivo de una lista. Una foto
   rechazada MUST borrarse.
@@ -334,8 +338,10 @@ datos; todos los intentos fallan.
 - **FR-022**: Al configurar el segundo factor, el funcionario MUST recibir códigos de
   recuperación de un solo uso, que se muestran una sola vez y se guardan solo como hash.
 - **FR-023**: Solo otra persona con rol de administración de la misma municipalidad MUST poder
-  reiniciar el segundo factor de un funcionario, y el reinicio MUST quedar en la auditoría. El
-  segundo factor MUST NOT poder reiniciarse solo con un correo.
+  reiniciar el segundo factor de un funcionario, y el reinicio MUST quedar en la auditoría. La
+  única excepción es la única administradora activa: su segundo factor lo reinicia el operador
+  de la instalación (especificación 009, FR-004). El segundo factor MUST NOT poder reiniciarse
+  solo con un correo.
 - **FR-024**: La municipalidad marcada como demostración MUST ofrecer el botón "Entrar como
   funcionario de demostración", que abre su panel sin contraseña ni doble factor. Es la única
   excepción a FR-001 (constitución, principio II; ADR 0008).
@@ -344,9 +350,11 @@ datos; todos los intentos fallan.
   respuestas y consultar la auditoría, pero MUST NOT invitar, dar de baja, cambiar roles ni
   enviar correos.
 - **FR-026**: Los datos de la municipalidad de demostración, incluida su auditoría, MUST volver a
-  su estado inicial cada 6 horas con la tarea programada, sin tocar ninguna otra municipalidad.
+  su estado inicial cada `demo.reinicio_horas` con la tarea programada, sin tocar ninguna otra municipalidad.
 - **FR-027**: Solo la persona que opera la instalación MUST poder marcar una municipalidad como
-  demostración. Cualquier otra municipalidad MUST exigir doble factor sin excepción.
+  demostración, y solo al crearla, con datos de demostración; la marca MUST NOT poder ponerse ni
+  quitarse después (especificación 009, FR-003). Cualquier otra municipalidad MUST exigir doble
+  factor sin excepción.
 - **FR-028**: Las respuestas "nos dijeron, hicimos" MUST escribirse en español. Cada
   municipalidad MUST poder activar o desactivar la publicación también en inglés; viene activada
   en la municipalidad de demostración y desactivada por defecto en las demás. El cambio lo hace
@@ -360,7 +368,7 @@ datos; todos los intentos fallan.
   Spanish". Si se edita el texto en español, la versión en inglés anterior MUST dejar de
   mostrarse hasta que se apruebe una nueva. Ambas etiquetas viven en el catálogo de mensajes.
 - **FR-031**: Cada entrada de auditoría MUST conservarse completa durante el plazo de su
-  municipalidad: 5 años desde la entrada por defecto, configurable por el rol de administración.
+  municipalidad (`auditoria.conservacion_anios`), configurable por el rol de administración.
   Un cambio de plazo MUST quedar en la auditoría y aplicarse solo a entradas que aún no
   vencieron.
 - **FR-032**: Al vencer el plazo, el sistema MUST quitar de la entrada el nombre y cualquier otro
@@ -411,6 +419,10 @@ datos; todos los intentos fallan.
 
 ## Assumptions
 
+- Los números de comportamiento se citan por su clave del catálogo de parámetros (principio
+  XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
+  inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
+  defecto.
 - El servicio de inicio de sesión se define en el plan.
 - La persona que opera la instalación crea cada municipalidad y su primera administradora.
 - Los motivos de rechazo de fotos son una lista fija con texto en español e inglés (por ejemplo:
@@ -418,7 +430,8 @@ datos; todos los intentos fallan.
 - La traducción la propone el proveedor de IA detrás de un puerto (principio VI); el plan elige
   el modelo.
 - Pendiente del piloto: el oficial de datos o el área legal de cada municipalidad confirma el
-  plazo de conservación de la auditoría; mientras tanto vale el valor por defecto de 5 años.
+  plazo de conservación de la auditoría; mientras tanto vale el valor por defecto de
+  `auditoria.conservacion_anios`.
 - Los datos del panel salen de las especificaciones 001 a 003, 005 y 006; la página pública es la
   especificación 007.
 - Solo se usan municipalidades, obras y funcionarios de demostración (principio X).

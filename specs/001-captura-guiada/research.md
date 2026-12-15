@@ -219,6 +219,30 @@ leyeron de la copia local del skill.
   `local backend seed`. Solo hay datos de demostración (principio X). El reinicio de la
   demostración cada 6 horas (ADR 0008) lo hace `/api/cron`.
 
+### D-17. Parámetros del catálogo (principio XIII)
+
+- **Decision**: Desde la 001, todo número de comportamiento (lo que cambia lo que vive el
+  vecino o la municipalidad, o la privacidad) se lee del catálogo de parámetros por su clave
+  (inventario de la especificación 009):
+  - `packages/domain/src/configuracion/` tiene el catálogo (clave, tipo, unidad, defecto, rango,
+    nivel, sentido de privacidad, textos es/en) y `valorVigente(clave, contexto)`, sin nube;
+  - la migración `migrations/0000_parametros.sql` crea `parametros_defecto` (generada desde el
+    catálogo) y la función SQL `parametro_vigente(clave, municipalidad, obra, punto)`, de solo
+    lectura y sin `SECURITY DEFINER`, que las vistas y las políticas usan en lugar de literales;
+  - la ficha del punto entrega al teléfono los valores vigentes que necesita la captura
+    (`parametros` en `PuntoPublico`).
+
+  En la 001 a la 003 `valorVigente` devuelve el valor por defecto del código (y del perfil de
+  país cuando exista). La herencia completa por niveles, la tabla de valores con RLS y la
+  pantalla de configuración llegan con la 009, sin cambiar a quien llama.
+- **Constantes técnicas**: los detalles internos de un algoritmo que no cambian lo que se
+  promete (tamaños de procesamiento, umbral de IoU, calidad de codificación, tiempo de
+  estabilidad de 500 ms, vigencia del POST firmado) quedan en el código, con nombre y prueba.
+- **Rationale**: El principio XIII exige un catálogo único; poner el punto de lectura desde el
+  primer día evita reescribir reglas cuando llegue la 009.
+- **Alternatives considered**: Constantes en el dominio y migrar en la 009 (doble trabajo y
+  números repartidos); leer la configuración en cada adaptador (rompe el principio VI).
+
 ## Decisiones propias de la captura guiada
 
 ### D-20. Sensores y cámara sin realidad aumentada
@@ -242,13 +266,15 @@ leyeron de la copia local del skill.
   un Web Worker con `OffscreenCanvas` reduce cada cuadro de la cámara a 160 px, calcula los bordes
   (Sobel) y mide la coincidencia con la silueta, con distancia de chaflán, unas 8 veces por
   segundo. La foto se dispara sola cuando:
-  - el rumbo está dentro de ±10°, si hay brújula;
-  - la inclinación está dentro de ±5°;
+  - el rumbo está dentro de `captura.tolerancia_rumbo_grados`, si hay brújula;
+  - la inclinación está dentro de `captura.tolerancia_inclinacion_grados`;
   - la coincidencia supera el umbral;
   - todo se mantiene así durante 500 ms (FR-007).
 
-  A los 20 s sin alinear aparece el disparo manual (FR-009). Los umbrales son constantes del
-  dominio (`packages/domain/src/captura.ts`), ajustables tras las pruebas en campo.
+  Al cumplir `captura.disparo_manual_tras_s` sin alinear aparece el disparo manual (FR-009).
+  Las tolerancias y los plazos salen del catálogo (D-17); el umbral de coincidencia con la
+  silueta y los 500 ms son constantes técnicas de `packages/domain/src/captura.ts`, ajustables
+  tras las pruebas en campo.
 - **Rationale**: Es liviano para un Android de gama media, funciona sin brújula (FR-008) y no
   depende de modelos pesados.
 - **Alternatives considered**: Detección de puntos clave tipo ORB en WASM (más precisa, pero más
@@ -279,8 +305,8 @@ leyeron de la copia local del skill.
 - **Decision**: Workbox precarga el armazón de la app. Las fichas de punto y las siluetas se
   guardan con `StaleWhileRevalidate` para la próxima visita. La foto **ya difuminada** se guarda
   en IndexedDB (`cola_envio`) con su punto, momento, modo de guía y marcas. Se reintenta al volver
-  `online`, al abrir la app y con Background Sync donde exista. Lo que pase de 24 horas desde la
-  captura se borra y se avisa (FR-018). La pantalla "Pendientes" lista y deja borrar.
+  `online`, al abrir la app y con Background Sync donde exista. Lo que pase de
+  `captura.envio_pendiente_max_horas` desde la captura se borra y se avisa (FR-018). La pantalla "Pendientes" lista y deja borrar.
 - **Rationale**: Es lo más simple que funciona en Android y en iOS (Safari no tiene Background
   Sync).
 

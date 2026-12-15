@@ -146,9 +146,9 @@ llegan al panel marcadas para atención humana con la barrera que las detectó.
 **Acceptance Scenarios**:
 
 1. **Given** la pantalla de pregunta, **When** el vecino toca "Emergencia", **Then** ve de
-   inmediato los teléfonos de emergencia de la municipalidad (por defecto Policía 105, Bomberos
-   116 y SAMU 106) con botones para llamar, antes de cualquier formulario, y no se guarda nada
-   salvo que decida seguir y enviar una pregunta.
+   inmediato los teléfonos de emergencia de la municipalidad (por defecto los del perfil de país;
+   en Perú, Policía 105, Bomberos 116 y SAMU 106) con botones para llamar, antes de cualquier
+   formulario, y no se guarda nada salvo que decida seguir y enviar una pregunta.
 2. **Given** la pantalla de pregunta, **When** el vecino toca "Denuncia", **Then** ve el canal
    oficial de denuncias de la municipalidad y, si sigue, su caso llega al panel marcado como
    "sensible" sin pasar por la IA.
@@ -247,14 +247,15 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   el funcionario ve la marca "idioma no soportado".
 - Una pregunta que no es sobre la obra (por ejemplo, sobre la recolección de basura): el borrador
   sugiere el canal municipal general y el funcionario decide.
-- Un caso sin reacción del vecino 14 días después de la respuesta: se cierra solo.
+- Un caso sin reacción del vecino `caso.cierre_sin_reaccion_dias` días después de la respuesta:
+  se cierra solo.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Desde la página de una obra, un vecino MUST poder enviar una pregunta (hasta 500
-  caracteres) sin cuenta.
+- **FR-001**: Desde la página de una obra, un vecino MUST poder enviar una pregunta (hasta
+  `caso.pregunta_max_caracteres` caracteres) sin cuenta.
 - **FR-002**: Al enviar, el vecino MUST recibir un código de caso que no se puede adivinar ni
   deducir de otros códigos, fácil de leer y de dictar. La app MUST guardar en el teléfono la lista
   de sus casos.
@@ -274,18 +275,20 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
 - **FR-008**: Antes de escribir, la app MUST preguntar "¿Es una emergencia, una denuncia o una
   consulta?" con tres botones. Ninguna de las barreras de detección MUST usar la IA.
 - **FR-009**: "Emergencia" MUST mostrar de inmediato los teléfonos de emergencia configurados por
-  la municipalidad, con botones para llamar, antes de cualquier formulario. La pregunta MUST
-  guardarse solo si el vecino decide seguir y enviarla, y en ese caso MUST ir a una persona.
+  la municipalidad, que parten de los del perfil de país (especificación 009, FR-015), con
+  botones para llamar, antes de cualquier formulario. La pregunta MUST guardarse solo si el
+  vecino decide seguir y enviarla, y en ese caso MUST ir a una persona.
 - **FR-010**: Si el vecino marca "No me sirvió", el caso MUST volver al panel como "Atención
   personal", y la nueva respuesta MUST escribirla una persona sin borrador de la IA.
 - **FR-011**: En el MVP, el sistema MUST NOT pedir, aceptar ni guardar correo, celular ni ningún
   otro contacto del vecino. El vecino sigue su caso solo con el código. Los avisos de respuesta
   quedan para el piloto.
-- **FR-012**: Un caso MUST cerrarse cuando el vecino marca "Me sirvió" o 14 días después de la
-  última respuesta sin reacción del vecino.
+- **FR-012**: Un caso MUST cerrarse cuando el vecino marca "Me sirvió" o
+  `caso.cierre_sin_reaccion_dias` días después de la última respuesta sin reacción del vecino.
 - **FR-013**: La pregunta MUST pasar por el filtro de nombres, DNI y teléfonos de la
   especificación 003 antes de guardarse y antes de llegar a la IA.
-- **FR-014**: Cada teléfono MUST poder enviar como máximo 3 preguntas por día.
+- **FR-014**: Cada teléfono MUST poder enviar como máximo `caso.preguntas_por_telefono_dia`
+  preguntas por día.
 - **FR-015**: *(Opcional en el MVP)* La IA MUST poder agrupar en el panel preguntas parecidas de
   una misma obra, y el funcionario MUST poder aprobar una respuesta para todo el grupo, que cada
   caso muestra en el idioma de su pregunta. El funcionario MUST poder sacar una pregunta de un
@@ -295,7 +298,7 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   (principio IX).
 - **FR-017**: Las pruebas automáticas del código de caso, de la detección de temas sensibles y
   peligros, y del límite de preguntas MUST escribirse antes de implementarlos (principio VIII).
-- **FR-018**: Si la IA falla o no responde en 30 segundos, el caso MUST llegar al panel sin
+- **FR-018**: Si la IA falla o no responde en `ia.tiempo_max_s`, el caso MUST llegar al panel sin
   borrador, y el vecino MUST ver el mismo estado "Tu pregunta está siendo revisada".
 - **FR-019**: "Denuncia" MUST mostrar el canal oficial de denuncias configurado por la
   municipalidad y MUST dejar seguir con un caso marcado como "sensible", que atiende una persona y
@@ -364,13 +367,18 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
 
 ## Assumptions
 
+- Los números de comportamiento se citan por su clave del catálogo de parámetros (principio
+  XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
+  inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
+  defecto.
 - La ficha oficial sale de los datos públicos de la obra (por su código único de inversión) que
   carga la especificación 008, guardados en caché.
 - Los temas sensibles por defecto son: denuncias de corrupción o cobros indebidos, acoso o
   violencia, problemas legales con la obra, salud y daños a la propiedad. Cada municipalidad
   configura su canal oficial para cada tema.
-- Los teléfonos de emergencia por defecto son los nacionales de Perú: Policía 105, Bomberos 116 y
-  SAMU 106. Cada municipalidad puede agregar los suyos (por ejemplo, serenazgo).
+- Los teléfonos de emergencia por defecto salen del perfil de país (especificación 009, FR-015).
+  En Perú son Policía 105, Bomberos 116 y SAMU 106. Cada municipalidad puede agregar los suyos
+  (por ejemplo, serenazgo).
 - Los avisos de respuesta por correo o celular quedan fuera del MVP, para el piloto. En el MVP el
   vecino vuelve a su caso con el código.
 - La historia 7 (agrupar preguntas) es opcional: si no alcanza el tiempo del MVP, queda para el

@@ -7,9 +7,10 @@
 ## Summary
 
 Antes de subir, el teléfono detecta caras y placas en la foto completa y en mosaicos con
-traslape, las cubre con pixelado y desenfoque con un 25% de margen, y vuelve a codificar la
-imagen sin metadatos, con 2048 px como máximo. Si los modelos no cargan o fallan, nada se sube:
-la foto espera en el almacenamiento privado del sitio hasta 24 h. En el servidor, cada foto entra
+traslape, las cubre con pixelado y desenfoque con el margen `difuminado.margen_pct`, y vuelve a codificar
+la imagen sin metadatos, con `difuminado.lado_max_px` como máximo. Si los modelos no cargan o
+fallan, nada se sube: la foto espera en el almacenamiento privado del sitio hasta
+`difuminado.pendiente_max_horas`. En el servidor, cada foto entra
 en cuarentena y se revisa con los mismos detectores y el mismo código (`@obravecina/edge-blur`).
 Si algo quedó sin cubrir, se corrige y se marca para la moderación.
 
@@ -70,11 +71,12 @@ evaluación de 200 fotos.
 | III. Seguridad verificable | Huella de los modelos dentro del código; CSP sin orígenes externos para modelos y WASM; las columnas nuevas con RLS. | ✅ |
 | IV. La IA ayuda, no decide | Los detectores no publican nada: la moderación humana aprueba (004). No se analizan emociones; solo se localizan zonas para cubrirlas. | ✅ |
 | VI. Abierto y portable | `edge-blur` no depende de ninguna nube; los detectores corren igual en las tres. | ✅ |
-| VII. Costo controlado | Detección en el teléfono; el servidor solo revisa fotos de 2048 px. | ✅ |
+| VII. Costo controlado | Detección en el teléfono; el servidor solo revisa fotos de `difuminado.lado_max_px` como máximo. | ✅ |
 | VIII. Pruebas primero | El difuminado es crítico: las pruebas de contrato de `edge-blur` y de la falla cerrada se escriben antes. | ✅ |
 | IX. Bilingüe, claro y accesible | Progreso, errores y la foto pendiente en el catálogo es/en; el progreso se anuncia por lector de pantalla. | ✅ |
 | X. Solo datos de demostración | Fotos de evaluación con permiso, fuera del repositorio público (D-39). | ✅ |
 | XI y XII | Sin cambios respecto de la 001: nada se despliega desde aquí. | ✅ |
+| XIII. Configurable con valores seguros | Cada número de comportamiento se lee del catálogo de parámetros (001/research.md D-17) por su clave; las pruebas usan los valores por defecto del catálogo, no literales. | ✅ |
 
 **Resultado**: pasa. Re-evaluado después de la fase 1: sin cambios.
 
@@ -105,7 +107,7 @@ packages/edge-blur/src/
 apps/web/src/
 ├── workers/difuminado.worker.ts   # onnxruntime-web, Lienzo con OffscreenCanvas
 ├── difuminado/                    # pantalla de revisión, zonas del vecino, progreso
-└── cola/pendientes-difuminar.ts   # OPFS e IndexedDB, 24 h
+└── cola/pendientes-difuminar.ts   # OPFS e IndexedDB, difuminado.pendiente_max_horas
 apps/web/public/modelos/           # *.onnx versionados (descargados y verificados)
 server/src/
 ├── difuminado/detector-node.ts    # onnxruntime-node con los mismos modelos
