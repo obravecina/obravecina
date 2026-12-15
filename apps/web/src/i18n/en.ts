@@ -13,4 +13,49 @@ export const en: Catalogo = {
   idioma: {
     selector: 'Language',
   },
+  parametros: {
+    captura: {
+      radio_validacion_m:
+        'Maximum distance, in meters, between the phone and the fixed point to accept the photo.',
+      espera_gps_s: 'Seconds to wait for a precise location before going on with an imprecise one.',
+      disparo_manual_tras_s: 'Seconds without alignment before the manual shutter is offered.',
+      tolerancia_rumbo_grados:
+        'Maximum difference in direction, in degrees, from the reference photo.',
+      tolerancia_inclinacion_grados:
+        'Maximum difference in tilt, in degrees, from the reference photo.',
+      fotos_por_telefono_punto_dia: 'Photos one phone can send per point per day.',
+      envio_pendiente_max_horas:
+        'Hours a photo can wait on the phone before it is sent. Can only go down.',
+    },
+    difuminado: {
+      pendiente_max_horas: 'Hours a photo can wait unblurred on the phone. Can only go down.',
+      margen_pct:
+        'Extra margin, as a percentage, around each blurred face or plate. Can only go up.',
+      lado_max_px: 'Longest side of the stored photo, in pixels. Can only go down.',
+      peso_objetivo_kb: 'Approximate size of each stored photo, in kilobytes.',
+      umbral_caras: 'Minimum confidence to blur a possible face. Can only go down, to cover more.',
+      umbral_placas:
+        'Minimum confidence to blur a possible license plate. Can only go down, to cover more.',
+    },
+    opinion: {
+      por_telefono_punto_semana: 'Opinions per person, point and week. Fixed by the constitution.',
+      minimo_publicar: 'Minimum opinions to publish a result. Can only go up.',
+      ventana_semanas: 'Weeks shown in the opinion trend.',
+      temas_max_activos: 'Topics the municipality can have active at the same time.',
+      temas_max_por_opinion: 'Topics a resident can mark in one opinion.',
+      comentario_max_caracteres: 'Maximum comment length, in characters. Can only go down.',
+      huella_red_horas: 'Hours the temporary network fingerprint is kept. Can only go down.',
+      coordinadas_min_iguales:
+        'Identical opinions that trigger a review for possible coordination.',
+      coordinadas_max_redes:
+        'Number of different networks above which it is not treated as coordination.',
+      coordinadas_max_telefonos:
+        'Number of different phones above which it is not treated as coordination.',
+    },
+    ia: {
+      tiempo_max_s: 'Seconds to wait for an AI answer before going on without a draft.',
+      modelo_bedrock: 'Amazon Bedrock model the AI uses. Only models with a known price.',
+      modelo_vertex: 'Vertex AI model the AI uses. Only models with a known price.',
+    },
+  },
 };

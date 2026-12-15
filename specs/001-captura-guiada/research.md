@@ -316,7 +316,7 @@ leyeron de la copia local del skill.
   (inventario de la especificación 009):
   - `packages/domain/src/configuracion/` tiene el catálogo (clave, tipo, unidad, defecto, rango,
     nivel, sentido de privacidad, textos es/en) y `valorVigente(clave, contexto)`, sin nube;
-  - la migración `migrations/0000_parametros.sql` crea `parametros_defecto` (generada desde el
+  - la migración `migrations/20261215093700_parametros.sql` crea `parametros_defecto` (generada desde el
     catálogo) y la función SQL `parametro_vigente(clave, municipalidad, obra, punto)`, de solo
     lectura y sin `SECURITY DEFINER`, que las vistas y las políticas usan en lugar de literales;
   - la ficha del punto entrega al teléfono los valores vigentes que necesita la captura

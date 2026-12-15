@@ -2,8 +2,12 @@ pnpm-lock.yaml
 dist/
 coverage/
 dev-dist/
+.amplify/
 .specify/
 .claude/skills/
 specs/
 LICENSE
 CLAUDE.md
+
+# amplify.jsonc: el CLI de Amplify Gen 3 rechaza las comas finales (ADR 0004).
+amplify.jsonc

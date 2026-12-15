@@ -1,0 +1,38 @@
+# Stack local y autohospedado (001/research.md D-05 y D-19; ADR 0012).
+# Sin secretos en el repositorio: lo que hace falta se pasa por el entorno.
+# - `docker compose up db`: solo PostgreSQL, para las pruebas pgTAP (sin contraseña, solo en
+#   127.0.0.1).
+# - `docker compose --profile completo up`: además PostgREST; exige PGRST_JWT_SECRET en el entorno.
+# - Almacén de fotos compatible con S3: pendiente. MinIO dejó de publicar imágenes de Docker; la
+#   alternativa se decide con T029 (ADR 0004).
+name: obravecina
+
+services:
+  db:
+    build: ./postgres
+    environment:
+      POSTGRES_DB: obravecina
+      POSTGRES_USER: postgres
+      # Solo para el stack local: el puerto se publica únicamente en 127.0.0.1.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - '127.0.0.1:${OBRAVECINA_PG_PORT:-54329}:5432'
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'obravecina']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  postgrest:
+    profiles: [completo]
+    image: postgrest/postgrest:v13.0.4
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://postgres@db:5432/obravecina
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:-} # JWKS de Better Auth (D-18); PostgREST no arranca sin ella
+    ports:
+      - '127.0.0.1:${OBRAVECINA_POSTGREST_PORT:-3009}:3000'

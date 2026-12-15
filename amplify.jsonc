@@ -1,0 +1,30 @@
+// Configuración de la app de Amplify Gen 3 (001/research.md D-01; ADR 0004).
+// Solo agentes en local: crear la app, desplegar y promover los hace Marco (principio XII).
+{
+  "name": "obravecina",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  // El adaptador corre por su cuenta el script "build" de la raíz (pnpm build) antes de empaquetar.
+  // El build en la nube falla con INTERNAL_SERVICE_ERROR: se despliega con
+  // scripts/desplegar-preview.sh (--prebuilt), que usa este mismo comando (ADR 0004).
+  "deploy": {
+    "install": "corepack enable && pnpm install --frozen-lockfile",
+    "build": "pnpm exec adapter-nodejs build --entrypoint server/dist/main.js --route /api --static-dir apps/web/dist",
+    "output_directory": ".amplify"
+  },
+  "spa_fallback": "/index.html",
+  "backend": {
+    // Solo los funcionarios inician sesión (principio II): sin registro abierto. El doble factor
+    // y las passkeys llegan con la 004 (001/research.md D-09).
+    "auth": {
+      "appName": "ObraVecina",
+      "emailAndPassword": {
+        "enabled": true,
+        "disableSignUp": true,
+        "minPasswordLength": 12
+      }
+    }
+  }
+}

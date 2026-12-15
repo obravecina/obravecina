@@ -1,0 +1,226 @@
+/**
+ * Catálogo de parámetros (principio XIII; 001/research.md D-17; inventario de la especificación
+ * 009). Ningún número de comportamiento queda fijo fuera de aquí. Sin dependencias de nube.
+ *
+ * Por ahora tiene las claves de 001 a 003 y las de IA. Las demás entran con su especificación.
+ * Los textos que explican cada parámetro viven en el catálogo de mensajes es/en de la web, bajo
+ * `parametros.<clave>` (principio IX).
+ */
+
+/** Niveles de herencia, de arriba abajo: código → país → instalación → municipalidad → obra o punto. */
+export const NIVELES = ['codigo', 'pais', 'instalacion', 'municipalidad', 'obra'] as const;
+export type Nivel = (typeof NIVELES)[number];
+/** Niveles que pueden fijar un valor (todos menos el código). */
+export type NivelConfigurable = Exclude<Nivel, 'codigo'>;
+
+/** Nivel más bajo que puede cambiar el parámetro, o "solo código" (se cambia por pull request). */
+export type CambiaDesde = NivelConfigurable | 'solo_codigo';
+
+/** Único sentido permitido para los parámetros que protegen los principios I a V. */
+export type SentidoPrivacidad = 'solo_bajar' | 'solo_subir';
+
+export type Unidad =
+  | 'metros'
+  | 'segundos'
+  | 'grados'
+  | 'horas'
+  | 'semanas'
+  | 'porcentaje'
+  | 'pixeles'
+  | 'kilobytes'
+  | 'fraccion'
+  | 'cantidad'
+  | 'caracteres'
+  | 'modelo';
+
+interface Base {
+  readonly clave: string;
+  readonly unidad: Unidad;
+  readonly cambiaDesde: CambiaDesde;
+  readonly privacidad?: SentidoPrivacidad;
+}
+
+export interface ParametroNumerico extends Base {
+  readonly tipo: 'entero' | 'decimal';
+  readonly defecto: number;
+  readonly min: number;
+  readonly max: number;
+}
+
+export interface ParametroTexto extends Base {
+  readonly tipo: 'texto';
+  readonly defecto: string;
+  /** Valores permitidos. Para los modelos de IA: los que tienen precio en el núcleo (D-10). */
+  readonly permitidos: readonly string[];
+}
+
+export type Parametro = ParametroNumerico | ParametroTexto;
+export type ValorParametro = number | string;
+
+function entero(
+  clave: string,
+  unidad: Unidad,
+  defecto: number,
+  min: number,
+  max: number,
+  cambiaDesde: CambiaDesde,
+  privacidad?: SentidoPrivacidad,
+): ParametroNumerico {
+  return {
+    clave,
+    tipo: 'entero',
+    unidad,
+    defecto,
+    min,
+    max,
+    cambiaDesde,
+    ...(privacidad && { privacidad }),
+  };
+}
+
+function decimal(
+  clave: string,
+  unidad: Unidad,
+  defecto: number,
+  min: number,
+  max: number,
+  cambiaDesde: CambiaDesde,
+  privacidad?: SentidoPrivacidad,
+): ParametroNumerico {
+  return {
+    clave,
+    tipo: 'decimal',
+    unidad,
+    defecto,
+    min,
+    max,
+    cambiaDesde,
+    ...(privacidad && { privacidad }),
+  };
+}
+
+export const catalogo: readonly Parametro[] = [
+  // 001, captura guiada
+  entero('captura.radio_validacion_m', 'metros', 25, 20, 30, 'obra'),
+  entero('captura.espera_gps_s', 'segundos', 30, 10, 60, 'municipalidad'),
+  entero('captura.disparo_manual_tras_s', 'segundos', 20, 10, 60, 'municipalidad'),
+  entero('captura.tolerancia_rumbo_grados', 'grados', 10, 5, 20, 'obra'),
+  entero('captura.tolerancia_inclinacion_grados', 'grados', 5, 2, 10, 'obra'),
+  entero('captura.fotos_por_telefono_punto_dia', 'cantidad', 1, 1, 3, 'municipalidad'),
+  entero('captura.envio_pendiente_max_horas', 'horas', 24, 1, 24, 'instalacion', 'solo_bajar'),
+  // 002, difuminado en el teléfono
+  entero('difuminado.pendiente_max_horas', 'horas', 24, 1, 24, 'instalacion', 'solo_bajar'),
+  entero('difuminado.margen_pct', 'porcentaje', 25, 25, 50, 'instalacion', 'solo_subir'),
+  entero('difuminado.lado_max_px', 'pixeles', 2048, 1024, 2048, 'instalacion', 'solo_bajar'),
+  entero('difuminado.peso_objetivo_kb', 'kilobytes', 500, 200, 700, 'instalacion'),
+  decimal('difuminado.umbral_caras', 'fraccion', 0.35, 0.2, 0.5, 'pais', 'solo_bajar'),
+  decimal('difuminado.umbral_placas', 'fraccion', 0.3, 0.2, 0.5, 'pais', 'solo_bajar'),
+  // 003, opinión rápida
+  entero('opinion.por_telefono_punto_semana', 'cantidad', 1, 1, 1, 'solo_codigo'),
+  entero('opinion.minimo_publicar', 'cantidad', 10, 10, 50, 'municipalidad', 'solo_subir'),
+  entero('opinion.ventana_semanas', 'semanas', 4, 2, 12, 'municipalidad'),
+  entero('opinion.temas_max_activos', 'cantidad', 8, 3, 12, 'municipalidad'),
+  entero('opinion.temas_max_por_opinion', 'cantidad', 3, 1, 5, 'municipalidad'),
+  entero(
+    'opinion.comentario_max_caracteres',
+    'caracteres',
+    280,
+    140,
+    500,
+    'municipalidad',
+    'solo_bajar',
+  ),
+  entero('opinion.huella_red_horas', 'horas', 48, 24, 48, 'instalacion', 'solo_bajar'),
+  entero('opinion.coordinadas_min_iguales', 'cantidad', 20, 10, 100, 'municipalidad'),
+  entero('opinion.coordinadas_max_redes', 'cantidad', 3, 1, 10, 'municipalidad'),
+  entero('opinion.coordinadas_max_telefonos', 'cantidad', 5, 1, 20, 'municipalidad'),
+  // IA (D-10). Los modelos permitidos crecen con la tabla de precios del núcleo.
+  entero('ia.tiempo_max_s', 'segundos', 30, 10, 50, 'instalacion'),
+  {
+    clave: 'ia.modelo_bedrock',
+    tipo: 'texto',
+    unidad: 'modelo',
+    defecto: 'us.amazon.nova-2-lite-v1:0',
+    permitidos: ['us.amazon.nova-2-lite-v1:0'],
+    cambiaDesde: 'instalacion',
+  },
+  {
+    clave: 'ia.modelo_vertex',
+    tipo: 'texto',
+    unidad: 'modelo',
+    defecto: 'gemini-3.1-flash-lite',
+    permitidos: ['gemini-3.1-flash-lite'],
+    cambiaDesde: 'instalacion',
+  },
+];
+
+const porClave = new Map(catalogo.map((p) => [p.clave, p]));
+
+/** Devuelve el parámetro de una clave; falla si la clave no está en el catálogo. */
+export function parametro(clave: string): Parametro {
+  const p = porClave.get(clave);
+  if (!p) throw new Error(`Parámetro desconocido: ${clave}`);
+  return p;
+}
+
+export type Validacion = { readonly ok: true } | { readonly ok: false; readonly motivo: string };
+
+/**
+ * Valida un valor que quiere fijar un nivel, frente al valor vigente del nivel de arriba
+ * (`referencia`, por defecto el del código): tipo, rango o lista permitida, nivel autorizado y
+ * sentido de privacidad (principio XIII).
+ */
+export function validarValor(
+  clave: string,
+  valor: ValorParametro,
+  nivel: NivelConfigurable,
+  referencia?: ValorParametro,
+): Validacion {
+  const p = parametro(clave);
+  if (p.cambiaDesde === 'solo_codigo') return { ok: false, motivo: 'solo_codigo' };
+  if (NIVELES.indexOf(nivel) > NIVELES.indexOf(p.cambiaDesde)) {
+    return { ok: false, motivo: 'nivel_no_autorizado' };
+  }
+  if (p.tipo === 'texto') {
+    if (typeof valor !== 'string' || !p.permitidos.includes(valor)) {
+      return { ok: false, motivo: 'valor_no_permitido' };
+    }
+    return { ok: true };
+  }
+  if (typeof valor !== 'number' || !Number.isFinite(valor)) return { ok: false, motivo: 'tipo' };
+  if (p.tipo === 'entero' && !Number.isInteger(valor)) return { ok: false, motivo: 'tipo' };
+  if (valor < p.min || valor > p.max) return { ok: false, motivo: 'fuera_de_rango' };
+  const arriba = typeof referencia === 'number' ? referencia : p.defecto;
+  if (p.privacidad === 'solo_bajar' && valor > arriba)
+    return { ok: false, motivo: 'menos_privado' };
+  if (p.privacidad === 'solo_subir' && valor < arriba)
+    return { ok: false, motivo: 'menos_privado' };
+  return { ok: true };
+}
+
+/** Valores fijados por nivel. En 001 a 003 solo hay código (y país cuando exista su perfil). */
+export type ValoresPorNivel = Partial<Record<NivelConfigurable, ValorParametro>>;
+
+/**
+ * Valor vigente: el del nivel más bajo que fijó uno válido. Un valor que no cumple las reglas
+ * frente al nivel de arriba se ignora y rige el de arriba (009 completa la herencia con su tabla
+ * y su pantalla, sin cambiar a quien llama).
+ */
+export function valorVigente(clave: string, niveles: ValoresPorNivel = {}): ValorParametro {
+  const p = parametro(clave);
+  let vigente: ValorParametro = p.defecto;
+  for (const nivel of NIVELES) {
+    if (nivel === 'codigo') continue;
+    const valor = niveles[nivel];
+    if (valor === undefined) continue;
+    if (validarValor(clave, valor, nivel, vigente).ok) vigente = valor;
+  }
+  return vigente;
+}
+
+/** Valor vigente de un parámetro numérico. Falla si la clave es de texto. */
+export function numeroVigente(clave: string, niveles: ValoresPorNivel = {}): number {
+  const valor = valorVigente(clave, niveles);
+  if (typeof valor !== 'number') throw new Error(`El parámetro ${clave} no es numérico`);
+  return valor;
+}
