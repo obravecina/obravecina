@@ -1,0 +1,160 @@
+openapi: 3.1.0
+info:
+  title: ObraVecina, opinión de 10 segundos
+  version: 1.0.0
+  description: >
+    Rutas de la especificación 003. Forman parte de /v1 y del contrato completo de la
+    especificación 008. Las respuestas nunca incluyen comentarios, identificadores anónimos ni
+    huellas de red.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: /api
+paths:
+  /v1/municipalidades/{municipalidadId}/temas:
+    get:
+      operationId: listarTemas
+      summary: Temas activos, con texto en español e inglés (FR-005).
+      parameters:
+        - name: municipalidadId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Temas.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 8
+                items:
+                  type: object
+                  required: [id, textoEs, textoEn]
+                  properties:
+                    id: { type: string, format: uuid }
+                    textoEs: { type: string }
+                    textoEn: { type: string }
+  /v1/opiniones:
+    post:
+      operationId: registrarOpinion
+      summary: Registra la opinión que sigue a una captura enviada (FR-001 a FR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PedidoOpinion' }
+      responses:
+        '201':
+          description: Opinión registrada. Si hubo ocultamiento, la app lo avisa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [comentarioTuvoOcultamiento]
+                properties:
+                  comentarioTuvoOcultamiento: { type: boolean }
+        '409':
+          description: Este teléfono ya opinó sobre el punto esta semana (FR-006, FR-025).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '422':
+          description: Captura inexistente, de otro teléfono, de otro punto o de hace más de 24 h; temas inválidos.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '429':
+          description: Demasiados pedidos.
+  /v1/puntos/{codigo}/resultado:
+    get:
+      operationId: resultadoPunto
+      summary: Resultado de las últimas 4 semanas con la regla de 10 (FR-010).
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}$' }
+      responses:
+        '200':
+          description: Resultado o "pocas opiniones".
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resultado' }
+  /v1/obras/{cui}/resultado:
+    get:
+      operationId: resultadoObra
+      summary: Suma de todos los puntos de la obra, misma regla (FR-022) y tendencia (FR-023).
+      parameters:
+        - name: cui
+          in: path
+          required: true
+          schema: { type: string, pattern: '^\d{7}$' }
+      responses:
+        '200':
+          description: Resultado de la obra con su tendencia semanal.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Resultado'
+                  - type: object
+                    properties:
+                      tendencia:
+                        type: array
+                        items:
+                          type: object
+                          required: [semana, base, pocasOpiniones]
+                          properties:
+                            semana: { type: string, format: date }
+                            base: { type: integer }
+                            pocasOpiniones: { type: boolean }
+                            promedio: { type: [number, 'null'] }
+components:
+  schemas:
+    PedidoOpinion:
+      type: object
+      required: [capturaId, tokenDispositivo, calificacion]
+      additionalProperties: false
+      properties:
+        capturaId: { type: string, format: uuid, description: Solo para validar; no se guarda (D-40). }
+        tokenDispositivo: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+        calificacion: { type: integer, minimum: 1, maximum: 5 }
+        temas:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items: { type: string, format: uuid }
+        comentario: { type: string, maxLength: 280 }
+    Resultado:
+      type: object
+      required: [base, pocasOpiniones, ventana]
+      properties:
+        ventana: { type: string, const: ultimas_4_semanas }
+        base: { type: integer, minimum: 0, description: Se muestra junto a la cifra. }
+        pocasOpiniones: { type: boolean, description: Verdadero si base < 10; entonces las cifras son nulas. }
+        promedio: { type: [number, 'null'], minimum: 1, maximum: 5 }
+        distribucion:
+          type: [array, 'null']
+          minItems: 5
+          maxItems: 5
+          items: { type: integer, minimum: 0 }
+        temasTop:
+          type: [array, 'null']
+          items:
+            type: object
+            required: [temaId, cantidad]
+            properties:
+              temaId: { type: string, format: uuid }
+              cantidad: { type: integer }
+    Problema:
+      type: object
+      required: [type, title, status, codigo]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        codigo:
+          type: string
+          enum: [ya_opino_esta_semana, captura_invalida, temas_invalidos, pedido_invalido]

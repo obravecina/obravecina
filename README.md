@@ -4,7 +4,7 @@
 
 An open-source civic participation plug-in for public works in Peru. Neighbors take photos from
 fixed viewpoints and share their opinion without creating an account; the municipality moderates
-and replies. The app is bilingual: Spanish by default, with a complete English version.
+and replies. The app is fully bilingual: it follows the browser language (Spanish if the browser is in Spanish, English otherwise), with a visible ES/EN switch and `?lang=es|en` links.
 
 > Early stage. This repository uses demo data only.
 

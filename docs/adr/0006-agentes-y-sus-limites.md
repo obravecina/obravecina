@@ -17,8 +17,9 @@ promuevan, reviertan ni borren ramas o datos.
 - **Permisos.** `.claude/settings.json` niega los comandos de despliegue, promoción, rollback y
   borrado de ramas de Amplify, `aws iam`, `git push origin main`, `rm -rf`, `sudo` y `brew`.
   El script, además, no deja que el agente haga push, cambie de rama ni use `gh` o `aws`.
-- **GitHub Actions solo para el CI**: lint, tipos, pruebas, gitleaks y revisión de dependencias.
-  No hay workflows de agentes, de despliegue ni de etiquetado.
+- **GitHub Actions para el CI**: lint, tipos, pruebas, gitleaks y revisión de dependencias. La
+  única excepción es el workflow de cron del ADR 0009, sin permisos ni credenciales de AWS. No
+  hay workflows de agentes, de despliegue ni de etiquetado.
 - **Más adelante, opcional:** agentes en Actions. Exigirán un ADR nuevo, permisos mínimos y las
   mismas prohibiciones.
 - Solo el mantenedor une a `main` y promueve a producción.

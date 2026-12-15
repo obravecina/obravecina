@@ -21,6 +21,11 @@ Razón: los vecinos y los transeúntes no dieron su consentimiento para ser iden
 
 - Los vecinos participan sin registrarse y siguen sus preguntas con un código de caso.
 - Solo los funcionarios inician sesión, y el doble factor MUST ser obligatorio para ellos.
+- Excepción única: la municipalidad de demostración puede ofrecer el acceso "Entrar como
+  funcionario de demostración", sin doble factor, para que cualquier persona que evalúe el
+  proyecto pruebe el panel. Ese acceso MUST alcanzar solo los datos de esa municipalidad, con la
+  separación garantizada por row-level security, y sus datos MUST reiniciarse cada 6 horas.
+  Cualquier otra municipalidad MUST exigir doble factor siempre (ADR 0008).
 
 Razón: pedir una cuenta aleja a los vecinos y acumula datos personales innecesarios.
 
@@ -64,17 +69,20 @@ Razón: pedir una cuenta aleja a los vecinos y acumula datos personales innecesa
   escritas antes de implementarse.
 - Cada requisito FR-### MUST tener al menos una prueba que cite su ID.
 
-### IX. Español claro por defecto, inglés completo y accesible
+### IX. Bilingüe, claro y accesible
 
-Español claro por defecto e inglés completo. Ningún texto fijo en el código: todo pasa por el
-catálogo de mensajes es/en. Meta WCAG 2.2 AA, y funciona en un Android de gama media con datos
-móviles.
+Bilingüe, claro y accesible. Español e inglés completos; el idioma sigue al navegador (español si
+está en español, inglés en cualquier otro caso), con selector ES/EN visible. Ningún texto fijo en
+el código: todo pasa por el catálogo de mensajes es/en. Textos sencillos, meta WCAG 2.2 AA, y
+funciona en un Android de gama media con datos móviles.
 
-- El español es el idioma por defecto y el inglés MUST estar completo: cada clave del catálogo
-  existe en los dos idiomas.
+- Español e inglés MUST estar completos: cada clave del catálogo existe en los dos idiomas.
+- El idioma sigue al navegador: español si su idioma principal es español, inglés en cualquier
+  otro caso. `?lang=es` o `?lang=en` en la URL y la elección hecha con el selector tienen
+  prioridad sobre el navegador.
+- El selector ES/EN MUST estar siempre visible.
 - Ningún texto visible o leído por lectores de pantalla MUST estar fijo en el código.
-- La persona elige el idioma con un selector ES/EN siempre visible.
-- Meta: WCAG 2.2 AA.
+- Textos sencillos. Meta: WCAG 2.2 AA.
 - La aplicación MUST funcionar en un Android de gama media con datos móviles.
 
 ### X. Solo datos de demostración
@@ -111,7 +119,10 @@ móviles.
 
 - Todo cambio entra por pull request. El CI (lint, tipos, pruebas, gitleaks y revisión de
   dependencias) MUST pasar antes de unir.
-- GitHub Actions se usa solo para el CI.
+- GitHub Actions se usa para el CI y para un único workflow de cron que llama a `/api/cron` cada
+  6 horas, porque Amplify no tiene tareas programadas. Ese workflow MUST tener el token de GitHub
+  sin ningún permiso, correr solo por horario o a mano, con tiempo límite corto, y usar solo el
+  secreto `CRON_SECRET`, enviado en un encabezado. No lleva credenciales de AWS (ADR 0009).
 - Cada pull request indica qué principios toca y qué requisitos FR-### cubre.
 
 ## Gobierno
@@ -122,4 +133,4 @@ móviles.
   o una sección, PATCH si se aclara la redacción.
 - Cada revisión de pull request verifica que el cambio cumple con estos principios.
 
-**Versión**: 2.0.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
+**Versión**: 3.2.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14

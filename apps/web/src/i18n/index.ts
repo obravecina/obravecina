@@ -32,20 +32,29 @@ export function crearI18n(idioma: Idioma): i18n {
   return instancia;
 }
 
-/** Mantiene `<html lang>` y el título en el idioma activo, y recuerda la elección. */
-export function sincronizarDocumento(instancia: i18n, almacen?: Pick<Storage, 'setItem'>): void {
-  const aplicar = (lng: string) => {
+export interface OpcionesSincronizacion {
+  /** Dónde recordar la elección del selector. */
+  readonly almacen?: Pick<Storage, 'setItem'> | undefined;
+  /** Se llama al cambiar de idioma, para dejar `?lang=` en la URL. */
+  readonly alCambiarIdioma?: ((idioma: Idioma) => void) | undefined;
+}
+
+/** Mantiene `<html lang>` y el título en el idioma activo, recuerda la elección y avisa del cambio. */
+export function sincronizarDocumento(instancia: i18n, opciones: OpcionesSincronizacion = {}): void {
+  const aplicar = (lng: string): Idioma => {
     const idioma = esIdioma(lng) ? lng : IDIOMA_POR_DEFECTO;
     document.documentElement.lang = IDIOMAS[idioma].htmlLang;
     document.title = instancia.t('app.titulo');
+    return idioma;
   };
   aplicar(instancia.language);
   instancia.on('languageChanged', (lng) => {
-    aplicar(lng);
+    const idioma = aplicar(lng);
     try {
-      almacen?.setItem(CLAVE_IDIOMA_GUARDADO, lng);
+      opciones.almacen?.setItem(CLAVE_IDIOMA_GUARDADO, idioma);
     } catch {
       // Modo privado o almacenamiento lleno: la elección dura solo esta visita.
     }
+    opciones.alCambiarIdioma?.(idioma);
   });
 }

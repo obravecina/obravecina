@@ -1,0 +1,211 @@
+openapi: 3.1.0
+info:
+  title: ObraVecina, captura guiada
+  version: 1.0.0
+  description: >
+    Rutas que usa la PWA para la captura guiada (especificación 001). Forman parte de /v1 y del
+    contrato completo de la especificación 008. Ninguna ruta guarda la ubicación del vecino
+    (FR-004).
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: /api
+paths:
+  /v1/puntos/{codigo}:
+    get:
+      operationId: obtenerPunto
+      summary: Ficha pública de un punto, abierta desde su QR (FR-001).
+      parameters:
+        - $ref: '#/components/parameters/Codigo'
+      responses:
+        '200':
+          description: Punto encontrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PuntoPublico' }
+        '404':
+          description: El código no existe.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/mapa/puntos:
+    get:
+      operationId: listarPuntosMapa
+      summary: Puntos activos dentro de un rectángulo, para el mapa (historia 3).
+      parameters:
+        - name: bbox
+          in: query
+          required: true
+          description: oeste,sur,este,norte en grados decimales.
+          schema: { type: string, pattern: '^-?\d+(\.\d+)?(,-?\d+(\.\d+)?){3}$' }
+      responses:
+        '200':
+          description: Lista de puntos.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 500
+                items: { $ref: '#/components/schemas/PuntoPublico' }
+  /v1/capturas/disponibilidad:
+    post:
+      operationId: verificarDisponibilidad
+      summary: Antes de abrir la cámara, dice si el teléfono ya capturó este punto hoy (FR-017).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [puntoCodigo, tokenDispositivo]
+              additionalProperties: false
+              properties:
+                puntoCodigo: { $ref: '#/components/schemas/CodigoPunto' }
+                tokenDispositivo: { $ref: '#/components/schemas/TokenDispositivo' }
+      responses:
+        '200':
+          description: Resultado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [disponible]
+                properties:
+                  disponible: { type: boolean }
+                  motivo: { type: string, enum: [ya_capturado_hoy, punto_inactivo] }
+  /v1/capturas:
+    post:
+      operationId: reservarCaptura
+      summary: >
+        Valida el radio en el servidor, aplica el límite diario y entrega un POST firmado para
+        subir la foto ya difuminada a la cuarentena. La ubicación se usa y se descarta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PedidoCaptura' }
+      responses:
+        '201':
+          description: Captura reservada; subir el archivo antes de `expiraEn`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CapturaReservada' }
+        '409':
+          description: Ya hay una captura de este teléfono en este punto hoy (FR-017).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '422':
+          description: Fuera del radio, punto inactivo o captura de hace más de 24 horas.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '429':
+          description: Demasiados pedidos.
+  /v1/capturas/{id}/confirmar:
+    post:
+      operationId: confirmarCaptura
+      summary: Avisa que el archivo ya está en la cuarentena; empieza la revisión del servidor (002).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tokenDispositivo]
+              additionalProperties: false
+              properties:
+                tokenDispositivo: { $ref: '#/components/schemas/TokenDispositivo' }
+      responses:
+        '202':
+          description: La captura quedó en cuarentena.
+        '404':
+          description: No existe una reserva con ese id para este teléfono.
+components:
+  parameters:
+    Codigo:
+      name: codigo
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/CodigoPunto' }
+  schemas:
+    CodigoPunto:
+      type: string
+      pattern: '^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}$'
+    TokenDispositivo:
+      type: string
+      description: 256 bits aleatorios en base64url. El servidor nunca lo guarda ni lo registra.
+      pattern: '^[A-Za-z0-9_-]{43}$'
+    PuntoPublico:
+      type: object
+      required: [codigo, nombrePublico, lat, lng, radioM, estado, obra]
+      properties:
+        codigo: { $ref: '#/components/schemas/CodigoPunto' }
+        nombrePublico: { type: string, maxLength: 60 }
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+        radioM: { type: integer, minimum: 20, maximum: 30 }
+        rumboRef: { type: integer, minimum: 0, maximum: 359 }
+        inclinacionRef: { type: integer, minimum: -90, maximum: 90 }
+        estado: { type: string, enum: [activo, inactivo] }
+        siluetaUrl: { type: [string, 'null'], format: uri, description: Nula si no hay foto aprobada (FR-010). }
+        obra:
+          type: object
+          required: [nombre, estado]
+          properties:
+            nombre: { type: string }
+            estado: { type: string, enum: [activa, terminada, inactiva] }
+    PedidoCaptura:
+      type: object
+      required: [puntoCodigo, tokenDispositivo, ubicacion, capturadaEn, modoGuia, tipoMime, bytes]
+      additionalProperties: false
+      properties:
+        puntoCodigo: { $ref: '#/components/schemas/CodigoPunto' }
+        tokenDispositivo: { $ref: '#/components/schemas/TokenDispositivo' }
+        ubicacion:
+          description: Solo para validar el radio; no se guarda ni se registra (FR-004).
+          type: object
+          required: [lat, lng, precisionM]
+          additionalProperties: false
+          properties:
+            lat: { type: number, minimum: -90, maximum: 90 }
+            lng: { type: number, minimum: -180, maximum: 180 }
+            precisionM: { type: number, minimum: 0, maximum: 5000 }
+        capturadaEn: { type: string, format: date-time }
+        modoGuia: { type: string, enum: [completa, solo_silueta, sin_silueta, manual] }
+        capturaManual: { type: boolean }
+        tipoMime: { type: string, enum: [image/webp, image/jpeg] }
+        bytes: { type: integer, minimum: 1, maximum: 1048576 }
+    CapturaReservada:
+      type: object
+      required: [capturaId, subida, expiraEn, ubicacionImprecisa]
+      properties:
+        capturaId: { type: string, format: uuid }
+        ubicacionImprecisa: { type: boolean, description: FR-003 }
+        expiraEn: { type: string, format: date-time }
+        subida:
+          type: object
+          description: POST firmado al bucket privado (D-08), con tamaño y tipo limitados.
+          required: [url, campos]
+          properties:
+            url: { type: string, format: uri }
+            campos:
+              type: object
+              additionalProperties: { type: string }
+    Problema:
+      type: object
+      description: RFC 9457. `codigo` sirve para elegir el mensaje del catálogo es/en.
+      required: [type, title, status, codigo]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        codigo:
+          type: string
+          enum: [punto_no_encontrado, punto_inactivo, fuera_del_radio, ya_capturado_hoy, captura_vencida, pedido_invalido]

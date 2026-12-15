@@ -4,9 +4,11 @@ import { I18nextProvider } from 'react-i18next';
 import { App } from './App.js';
 import {
   CLAVE_IDIOMA_GUARDADO,
+  PARAMETRO_IDIOMA,
   crearI18n,
   detectarIdioma,
   sincronizarDocumento,
+  urlConIdioma,
 } from './i18n/index.js';
 
 /** `localStorage` puede lanzar un error si el navegador lo bloquea; entonces no se recuerda. */
@@ -20,9 +22,21 @@ function almacenLocal(): Storage | undefined {
 
 const almacen = almacenLocal();
 const i18n = crearI18n(
-  detectarIdioma(almacen?.getItem(CLAVE_IDIOMA_GUARDADO), navigator.languages),
+  detectarIdioma({
+    consulta: new URLSearchParams(window.location.search).get(PARAMETRO_IDIOMA),
+    guardado: almacen?.getItem(CLAVE_IDIOMA_GUARDADO),
+    navegador: navigator.languages,
+  }),
 );
-sincronizarDocumento(i18n, almacen);
+sincronizarDocumento(i18n, {
+  almacen,
+  alCambiarIdioma: (idioma) =>
+    window.history.replaceState(
+      window.history.state,
+      '',
+      urlConIdioma(window.location.href, idioma),
+    ),
+});
 
 const raiz = document.getElementById('root');
 if (!raiz) throw new Error('#root not found');
