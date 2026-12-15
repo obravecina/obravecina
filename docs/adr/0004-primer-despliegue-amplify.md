@@ -315,8 +315,56 @@ puede ignorar:
     ejemplo nuevo que reproduzca el fallo, la región y la hora, sin ids ni código del proyecto.
   - Ese reporte se publica a nombre de Marco y espera su sí.
 
+## Cierre del primer despliegue (2026-12-15)
+
+Marco desplegó a `preview` lo que entró con el PR #10, con `scripts/desplegar-preview.sh`
+(despliegue `5hudnb5g1r`). Con esto se cierra el primer despliegue.
+
+| Comprobación                                            | Resultado                                            |
+| ------------------------------------------------------- | ---------------------------------------------------- |
+| Migración `20261215162221_parametros_fotos_solo_codigo` | Aplicada                                             |
+| `backend.auth` con `twoFactor` y `passkey`              | Aceptado                                             |
+| Contratos de S3 contra el bucket de `preview`           | 6 de 6 pasan                                         |
+| Contratos de Bedrock (`us.amazon.nova-2-lite-v1:0`)     | 4 de 4 pasan                                         |
+| Inicio de sesión con la contraseña sola                 | `twoFactorRedirect`, sin sesión                      |
+| Código equivocado                                       | `INVALID_CODE`                                       |
+| Código correcto                                         | Sesión con `twoFactorEnabled: true`, vence en 7 días |
+
+- **Los contratos firman con las credenciales de Marco**, no con el rol del entorno. Prueban los
+  adaptadores, el bucket y Bedrock, no los permisos de la app desplegada.
+- **El doble factor se recorrió con `curl` contra el backend**, porque el panel todavía no existe
+  (004). El usuario de prueba se borró al terminar.
+- **`backend.auth`, que se comentó durante el diagnóstico, está restaurado** y aplicado en
+  `preview`, como pedía la sección "Prueba sin `backend.auth`".
+
+### Hallazgo para la 004: lo que guarda la sesión
+
+- **Cada sesión guarda la IP y el navegador del funcionario.** El backend de inicio de sesión
+  (Better Auth) guarda `ipAddress` y `userAgent` en cada sesión. Son datos personales del
+  funcionario (Ley 29733), y el skill no lo menciona.
+- **La sesión dura 7 días.** Es el valor por defecto del backend, y el uso la extiende como máximo
+  una vez al día (`backend.auth.session.expiresIn` y `session.updateAge`, en segundos;
+  `backend-auth-signin.md`). La 004 pide cerrarla tras `panel.sesion_inactividad_min` sin
+  actividad y a más tardar a las `panel.sesion_max_horas` (FR-004). El backend no conoce ninguno
+  de los dos valores.
+- **Lo que queda en la especificación 004** (FR-033 a FR-035 y SC-010):
+  - la política de privacidad del panel informa qué guarda la sesión, para qué y por cuánto
+    tiempo;
+  - ninguna sesión guardada dura más que el máximo del rango de `panel.sesion_max_horas`, y el
+    servidor aplica además el valor de cada municipalidad y la inactividad;
+  - la IP y el navegador de una sesión cerrada o vencida se borran, a más tardar, en la siguiente
+    ejecución de la tarea programada.
+- **Para el plan de la 004:**
+  - fijar `backend.auth.session.expiresIn` en el máximo del rango de `panel.sesion_max_horas`;
+  - comprobar si el backend borra por su cuenta las sesiones vencidas. Las tablas de `auth` son
+    de la plataforma, así que el plan decide cómo se cumple FR-035.
+- **Mientras tanto, `amplify.jsonc` sigue con los 7 días.** No hay panel ni funcionarios, y el
+  único usuario de `preview`, el de prueba, ya se borró.
+
 ## Consecuencias
 
+- El primer despliegue está cerrado: `preview` corre la base de la 001, sus migraciones, el
+  inicio de sesión con doble factor y las integraciones de S3 y Bedrock.
 - La app de AWS se crea con un solo comando, sin GitHub y sin previews por PR. Desplegar sigue
   siendo una acción manual de Marco.
 - El plan gratuito pausa un backend que no se usa en 7 días. La demostración necesita uso o un

@@ -49,6 +49,9 @@ AWS no conectaba.
 | 2026-12-15 | Doble factor en `amplify.jsonc`                 | `backend-sdk-auth.md`, `backend-auth-config.md`, `backend-auth-signin.md`                              | `plugins.twoFactor` y `plugins.passkey` con `"enabled": true`; sin ellos, las llamadas del SDK fallan. Un dispositivo de confianza (`trustDevice`) salta el paso, por eso el servidor revisa cada sesión                                                                                                  |
 | 2026-12-15 | Validar el doble factor en local                | `backend-local-run.md`, `backend-sdk-auth.md`                                                          | `local run` valida `backend.auth` antes de arrancar (`invalid_auth_config` si no sirve). Arrancó, y `/auth/methods` confirmó `twoFactor` con TOTP, sin código por correo, y `passkey`. El ADR 0004 no cambia                                                                                              |
 | 2026-12-15 | Parámetro de fotos por día                      | `backend-migrations-create.md`                                                                         | La migración de parámetros ya aplicada no se edita (`checksum_mismatch`): el cambio va en una migración nueva, creada con `local migration create` y generada desde el catálogo                                                                                                                           |
+| 2026-12-15 | Cierre del primer despliegue                    | `backend-migrations-applied.md`, `backend-auth-config.md`                                              | La migración nueva se aplicó con `--prebuilt`, y el entorno aceptó `backend.auth` con `twoFactor` y `passkey`. Lo aplicado se relee con `migration list --env preview` y con la sección `Applied backend config` de `env get`                                                                             |
+| 2026-12-15 | Doble factor en `preview`                       | `backend-auth-users.md`, `backend-auth-signin.md`                                                      | El funcionario de prueba se creó con `backend user create --email-verified` y se borró con `user delete --yes`. `sign-out` necesita un `Origin` de confianza. Con la contraseña sola no hubo sesión                                                                                                       |
+| 2026-12-15 | Sesiones del panel (hallazgo para la 004)       | `backend-auth-signin.md`                                                                               | La sesión dura 7 días por defecto (`backend.auth.session.expiresIn`, `session.updateAge`), y la 004 pide 12 h como máximo. El plan de la 004 fija el vencimiento en el backend, y el servidor aplica el valor de cada municipalidad y la inactividad                                                      |
 
 ### Diferencias entre el skill y el CLI
 
@@ -69,6 +72,9 @@ Lo que el CLI hizo distinto de lo que dice el skill, en la versión que usamos (
 - **El build en la nube falló tres veces seguidas con `INTERNAL_SERVICE_ERROR`**, antes de la
   instalación. El skill lo describe como una falla puntual del servicio; con `--prebuilt` no se
   repitió.
+- **La sesión guarda la IP y el navegador del usuario** (`ipAddress` y `userAgent`), y el skill no
+  lo dice. En una app con datos personales importa: hay que informarlo en la política de
+  privacidad y decidir cuándo se borran (004 FR-033 a FR-035).
 
 ## 2026-12-14: Node 24 con fnm
 
@@ -694,6 +700,23 @@ Rama `feat/001-adaptadores-aws`. Nada se conectó a una cuenta ni se desplegó.
   revisión. No se aprueban ni estos ni los de ninguna otra dependencia. Los skills de este
   repositorio son solo los de `.claude/skills/`, que entran por PR.
 
+## 2026-12-15: cierre del primer despliegue
+
+Rama `docs/cierre-primer-despliegue`. Marco desplegó a `preview` lo del PR #10 (despliegue
+`5hudnb5g1r`). El detalle está en el ADR 0004.
+
+- La migración `20261215162221_parametros_fotos_solo_codigo` quedó aplicada, y el entorno aceptó
+  `backend.auth` con `twoFactor` y `passkey`.
+- Contratos contra AWS: 10 de 10 (6 de S3 y 4 de Bedrock).
+- Doble factor recorrido con `curl`:
+  - con la contraseña sola, `twoFactorRedirect` y sin sesión;
+  - con un código equivocado, `INVALID_CODE`;
+  - con el correcto, una sesión con `twoFactorEnabled: true` que vence en 7 días.
+  - El usuario de prueba se borró.
+- **Hallazgo:** cada sesión guarda la IP y el navegador del funcionario, y dura 7 días. Pasó a la
+  especificación 004: política de privacidad del panel (Ley 29733), vencimiento de la sesión
+  también en el backend y borrado de esos datos (FR-033 a FR-035, SC-010).
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de
@@ -711,6 +734,8 @@ Rama `feat/001-adaptadores-aws`. Nada se conectó a una cuenta ni se desplegó.
   gratuito no abre casos técnicos (ADR 0004).
 - Cuando entren dependencias nativas en el servidor (ONNX), compilar en GitHub Actions en Linux
   arm64 y desplegar con `--prebuilt` desde ahí (ADR 0004).
+- Plan de la 004: fijar `backend.auth.session.expiresIn` en el máximo de `panel.sesion_max_horas`
+  y decidir cómo se borran las sesiones vencidas (ADR 0004; 004 FR-034 y FR-035).
 - Batería de contrato de la base contra `preview`: cuando existan las migraciones de T021, T022 y
   T043.
 - Si la web llama al backend desde el navegador (004), el script de despliegue tiene que pasarle

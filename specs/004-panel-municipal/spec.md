@@ -35,6 +35,15 @@
   solo admite agregar entradas: nunca se edita ni se borra antes de tiempo. Queda pendiente del
   piloto que el oficial de datos o el área legal de la municipalidad confirme el plazo.
 
+### Session 2026-12-15
+
+- Q: ¿Qué datos guarda la sesión de un funcionario y cuánto dura? → A: El primer despliegue mostró
+  que el servicio de inicio de sesión guarda la dirección IP y el navegador de cada sesión, y que
+  la sesión dura 7 días si no se configura otra cosa. La política de privacidad del panel lo
+  informa (Ley 29733); la sesión vence también en el servicio de inicio de sesión, dentro del
+  máximo de `panel.sesion_max_horas`; y esos datos se borran cuando la sesión se cierra o vence
+  (FR-033 a FR-035; ADR 0004).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Entrar al panel con doble factor (Priority: P1)
@@ -373,6 +382,18 @@ datos; todos los intentos fallan.
   vencieron.
 - **FR-032**: Al vencer el plazo, el sistema MUST quitar de la entrada el nombre y cualquier otro
   dato del funcionario y MUST conservar la acción, el elemento, el motivo y la hora sin nombre.
+- **FR-033**: La política de privacidad del panel MUST informar al funcionario, al aceptar la
+  invitación y antes de su primer inicio de sesión, que cada sesión guarda la dirección IP y el
+  navegador desde donde se inició, para qué se usan (solo la seguridad de su cuenta), cuánto
+  tiempo se conservan y quién puede verlos, según la ley de datos del perfil de país (en Perú, la
+  Ley 29733; especificación 009). El texto MUST existir en español e inglés.
+- **FR-034**: La sesión MUST vencer también en el servicio de inicio de sesión, no solo en el
+  panel: ninguna sesión guardada MUST durar más que el máximo del rango de
+  `panel.sesion_max_horas`. El panel MUST aplicar además el valor de la municipalidad y
+  `panel.sesion_inactividad_min` (FR-004).
+- **FR-035**: La dirección IP y el navegador de una sesión cerrada o vencida MUST borrarse a más
+  tardar en la siguiente ejecución de la tarea programada, y MUST NOT usarse para otro fin que la
+  seguridad de la cuenta.
 
 ### Key Entities
 
@@ -382,6 +403,8 @@ datos; todos los intentos fallan.
 - **Funcionario**: correo, nombre, municipalidad, estado (invitado, activo o de baja),
   configuración del segundo factor (aplicación de autenticación y, opcional, llave de acceso) y
   códigos de recuperación guardados solo como hash.
+- **Sesión de funcionario**: funcionario, inicio, último uso, vencimiento, dirección IP y
+  navegador. La IP y el navegador se borran cuando la sesión se cierra o vence (FR-035).
 - **Municipalidad de demostración**: municipalidad con la marca de demostración, su estado
   inicial para el reinicio y su acceso sin doble factor.
 - **Rol asignado**: funcionario, municipalidad y rol (administración, moderación o lectura), con
@@ -416,6 +439,9 @@ datos; todos los intentos fallan.
 - **SC-009**: En pruebas con el reloj adelantado, el 100% de las entradas sigue completa antes de
   su plazo y el 100% queda sin datos del funcionario después; ningún intento de editar o borrar
   una entrada antes de tiempo tiene éxito.
+- **SC-010**: En pruebas con el reloj adelantado, el 100% de las sesiones se rechaza después de
+  su plazo, y ninguna sesión cerrada o vencida conserva la IP ni el navegador después de la
+  siguiente ejecución de la tarea programada.
 
 ## Assumptions
 
@@ -432,6 +458,8 @@ datos; todos los intentos fallan.
 - Pendiente del piloto: el oficial de datos o el área legal de cada municipalidad confirma el
   plazo de conservación de la auditoría; mientras tanto vale el valor por defecto de
   `auditoria.conservacion_anios`.
+- Pendiente del piloto: el oficial de datos o el área legal revisa la política de privacidad del
+  panel (FR-033).
 - Los datos del panel salen de las especificaciones 001 a 003, 005 y 006; la página pública es la
   especificación 007.
 - Solo se usan municipalidades, obras y funcionarios de demostración (principio X).
