@@ -1,0 +1,235 @@
+# Despliegue en AWS
+
+Guía para montar ObraVecina en AWS Amplify Gen 3 desde cero: en `preview`, en `production` o en
+otra cuenta. Sigue el orden de las secciones; cada paso dice cómo comprobar que salió bien y qué
+hacer si falla.
+
+- **Quién la sigue:** Marco. Los agentes no despliegan, no crean recursos y no corren los scripts
+  de esta guía (principio XII; lista en el [ADR 0006](adr/0006-agentes-y-sus-limites.md)).
+- **Región:** `us-east-2`, la única del proyecto. Bedrock es la única excepción, a través del
+  perfil de inferencia de EE. UU. que fija el [ADR 0010](adr/0010-bedrock-perfil-de-ee-uu.md).
+- **Perfil de AWS:** los ejemplos usan `obravecina`. En otra cuenta, cambia el perfil.
+- **Más contexto:** el [ADR 0004](adr/0004-primer-despliegue-amplify.md) explica cada decisión y
+  los fallos del primer despliegue.
+
+## 0. Antes de empezar
+
+| Necesitas                                        | Comprobación                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| AWS CLI 2.44 o posterior, con `aws amplifygen3`  | `aws amplifygen3 help`                                                                     |
+| Node 24 (con fnm) y pnpm                         | `node -v` empieza con `v24`; `pnpm -v`                                                     |
+| Docker Desktop abierto                           | `docker info` responde                                                                     |
+| Plan de la cuenta                                | AWS Settings > Billing; también `aws freetier get-account-plan-state --profile obravecina` |
+| El repositorio en `main`, sin cambios sin commit | `git status`                                                                               |
+
+Ningún comando de `aws amplifygen3` muestra el plan de Amplify. En el plan gratuito, el backend se
+pausa después de 7 días sin uso.
+
+## 1. Credenciales
+
+```bash
+aws login --profile obravecina
+aws amplifygen3 app list --region us-east-2 --profile obravecina
+```
+
+- **Comprobación:** `app list` responde sin errores. En una cuenta nueva, la lista sale vacía.
+- **Si falla:** con `ExpiredToken` o un error de credenciales, vuelve a correr `aws login`. Si
+  algo que antes funcionaba ahora da `Access Denied`, revisa el límite de gasto en AWS Settings >
+  Billing.
+
+## 2. Probar en local
+
+```bash
+pnpm install --frozen-lockfile
+pnpm lint && pnpm typecheck && pnpm test && pnpm test:db
+aws amplifygen3 local run          # en otra terminal: déjalo corriendo
+curl -s http://localhost:3000/api/salud
+aws amplifygen3 local db lint --level warning
+aws amplifygen3 local stop         # conserva los datos
+```
+
+- **Comprobación:** las pruebas pasan, `local run` aplica las migraciones, `/api/salud` responde
+  `{"estado":"ok"}` y `local db lint` devuelve `[]`.
+- **Si falla:**
+  - `local run` necesita Docker abierto.
+  - Si el CLI rechaza `amplify.jsonc` con `invalid_config`, busca una coma final: el CLI no las
+    acepta.
+  - Un `naming_error` es un archivo de `migrations/` sin marca de tiempo en el nombre.
+  - No uses `local reset` ni `local destroy`: borran los datos locales.
+
+## 3. Crear la app
+
+Solo la primera vez en cada cuenta. Desde la raíz del repositorio, en `main`:
+
+```bash
+aws amplifygen3 create --name obravecina --region us-east-2 --profile obravecina
+aws amplifygen3 app get --app obravecina --region us-east-2 --profile obravecina --output json
+```
+
+- **Qué hace `create`:**
+  - lee `amplify.jsonc` y no lo reescribe;
+  - crea la base PostgreSQL y el inicio de sesión, por el bloque `backend`;
+  - no conecta GitHub ni activa previews por PR, porque no se le pasa `--git`.
+- **Comprobación:** `app get` muestra `Backend.Status` en `READY`.
+- **Si falla:**
+  - `App 'obravecina' already exists`: la app ya existe. Salta este paso.
+  - `App name 'obravecina' is not available`: otra cuenta o región tiene ese nombre. Elige otro y
+    cámbialo en `amplify.jsonc` (`name`) con un PR antes de seguir.
+  - `Backend` en `null`: la app se creó sin backend. El primer `deploy` lo crea a partir del
+    bloque `backend`.
+  - Si `create` avisa que esbuild necesita su script de instalación: ya está permitido en
+    `pnpm-workspace.yaml` (`allowBuilds`). Es solo un aviso.
+
+## 4. Primer despliegue a `preview` (con `--prebuilt`)
+
+El build en la nube de Amplify falla con `INTERNAL_SERVICE_ERROR` (ADR 0004). Por eso se compila
+en local y se sube el resultado:
+
+```bash
+scripts/desplegar-preview.sh
+```
+
+El script:
+
+1. se niega a seguir si hay cambios sin commit o si Node no es la v24;
+2. corre `pnpm install --frozen-lockfile`;
+3. compila con el adaptador (el mismo `deploy.build` de `amplify.jsonc`);
+4. corre `aws amplifygen3 deploy -e preview --prebuilt --profile obravecina`.
+
+`--prebuilt` sube `.amplify/`, `amplify.jsonc` (con `backend.auth`) y `migrations/`.
+
+**Comprobaciones:**
+
+```bash
+aws amplifygen3 env get --env preview --profile obravecina      # Url y "Applied backend config"
+curl -s <Url de preview>/api/salud                                # {"estado":"ok"}
+aws amplifygen3 migration list --env preview --profile obravecina # las migraciones de migrations/
+```
+
+- En `Applied backend config` deben aparecer `disableSignUp` y `minPasswordLength` 12.
+- La URL sale de `env get`; no la armes a mano.
+- El aviso de `AMPLIFY_BACKEND_URL` que muestra `--prebuilt` se puede ignorar: la web solo llama
+  a `/api` (ADR 0004).
+
+**Si falla:** mira la tabla [Si algo falla](#si-algo-falla). Lee primero el registro del
+despliegue:
+
+```bash
+aws amplifygen3 logs get --log-type deployment -d <id> -e preview --profile obravecina
+```
+
+## 5. Bucket de fotos
+
+Después del primer despliegue del entorno, porque el CORS necesita su URL:
+
+```bash
+platform/aws/crear-bucket.sh preview obravecina
+```
+
+El script:
+
+- crea el bucket `obravecina-fotos-preview-<sufijo al azar>` (sin el número de cuenta) y guarda
+  el nombre en `.aws-local.env`, un archivo fuera de git;
+- aplica, desde las plantillas de `platform/aws/politicas/`:
+  - el bloqueo de acceso público;
+  - las ACL desactivadas;
+  - el cifrado AES256;
+  - la política de solo TLS;
+  - el CORS que permite POST solo desde la URL del entorno;
+- pide confirmación antes de crear o cambiar algo;
+- si el bucket ya existe, no lo crea de nuevo: vuelve a aplicar y verifica cada ajuste. Por eso
+  puedes correrlo otra vez cuando quieras.
+
+- **Comprobación:** el script termina con una línea `✓` por ajuste: cifrado, bloqueo, no
+  público con solo TLS, CORS y sin versionado.
+- **Ciclo de vida:** el script no lo aplica. Queda pendiente hasta cerrar los prefijos de
+  cuarentena (D-08).
+- **Bucket creado a mano:** para adoptarlo, pon su nombre en `.aws-local.env`
+  (`BUCKET_FOTOS__obravecina__preview=<nombre>`) antes de correr el script. Si su nombre lleva el
+  número de cuenta, es mejor crear uno nuevo y desconectar el anterior.
+
+## 6. Integraciones
+
+```bash
+platform/aws/conectar-integraciones.sh preview obravecina
+```
+
+Antes de conectar, el script comprueba dos cosas:
+
+- que el bucket existe, es privado y está cifrado;
+- que el perfil `us.amazon.nova-2-lite-v1:0` está `ACTIVE` en `us-east-2`.
+
+Después conecta:
+
+- **s3** `fotos_preview`, que le da al servidor `BUCKET_NAME` y `BUCKET_REGION`;
+- **bedrock** `ia_nova`, fijada al ARN de ese perfil, que le da `BEDROCK_REGION=us-east-2` y
+  `BEDROCK_MODEL_ID`.
+
+Al final muestra los dos `integration get`.
+
+- **Comprobación:** cada `integration get` muestra sus variables y `preview` entre sus entornos.
+- **Las variables llegan con el siguiente despliegue.** Vuelve a correr
+  `scripts/desplegar-preview.sh`.
+- **`preview` es pública:** con Bedrock conectado, cualquiera con el enlace puede generar costo.
+  Para protegerla: `aws amplifygen3 access-control enable --env preview --profile obravecina`.
+- **Integraciones creadas a mano** con otro nombre: indícalo en `.aws-local.env`
+  (`INTEGRACION_FOTOS__obravecina__preview=fotos`, `INTEGRACION_IA__obravecina__preview=ia`).
+  Así el script las reutiliza en lugar de crear otras.
+
+## 7. `production`
+
+Solo después de comprobar `preview`. Las migraciones van a `production` solo después de un
+`preview` comprobado (principio XI).
+
+1. `platform/aws/crear-bucket.sh production obravecina`. Antes del primer despliegue de
+   `production` queda sin CORS, y el script lo avisa.
+2. `platform/aws/conectar-integraciones.sh production obravecina`.
+3. Compila y despliega a mano, porque el script de despliegue solo va a `preview`:
+   ```bash
+   pnpm install --frozen-lockfile
+   pnpm exec adapter-nodejs build --entrypoint server/dist/main.js --route /api --static-dir apps/web/dist
+   aws amplifygen3 deploy -e production --prebuilt --profile obravecina
+   ```
+4. `platform/aws/crear-bucket.sh production obravecina` otra vez: ahora agrega el CORS con la URL
+   de `production`.
+5. Haz las mismas comprobaciones del paso 4 con `--env production`.
+
+Un rollback de la web no revierte la base de datos.
+
+## 8. Otra cuenta
+
+1. Configura un perfil nuevo y corre `aws login --profile <perfil>`.
+2. Repite los pasos 1 a 7 con ese perfil.
+
+- `.aws-local.env` guarda los nombres por perfil y entorno, así que no se mezclan entre cuentas.
+- `scripts/desplegar-preview.sh` usa el perfil `obravecina`. Para otra cuenta, cambia `PERFIL`
+  en el script con un PR o despliega a mano como en el paso 7.
+
+## Si algo falla
+
+| Síntoma                                                                                      | Qué significa                                                              | Qué hacer                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `INTERNAL_SERVICE_ERROR` con el build en la nube (`aws amplifygen3 deploy` sin `--prebuilt`) | Falla del servicio, conocida (ADR 0004)                                    | Despliega con `scripts/desplegar-preview.sh`                                                                                                                                                                             |
+| `INTERNAL_SERVICE_ERROR` también con `--prebuilt`                                            | Falla del servicio                                                         | Reintenta una vez. Si vuelve a fallar, no reintentes más: repórtalo y sigue en local. Sin un plan de soporte de pago no hay caso técnico en AWS Support; el reporte es un ejemplo nuevo que reproduzca el fallo, sin ids |
+| `IAM role ... still propagating` o `ROLE_NOT_ASSUMABLE` justo después de `create`            | El rol nuevo todavía no llegó a STS                                        | Espera unos segundos y repite                                                                                                                                                                                            |
+| `MIGRATION_FAILED`                                                                           | Una migración falló                                                        | `logs get --log-type database -d <id>`. Corrige ese archivo (no quedó aplicado), pruébalo con `aws amplifygen3 local migration apply` y despliega de nuevo                                                               |
+| `already applied with a different checksum`                                                  | Se editó una migración ya aplicada                                         | Devuelve el archivo a su texto aplicado, byte por byte. El cambio va en una migración nueva                                                                                                                              |
+| `migration ... is out of order`                                                              | Una migración nueva tiene una marca de tiempo anterior a una aplicada      | Renómbrala con una marca de tiempo posterior                                                                                                                                                                             |
+| `backend.auth in amplify.jsonc is not valid` (salida 252)                                    | Una clave de `backend.auth` está mal                                       | Corrige las claves que nombra el mensaje                                                                                                                                                                                 |
+| `CONFIG_RETRIEVAL_FAILED`                                                                    | Un miembro desconocido en `backend`, o un comodín en `trustedOrigins`      | Corrige lo que nombra el mensaje                                                                                                                                                                                         |
+| `BINDING_RESOLUTION_FAILED`                                                                  | Una variable del entorno se llama igual que una de la plataforma           | `aws amplifygen3 var unset <NOMBRE> -e <entorno>` y despliega de nuevo                                                                                                                                                   |
+| `/api/salud` no responde                                                                     | El servidor falló al arrancar                                              | `aws amplifygen3 logs get --log-type runtime -e <entorno>`                                                                                                                                                               |
+| El backend no responde después de días sin uso                                               | El plan gratuito lo pausó                                                  | `aws amplifygen3 backend resume --profile obravecina`                                                                                                                                                                    |
+| `crear-bucket.sh`: "existe pero no es de esta cuenta"                                        | Otro usa ese nombre                                                        | Borra la línea del bucket en `.aws-local.env` y corre el script de nuevo                                                                                                                                                 |
+| `conectar-integraciones.sh`: Nova no está `ACTIVE`                                           | El perfil no está disponible en `us-east-2`                                | Detente. No cambies a un perfil `global.*` ni a otra región (ADR 0010)                                                                                                                                                   |
+| `Integration '...' already exists ... different resource`                                    | Ese nombre ya apunta a otro bucket o modelo                                | Usa otro nombre en `.aws-local.env`                                                                                                                                                                                      |
+| `... defines the environment variable key 'BUCKET_NAME' ...`                                 | Hay dos integraciones s3 en el mismo entorno, por ejemplo una hecha a mano | Reutiliza la existente con `INTEGRACION_FOTOS__...` en `.aws-local.env`, o desconecta la vieja                                                                                                                           |
+| `Environment variable undefined` en el servidor                                              | La integración no está conectada a ese entorno, o falta redesplegar        | Corre `conectar-integraciones.sh` y despliega de nuevo                                                                                                                                                                   |
+| `Access Denied` en algo que antes funcionaba                                                 | Puede ser el límite de gasto                                               | Revisa AWS Settings > Billing                                                                                                                                                                                            |
+
+## Pendiente
+
+- **Ciclo de vida del bucket:** se aplica cuando se cierren los prefijos y plazos de D-08.
+- **Caso con AWS Support** por el build en la nube (ADR 0004).
+- **Dependencias nativas en el servidor (ONNX):** cuando entren, hay que compilar en GitHub
+  Actions, en Linux arm64, y desplegar con `--prebuilt` desde ahí (ADR 0004).
