@@ -8,7 +8,7 @@
   },
   "deploy": {
     "install": "corepack enable && pnpm install --frozen-lockfile",
-    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint server/dist/main.js --route /api --static-dir apps/web/dist",
+    "build": "pnpm build && pnpm exec adapter-nodejs build --entrypoint server/dist/main.js --route /api --static-dir apps/web/dist",
     "output_directory": ".amplify"
   },
   "spa_fallback": "/index.html",

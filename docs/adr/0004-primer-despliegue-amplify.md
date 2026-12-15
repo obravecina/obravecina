@@ -53,8 +53,14 @@ aws amplifygen3 create --name obravecina --region us-east-2 --profile obravecina
 
 - Entornos `production` y `preview`.
 - `deploy.install`: `corepack enable && pnpm install --frozen-lockfile`.
-- `deploy.build`: el adaptador de Node empaqueta `server/dist/main.js` en la ruta `/api` y sirve
+- `deploy.build`: `pnpm build` compila la web y el servidor; después
+  `pnpm exec adapter-nodejs build` empaqueta `server/dist/main.js` en la ruta `/api` y sirve
   `apps/web/dist`. `spa_fallback` es `/index.html`.
+  - El adaptador es una devDependency de la raíz y se llama con `pnpm exec`, no con `npx`.
+    Con `npx`, el build de Amplify descargaría la última versión de npm, fuera del lockfile y del
+    override de `tar`.
+  - Probado en local con el mismo comando: genera `.amplify/` con `static/` y
+    `compute/default/`.
 - `backend.auth`: correo y contraseña con `disableSignUp: true` y 12 caracteres como mínimo. Sin
   el bloque `auth`, los valores por defecto aceptan el registro abierto de cualquier persona; aquí
   solo inician sesión funcionarios que se crean desde el panel (principio II).
@@ -69,6 +75,12 @@ aws amplifygen3 create --name obravecina --region us-east-2 --profile obravecina
 - `server/package.json` compila con esbuild a un solo archivo ESM para Node 24
   (`server/dist/main.js`, unos 100 KB).
 - `/.amplify/` (la salida del adaptador) va en `.gitignore`.
+- **`tar` forzado a la 8.x.** El adaptador 1.0.0 trae `@vercel/nft`, que trae
+  `@mapbox/node-pre-gyp` 2.0.3. Este pide `tar@^7.4.0`, y la línea 7 tiene vulnerabilidades altas
+  que solo se corrigen en la 8. La revisión de dependencias del CI lo bloqueaba.
+  - `pnpm-workspace.yaml` fuerza `@mapbox/node-pre-gyp>tar` a `^8.0.2`. node-pre-gyp solo usa
+    `tar` en sus comandos `install` y `package`, que el adaptador no llama.
+  - El override se quita cuando node-pre-gyp acepte `tar` 8.
 
 ### Migraciones
 

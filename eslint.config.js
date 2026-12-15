@@ -19,6 +19,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/dev-dist/**',
+      '.amplify/**',
       '**/coverage/**',
       '.specify/**',
       '.claude/**',

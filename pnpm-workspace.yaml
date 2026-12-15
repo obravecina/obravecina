@@ -8,3 +8,10 @@ catalog:
 
 allowBuilds:
   esbuild: true
+
+# tar 7.x tiene vulnerabilidades altas sin arreglo en esa línea; entra por
+# @aws-amplifygen3/adapter-nodejs → @vercel/nft → @mapbox/node-pre-gyp, que pide ^7.4.0
+# pero solo usa tar en sus comandos install/package, que el adaptador no llama (ADR 0004).
+# Quitar cuando node-pre-gyp acepte tar 8.
+overrides:
+  '@mapbox/node-pre-gyp>tar': ^8.0.2
