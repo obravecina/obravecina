@@ -501,6 +501,39 @@ Installed plugins:
 - Los hooks de actualización automática de skills se quedan como están, por decisión del
   mantenedor.
 
+## 2026-12-15: base de la 001 y prueba local de Amplify Gen 3
+
+Rama `feat/001-base`. Todo en local: no se creó ningún recurso en AWS ni se desplegó nada.
+Los detalles y el comando de `create` están en el
+[ADR 0004](adr/0004-primer-despliegue-amplify.md).
+
+- **Fase 1 de la 001** (T001 a T009):
+  - `amplify.jsonc`, con registro abierto apagado;
+  - build del servidor con esbuild y el adaptador de Node;
+  - `migrations/README.md`;
+  - Playwright con cámara y ubicación falsas;
+  - `platform/docker/compose.yaml` y `pnpm test:db` con pgTAP, también en el CI;
+  - el cron de GitHub Actions.
+  - T006 queda a medias: MinIO ya no publica imágenes de Docker.
+- **Fase 2, lo mínimo:**
+  - T068 y T069: catálogo de parámetros, su generador de SQL y la migración `parametros`;
+  - T020: `municipalidades` y `obras`, con RLS;
+  - T024: `/api/salud`, cabeceras de seguridad y errores RFC 9457.
+  - Las pruebas se escribieron primero y fallaron antes de implementar.
+- **Prueba local:**
+  - `aws amplifygen3 local run` aplicó las 2 migraciones;
+  - `/api/salud` responde 200;
+  - `aws amplifygen3 local db lint` no encontró nada.
+  - El `db lint` de la nube necesita un entorno desplegado.
+- **Hallazgos:**
+  - las migraciones deben llamarse `<marca de tiempo>_<descripción>.sql`;
+  - `create` no tiene opción de plan y no reescribe un `amplify.jsonc` que ya existe;
+  - sin `--git` no hay previews por PR;
+  - `local run` pasa `PORT=3000` y Vite ahora lo respeta;
+  - el CLI rechaza las comas finales que agrega Prettier.
+- `pnpm lint`, `pnpm typecheck` y `pnpm test` pasan (153 pruebas). `pnpm test:db` pasa
+  (47 pruebas).
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de
@@ -512,7 +545,9 @@ Installed plugins:
 - **Paquetes de Homebrew** que dejó el intento de instalar fnm (`libgit2`, `libssh2`, `llhttp`,
   `ninja`): falta decidir si se desinstalan.
 - Activar el reporte privado de vulnerabilidades en GitHub, al que remite SECURITY.md.
-- Agregar `db lint` al CI cuando exista la primera migración (principio XI).
+- Agregar `aws amplifygen3 local db lint` al CI (ya hay migraciones; principio XI).
+- Elegir el almacén compatible con S3 para Docker, que reemplaza a MinIO (T029, ADR 0004).
+- Crear la app en AWS con el comando del ADR 0004 (lo hace Marco).
 - Primera spec con `/speckit-specify`, después `/speckit-plan` y `/speckit-tasks`.
 - Iconos de la PWA (el manifiesto tiene `icons: []`). El manifiesto y el `<title>` inicial de
   `index.html` están solo en español.

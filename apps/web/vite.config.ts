@@ -2,7 +2,20 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// En desarrollo, /api va al servidor Hono local (server, script dev). `local run` de Amplify
+// pasa PORT=3000 por entorno (no --port) y el backend local solo confía en ese origen
+// (ADR 0004): Vite lo usa si viene; si no, su 5173 de siempre.
+const puertoApi = process.env.OBRAVECINA_API_PORT ?? '8787';
+const puertoWeb = process.env.PORT ? Number(process.env.PORT) : 5173;
+
 export default defineConfig({
+  server: {
+    port: puertoWeb,
+    strictPort: true,
+    proxy: {
+      '/api': `http://127.0.0.1:${puertoApi}`,
+    },
+  },
   plugins: [
     react(),
     VitePWA({

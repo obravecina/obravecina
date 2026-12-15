@@ -1,0 +1,138 @@
+# 0004. Primer despliegue en AWS Amplify Gen 3
+
+- Estado: aceptada
+- Fecha: 2026-12-15
+
+## Contexto
+
+La 001 necesita una base que corra igual en local y en Amplify Gen 3: `amplify.jsonc`, el
+servidor Hono servido por `@aws-amplifygen3/adapter-nodejs` en `/api`, las primeras migraciones
+y `/api/salud`. Antes de crear la app en AWS hay que probar todo en el stack local y saber qué
+hace exactamente `aws amplifygen3 create`.
+
+Este ADR anota lo que se encontró siguiendo el skill `aws-amplify` (Agent Toolkit for AWS) y
+probando en local, en la rama `feat/001-base`. No se creó ningún recurso en AWS ni se desplegó
+nada (principio XII).
+
+## Decisión
+
+### Crear la app (lo hace Marco)
+
+Primero, comprobar las credenciales y que la app no exista:
+
+```bash
+aws amplifygen3 app list --region us-east-2 --profile obravecina
+```
+
+Después, crear la app sin conectar GitHub:
+
+```bash
+aws amplifygen3 create --name obravecina --region us-east-2 --profile obravecina
+```
+
+- **No hay opción de plan.** `create` no tiene `--plan`, y ningún comando muestra el plan.
+  El plan Basic (gratis) depende de la cuenta y la facturación, no de la app.
+- **No reescribe `amplify.jsonc`.** Si el archivo no existe, `create` lo escribe. Si existe, lo
+  lee y lo deja como está, incluido su bloque `deploy`. Con el bloque `backend` presente, `create`
+  también crea el backend en la nube (PostgreSQL y el inicio de sesión). Un `backend` sin
+  `deploy` se rechaza (`FRONTEND_REQUIRED`).
+  - Lo que sí reescribe el archivo es `aws amplifygen3 local init --force`, y volver a correr
+    `local init` borra los comentarios. No se usa ninguno de los dos sobre este archivo.
+- **Sin GitHub ni previews por PR.** Sin `--git` (ni `--git-owner` ni `--git-branch`), la app no
+  queda conectada a ningún repositorio. Los despliegues solo salen de archivos locales con
+  `aws amplifygen3 deploy`: no hay despliegues automáticos ni previews por PR.
+  - Las previews por PR necesitan una conexión de git y, además,
+    `--deploy-on-pull-request` en el entorno. `create --git` sí deja el entorno `preview` con los
+    disparadores de push y de PR.
+  - Si algún día se conecta el repositorio, las previews se apagan con
+    `aws amplifygen3 env edit --env preview --deploy-on-pull-request disable`.
+  - `aws amplifygen3 app edit --git ""` corta **todos** los despliegues desde git. Pide
+    confirmación.
+
+### `amplify.jsonc`
+
+- Entornos `production` y `preview`.
+- `deploy.install`: `corepack enable && pnpm install --frozen-lockfile`.
+- `deploy.build`: el adaptador de Node empaqueta `server/dist/main.js` en la ruta `/api` y sirve
+  `apps/web/dist`. `spa_fallback` es `/index.html`.
+- `backend.auth`: correo y contraseña con `disableSignUp: true` y 12 caracteres como mínimo. Sin
+  el bloque `auth`, los valores por defecto aceptan el registro abierto de cualquier persona; aquí
+  solo inician sesión funcionarios que se crean desde el panel (principio II).
+- **Sin comas finales.** El CLI rechaza `amplify.jsonc` con una coma final (`invalid_config`) y
+  Prettier las agrega. Por eso el archivo está en `.prettierignore`.
+
+### Servidor
+
+- `server/src/main.ts` escucha en `HOST` y `PORT` (por defecto `127.0.0.1:8787`), como espera el
+  adaptador, y pasa `AMPLIFY_BACKEND_URL` a la CSP (`connect-src`). El skill lo pide: Amplify no
+  tiene opción de cabeceras en `amplify.jsonc`, así que las pone Hono.
+- `server/package.json` compila con esbuild a un solo archivo ESM para Node 24
+  (`server/dist/main.js`, unos 100 KB).
+- `/.amplify/` (la salida del adaptador) va en `.gitignore`.
+
+### Migraciones
+
+- El nombre debe ser `<marca de tiempo UTC de 14 dígitos>_<descripción>.sql`. Cualquier otro
+  `*.sql` en `migrations/` hace fallar `local run`, `apply` y `deploy` (`naming_error`).
+- Los nombres `0000_parametros.sql`, `0001_...` de los `tasks.md` no sirven tal cual. Se crean
+  con `aws amplifygen3 local migration create --description "<qué hace>"` y los `NNNN` solo marcan
+  el orden (ver `migrations/README.md`).
+- Las dos primeras son `20261215093700_parametros.sql` (T069, generada por
+  `tools/parametros/generar-migracion.ts`) y `20261215093704_base_municipalidades_obras.sql`
+  (T020).
+
+### Stack local
+
+- `aws amplifygen3 local run` necesita Docker. Levanta:
+  - el backend local: gateway en 3001, PostgreSQL en 5432, consola en 54323 y Mailpit en 8025;
+  - después, el script `dev` de la raíz, en primer plano. Un agente debe correrlo en segundo
+    plano.
+- `local run` aplica las migraciones pendientes al arrancar ("Applied 2 pending migrations").
+- **`local run` pasa `PORT=3000` por variable de entorno, no `--port`.** El backend local solo
+  confía en los orígenes `localhost:3000` y `127.0.0.1:3000`.
+  - Vite no lee `PORT` por su cuenta y se quedaba en 5173. Ahora `apps/web/vite.config.ts` usa
+    `PORT` si viene (con `strictPort`), y 5173 si no.
+  - El servidor de la API usa `OBRAVECINA_API_PORT` (8787) para no chocar con ese `PORT`.
+- `local stop` conserva los datos. `local reset` y `local destroy` los borran y necesitan el sí
+  de Marco.
+- `local init --type fullstack` agregó `.secrets/` y `/amplify.local.json` a `.gitignore`. Esos
+  archivos no se versionan.
+
+### Lint de la base
+
+- `aws amplifygen3 db lint` revisa la base de un entorno **desplegado** (`--env`, `preview` por
+  defecto) con credenciales de AWS. Sin app ni despliegue no se puede correr.
+- En local se usa `aws amplifygen3 local db lint --level warning`.
+
+### Pruebas sin nube
+
+- `platform/docker/compose.yaml` trae PostgreSQL 17 con pgTAP y PostgREST v13.
+- `tests/db/ejecutar.sh` (`pnpm test:db`) levanta un PostgreSQL aparte, aplica
+  `platform/docker/auth.sql` y las migraciones, y corre pgTAP. El CI lo corre después de
+  `pnpm test`.
+- **MinIO ya no publica imágenes de Docker.** No se encontró ninguna etiqueta en Docker Hub ni en
+  Quay. El compose queda sin almacén compatible con S3. La alternativa se decide con T029 (el
+  adaptador de fotos de Docker).
+
+## Resultados de la prueba en local (2026-12-15)
+
+| Comprobación                                     | Resultado                                    |
+| ------------------------------------------------ | -------------------------------------------- |
+| `aws amplifygen3 local run`                      | Backend arriba, 2 migraciones aplicadas      |
+| `GET /api/salud` en el servidor (8787)           | 200 `{"estado":"ok"}` con las cabeceras      |
+| `GET /api/salud` por Vite en el origen de `PORT` | 200 `{"estado":"ok"}`                        |
+| CSP                                              | `connect-src 'self' http://localhost:3001`   |
+| `aws amplifygen3 local db lint --level warning`  | `[]` (sin hallazgos)                         |
+| `pnpm test:db` (pgTAP)                           | 47 pruebas, todas pasan                      |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test`       | Pasan (153 pruebas en 12 archivos de Vitest) |
+
+## Consecuencias
+
+- La app de AWS se crea con un solo comando, sin GitHub y sin previews por PR. Desplegar sigue
+  siendo una acción manual de Marco.
+- El plan gratuito pausa un backend que no se usa en 7 días. La demostración necesita uso o un
+  aviso antes de mostrarla.
+- `amplify.jsonc` no pasa por Prettier. Un cambio en él se revisa a mano.
+- Hasta decidir T029, las pruebas de Docker no cubren el almacén de fotos.
+- En la terminal del agente, la shell no carga fnm y Node es la v22 (pnpm avisa que el proyecto
+  pide ≥24). El CI y Amplify usan Node 24.

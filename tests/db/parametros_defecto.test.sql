@@ -1,0 +1,51 @@
+-- Generado por tools/parametros/generar-migracion.ts desde el catálogo de parámetros.
+-- No editar a mano (principio XIII; 001/research.md D-17).
+
+begin;
+select plan(31);
+
+select is((select count(*)::int from public.parametros_defecto), 26,
+  'parametros_defecto tiene exactamente las claves del catálogo');
+select is(public.parametro_vigente('no.existe'), null::jsonb, 'una clave desconocida no tiene valor');
+
+select is(public.parametro_vigente('captura.disparo_manual_tras_s'), '20'::jsonb, 'captura.disparo_manual_tras_s: defecto del catálogo');
+select is(public.parametro_vigente('captura.envio_pendiente_max_horas'), '24'::jsonb, 'captura.envio_pendiente_max_horas: defecto del catálogo');
+select is(public.parametro_vigente('captura.espera_gps_s'), '30'::jsonb, 'captura.espera_gps_s: defecto del catálogo');
+select is(public.parametro_vigente('captura.fotos_por_telefono_punto_dia'), '1'::jsonb, 'captura.fotos_por_telefono_punto_dia: defecto del catálogo');
+select is(public.parametro_vigente('captura.radio_validacion_m'), '25'::jsonb, 'captura.radio_validacion_m: defecto del catálogo');
+select is(public.parametro_vigente('captura.tolerancia_inclinacion_grados'), '5'::jsonb, 'captura.tolerancia_inclinacion_grados: defecto del catálogo');
+select is(public.parametro_vigente('captura.tolerancia_rumbo_grados'), '10'::jsonb, 'captura.tolerancia_rumbo_grados: defecto del catálogo');
+select is(public.parametro_vigente('difuminado.lado_max_px'), '2048'::jsonb, 'difuminado.lado_max_px: defecto del catálogo');
+select is(public.parametro_vigente('difuminado.margen_pct'), '25'::jsonb, 'difuminado.margen_pct: defecto del catálogo');
+select is(public.parametro_vigente('difuminado.pendiente_max_horas'), '24'::jsonb, 'difuminado.pendiente_max_horas: defecto del catálogo');
+select is(public.parametro_vigente('difuminado.peso_objetivo_kb'), '500'::jsonb, 'difuminado.peso_objetivo_kb: defecto del catálogo');
+select is(public.parametro_vigente('difuminado.umbral_caras'), '0.35'::jsonb, 'difuminado.umbral_caras: defecto del catálogo');
+select is(public.parametro_vigente('difuminado.umbral_placas'), '0.3'::jsonb, 'difuminado.umbral_placas: defecto del catálogo');
+select is(public.parametro_vigente('ia.modelo_bedrock'), '"us.amazon.nova-2-lite-v1:0"'::jsonb, 'ia.modelo_bedrock: defecto del catálogo');
+select is(public.parametro_vigente('ia.modelo_vertex'), '"gemini-3.1-flash-lite"'::jsonb, 'ia.modelo_vertex: defecto del catálogo');
+select is(public.parametro_vigente('ia.tiempo_max_s'), '30'::jsonb, 'ia.tiempo_max_s: defecto del catálogo');
+select is(public.parametro_vigente('opinion.comentario_max_caracteres'), '280'::jsonb, 'opinion.comentario_max_caracteres: defecto del catálogo');
+select is(public.parametro_vigente('opinion.coordinadas_max_redes'), '3'::jsonb, 'opinion.coordinadas_max_redes: defecto del catálogo');
+select is(public.parametro_vigente('opinion.coordinadas_max_telefonos'), '5'::jsonb, 'opinion.coordinadas_max_telefonos: defecto del catálogo');
+select is(public.parametro_vigente('opinion.coordinadas_min_iguales'), '20'::jsonb, 'opinion.coordinadas_min_iguales: defecto del catálogo');
+select is(public.parametro_vigente('opinion.huella_red_horas'), '48'::jsonb, 'opinion.huella_red_horas: defecto del catálogo');
+select is(public.parametro_vigente('opinion.minimo_publicar'), '10'::jsonb, 'opinion.minimo_publicar: defecto del catálogo');
+select is(public.parametro_vigente('opinion.por_telefono_punto_semana'), '1'::jsonb, 'opinion.por_telefono_punto_semana: defecto del catálogo');
+select is(public.parametro_vigente('opinion.temas_max_activos'), '8'::jsonb, 'opinion.temas_max_activos: defecto del catálogo');
+select is(public.parametro_vigente('opinion.temas_max_por_opinion'), '3'::jsonb, 'opinion.temas_max_por_opinion: defecto del catálogo');
+select is(public.parametro_vigente('opinion.ventana_semanas'), '4'::jsonb, 'opinion.ventana_semanas: defecto del catálogo');
+
+set local role anon;
+select is(public.parametro_vigente('captura.disparo_manual_tras_s'), '20'::jsonb,
+  'anon lee el valor vigente');
+select throws_ok(
+  $$insert into public.parametros_defecto (clave, tipo, valor, cambia_desde)
+    values ('x.y', 'entero', '1', 'obra')$$,
+  '42501', null, 'anon no inserta parámetros');
+select throws_ok(
+  $$update public.parametros_defecto set valor = '0'$$,
+  '42501', null, 'anon no cambia parámetros');
+reset role;
+
+select * from finish();
+rollback;

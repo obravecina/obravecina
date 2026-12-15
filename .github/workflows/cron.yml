@@ -1,0 +1,32 @@
+# Tareas programadas: GitHub Actions llama a /api/cron cada 6 horas (ADR 0009).
+# Sin permisos del token, sin credenciales de AWS y solo con el secreto CRON_SECRET.
+name: Cron
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cron
+  cancel-in-progress: false
+
+jobs:
+  llamar:
+    name: Llamar a /api/cron
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Hasta que exista la app desplegada, la variable del repositorio no está y no se llama.
+    if: vars.OBRAVECINA_URL != ''
+    steps:
+      - name: POST /api/cron
+        env:
+          URL_BASE: ${{ vars.OBRAVECINA_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            --request POST \
+            --header "X-Cron-Secret: ${CRON_SECRET}" \
+            "${URL_BASE%/}/api/cron"

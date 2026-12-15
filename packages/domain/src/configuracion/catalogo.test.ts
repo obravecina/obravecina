@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import {
+  catalogo,
+  numeroVigente,
+  parametro,
+  validarValor,
+  valorVigente,
+  type NivelConfigurable,
+  type Parametro,
+  type ParametroNumerico,
+} from './catalogo.js';
+
+/**
+ * T068, principio XIII y 001/research.md D-17: reglas del catálogo. La comparación con el
+ * inventario de la 009 está en tests/parametros/inventario.test.ts.
+ */
+function numerico(clave: string): ParametroNumerico {
+  const p = parametro(clave);
+  if (p.tipo === 'texto') throw new Error(`${clave} no es numérico`);
+  return p;
+}
+
+function nivelDe(p: Parametro): NivelConfigurable {
+  if (p.cambiaDesde === 'solo_codigo') throw new Error(`${p.clave} es solo código`);
+  return p.cambiaDesde;
+}
+
+describe('catálogo de parámetros (principio XIII)', () => {
+  it('no repite claves', () => {
+    const claves = catalogo.map((p) => p.clave);
+    expect(new Set(claves).size).toBe(claves.length);
+  });
+
+  describe.each(catalogo.map((p) => [p.clave, p] as const))('%s', (clave, p) => {
+    it('tiene un defecto válido dentro de su rango o su lista', () => {
+      if (p.tipo === 'texto') {
+        expect(p.permitidos).toContain(p.defecto);
+        return;
+      }
+      expect(p.min).toBeLessThanOrEqual(p.defecto);
+      expect(p.defecto).toBeLessThanOrEqual(p.max);
+      if (p.tipo === 'entero') expect(Number.isInteger(p.defecto)).toBe(true);
+    });
+
+    it('valorVigente devuelve el defecto si ningún nivel fija otro valor', () => {
+      expect(valorVigente(clave)).toBe(p.defecto);
+    });
+  });
+
+  it('rechaza un valor fuera de rango', () => {
+    const p = numerico('captura.radio_validacion_m');
+    expect(validarValor(p.clave, p.max + 1, 'obra').ok).toBe(false);
+    expect(validarValor(p.clave, p.min - 1, 'obra').ok).toBe(false);
+    expect(validarValor(p.clave, p.min, 'obra').ok).toBe(true);
+  });
+
+  it('rechaza un valor en contra del sentido de privacidad', () => {
+    const bajar = numerico('captura.envio_pendiente_max_horas');
+    expect(bajar.privacidad).toBe('solo_bajar');
+    // Un plazo más largo que el de arriba nunca se acepta.
+    expect(validarValor(bajar.clave, bajar.min + 1, nivelDe(bajar), bajar.min).ok).toBe(false);
+    expect(validarValor(bajar.clave, bajar.min, nivelDe(bajar), bajar.min).ok).toBe(true);
+
+    const subir = numerico('opinion.minimo_publicar');
+    expect(subir.privacidad).toBe('solo_subir');
+    // Un mínimo de opiniones más bajo que el de arriba nunca se acepta (principio V).
+    expect(validarValor(subir.clave, subir.max - 1, nivelDe(subir), subir.max).ok).toBe(false);
+    expect(validarValor(subir.clave, subir.max, nivelDe(subir), subir.max).ok).toBe(true);
+  });
+
+  it('rechaza cambiar un parámetro "solo código" desde cualquier nivel', () => {
+    const p = numerico('opinion.por_telefono_punto_semana');
+    expect(p.cambiaDesde).toBe('solo_codigo');
+    for (const nivel of ['pais', 'instalacion', 'municipalidad', 'obra'] as const) {
+      expect(validarValor(p.clave, p.defecto, nivel).ok).toBe(false);
+    }
+  });
+
+  it('rechaza un valor fijado más abajo del nivel que lo puede cambiar', () => {
+    const p = numerico('captura.envio_pendiente_max_horas');
+    expect(p.cambiaDesde).toBe('instalacion');
+    expect(validarValor(p.clave, p.min, 'municipalidad').ok).toBe(false);
+    expect(validarValor(p.clave, p.min, 'instalacion').ok).toBe(true);
+  });
+
+  it('rechaza un modelo de IA fuera de la lista permitida, y cualquier perfil global.*', () => {
+    expect(
+      validarValor('ia.modelo_bedrock', 'global.amazon.nova-2-lite-v1:0', 'instalacion').ok,
+    ).toBe(false);
+    expect(validarValor('ia.modelo_vertex', 'modelo-inventado', 'instalacion').ok).toBe(false);
+  });
+
+  it('hereda: rige el valor válido del nivel más bajo que lo fijó', () => {
+    const p = numerico('opinion.minimo_publicar');
+    const alto = p.defecto + 5;
+    const masAlto = p.defecto + 10;
+    expect(numeroVigente(p.clave, { instalacion: alto })).toBe(alto);
+    expect(numeroVigente(p.clave, { instalacion: alto, municipalidad: masAlto })).toBe(masAlto);
+    // Más abajo no puede bajar el mínimo de opiniones (principio V): se ignora.
+    expect(numeroVigente(p.clave, { instalacion: alto, municipalidad: p.defecto })).toBe(alto);
+  });
+
+  it('numeroVigente falla con un parámetro de texto', () => {
+    expect(() => numeroVigente('ia.modelo_bedrock')).toThrow();
+  });
+
+  it('parametro() falla con una clave que no existe', () => {
+    expect(() => parametro('no.existe')).toThrow();
+  });
+});

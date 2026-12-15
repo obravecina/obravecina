@@ -9,3 +9,9 @@ coverage/
 .vite/
 dev-dist/
 .claude/settings.local.json
+
+.secrets/
+/amplify.local.json
+
+# Salida del adaptador de Amplify Gen 3
+/.amplify/
