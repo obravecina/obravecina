@@ -1,0 +1,289 @@
+/**
+ * Batería de contrato por puerto (001/research.md D-14; T018). Cada función recibe una fábrica
+ * de adaptador y corre las mismas pruebas contra memoria, Docker y, a mano, la nube. Los datos que
+ * escribe son siempre de prueba y únicos por corrida, para poder repetirla en `preview`.
+ */
+import { describe, expect, it } from 'vitest';
+import type {
+  AlmacenFotos,
+  NuevaCaptura,
+  ProveedorClaves,
+  RepositorioCapturas,
+  RepositorioPuntos,
+  SubidaFirmada,
+  TipoFoto,
+} from '@obravecina/ports';
+
+export interface OpcionesBateria {
+  /** Saltar la batería, por ejemplo si faltan las variables de la nube. */
+  readonly saltar?: boolean;
+  /** Tiempo máximo de cada prueba, en milisegundos (la nube tarda más que la memoria). */
+  readonly tiempoMs?: number;
+}
+
+/** Opciones de cada prueba: el tiempo máximo, si la batería lo fija. */
+export function opcionesDePrueba(opciones: OpcionesBateria): { timeout?: number } {
+  return opciones.tiempoMs === undefined ? {} : { timeout: opciones.tiempoMs };
+}
+
+function bytes(a: Uint8Array | undefined): number[] | undefined {
+  return a ? Array.from(a) : undefined;
+}
+
+function hexAlAzar(n: number): string {
+  const b = crypto.getRandomValues(new Uint8Array(n));
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+// ---------------------------------------------------------------------------------------------
+
+export interface ContextoPuntos {
+  readonly repo: RepositorioPuntos;
+  /** Código de un punto que existe en el almacén. */
+  readonly codigoExistente: string;
+}
+
+export function probarRepositorioPuntos(
+  nombre: string,
+  preparar: () => Promise<ContextoPuntos>,
+  opciones: OpcionesBateria = {},
+): void {
+  describe.skipIf(opciones.saltar)(`RepositorioPuntos: ${nombre}`, () => {
+    it(
+      'encuentra un punto por su código, con todos sus campos',
+      opcionesDePrueba(opciones),
+      async () => {
+        const { repo, codigoExistente } = await preparar();
+        const punto = await repo.porCodigo(codigoExistente);
+        expect(punto?.codigo).toBe(codigoExistente);
+        expect(typeof punto?.lat).toBe('number');
+        expect(typeof punto?.lng).toBe('number');
+        expect(['activo', 'inactivo']).toContain(punto?.estado);
+      },
+    );
+
+    it('un código que no existe da undefined', opcionesDePrueba(opciones), async () => {
+      const { repo } = await preparar();
+      expect(await repo.porCodigo(`NO${hexAlAzar(3)}`)).toBeUndefined();
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+
+export interface ContextoCapturas {
+  readonly repo: RepositorioCapturas;
+  /** Id de un punto que existe, para la llave foránea. */
+  readonly puntoId: string;
+}
+
+function nuevaCaptura(puntoId: string): NuevaCaptura {
+  return {
+    puntoId,
+    capturadaEn: new Date(Math.floor(Date.now() / 1000) * 1000),
+    modoGuia: 'completa',
+    capturaManual: false,
+    ubicacionImprecisa: false,
+    idAnonimoDia: `prueba-${hexAlAzar(16)}`,
+    objeto: `cuarentena/prueba-${hexAlAzar(8)}.webp`,
+  };
+}
+
+export function probarRepositorioCapturas(
+  nombre: string,
+  preparar: () => Promise<ContextoCapturas>,
+  opciones: OpcionesBateria = {},
+): void {
+  const t = opcionesDePrueba(opciones);
+  describe.skipIf(opciones.saltar)(`RepositorioCapturas: ${nombre}`, () => {
+    it('FR-017: reserva una captura en estado reservada y la devuelve igual', t, async () => {
+      const { repo, puntoId } = await preparar();
+      const datos = nuevaCaptura(puntoId);
+      const r = await repo.reservar(datos);
+      if (!r.ok) throw new Error('la primera reserva debía pasar');
+      expect(r.captura).toMatchObject({ ...datos, estado: 'reservada' });
+      expect(r.captura.capturadaEn.getTime()).toBe(datos.capturadaEn.getTime());
+      expect(await repo.obtener(r.captura.id)).toEqual(r.captura);
+    });
+
+    it('FR-017: la segunda del mismo teléfono, punto y día da ya_capturado_hoy', t, async () => {
+      const { repo, puntoId } = await preparar();
+      const datos = nuevaCaptura(puntoId);
+      expect((await repo.reservar(datos)).ok).toBe(true);
+      const otra = { ...datos, objeto: `cuarentena/prueba-${hexAlAzar(8)}.webp` };
+      expect(await repo.reservar(otra)).toEqual({ ok: false, motivo: 'ya_capturado_hoy' });
+      expect((await repo.reservar(nuevaCaptura(puntoId))).ok).toBe(true);
+    });
+
+    it('cambia de estado solo desde el estado esperado', t, async () => {
+      const { repo, puntoId } = await preparar();
+      const r = await repo.reservar(nuevaCaptura(puntoId));
+      if (!r.ok) throw new Error('la reserva debía pasar');
+      expect(await repo.cambiarEstado(r.captura.id, 'reservada', 'en_cuarentena')).toBe(true);
+      expect(await repo.cambiarEstado(r.captura.id, 'reservada', 'vencida')).toBe(false);
+      expect((await repo.obtener(r.captura.id))?.estado).toBe('en_cuarentena');
+    });
+
+    it('una captura que no existe: obtener da undefined y cambiarEstado da false', t, async () => {
+      const { repo } = await preparar();
+      const id = crypto.randomUUID();
+      expect(await repo.obtener(id)).toBeUndefined();
+      expect(await repo.cambiarEstado(id, 'reservada', 'vencida')).toBe(false);
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+
+export interface ContextoFotos {
+  readonly almacen: AlmacenFotos;
+  /** Sube un archivo con el POST firmado, como lo haría el teléfono. `true` si se aceptó. */
+  subir(subida: SubidaFirmada, contenido: Uint8Array, tipo: TipoFoto): Promise<boolean>;
+}
+
+const LIMITE_PRUEBA_BYTES = 1024;
+const VIGENCIA_PRUEBA_S = 60;
+
+export function probarAlmacenFotos(
+  nombre: string,
+  preparar: () => Promise<ContextoFotos>,
+  opciones: OpcionesBateria = {},
+): void {
+  const t = opcionesDePrueba(opciones);
+  const objeto = () => `cuarentena/prueba-${hexAlAzar(8)}.webp`;
+  const pedido = (o: string) => ({
+    objeto: o,
+    tipo: 'image/webp' as const,
+    maxBytes: LIMITE_PRUEBA_BYTES,
+    vigenciaS: VIGENCIA_PRUEBA_S,
+  });
+
+  describe.skipIf(opciones.saltar)(`AlmacenFotos: ${nombre}`, () => {
+    it('firma una subida que vence según vigenciaS', t, async () => {
+      const { almacen } = await preparar();
+      const antes = Date.now();
+      const subida = await almacen.prepararSubida(pedido(objeto()));
+      expect(subida.url.length).toBeGreaterThan(0);
+      const vence = subida.expiraEn.getTime();
+      expect(vence).toBeGreaterThanOrEqual(antes + VIGENCIA_PRUEBA_S * 1000 - 1000);
+      expect(vence).toBeLessThanOrEqual(Date.now() + VIGENCIA_PRUEBA_S * 1000 + 1000);
+    });
+
+    it('acepta un archivo dentro del límite y después lo lee igual', t, async () => {
+      const { almacen, subir } = await preparar();
+      const o = objeto();
+      const contenido = crypto.getRandomValues(new Uint8Array(LIMITE_PRUEBA_BYTES / 2));
+      expect(await subir(await almacen.prepararSubida(pedido(o)), contenido, 'image/webp')).toBe(
+        true,
+      );
+      expect(await almacen.existe(o)).toBe(true);
+      expect(bytes(await almacen.leer(o))).toEqual(bytes(contenido));
+    });
+
+    it('rechaza un archivo más grande que maxBytes', t, async () => {
+      const { almacen, subir } = await preparar();
+      const o = objeto();
+      const grande = new Uint8Array(LIMITE_PRUEBA_BYTES + 1);
+      expect(await subir(await almacen.prepararSubida(pedido(o)), grande, 'image/webp')).toBe(
+        false,
+      );
+      expect(await almacen.existe(o)).toBe(false);
+    });
+
+    it('rechaza un archivo de otro tipo', t, async () => {
+      const { almacen, subir } = await preparar();
+      const o = objeto();
+      const contenido = new Uint8Array(16);
+      expect(await subir(await almacen.prepararSubida(pedido(o)), contenido, 'image/jpeg')).toBe(
+        false,
+      );
+      expect(await almacen.existe(o)).toBe(false);
+    });
+
+    it('rechaza claves fuera de los prefijos de D-08 o con rutas relativas', t, async () => {
+      const { almacen } = await preparar();
+      for (const mala of ['otro/x.webp', 'x.webp', 'cuarentena/../aprobadas/x', 'cuarentena/']) {
+        await expect(almacen.prepararSubida(pedido(mala))).rejects.toThrow();
+      }
+    });
+
+    it('un objeto que no existe: existe da false y leer da undefined', t, async () => {
+      const { almacen } = await preparar();
+      const o = objeto();
+      expect(await almacen.existe(o)).toBe(false);
+      expect(await almacen.leer(o)).toBeUndefined();
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+
+export interface ContextoClaves {
+  readonly proveedor: ProveedorClaves;
+}
+
+/** Un periodo con formato de día que no choca con los reales ni entre corridas. */
+function periodoDePrueba(): string {
+  const [a = 0, d = 0] = crypto.getRandomValues(new Uint16Array(2));
+  const anio = 2100 + (a % 800);
+  const dia = 1 + (d % 28);
+  return `${anio}-01-${String(dia).padStart(2, '0')}`;
+}
+
+export function probarProveedorClaves(
+  nombre: string,
+  preparar: () => Promise<ContextoClaves>,
+  opciones: OpcionesBateria = {},
+): void {
+  const t = opcionesDePrueba(opciones);
+  const lejos = () => new Date(Date.UTC(3000, 0, 1));
+
+  describe.skipIf(opciones.saltar)(`ProveedorClaves: ${nombre}`, () => {
+    it('FR-017: da una clave de 32 bytes, la misma para el mismo ámbito y periodo', t, async () => {
+      const { proveedor } = await preparar();
+      const periodo = periodoDePrueba();
+      const a = await proveedor.claveDelPeriodo('captura_dia', periodo, lejos());
+      const b = await proveedor.claveDelPeriodo('captura_dia', periodo, lejos());
+      expect(a.length).toBe(32);
+      expect(bytes(b)).toEqual(bytes(a));
+    });
+
+    it('da claves distintas para otro periodo o para otro ámbito', t, async () => {
+      const { proveedor } = await preparar();
+      const p1 = periodoDePrueba();
+      let p2 = periodoDePrueba();
+      while (p2 === p1) p2 = periodoDePrueba();
+      const a = await proveedor.claveDelPeriodo('captura_dia', p1, lejos());
+      expect(bytes(await proveedor.claveDelPeriodo('captura_dia', p2, lejos()))).not.toEqual(
+        bytes(a),
+      );
+      expect(bytes(await proveedor.claveDelPeriodo('huella_red_dia', p1, lejos()))).not.toEqual(
+        bytes(a),
+      );
+    });
+
+    it('dos pedidos a la vez del mismo periodo reciben la misma clave', t, async () => {
+      const { proveedor } = await preparar();
+      const periodo = periodoDePrueba();
+      const [a, b] = await Promise.all([
+        proveedor.claveDelPeriodo('opinion_semana', periodo, lejos()),
+        proveedor.claveDelPeriodo('opinion_semana', periodo, lejos()),
+      ]);
+      expect(bytes(b)).toEqual(bytes(a));
+    });
+
+    it('borra las vencidas, y después el periodo recibe una clave nueva', t, async () => {
+      const { proveedor } = await preparar();
+      const periodo = periodoDePrueba();
+      const ahora = new Date();
+      const vieja = await proveedor.claveDelPeriodo(
+        'propuesta_semana',
+        periodo,
+        new Date(ahora.getTime() - 1000),
+      );
+      expect(await proveedor.borrarVencidas(ahora)).toBeGreaterThanOrEqual(1);
+      const nueva = await proveedor.claveDelPeriodo('propuesta_semana', periodo, lejos());
+      expect(bytes(nueva)).not.toEqual(bytes(vieja));
+    });
+  });
+}

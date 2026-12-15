@@ -121,23 +121,56 @@ adaptador nuevo la corre igual que los demás:
 
 ```ts
 // packages/adapters-gcp/src/ia-vertex.contrato.test.ts
-import { describe } from 'vitest';
-import { bateriaLlm } from '../../../tests/contrato/llm';
-import { crearIaVertex } from './ia-vertex';
+import { numeroVigente, valorVigente } from '@obravecina/domain';
+import { probarLlmProvider } from '../../../tests/contrato/llm.js';
+import { LlmVertex } from './ia-vertex.js';
 
-const proyecto = process.env.GOOGLE_VERTEX_PROJECT;
+const proyecto = process.env['GOOGLE_VERTEX_PROJECT'];
+const modelo = String(valorVigente('ia.modelo_vertex'));
+const limiteMs = numeroVigente('ia.tiempo_max_s') * 1000;
 
-describe.skipIf(!proyecto)('LlmProvider: Vertex AI', () => {
-  bateriaLlm(() =>
-    crearIaVertex({ proyecto: proyecto!, ubicacion: process.env.GOOGLE_VERTEX_LOCATION! }),
-  );
-});
+probarLlmProvider(
+  'Vertex AI',
+  async () => ({
+    proveedor: new LlmVertex({ proyecto: proyecto ?? '', modelo }),
+    modelo,
+    modeloInexistente: 'gemini-modelo-inexistente',
+    limiteMs,
+  }),
+  { saltar: !proyecto, tiempoMs: limiteMs * 2 },
+);
 ```
+
+Las baterías están en `tests/contrato/puertos.ts` (`probarRepositorioPuntos`,
+`probarRepositorioCapturas`, `probarAlmacenFotos`, `probarProveedorClaves`) y en
+`tests/contrato/llm.ts` (`probarLlmProvider`). Cada una escribe datos de prueba únicos por
+corrida, así que se puede repetir sobre el mismo entorno.
 
 - Los adaptadores en memoria, `fija` y Docker corren su batería en el CI.
 - Los que llaman a una nube (AWS en `preview` y Vertex) corren a mano, con
   `pnpm test:contrato:aws` o `pnpm test:contrato:vertex`. Se saltan solos si faltan sus
   variables, y nunca corren en el CI ni con credenciales del repositorio.
+
+#### Correr la batería de AWS a mano
+
+La corre Marco, en su máquina, contra `preview`. Hace unas pocas llamadas cortas a Bedrock, que
+cuestan, y escribe datos de prueba en `preview`: capturas y claves en la base, y archivos en
+`cuarentena/`, que el ciclo de vida del bucket borra en un día.
+
+1. Baja las variables del entorno a un archivo fuera de git:
+   `aws amplifygen3 var download .env.contrato -e preview --profile obravecina`.
+2. Agrega `AWS_REGION=us-east-2` y `AWS_PROFILE=obravecina`, y en `OBRAVECINA_CONTRATO_PUNTO` el
+   código de un punto de demostración de `preview`.
+3. Corre `set -a; source .env.contrato; set +a; pnpm test:contrato:aws`.
+
+Cada archivo se salta si falta lo suyo:
+
+- la base, sin `AMPLIFY_BACKEND_URL` o `OBRAVECINA_CONTRATO_PUNTO`;
+- las fotos, sin `BUCKET_NAME` o `BUCKET_REGION`;
+- Bedrock, sin `BEDROCK_REGION`.
+
+La batería de la base necesita las tablas `puntos_foto`, `capturas` y `claves_rotativas` en
+`preview` (migraciones de T021, T022 y T043).
 
 ### 4. Documentarlo
 

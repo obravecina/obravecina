@@ -7,8 +7,22 @@ import obravecina from './tools/eslint/sin-textos-fijos.js';
 const sdkDeNube = {
   patterns: [
     {
-      group: ['@aws-sdk/*', 'aws-sdk', 'aws-amplify', '@aws-amplify/*', '@google-cloud/*', 'minio'],
-      message: 'Los SDK de nube solo se usan dentro de packages/adapters-* (constitución, VI).',
+      group: [
+        '@aws-sdk/*',
+        'aws-sdk',
+        'aws-amplify',
+        '@aws-amplify/*',
+        '@aws-amplifygen3/*',
+        '@google-cloud/*',
+        'minio',
+        // IA e identidad (001/research.md D-05 y D-10; T072).
+        'ai',
+        '@ai-sdk/*',
+        'better-auth',
+        'better-auth/*',
+      ],
+      message:
+        'Los SDK de nube, de IA y de identidad solo se usan dentro de packages/adapters-* (constitución, VI).',
     },
   ],
 };

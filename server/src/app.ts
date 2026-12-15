@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
-import type { Context } from 'hono';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { secureHeaders } from 'hono/secure-headers';
+import { problema } from './problema.js';
 
 /**
  * API de ObraVecina (001/research.md D-01 y D-02). Vive bajo /api: el adaptador de Node.js de
@@ -11,13 +10,6 @@ import { secureHeaders } from 'hono/secure-headers';
 export interface OpcionesApp {
   /** URL del backend que la PWA llama desde el navegador; se permite en connect-src. */
   readonly urlBackend?: string;
-}
-
-/** Error en formato Problema (RFC 9457), con un código estable para el cliente. */
-function problema(c: Context, status: ContentfulStatusCode, codigo: string, title: string) {
-  return c.body(JSON.stringify({ type: 'about:blank', title, status, codigo }), status, {
-    'Content-Type': 'application/problem+json; charset=utf-8',
-  });
 }
 
 export function crearApp(opciones: OpcionesApp = {}) {

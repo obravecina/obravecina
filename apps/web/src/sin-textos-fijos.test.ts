@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 // Comprueba que la regla de lint del principio IX de verdad detecta textos fijos.
 const raizRepo = fileURLToPath(new URL('../../../', import.meta.url));
@@ -13,6 +13,12 @@ async function erroresDeTexto(codigo: string) {
 }
 
 describe('regla de lint: ningún texto fijo en los componentes (principio IX)', () => {
+  // La primera pasada carga la configuración y los plugins de ESLint, que en frío tardan más que
+  // el plazo por defecto de una prueba cuando corre toda la suite.
+  beforeAll(async () => {
+    await eslint.lintText('', { filePath: RUTA });
+  }, 60_000);
+
   it('falla con texto fijo dentro de JSX', async () => {
     const errores = await erroresDeTexto('export const A = () => <p>Hola vecino</p>;\n');
     expect(errores).toHaveLength(1);

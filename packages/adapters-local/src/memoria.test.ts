@@ -1,5 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { RepositorioOpinionesEnMemoria } from './memoria.js';
+import type { PuntoFoto } from '@obravecina/ports';
+import {
+  probarAlmacenFotos,
+  probarProveedorClaves,
+  probarRepositorioCapturas,
+  probarRepositorioPuntos,
+} from '../../../tests/contrato/puertos.js';
+import {
+  AlmacenFotosEnMemoria,
+  ProveedorClavesEnMemoria,
+  RelojFijo,
+  RepositorioCapturasEnMemoria,
+  RepositorioOpinionesEnMemoria,
+  RepositorioPuntosEnMemoria,
+} from './memoria.js';
+
+const punto: PuntoFoto = {
+  id: '00000000-0000-4000-8000-000000000001',
+  obraId: '00000000-0000-4000-8000-000000000002',
+  codigo: 'DEMO2345',
+  nombrePublico: 'Esquina de demostración',
+  lat: -12.1,
+  lng: -77.0,
+  radioM: 25,
+  rumboRef: 90,
+  inclinacionRef: 0,
+  estado: 'activo',
+  fotoReferenciaId: null,
+};
+
+probarRepositorioPuntos('memoria', async () => ({
+  repo: new RepositorioPuntosEnMemoria([punto]),
+  codigoExistente: punto.codigo,
+}));
+
+probarRepositorioCapturas('memoria', async () => ({
+  repo: new RepositorioCapturasEnMemoria(),
+  puntoId: punto.id,
+}));
+
+probarAlmacenFotos('memoria', async () => {
+  const almacen = new AlmacenFotosEnMemoria();
+  return { almacen, subir: (s, c, t) => almacen.subir(s, c, t) };
+});
+
+probarProveedorClaves('memoria', async () => ({ proveedor: new ProveedorClavesEnMemoria() }));
+
+describe('RelojFijo', () => {
+  it('solo avanza cuando se le pide', () => {
+    const reloj = new RelojFijo(new Date(Date.UTC(2026, 11, 15)));
+    const antes = reloj.ahora().getTime();
+    reloj.avanzar(1000);
+    expect(reloj.ahora().getTime() - antes).toBe(1000);
+  });
+});
 
 describe('RepositorioOpinionesEnMemoria', () => {
   it('rechaza una segunda opinión con la misma clave semanal (principio V)', async () => {

@@ -1,2 +1,5 @@
-// Adaptadores pendientes. Este es el único lugar donde se permite el SDK de esta nube.
-export {};
+// Adaptadores de AWS. Este es el único paquete donde se permiten los SDK de AWS y de Bedrock
+// (principio VI). Ninguno se conecta solo: el contenedor del servidor los crea con el entorno.
+export * from './backend.js';
+export * from './fotos.js';
+export * from './ia-bedrock.js';

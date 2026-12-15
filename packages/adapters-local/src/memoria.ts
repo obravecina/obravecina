@@ -1,23 +1,180 @@
-import type {
-  AlmacenFotos,
-  FotoParaGuardar,
-  Opinion,
-  RepositorioOpiniones,
+import {
+  esObjetoFotoValido,
+  type AlmacenFotos,
+  type AmbitoClave,
+  type Captura,
+  type EstadoCaptura,
+  type MensajeCorreo,
+  type Notificador,
+  type NuevaCaptura,
+  type Opinion,
+  type PedidoSubida,
+  type ProveedorClaves,
+  type PuntoFoto,
+  type Reloj,
+  type RepositorioCapturas,
+  type RepositorioOpiniones,
+  type RepositorioPuntos,
+  type ResultadoReserva,
+  type SubidaFirmada,
+  type TipoFoto,
 } from '@obravecina/ports';
 
-/** Adaptadores en memoria para pruebas y desarrollo local. */
-export class AlmacenFotosEnMemoria implements AlmacenFotos {
-  readonly #fotos = new Map<string, Uint8Array>();
-  #siguiente = 1;
+/**
+ * Adaptadores en memoria de los puertos (T019), para pruebas y desarrollo sin nube. Siguen las
+ * mismas reglas que la base y el bucket: los verifica la batería de tests/contrato.
+ */
 
-  async guardarPendiente(foto: FotoParaGuardar): Promise<{ id: string }> {
-    const id = `foto-${this.#siguiente++}`;
-    this.#fotos.set(id, foto.contenido);
-    return { id };
+export class RepositorioPuntosEnMemoria implements RepositorioPuntos {
+  readonly #porCodigo: Map<string, PuntoFoto>;
+
+  constructor(puntos: readonly PuntoFoto[] = []) {
+    this.#porCodigo = new Map(puntos.map((p) => [p.codigo, p]));
   }
 
-  async obtener(id: string): Promise<Uint8Array | undefined> {
-    return this.#fotos.get(id);
+  async porCodigo(codigo: string): Promise<PuntoFoto | undefined> {
+    return this.#porCodigo.get(codigo);
+  }
+}
+
+export class RepositorioCapturasEnMemoria implements RepositorioCapturas {
+  readonly #porId = new Map<string, Captura>();
+  /** Igual que la unicidad de data-model.md `capturas`: punto e id anónimo del día. */
+  readonly #unicas = new Set<string>();
+
+  async reservar(datos: NuevaCaptura): Promise<ResultadoReserva> {
+    const unica = `${datos.puntoId}\u0000${datos.idAnonimoDia}`;
+    if (this.#unicas.has(unica)) return { ok: false, motivo: 'ya_capturado_hoy' };
+    this.#unicas.add(unica);
+    const captura: Captura = {
+      ...datos,
+      capturadaEn: new Date(datos.capturadaEn),
+      id: crypto.randomUUID(),
+      estado: 'reservada',
+    };
+    this.#porId.set(captura.id, captura);
+    return { ok: true, captura: { ...captura } };
+  }
+
+  async obtener(id: string): Promise<Captura | undefined> {
+    const c = this.#porId.get(id);
+    return c && { ...c };
+  }
+
+  async cambiarEstado(id: string, de: EstadoCaptura, a: EstadoCaptura): Promise<boolean> {
+    const c = this.#porId.get(id);
+    if (!c || c.estado !== de) return false;
+    this.#porId.set(id, { ...c, estado: a });
+    return true;
+  }
+}
+
+interface SubidaPendiente {
+  readonly objeto: string;
+  readonly tipo: TipoFoto;
+  readonly maxBytes: number;
+  readonly expiraEn: Date;
+}
+
+/** Imita el POST firmado de S3: la subida solo pasa con el tipo, el tamaño y el plazo firmados. */
+export class AlmacenFotosEnMemoria implements AlmacenFotos {
+  readonly #objetos = new Map<string, Uint8Array>();
+  readonly #pendientes = new Map<string, SubidaPendiente>();
+
+  async prepararSubida(pedido: PedidoSubida): Promise<SubidaFirmada> {
+    if (!esObjetoFotoValido(pedido.objeto)) throw new Error('Clave de foto no válida (D-08)');
+    const firma = crypto.randomUUID();
+    const expiraEn = new Date(Date.now() + pedido.vigenciaS * 1000);
+    this.#pendientes.set(firma, { ...pedido, expiraEn });
+    return {
+      url: 'memoria://fotos',
+      campos: { key: pedido.objeto, 'Content-Type': pedido.tipo, firma },
+      expiraEn,
+    };
+  }
+
+  /** Lo que haría el teléfono con la subida firmada. Devuelve `true` si se aceptó. */
+  async subir(subida: SubidaFirmada, contenido: Uint8Array, tipo: TipoFoto): Promise<boolean> {
+    const p = this.#pendientes.get(subida.campos['firma'] ?? '');
+    if (!p || p.expiraEn.getTime() < Date.now()) return false;
+    if (tipo !== p.tipo || contenido.length === 0 || contenido.length > p.maxBytes) return false;
+    this.#objetos.set(p.objeto, new Uint8Array(contenido));
+    return true;
+  }
+
+  async existe(objeto: string): Promise<boolean> {
+    return this.#objetos.has(objeto);
+  }
+
+  async leer(objeto: string): Promise<Uint8Array | undefined> {
+    const b = this.#objetos.get(objeto);
+    return b && new Uint8Array(b);
+  }
+}
+
+export class ProveedorClavesEnMemoria implements ProveedorClaves {
+  readonly #claves = new Map<string, { clave: Uint8Array; borrarDespuesDe: Date }>();
+
+  async claveDelPeriodo(
+    ambito: AmbitoClave,
+    periodo: string,
+    borrarDespuesDe: Date,
+  ): Promise<Uint8Array> {
+    const id = `${ambito}\u0000${periodo}`;
+    let fila = this.#claves.get(id);
+    if (!fila) {
+      fila = { clave: crypto.getRandomValues(new Uint8Array(32)), borrarDespuesDe };
+      this.#claves.set(id, fila);
+    }
+    return new Uint8Array(fila.clave);
+  }
+
+  async borrarVencidas(ahora: Date): Promise<number> {
+    let borradas = 0;
+    for (const [id, fila] of this.#claves) {
+      if (fila.borrarDespuesDe.getTime() < ahora.getTime()) {
+        this.#claves.delete(id);
+        borradas++;
+      }
+    }
+    return borradas;
+  }
+}
+
+export class RelojDelSistema implements Reloj {
+  ahora(): Date {
+    return new Date();
+  }
+}
+
+/** Reloj que no avanza solo, para las pruebas. */
+export class RelojFijo implements Reloj {
+  #ahora: Date;
+
+  constructor(ahora: Date) {
+    this.#ahora = new Date(ahora);
+  }
+
+  ahora(): Date {
+    return new Date(this.#ahora);
+  }
+
+  avanzar(ms: number): void {
+    this.#ahora = new Date(this.#ahora.getTime() + ms);
+  }
+}
+
+/** No envía nada (D-12: el MVP no manda correos de la app). */
+export class NotificadorNulo implements Notificador {
+  async enviar(): Promise<void> {}
+}
+
+/** Guarda los correos para que las pruebas los revisen. */
+export class NotificadorEnMemoria implements Notificador {
+  readonly enviados: MensajeCorreo[] = [];
+
+  async enviar(mensaje: MensajeCorreo): Promise<void> {
+    this.enviados.push({ ...mensaje });
   }
 }
 

@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:db": "bash tests/db/ejecutar.sh",
+    "test:contrato:aws": "OBRAVECINA_CONTRATO_AWS=1 vitest run packages/adapters-aws/src/backend.contrato packages/adapters-aws/src/fotos.contrato packages/adapters-aws/src/ia-bedrock.contrato",
     "parametros:generar": "tsx tools/parametros/generar-migracion.ts",
     "build": "pnpm -r build"
   },
@@ -24,6 +25,7 @@
     "@aws-amplifygen3/adapter-nodejs": "^1.0.0",
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@obravecina/ports": "workspace:*",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
