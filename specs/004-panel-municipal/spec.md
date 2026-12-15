@@ -252,11 +252,13 @@ datos; todos los intentos fallan.
   o otra persona con rol de administración de su misma municipalidad reinicia su segundo factor;
   el reinicio queda en la auditoría. Nunca se reinicia solo con un enlace por correo.
 - La única administradora pierde su teléfono y sus códigos: solo la persona que opera la
-  instalación puede reiniciar su segundo factor, y queda en la auditoría.
+  instalación puede reiniciar su segundo factor, después de verificarla fuera del sistema, y
+  queda en la auditoría (especificación 009, historia 4 y FR-004).
 - Una sesión de demostración está abierta cuando corre el reinicio: la sesión sigue, pero ve los
   datos ya reiniciados.
-- Alguien intenta marcar como demostración una municipalidad que no lo es: solo la persona que
-  opera la instalación puede poner esa marca, y queda en la auditoría.
+- Alguien intenta marcar como demostración una municipalidad que no lo es: se rechaza. La marca
+  solo se pone al crear la municipalidad y no se puede poner ni quitar después (especificación
+  009, FR-003).
 - Se dan de baja a una funcionaria: sus sesiones abiertas se cierran en la siguiente acción y sus
   entradas de auditoría se conservan.
 - Una municipalidad se queda sin administradoras: solo la persona que opera la instalación puede
@@ -292,8 +294,10 @@ datos; todos los intentos fallan.
 - **FR-006**: Un punto MUST figurar en "Puntos sin fotos" cuando no tenga capturas aprobadas en
   los últimos `panel.punto_sin_fotos_dias` días, con la fecha de su última foto aprobada.
 - **FR-007**: La cola de fotos MUST mostrar el punto, la fecha, las marcas de la captura
-  ("captura manual", "ubicación imprecisa", "corregida en servidor") y MUST ordenar primero las
-  "corregidas en servidor" y luego las más antiguas.
+  ("captura manual", "ubicación imprecisa", "corregida en servidor") y la fecha en que se
+  borrará. MUST ordenar primero las "Por vencer" (a `fotos.aviso_por_vencer_dias` o menos de
+  cumplir `fotos.cuarentena_max_dias`; especificación 009, FR-019), luego las "corregidas en
+  servidor" y luego las más antiguas.
 - **FR-008**: Para cada foto, el funcionario con rol de moderación MUST poder aprobarla,
   difuminar zonas extra antes de aprobarla o rechazarla con un motivo de una lista. Una foto
   rechazada MUST borrarse.
@@ -334,8 +338,10 @@ datos; todos los intentos fallan.
 - **FR-022**: Al configurar el segundo factor, el funcionario MUST recibir códigos de
   recuperación de un solo uso, que se muestran una sola vez y se guardan solo como hash.
 - **FR-023**: Solo otra persona con rol de administración de la misma municipalidad MUST poder
-  reiniciar el segundo factor de un funcionario, y el reinicio MUST quedar en la auditoría. El
-  segundo factor MUST NOT poder reiniciarse solo con un correo.
+  reiniciar el segundo factor de un funcionario, y el reinicio MUST quedar en la auditoría. La
+  única excepción es la única administradora activa: su segundo factor lo reinicia el operador
+  de la instalación (especificación 009, FR-004). El segundo factor MUST NOT poder reiniciarse
+  solo con un correo.
 - **FR-024**: La municipalidad marcada como demostración MUST ofrecer el botón "Entrar como
   funcionario de demostración", que abre su panel sin contraseña ni doble factor. Es la única
   excepción a FR-001 (constitución, principio II; ADR 0008).
@@ -346,7 +352,9 @@ datos; todos los intentos fallan.
 - **FR-026**: Los datos de la municipalidad de demostración, incluida su auditoría, MUST volver a
   su estado inicial cada `demo.reinicio_horas` con la tarea programada, sin tocar ninguna otra municipalidad.
 - **FR-027**: Solo la persona que opera la instalación MUST poder marcar una municipalidad como
-  demostración. Cualquier otra municipalidad MUST exigir doble factor sin excepción.
+  demostración, y solo al crearla, con datos de demostración; la marca MUST NOT poder ponerse ni
+  quitarse después (especificación 009, FR-003). Cualquier otra municipalidad MUST exigir doble
+  factor sin excepción.
 - **FR-028**: Las respuestas "nos dijeron, hicimos" MUST escribirse en español. Cada
   municipalidad MUST poder activar o desactivar la publicación también en inglés; viene activada
   en la municipalidad de demostración y desactivada por defecto en las demás. El cambio lo hace

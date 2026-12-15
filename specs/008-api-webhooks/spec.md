@@ -308,5 +308,6 @@ corren pruebas de contrato contra cada adaptador de nube (AWS, GCP y Docker).
   pasa por esta misma validación.
 - El área de trabajo se envía como un polígono en coordenadas geográficas estándar.
 - La lectura del resumen y del time-lapse expone solo datos que ya son públicos en la página.
-- La semana va de lunes a domingo en la hora de Perú, como en la especificación 003.
+- La semana va de lunes a domingo en la zona horaria del perfil de país, como en la
+  especificación 003. En Perú es America/Lima (UTC−5).
 - Solo se usan obras, CUI y clientes de demostración (principio X).

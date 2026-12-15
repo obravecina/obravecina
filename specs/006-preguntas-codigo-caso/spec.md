@@ -146,9 +146,9 @@ llegan al panel marcadas para atención humana con la barrera que las detectó.
 **Acceptance Scenarios**:
 
 1. **Given** la pantalla de pregunta, **When** el vecino toca "Emergencia", **Then** ve de
-   inmediato los teléfonos de emergencia de la municipalidad (por defecto Policía 105, Bomberos
-   116 y SAMU 106) con botones para llamar, antes de cualquier formulario, y no se guarda nada
-   salvo que decida seguir y enviar una pregunta.
+   inmediato los teléfonos de emergencia de la municipalidad (por defecto los del perfil de país;
+   en Perú, Policía 105, Bomberos 116 y SAMU 106) con botones para llamar, antes de cualquier
+   formulario, y no se guarda nada salvo que decida seguir y enviar una pregunta.
 2. **Given** la pantalla de pregunta, **When** el vecino toca "Denuncia", **Then** ve el canal
    oficial de denuncias de la municipalidad y, si sigue, su caso llega al panel marcado como
    "sensible" sin pasar por la IA.
@@ -275,8 +275,9 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
 - **FR-008**: Antes de escribir, la app MUST preguntar "¿Es una emergencia, una denuncia o una
   consulta?" con tres botones. Ninguna de las barreras de detección MUST usar la IA.
 - **FR-009**: "Emergencia" MUST mostrar de inmediato los teléfonos de emergencia configurados por
-  la municipalidad, con botones para llamar, antes de cualquier formulario. La pregunta MUST
-  guardarse solo si el vecino decide seguir y enviarla, y en ese caso MUST ir a una persona.
+  la municipalidad, que parten de los del perfil de país (especificación 009, FR-015), con
+  botones para llamar, antes de cualquier formulario. La pregunta MUST guardarse solo si el
+  vecino decide seguir y enviarla, y en ese caso MUST ir a una persona.
 - **FR-010**: Si el vecino marca "No me sirvió", el caso MUST volver al panel como "Atención
   personal", y la nueva respuesta MUST escribirla una persona sin borrador de la IA.
 - **FR-011**: En el MVP, el sistema MUST NOT pedir, aceptar ni guardar correo, celular ni ningún
@@ -375,8 +376,9 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
 - Los temas sensibles por defecto son: denuncias de corrupción o cobros indebidos, acoso o
   violencia, problemas legales con la obra, salud y daños a la propiedad. Cada municipalidad
   configura su canal oficial para cada tema.
-- Los teléfonos de emergencia por defecto son los nacionales de Perú: Policía 105, Bomberos 116 y
-  SAMU 106. Cada municipalidad puede agregar los suyos (por ejemplo, serenazgo).
+- Los teléfonos de emergencia por defecto salen del perfil de país (especificación 009, FR-015).
+  En Perú son Policía 105, Bomberos 116 y SAMU 106. Cada municipalidad puede agregar los suyos
+  (por ejemplo, serenazgo).
 - Los avisos de respuesta por correo o celular quedan fuera del MVP, para el piloto. En el MVP el
   vecino vuelve a su caso con el código.
 - La historia 7 (agrupar preguntas) es opcional: si no alcanza el tiempo del MVP, queda para el

@@ -66,9 +66,9 @@ operación, y que la web no ofrece ninguna forma de crear operadores sin sesión
 
 ### User Story 2 - Dar de alta una municipalidad y su primera administradora (Priority: P1)
 
-El operador crea una municipalidad (nombre, país y, si corresponde, la marca de demostración) e
-invita a su primera administradora. Desde ahí, la municipalidad se administra sola con el panel
-municipal (especificación 004).
+El operador crea una municipalidad (nombre, país y, si corresponde, la marca de demostración,
+que solo se pone al crearla) e invita a su primera administradora. Desde ahí, la municipalidad
+se administra sola con el panel municipal (especificación 004).
 
 **Why this priority**: Es la única forma de que una municipalidad empiece a usar ObraVecina.
 
@@ -83,11 +83,14 @@ municipalidad más allá de sus datos de alta.
 2. **Given** una municipalidad recién creada, **When** el operador invita a su primera
    administradora, **Then** ella recibe la invitación y, al entrar, debe configurar su doble
    factor.
-3. **Given** una instalación sin municipalidad de demostración, **When** el operador marca una
-   municipalidad como demostración, **Then** se le aplica la excepción de acceso de demostración
-   (especificación 004) y queda en la auditoría.
+3. **Given** una instalación sin municipalidad de demostración, **When** el operador crea una
+   municipalidad marcada como demostración, **Then** nace con datos de demostración, se le aplica
+   la excepción de acceso de demostración (especificación 004) y queda en la auditoría.
 4. **Given** una instalación que ya tiene una municipalidad de demostración, **When** el operador
-   intenta marcar otra, **Then** el sistema lo rechaza.
+   intenta crear otra, **Then** el sistema lo rechaza.
+5. **Given** una municipalidad ya creada, **When** el operador intenta ponerle o quitarle la
+   marca de demostración, **Then** el sistema lo rechaza y lo registra en la auditoría
+   (principio II).
 
 ---
 
@@ -118,7 +121,9 @@ se rechaza.
 
 Si la única administradora de una municipalidad pierde su segundo factor, nadie de su
 municipalidad puede reiniciarlo (especificación 004). Solo en ese caso, el operador puede
-reiniciarlo, después de verificar a la persona por un canal acordado fuera del sistema.
+reiniciarlo, después de verificar a la persona por un canal fuera del sistema (por ejemplo, una
+llamada al teléfono institucional de la municipalidad). El operador registra el motivo y el
+canal que usó.
 
 **Why this priority**: Evita que una municipalidad quede bloqueada, sin abrir un atajo general.
 
@@ -129,9 +134,9 @@ la otra administradora.
 **Acceptance Scenarios**:
 
 1. **Given** una municipalidad cuya única administradora activa perdió su segundo factor,
-   **When** el operador reinicia su doble factor indicando el motivo, **Then** ella debe
-   configurarlo de nuevo al entrar, y el reinicio queda en la auditoría de la instalación y de la
-   municipalidad.
+   **When** el operador reinicia su doble factor indicando el motivo y el canal de verificación,
+   **Then** ella debe configurarlo de nuevo al entrar, y el reinicio queda en la auditoría de la
+   instalación y de la municipalidad.
 2. **Given** una municipalidad con otra administradora activa, **When** el operador intenta el
    reinicio, **Then** el sistema lo rechaza.
 3. **Given** cualquier reinicio, **When** se hace, **Then** nunca se hace solo con un enlace por
@@ -252,16 +257,19 @@ pública deja de mostrarla y el borrado queda en la auditoría.
 ### Functional Requirements
 
 - **FR-001**: El sistema MUST tener un rol "operación de la instalación", fuera de toda
-  municipalidad, con doble factor obligatorio siempre. La excepción de demostración (principio
-  II) MUST NOT aplicarse a este rol.
+  municipalidad, con doble factor obligatorio siempre (constitución, principio II). La excepción
+  de demostración MUST NOT aplicarse a este rol.
 - **FR-002**: El primer operador MUST crearse con un comando de instalación que requiere acceso a
   la infraestructura. La web MUST NOT ofrecer ninguna forma de crear operadores sin una sesión de
   operador. Los operadores siguientes se invitan desde la web (FR-023).
-- **FR-003**: Un operador MUST poder crear municipalidades, invitar a su primera administradora,
-  marcar como máximo una municipalidad de demostración por instalación y administrar los valores
-  del nivel "instalación".
+- **FR-003**: Un operador MUST poder crear municipalidades, invitar a su primera administradora
+  y administrar los valores del nivel "instalación". Puede crear como máximo una municipalidad
+  de demostración por instalación: la marca de demostración MUST ponerse solo al crearla, con
+  datos de demostración, y MUST NOT poder ponerse ni quitarse después (principio II).
 - **FR-004**: Un operador MUST poder reiniciar el doble factor de la administradora de una
-  municipalidad solo si es su única administradora activa, indicando el motivo. Nunca solo con un
+  municipalidad solo si es su única administradora activa, después de verificarla por un canal
+  fuera del sistema. El operador MUST registrar el motivo y el canal de verificación usado, y
+  los dos quedan en la auditoría de la instalación y de la municipalidad. Nunca solo con un
   enlace por correo.
 - **FR-005**: El operador MUST NOT poder leer opiniones, comentarios, preguntas, casos, borradores
   de la IA ni fotos sin aprobar de ninguna municipalidad. La separación MUST garantizarse en la
@@ -360,7 +368,7 @@ columna "Cambia desde" dice el nivel más bajo que puede fijar el valor. "Privac
 | `panel.sesion_inactividad_min` | 30 min | 5–30 min | M | ↓ | 004 FR-004 |
 | `panel.sesion_max_horas` | 12 h | 1–12 h | M | ↓ | 004 FR-004 |
 | `panel.punto_sin_fotos_dias` | 14 días | 7–60 días | M | | 004 FR-006, 008 FR-012 |
-| `demo.reinicio_horas` | 6 h | 1–24 h | I | | 004 FR-026 |
+| `demo.reinicio_horas` | 6 h | 6 h | Solo código | | Principio II, 004 FR-026 |
 | `auditoria.conservacion_anios` | 5 años | 2–10 años | M | | 004 FR-031 |
 | `propuesta.distancia_max_m` | 300 m | 100–1000 m | O (obra) | | 005 FR-003 |
 | `propuesta.duplicado_distancia_m` | 15 m | 5–50 m | M | | 005 FR-004 |
@@ -400,7 +408,8 @@ Los plazos de `fotos.*` quedan pendientes de confirmación legal en el piloto.
 - **Operador de la instalación**: persona con el rol de operación, fuera de toda municipalidad,
   con doble factor obligatorio, códigos de recuperación guardados solo como hash, estado (invitado,
   activo o de baja) y quién lo invitó.
-- **Municipalidad**: nombre, país, marca de demostración y administradoras (amplía la 004).
+- **Municipalidad**: nombre, país, marca de demostración (fija desde su creación) y
+  administradoras (amplía la 004).
 - **Entrada de auditoría de la instalación**: operador, acción, objetivo, motivo y fecha.
 
 ## Success Criteria *(mandatory)*

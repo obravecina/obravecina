@@ -373,7 +373,8 @@ desaparece del sistema.
   XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
   inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
   defecto.
-- La semana va de lunes a domingo en la hora de Perú (UTC−5).
+- La semana va de lunes a domingo en la zona horaria del perfil de país (especificación 009,
+  FR-015). En Perú es America/Lima (UTC−5).
 - La lista base de temas de demostración es: polvo, ruido, tránsito, seguridad, limpieza, horario
   de trabajo, avance y accesibilidad.
 - Umbral de la detección: `opinion.coordinadas_min_iguales` o más opiniones iguales en un punto y
