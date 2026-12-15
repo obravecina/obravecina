@@ -34,6 +34,10 @@ jobs:
         run: pnpm test:db
       - name: Contrato de los adaptadores de Docker (SeaweedFS)
         run: pnpm test:docker
+      - name: Build del servidor
+        run: pnpm --filter @obravecina/server build
+      - name: Humo del servidor (arranca dist/main.js y pide /api/salud)
+        run: bash tests/despliegue/humo-servidor.sh
 
   secretos:
     name: Gitleaks

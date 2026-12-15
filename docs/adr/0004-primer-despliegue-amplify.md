@@ -78,7 +78,8 @@ aws amplifygen3 create --name obravecina --region us-east-2 --profile obravecina
   adaptador, y pasa `AMPLIFY_BACKEND_URL` a la CSP (`connect-src`). El skill lo pide: Amplify no
   tiene opción de cabeceras en `amplify.jsonc`, así que las pone Hono.
 - `server/package.json` compila con esbuild a un solo archivo ESM para Node 24
-  (`server/dist/main.js`, unos 100 KB).
+  (`server/dist/main.js`), con un `require` creado por `createRequire` en el encabezado (ver
+  "El bundle ESM y los `require` dinámicos").
 - `/.amplify/` (la salida del adaptador) va en `.gitignore`.
 - **`tar` forzado a la 8.x.** El adaptador 1.0.0 trae `@vercel/nft`, que trae
   `@mapbox/node-pre-gyp` 2.0.3. Este pide `tar@^7.4.0`, y la línea 7 tiene vulnerabilidades altas
@@ -361,6 +362,21 @@ Marco desplegó a `preview` lo que entró con el PR #10, con `scripts/desplegar-
     de la plataforma, así que el plan decide cómo se cumple FR-035.
 - **Mientras tanto, `amplify.jsonc` sigue con los 7 días.** No hay panel ni funcionarios, y el
   único usuario de `preview`, el de prueba, ya se borró.
+
+## El bundle ESM y los `require` dinámicos (2026-12-15)
+
+- **Síntoma:** después del PR #13, `preview` respondía 502 en todas las rutas, también en la
+  PWA. El registro de runtime decía `Failed to load server entry "./app/server/dist/main.js"
+(esm): Dynamic require of "node:https" is not supported`.
+- **Causa:** el PR #13 conectó el contenedor en `main.ts`, y con él entraron al bundle los SDK de
+  AWS, que se publican en CommonJS y llaman a `require("node:https")`. En un bundle ESM, esbuild
+  reemplaza `require` por un envoltorio que falla si no existe un `require` global, y en un
+  módulo ESM no existe. El servidor se cae al cargar, antes de escuchar.
+- **Decisión:** el build agrega con `--banner:js` un `require` creado con
+  `createRequire(import.meta.url)`. Seguimos con ESM, que pide el adaptador de Node.js.
+- **Prueba:** `tests/despliegue/humo-servidor.sh` arranca `server/dist/main.js` y exige que
+  `/api/salud` responda 200. Corre en el CI después del build: falla con el build anterior y pasa
+  con este. Las pruebas de Vitest no lo detectaban porque no usan el bundle.
 
 ## Consecuencias
 
