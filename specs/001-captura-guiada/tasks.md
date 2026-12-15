@@ -44,8 +44,8 @@ su implementación y deben **fallar** antes de implementar.
 - [ ] T003 [P] Crear la carpeta `migrations/` con un `README.md` que explique la regla de research.md D-03 (un archivo por cambio, nunca editar uno aplicado, grants, RLS y políticas con `(select auth.uid())`).
 - [ ] T004 [P] Agregar `fast-check` y `@playwright/test` como devDependencies en `package.json` de la raíz, y los scripts `test:e2e` (Playwright) y `test:db` (pgTAP) según research.md D-14.
 - [ ] T005 [P] Crear `playwright.config.ts` en la raíz con Chromium móvil, cámara falsa (`--use-fake-device-for-media-stream` con un archivo `tests/e2e/recursos/punto-demo.y4m`), geolocalización emulada y `@axe-core/playwright`.
-- [ ] T006 [P] Crear `packages/adapters-local/docker/compose.yaml` con PostgreSQL 17, PostgREST y MinIO para pruebas y desarrollo sin nube (research.md D-05).
-- [ ] T007 [P] Crear `tests/db/README.md` y `tests/db/ejecutar.sh`: levanta el PostgreSQL de T006, crea un esquema `auth` de prueba con `auth.uid()` que lee `request.jwt.claims` y los roles `anon`, `authenticated` y `service_role`, aplica `migrations/` en orden y corre pgTAP (research.md D-14).
+- [ ] T006 [P] Crear `platform/docker/compose.yaml` con PostgreSQL 17, PostgREST y MinIO para pruebas y desarrollo sin nube (research.md D-05 y D-19, ADR 0012).
+- [ ] T007 [P] Crear `tests/db/README.md` y `tests/db/ejecutar.sh`: levanta el PostgreSQL de T006, aplica `platform/docker/auth.sql` (esquema `auth` con `auth.uid()` que lee el `sub` de `request.jwt.claims`, el mismo que usa Docker según research.md D-18) y crea los roles `anon`, `authenticated` y `service_role`, aplica `migrations/` en orden y corre pgTAP (research.md D-14).
 - [ ] T008 [P] Crear `.github/workflows/cron.yml` según el ADR 0009: `on: schedule` cada 6 horas y `workflow_dispatch`, `permissions: {}`, `timeout-minutes: 5`, acciones fijadas por SHA y un `curl` `POST` a `/api/cron` con el encabezado `X-Cron-Secret: ${{ secrets.CRON_SECRET }}`.
 - [ ] T009 Agregar al job "Lint, tipos y pruebas" de `.github/workflows/ci.yml` un paso que corre `pnpm test:db` con el compose de T006.
 
@@ -62,13 +62,14 @@ su implementación y deben **fallar** antes de implementar.
 - [ ] T012 [P] Prueba pgTAP en `tests/db/claves_rotativas.test.sql`: `anon` y `authenticated` no pueden leer `claves_rotativas` (data-model.md `claves_rotativas`).
 - [ ] T013 [P] Prueba de Hono en `server/src/middleware/sin-registro-de-cuerpo.test.ts` con el nombre `FR-004`: el cuerpo de las rutas marcadas nunca llega al registrador.
 - [ ] T068 [P] Pruebas del catálogo de parámetros (principio XIII, research.md D-17) en `packages/domain/src/configuracion/catalogo.test.ts` y `tests/db/parametros.test.sql`: cada clave de 001 a 003 tiene tipo, unidad, defecto dentro de su rango, nivel, sentido de privacidad y textos es/en, igual que el inventario de la especificación 009; `valorVigente` devuelve el defecto si no hay otros niveles; un valor fuera de rango o en contra del sentido de privacidad se rechaza; `parametro_vigente` en SQL devuelve lo mismo que `valorVigente`.
+- [ ] T070 [P] Pruebas del contenedor en `server/src/contenedor.test.ts` (research.md D-05): sin variables usa `local` en todos los puertos; `OBRAVECINA_NUBE=aws` con `OBRAVECINA_IA=vertex` da datos `amplify`, archivos `s3`, identidad `amplify` e IA `vertex`; un valor desconocido no arranca; `OBRAVECINA_IDENTIDAD=better-auth` con `OBRAVECINA_DATOS=amplify` no arranca; si falta una variable que el adaptador exige, el error la nombra sin mostrar ningún valor.
 - [ ] T014 [P] Prueba de Hono en `server/src/rutas/cron.test.ts`: sin `X-Cron-Secret`, o con uno incorrecto, responde 401; dos llamadas en la misma ventana no repiten trabajo; existe un límite de uso (ADR 0009, research.md D-11).
 
 ### Implementación
 
 - [ ] T015 [P] Implementar `packages/domain/src/geo.ts` (haversine, `dentroDelRadio` con margen, rumbo y diferencia de ángulos) hasta que pase T010.
 - [ ] T016 [P] Implementar `packages/domain/src/identificador-rotativo.ts` (HMAC-SHA256 con la API Web Crypto, sin SDK de nube) hasta que pase T011.
-- [ ] T017 Ampliar `packages/ports/src/index.ts` con `RepositorioPuntos`, `RepositorioCapturas`, `AlmacenFotos` (POST firmado y lectura), `ProveedorClaves`, `Reloj` y `Notificador`; renombrar `ProveedorIA` a `LlmProvider` (research.md D-05, D-10 y D-12) y actualizar quien lo use.
+- [ ] T017 Ampliar `packages/ports/src/index.ts` con `RepositorioPuntos`, `RepositorioCapturas`, `AlmacenFotos` (POST firmado y lectura), `ProveedorClaves`, `Reloj` y `Notificador`; renombrar `ProveedorIA` a `LlmProvider`, que solo transporta (`completar(PedidoLlm): Promise<RespuestaLlm>` y `ErrorLlm`, research.md D-10), según research.md D-05, D-10 y D-12, y actualizar quien lo use.
 - [ ] T018 Crear la batería de contrato por puerto en `tests/contrato/puertos.ts` (una función por puerto que recibe una fábrica de adaptador) para correrla contra cada adaptador (research.md D-14).
 - [ ] T019 [P] Implementar los adaptadores en memoria de los puertos de T017 en `packages/adapters-local/src/memoria.ts` y conectarlos a la batería de T018 en `packages/adapters-local/src/memoria.test.ts`.
 - [ ] T020 Migración `migrations/0001_base_municipalidades_obras.sql`: tablas `municipalidades` y `obras` con los campos de data-model.md `municipalidades` (`id`, `nombre`, `es_demostracion`) y `obras` (`id`, `municipalidad_id`, `cui`, `nombre`, `area`, `estado`), con grants, RLS activado y políticas de solo lectura de lo público para `anon`.
@@ -76,8 +77,9 @@ su implementación y deben **fallar** antes de implementar.
 - [ ] T022 Migración `migrations/0003_claves_rotativas.sql`: tabla de data-model.md `claves_rotativas` (`ambito`, `periodo`, `clave`, `borrar_despues_de`), sin políticas para `anon` ni `authenticated`, hasta que pase T012.
 - [ ] T023 Migración de semillas `migrations/0004_semillas_demostracion.sql`: una municipalidad de demostración, una obra y tres puntos (con foto de referencia, sin foto y uno inactivo) para quickstart.md, solo con datos inventados (principio X).
 - [ ] T024 Rehacer `server/src/app.ts` con `basePath('/api')`, cabeceras de seguridad (CSP con `connect-src` del backend, HSTS, X-Frame-Options), respuestas de error en formato `Problema` (RFC 9457) y la ruta `/api/salud`; actualizar `server/src/app.test.ts`.
-- [ ] T025 Crear `server/src/contenedor.ts`, que elige los adaptadores por `OBRAVECINA_NUBE` (`aws | gcp | local`), con `local` como valor por defecto en desarrollo (research.md D-05).
-- [ ] T069 Implementar `packages/domain/src/configuracion/` (catálogo con las claves de 001 a 003 según el inventario de la especificación 009, `valorVigente`), el generador `tools/parametros/generar-migracion.ts` y la migración `migrations/0000_parametros.sql` (`parametros_defecto` y la función `parametro_vigente`, de solo lectura y sin `SECURITY DEFINER`), hasta que pase T068. Las tareas siguientes leen sus números de aquí.
+- [ ] T072 [P] Ampliar la lista `sdkDeNube` de `eslint.config.js` con `ai`, `@ai-sdk/*` y `better-auth`, para que solo `packages/adapters-*` los importe (research.md D-05 y D-10).
+- [ ] T025 Crear `server/src/contenedor.ts`, que elige un adaptador por puerto: `OBRAVECINA_NUBE` (`aws | gcp | local`, `local` por defecto en desarrollo) da el valor de todos, y `OBRAVECINA_DATOS`, `OBRAVECINA_ARCHIVOS`, `OBRAVECINA_IA`, `OBRAVECINA_IDENTIDAD` y `OBRAVECINA_CORREO` lo cambian por puerto; valida la combinación al arrancar (research.md D-05), hasta que pase T070.
+- [ ] T069 Implementar `packages/domain/src/configuracion/` (catálogo con las claves de 001 a 003, más `ia.modelo_bedrock`, `ia.modelo_vertex` e `ia.tiempo_max_s` para la fase 6, según el inventario de la especificación 009, `valorVigente`), el generador `tools/parametros/generar-migracion.ts` y la migración `migrations/0000_parametros.sql` (`parametros_defecto` y la función `parametro_vigente`, de solo lectura y sin `SECURITY DEFINER`), hasta que pase T068. Las tareas siguientes leen sus números de aquí.
 - [ ] T026 Implementar `server/src/middleware/sin-registro-de-cuerpo.ts` hasta que pase T013.
 - [ ] T027 Implementar `server/src/rutas/cron.ts` con el secreto comparado en tiempo constante, idempotencia por ventana y límite de uso, con una primera tarea que borra `claves_rotativas` vencidas, hasta que pase T014.
 - [ ] T028 [P] Implementar en `packages/adapters-aws/src/backend.ts` los repositorios de T017 con `@aws-amplifygen3/backend-client-js` como `service_role` (`awsCredentialsProvider`), y en `packages/adapters-aws/src/fotos.ts` el `AlmacenFotos` con `@aws-sdk/s3-presigned-post`, usando `BUCKET_NAME` y `BUCKET_REGION` (research.md D-04 y D-08). Sin conectarlos a ninguna cuenta.
@@ -176,7 +178,24 @@ completa la captura.
 
 ---
 
-## Phase 6: Polish & Cross-Cutting Concerns
+## Phase 6: Puerto de IA y sus adaptadores (transversal, para 004 y 006)
+
+**Purpose**: Dejar `LlmProvider` listo y probado contra cada adaptador. No bloquea las
+historias de la 001, que no usan IA. Los prompts, los esquemas y el gasto (research.md D-10)
+los implementan la 004 y la 006.
+
+- [ ] T071 [P] Batería de contrato de `LlmProvider` en `tests/contrato/llm.ts` (research.md D-14): devuelve texto y tokens de entrada y de salida, respeta `limiteMs`, convierte cada falla en `ErrorLlm` con su tipo y no registra el contenido del pedido ni de la respuesta.
+- [ ] T073 [P] Implementar `packages/adapters-local/src/ia-fija.ts` (respuestas fijas por operación) y correr la batería de T071 en `packages/adapters-local/src/ia-fija.test.ts`, en el CI.
+- [ ] T074 [P] Implementar `packages/adapters-aws/src/ia-bedrock.ts` con `ai` y `@ai-sdk/amazon-bedrock`, con el modelo del pedido (`ia.modelo_bedrock`) y rechazo de `global.*` al arrancar (ADR 0010). Prueba unitaria del rechazo en `packages/adapters-aws/src/ia-bedrock.test.ts`, en el CI, y batería de T071 en `packages/adapters-aws/src/ia-bedrock.contrato.test.ts`, que corre a mano en `preview` con el script `test:contrato:aws` (nuevo en `package.json` de la raíz) y se salta sin sus variables. Sin conectar la integración `bedrock`.
+- [ ] T075 [P] Implementar `packages/adapters-gcp/src/ia-vertex.ts` con `ai` y `@ai-sdk/google-vertex` (proyecto y ubicación desde `GOOGLE_VERTEX_PROJECT` y `GOOGLE_VERTEX_LOCATION`, modelo del pedido, `ia.modelo_vertex`), y la batería de T071 en `packages/adapters-gcp/src/ia-vertex.contrato.test.ts`, que corre a mano con el script `test:contrato:vertex` (nuevo en `package.json` de la raíz) y se salta si falta `GOOGLE_VERTEX_PROJECT` (docs/adaptadores.md). No corre en el CI. Sin crear proyectos ni credenciales de GCP.
+- [ ] T076 Registrar `fija`, `bedrock` y `vertex` en `server/src/contenedor.ts` (T025) y agregar a `server/src/contenedor.test.ts` (T070) el caso `OBRAVECINA_IA=vertex` sin `GOOGLE_VERTEX_PROJECT`, que no arranca.
+
+**Checkpoint**: `LlmProvider` pasa la misma batería con `fija` en el CI, y con Bedrock y Vertex a
+mano.
+
+---
+
+## Phase 7: Polish & Cross-Cutting Concerns
 
 - [ ] T063 [P] Prueba e2e de accesibilidad en `tests/e2e/a11y-captura.spec.ts` con los nombres `FR-014` y `FR-015`: axe sin errores críticos en es y en en para todas las rutas de contracts/pantallas.md; los estados de la guía se anuncian por lector de pantalla y tienen un segundo canal.
 - [ ] T064 [P] Prueba de rendimiento en `tests/e2e/rendimiento-punto.spec.ts` para SC-005: con red 4G simulada y CPU limitada, `/p/:codigo` con su silueta queda lista en menos de 5 s.
@@ -195,7 +214,9 @@ completa la captura.
 - **US1 (fase 3)**: depende de la fase 2. Es el MVP.
 - **US2 (fase 4)**: depende de la fase 2; reutiliza la pantalla de captura de US1 (T052).
 - **US3 (fase 5)**: depende de la fase 2; reutiliza la llegada y la captura de US1 (T051, T052).
-- **Polish (fase 6)**: después de las historias que se quieran entregar.
+- **IA (fase 6)**: depende de la fase 2 (T017, T025, T070 y T072); puede ir en paralelo con las
+  historias.
+- **Polish (fase 7)**: después de las historias que se quieran entregar.
 
 ### Dentro de cada historia
 
@@ -207,7 +228,9 @@ completa la captura.
 ### Parallel Opportunities
 
 - Fase 1: T003 a T008 en paralelo.
-- Fase 2: T010 a T014 en paralelo; luego T015, T016, T019, T028, T029, T030 y T031 en paralelo.
+- Fase 2: T010 a T014, T068 y T070 en paralelo; luego T015, T016, T019, T028, T029, T030, T031 y
+  T072 en paralelo.
+- Fase 6: T071, T073, T074 y T075 en paralelo; T076 al final.
 - US1: todas las pruebas T032 a T042 en paralelo; luego T044, T048, T049 y T050 en paralelo.
 
 ## Parallel Example: User Story 1

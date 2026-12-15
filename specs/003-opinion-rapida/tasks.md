@@ -149,7 +149,7 @@ advierten, sin bloquear ni borrar nada; las huellas viven `opinion.huella_red_ho
 - [ ] T032 [US5] Implementar `packages/domain/src/grupos-coordinados.ts` (umbrales de research.md D-44 como constantes), hasta que pase T027.
 - [ ] T033 [US5] Implementar `server/src/middleware/sin-ip-en-registros.ts`, hasta que pase T029, y en `server/src/rutas/v1/opiniones.ts` el cálculo de la huella con la clave `huella_red_dia` (research.md D-43) y la detección después de cada opinión, sin cambiar la respuesta.
 - [ ] T034 [US5] Agregar a `server/src/rutas/cron.ts` el borrado de huellas y claves más viejas que `opinion.huella_red_horas` (FR-019).
-- [ ] T035 [US5] Agregar a `packages/adapters-aws` y `packages/adapters-local` la lectura de la IP del cliente desde el encabezado correcto de cada nube, detrás de un puerto `OrigenPedido`, y probarla en la batería de contrato.
+- [ ] T035 [US5] Agregar a `packages/adapters-aws` y `packages/adapters-local` la lectura de la IP del cliente desde el encabezado correcto de cada nube, detrás de un puerto `OrigenPedido`, y probarla en la batería de contrato. `OrigenPedido` está atado al alojamiento: sigue solo a `OBRAVECINA_NUBE`, sin variable propia, y el de GCP llega después del 20 de diciembre (001/research.md D-05).
 - [ ] T036 [US5] Actualizar en `apps/web/src/i18n/es.ts` y `en.ts` el texto del aviso de privacidad con la huella temporal de red (FR-021), de modo que cambie su versión y vuelva a mostrarse (001, FR-019), y agregar la prueba `FR-021` en `apps/web/src/privacidad/aviso.test.ts`.
 
 La pantalla del panel que muestra la advertencia y los botones para reintegrar o mantener fuera

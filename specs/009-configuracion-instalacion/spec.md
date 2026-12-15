@@ -383,6 +383,8 @@ columna "Cambia desde" dice el nivel más bajo que puede fijar el valor. "Privac
 | `caso.cierre_sin_reaccion_dias` | 14 días | 7–30 días | M | | 006 FR-012 |
 | `ia.tiempo_max_s` | 30 s | 10–50 s | I | | 006 FR-018 |
 | `ia.tope_mensual_usd` | 10 USD | 0–100 USD | M | | Principio VII |
+| `ia.modelo_bedrock` | `us.amazon.nova-2-lite-v1:0` | Perfiles `us.*` con precio en el núcleo | I | | ADR 0010, 001 research D-10 |
+| `ia.modelo_vertex` | `gemini-3.1-flash-lite` | Modelos de Vertex AI con precio en el núcleo | I | | 001 research D-10 |
 | `publica.actualizacion_max_min` | 5 min | 1–15 min | I | | 007 FR-010 |
 | `webhook.reintentos_max_horas` | 24 h | 1–72 h | M | | 008 FR-011 |
 | `webhook.rotacion_secreto_horas` | 24 h | 1–72 h | M | | 008 FR-015 |
@@ -441,7 +443,8 @@ Los plazos de `fotos.*` quedan pendientes de confirmación legal en el piloto.
 - El cierre de una obra lo registra la municipalidad en el panel o llega por la API (008).
 - Los valores por defecto del inventario son los que ya usan las especificaciones 001 a 008; esta
   especificación no cambia ningún comportamiento, solo lo hace configurable dentro de un rango.
-  Los únicos valores nuevos son los plazos de conservación de fotos.
+  Los únicos valores nuevos son los plazos de conservación de fotos y el modelo de Vertex AI
+  (001 research D-10).
 - Los rangos se eligen para que ningún valor rompa los principios I a V ni los límites de la
   plataforma (por ejemplo, `ia.tiempo_max_s` queda por debajo del tiempo máximo de una función).
 - La semana va de lunes a domingo en la zona horaria del perfil de país.

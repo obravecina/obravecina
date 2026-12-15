@@ -27,11 +27,12 @@ Google Cloud and Docker.
 | `packages/adapters-*` | AWS, Google Cloud and local adapters (the only cloud SDK use) |
 | `packages/edge-blur`  | On-device blurring of faces and license plates                |
 | `migrations`          | SQL migrations with row-level security                        |
-| `platform`            | PostgREST, Google Cloud and Docker configuration              |
+| `platform`            | Infrastructure per platform: AWS, Google Cloud and Docker     |
 | `specs`               | Spec Kit specifications                                       |
 | `tests`               | Database, end-to-end and blur-evaluation tests                |
 | `tools/eslint`        | Local ESLint rule that blocks hard-coded UI text              |
 | `docs/adr`            | Architecture decision records                                 |
+| `docs/adaptadores.md` | How to choose and add adapters (in Spanish)                   |
 
 ## Development
 

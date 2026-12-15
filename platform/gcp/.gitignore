@@ -1,0 +1,8 @@
+# Estado, variables y caché de Terraform u OpenTofu: nunca en el repositorio (ADR 0012).
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
