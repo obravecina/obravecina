@@ -64,6 +64,8 @@ aws amplifygen3 create --name obravecina --region us-east-2 --profile obravecina
 - `backend.auth`: correo y contraseña con `disableSignUp: true` y 12 caracteres como mínimo. Sin
   el bloque `auth`, los valores por defecto aceptan el registro abierto de cualquier persona; aquí
   solo inician sesión funcionarios que se crean desde el panel (principio II).
+  - **Comentado por ahora** para el diagnóstico del segundo intento (abajo). Se restaura antes de
+    unir a `main` o de desplegar a `production`.
 - **Sin comas finales.** El CLI rechaza `amplify.jsonc` con una coma final (`invalid_config`) y
   Prettier las agrega. Por eso el archivo está en `.prettierignore`.
 
@@ -183,6 +185,75 @@ Marco creó la app con el comando de arriba y desplegó a `preview`. El desplieg
 
 - **En el repositorio no hay nada que corregir.** El reintento lo hace Marco, con el mismo
   `aws amplifygen3 deploy` a `preview`.
+
+## Segundo intento y diagnóstico de `backend.auth` (2026-12-15)
+
+El reintento a `preview` falló igual, con `INTERNAL_SERVICE_ERROR`, a los 10 segundos. El log
+solo trae la línea `[auth]`:
+
+```text
+[auth] LOG: validated: providers=none; trusted origins=default (the branch's own origin);
+OAuth callbacks: none; email=on
+```
+
+No hay líneas `[migrate]`, porque las 2 migraciones ya estaban aplicadas y se saltan. Tampoco hay
+líneas de instalación ni de build.
+
+### ¿Es válido `email=on` sin proveedor de correo ni proveedores? Sí
+
+Según el skill (`backend-auth-config.md` y `backend-auth-signup-email.md`):
+
+- **`providers=none`** quiere decir que no hay proveedores sociales (Google, Cognito, OIDC).
+  Son opcionales. Un `backend.auth` con solo `emailAndPassword` es la configuración de ejemplo del
+  skill.
+- **`email=on`** es correo y contraseña activo (`emailAndPassword.enabled: true`). No necesita un
+  proveedor de correo: el backend envía sus correos de autenticación desde una dirección no-reply
+  compartida, con un máximo de 100 al día por cuenta y región. Un servidor SMTP propio
+  (`platform.customEmail.smtp`) es opcional.
+- **`trusted origins=default`** es lo correcto: el origen propio de la app es de confianza sin
+  lista.
+- **Nuestras claves cumplen las reglas del skill:**
+  - `appName` "ObraVecina": entre 3 y 64 caracteres ASCII, sin `:` y sin una marca conocida;
+  - `disableSignUp` es una clave documentada;
+  - `minPasswordLength` 12 está dentro de 6 a 20.
+- **Una configuración inválida no da este error.** `deploy` la habría rechazado antes de subir
+  nada, con `backend.auth in amplify.jsonc is not valid` (salida 252), o el despliegue habría
+  fallado con `CONFIG_RETRIEVAL_FAILED`. La línea dice `validated`.
+
+Conclusión: la configuración de auth es válida y nada en el log la señala.
+
+### Prueba sin `backend.auth`
+
+Para descartar el inicio de sesión de todos modos, `amplify.jsonc` queda con `"backend": {}` y el
+bloque `auth` comentado. La 001 no tiene inicio de sesión: los vecinos no tienen cuenta.
+
+- **Sin `backend.auth`, `deploy` no envía ajustes de inicio de sesión.** Rige la configuración
+  guardada con `env edit --auth-config` si existe. Si no existe, el backend se queda con los
+  ajustes que ya tiene (`backend-auth-config.md`).
+- **Riesgo:** si los fallos impidieron aplicar el bloque, el backend de `preview` sigue con los
+  valores por defecto, que permiten el registro abierto con correo y contraseña. Quitar el bloque
+  no lo empeora, pero tampoco lo corrige.
+  - Se comprueba con una consulta que solo lee: `aws amplifygen3 env get --env preview`, sección
+    `Applied backend config`.
+  - `preview` no tiene datos ni usuarios, y `authenticated` solo lee lo mismo que `anon`.
+- **Restaurar antes de unir a `main`.** El bloque vuelve antes de unir a `main` y antes de
+  cualquier despliegue a `production` (principio II).
+- **Comprobado en local:** `local run` acepta `"backend": {}`, levanta el backend y
+  `/api/salud` responde 200.
+- **No se quita el bloque `backend` entero.** Un `deploy` con `--allow-destroy` y sin ese bloque
+  borra el backend de todos los entornos, con sus datos (`backend-remove.md`). Sin
+  `--allow-destroy` solo avisa, pero se evita el riesgo.
+
+### Qué esperar
+
+- **El skill pide no seguir reintentando.** Después de dos `INTERNAL_SERVICE_ERROR` iguales, dice
+  no reintentar más y reportar el fallo (`backend-troubleshooting-deploy-failures.md`). Este
+  tercer despliegue no es un reintento igual: es un diagnóstico con otra configuración.
+- **Si falla igual sin `backend.auth`,** el inicio de sesión queda descartado y la falla es del
+  servicio. Se reporta con un ejemplo nuevo que reproduzca el fallo, sin ids, porque el plan
+  Basic no abre casos técnicos en AWS Support. Mientras tanto se sigue en local.
+- **Si funciona,** el siguiente paso es volver a poner el bloque `auth` y desplegar una vez más
+  para confirmar si es la causa.
 
 ## Consecuencias
 

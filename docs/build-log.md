@@ -541,6 +541,14 @@ Los detalles y el comando de `create` están en el
 - No viene de esbuild: `allowBuilds` ya lo permitía y el log no llega a `pnpm install`. Según el
   skill, es una falla del servicio: se reintenta una vez. El detalle está en el ADR 0004.
 
+## 2026-12-15: segundo intento y prueba sin `backend.auth`
+
+- El reintento a `preview` falló igual, con `INTERNAL_SERVICE_ERROR`, a los 10 s y sin
+  build.
+- Según el skill, la configuración de auth es válida: `email=on` usa el remitente compartido de
+  la plataforma y no necesita proveedores. Aun así, el bloque `auth` queda comentado para aislar
+  el fallo. Hay que restaurarlo antes de unir a `main` (ADR 0004).
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de
@@ -554,7 +562,7 @@ Los detalles y el comando de `create` están en el
 - Activar el reporte privado de vulnerabilidades en GitHub, al que remite SECURITY.md.
 - Agregar `aws amplifygen3 local db lint` al CI (ya hay migraciones; principio XI).
 - Elegir el almacén compatible con S3 para Docker, que reemplaza a MinIO (T029, ADR 0004).
-- Crear la app en AWS con el comando del ADR 0004 (lo hace Marco).
+- Restaurar `backend.auth` en `amplify.jsonc` antes de unir el PR #7 (ADR 0004).
 - Primera spec con `/speckit-specify`, después `/speckit-plan` y `/speckit-tasks`.
 - Iconos de la PWA (el manifiesto tiene `icons: []`). El manifiesto y el `<title>` inicial de
   `index.html` están solo en español.

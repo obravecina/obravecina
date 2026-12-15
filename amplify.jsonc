@@ -13,15 +13,18 @@
   },
   "spa_fallback": "/index.html",
   "backend": {
-    // Solo los funcionarios inician sesión (principio II): sin registro abierto. El doble factor
-    // y las passkeys llegan con la 004 (001/research.md D-09).
-    "auth": {
-      "appName": "ObraVecina",
-      "emailAndPassword": {
-        "enabled": true,
-        "disableSignUp": true,
-        "minPasswordLength": 12
-      }
-    }
+    // DIAGNÓSTICO TEMPORAL (ADR 0004): sin backend.auth para aislar el INTERNAL_SERVICE_ERROR de
+    // preview. Sin este bloque, un deploy no envía ajustes de inicio de sesión y el backend sigue
+    // con los que ya tiene; en local rigen los valores por defecto, que permiten el registro
+    // abierto. La 001 no tiene login (los vecinos no tienen cuenta). Hay que restaurarlo antes de
+    // unir a main o de desplegar a production: solo los funcionarios inician sesión (principio II).
+    // "auth": {
+    //   "appName": "ObraVecina",
+    //   "emailAndPassword": {
+    //     "enabled": true,
+    //     "disableSignUp": true,
+    //     "minPasswordLength": 12
+    //   }
+    // }
   }
 }
