@@ -106,6 +106,21 @@ funciona en un Android de gama media con datos móviles.
 - Los agentes MUST NOT desplegar, promover, revertir ni borrar ramas o datos.
 - Solo Marco une a `main` y promueve a producción.
 
+### XIII. Configurable con valores seguros
+
+- Todo parámetro del sistema MUST vivir en un catálogo único, con su clave, tipo, valor por
+  defecto, rango permitido, nivel que lo puede cambiar y textos en español e inglés. Ningún
+  número de comportamiento queda fijo fuera del catálogo.
+- Los valores se heredan en este orden: código → país → instalación → municipalidad → obra o
+  punto. Cada nivel solo puede elegir un valor dentro del rango que le deja el nivel de arriba.
+- Ningún parámetro MUST poder debilitar los principios I a V. Los parámetros de privacidad solo
+  se mueven hacia más privacidad (por ejemplo, plazos más cortos o umbrales más altos).
+- Cada cambio de valor MUST quedar en la auditoría (quién, cuándo, valor anterior y nuevo) y se
+  aplica desde la siguiente acción, nunca de forma retroactiva (ADR 0011).
+
+Razón: cada municipalidad y cada país es distinto, pero ninguna configuración puede quitar las
+protecciones que prometemos a los vecinos.
+
 ## Restricciones técnicas
 
 - Monorepo con pnpm workspaces, TypeScript estricto, ESLint, Prettier y Vitest.
@@ -133,4 +148,4 @@ funciona en un Android de gama media con datos móviles.
   o una sección, PATCH si se aclara la redacción.
 - Cada revisión de pull request verifica que el cambio cumple con estos principios.
 
-**Versión**: 3.2.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
+**Versión**: 3.3.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
