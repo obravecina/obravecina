@@ -15,3 +15,6 @@ dev-dist/
 
 # Salida del adaptador de Amplify Gen 3
 /.amplify/
+
+# Nombres de los recursos de AWS de esta máquina (platform/aws/, docs/despliegue-aws.md)
+/.aws-local.env

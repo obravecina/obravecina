@@ -4,6 +4,66 @@ Registro de lo que se hizo en el repositorio y de lo que falta. Este archivo es 
 rutas relativas al repositorio o a `~/`, y no incluye datos personales, números de cuenta ni
 configuración privada de la máquina.
 
+## Uso del skill aws-amplify
+
+El skill `aws-amplify` del Agent Toolkit for AWS (plugin `aws-core` 1.4.0) es la fuente para
+todo lo de Amplify (principio XI). Se leyó de la copia local del plugin, porque el servidor MCP de
+AWS no conectaba.
+
+**Cómo se mantiene:** cada PR que use el skill agrega una fila por cada uso, con:
+
+- la fecha;
+- la tarea;
+- la referencia que se consultó (archivo de `references/`);
+- qué cambió gracias a eso.
+
+| Fecha      | Tarea                                           | Referencia                                                                                             | Qué cambió                                                                                                                                                                                        |
+| ---------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-14 | Plan de la 001: inicio de sesión (D-09)         | `backend-auth-signin.md`, `backend-auth-config.md`                                                     | El backend deja el doble factor como opción de cada usuario. La obligación para los funcionarios la pone la app: el servidor rechaza una sesión sin el segundo paso                               |
+| 2026-12-14 | Plan de la 001: geometría (D-06)                | `backend-available.md`, `backend-postgres-best-practices.md`                                           | El stack local no tiene `postgis`, y una migración que lo cree impide levantarlo. La geometría (haversine, radio, rumbo) va en el dominio, sin PostGIS                                            |
+| 2026-12-14 | Plan de la 002: revisión en el servidor (D-38)  | `troubleshooting-runtime.md`                                                                           | El cómputo corta cada pedido a los 60 s. La revisión cabe en un pedido, y lo que no termina lo reintenta el cron en lotes de 50 s                                                                 |
+| 2026-12-14 | Plan de la 001: tareas programadas (D-11)       | `backend-available.md`                                                                                 | Amplify no tiene cron. GitHub Actions llama a `/api/cron` cada 6 horas (ADR 0009)                                                                                                                 |
+| 2026-12-14 | Plan de la 001: correo (D-12)                   | `backend-auth-signup-email.md`                                                                         | El backend solo envía los correos de inicio de sesión. Los correos de la app van por el puerto `Notificador`, con Amazon SES configurado aparte                                                   |
+| 2026-12-14 | Plan de la 001: fotos (D-08)                    | `integration-aws.md`                                                                                   | Subida directa a S3 con un POST firmado, sin pasar por el cómputo y su límite de 6 MB por pedido                                                                                                  |
+| 2026-12-15 | Base de la 001: migraciones                     | `backend-migrations-create.md`, `backend-local-run.md`                                                 | Los nombres de los archivos llevan una marca de tiempo de 14 dígitos (si no, `naming_error`). Se crean con `local migration create`, no con los `0000_` de `tasks.md`                             |
+| 2026-12-15 | Base de la 001: `amplify.jsonc`                 | `backend-auth-config.md`, `backend-local-run.md`                                                       | Sin comas finales (`invalid_config`), así que el archivo quedó fuera de Prettier. `disableSignUp`: sin registro abierto                                                                           |
+| 2026-12-15 | Base de la 001: cabeceras                       | `core-routes.md`                                                                                       | `amplify.jsonc` no tiene opción de cabeceras. La CSP, HSTS y X-Frame-Options las pone Hono, con el backend en `connect-src`                                                                       |
+| 2026-12-15 | Base de la 001: adaptador de Node               | `getting-started.md`                                                                                   | El servidor escucha en `HOST` y `PORT`, y `--route /api` conserva el prefijo. El adaptador corre el `build` del proyecto por su cuenta, así que se quitó el `pnpm build` previo de `deploy.build` |
+| 2026-12-15 | Prueba local                                    | `backend-local-run.md`, `backend-local-dev-server.md`                                                  | `local run` necesita Docker y solo confía en el origen del dev server que arranca (3000). Vite lee `PORT`                                                                                         |
+| 2026-12-15 | Lint de la base                                 | `backend-database-local.md`, `SKILL.md`                                                                | `db lint` revisa un entorno desplegado. En local se usa `local db lint`                                                                                                                           |
+| 2026-12-15 | Comando de `create`                             | `getting-started.md`, `core-git.md`, `pull-request-deployments.md`                                     | Sin `--git` no hay conexión con GitHub ni previews por PR. `create` no reescribe un `amplify.jsonc` que ya existe                                                                                 |
+| 2026-12-15 | Plan de la cuenta                               | `backend-deploy.md`, `troubleshooting.md`                                                              | Ningún comando muestra el plan. El soporte del plan gratuito no abre casos técnicos                                                                                                               |
+| 2026-12-15 | Aviso de esbuild en `create`                    | `troubleshooting-build.md`                                                                             | `allowBuilds` ya permitía esbuild: el aviso no exigía cambios                                                                                                                                     |
+| 2026-12-15 | Primer despliegue: `INTERNAL_SERVICE_ERROR`     | `backend-troubleshooting-deploy-failures.md`, `debugging-build-runtime.md`, `troubleshooting-build.md` | El orden del log (`[auth]`, `[migrate]`, instalación) mostró que falló antes de instalar: no era esbuild. Es una falla del servicio: reintentar una vez y, si se repite, reportar                 |
+| 2026-12-15 | Diagnóstico de `backend.auth`                   | `backend-auth-config.md`, `backend-auth-signup-email.md`, `backend-remove.md`                          | `email=on` sin proveedores es válido. Se comentó solo `auth` y se dejó el bloque `backend`: un `deploy --allow-destroy` sin él borra el backend                                                   |
+| 2026-12-15 | Despliegue con `--prebuilt`                     | `deployment-ci-cd.md`                                                                                  | `--prebuilt` sube `.amplify/`, `amplify.jsonc` y `migrations/` sin compilar en la nube. Resolvió el `INTERNAL_SERVICE_ERROR` y dio origen a `scripts/desplegar-preview.sh`                        |
+| 2026-12-15 | Aviso de `AMPLIFY_BACKEND_URL` con `--prebuilt` | `deployment-ci-cd.md`                                                                                  | Las variables del navegador se fijan al compilar. Como la web solo llama a `/api`, el aviso se puede ignorar                                                                                      |
+| 2026-12-15 | Comandos del bucket                             | `integration-aws.md`                                                                                   | Antes de conectar se comprueban el cifrado y la política de solo TLS. Amplify no crea buckets: lo hace `platform/aws/crear-bucket.sh`                                                             |
+| 2026-12-15 | CORS del bucket                                 | `integration-aws.md`                                                                                   | La integración no configura CORS. Sin una regla, el navegador bloquea la subida directa. Se agrega POST solo desde el origen del entorno                                                          |
+| 2026-12-15 | Origen del entorno                              | `cli-json-output.md`                                                                                   | El origen sale de `env get --output json` (`Url`, `"-"` antes del primer despliegue), no de una plantilla                                                                                         |
+| 2026-12-15 | Integraciones                                   | `integration-aws.md`, `integration-overview.md`                                                        | `--arn` fija Bedrock a un perfil de inferencia (ADR 0010). El `connect` sin tipo es idempotente y conecta a otro entorno. `preview` es pública, así que Bedrock genera costo                      |
+| 2026-12-15 | Plazos del bucket                               | `backend-environments.md`                                                                              | En el plan gratuito, un backend sin uso se pausa a los 7 días. Está en la guía de despliegue                                                                                                      |
+
+### Diferencias entre el skill y el CLI
+
+Lo que el CLI hizo distinto de lo que dice el skill, en la versión que usamos (AWS CLI 2.44.0):
+
+- **`integration get` no acepta `--app`**, aunque `integration connect` sí. Las integraciones son
+  de la cuenta y la región, no de la app.
+- **`local run` no le pasó `--port` a Vite.** El skill dice que Vite recibe `--port` y
+  `--strictPort`, también detrás de un envoltorio. Con nuestro `dev` (`pnpm --parallel` sobre los
+  paquetes), el CLI solo pasó `PORT=3000` por variable de entorno ("Passing PORT=3000 to your dev
+  script"). Por eso `vite.config.ts` lee `PORT`.
+- **`create` avisó de esbuild aunque ya estaba permitido** en `allowBuilds`. El skill dice que
+  `create` nombra los paquetes que el build necesita, pero no aclara que avisa aunque ya estén
+  permitidos.
+- **El skill recomienda `npx @aws-amplifygen3/adapter-nodejs` en `deploy.build`.** En un
+  monorepo con pnpm, `npx` descarga la última versión, fuera del lockfile y del override de
+  `tar`. Usamos `pnpm exec adapter-nodejs` con el adaptador como dependencia de la raíz.
+- **El build en la nube falló tres veces seguidas con `INTERNAL_SERVICE_ERROR`**, antes de la
+  instalación. El skill lo describe como una falla puntual del servicio; con `--prebuilt` no se
+  repitió.
+
 ## 2026-12-14: Node 24 con fnm
 
 - **fnm 1.39.0**, instalado sin sudo con su script oficial (`https://fnm.vercel.app/install`) y
@@ -561,6 +621,29 @@ Los detalles y el comando de `create` están en el
 - La web no llama directo al backend, así que el aviso de `AMPLIFY_BACKEND_URL` con
   `--prebuilt` se puede ignorar por ahora.
 - Se abrirá un caso con AWS Support (ADR 0004).
+
+## 2026-12-15: infraestructura de AWS como scripts
+
+Rama `chore/infra-aws`. Automatiza lo que se hizo a mano en AWS, para repetirlo en `production`
+o en otra cuenta. Ningún agente corre estos scripts.
+
+- `platform/aws/crear-bucket.sh`: crea o corrige el bucket de fotos de un entorno.
+  - El nombre lleva un sufijo al azar, nunca el número de cuenta, y se guarda en
+    `.aws-local.env`, fuera de git.
+  - Aplica bloqueo de acceso público, cifrado AES256, política de solo TLS y CORS con la URL del
+    entorno, desde las plantillas de `platform/aws/politicas/`.
+  - Es idempotente.
+  - Aplica el ciclo de vida desde `platform/aws/s3-ciclo-de-vida.json`, la única fuente de esas
+    reglas (D-08). Ni el script ni las plantillas copian prefijos ni plazos, y una prueba lo
+    comprueba.
+  - Con `--verificar` solo lee. Avisa de cada ajuste que no cumple, incluido un ciclo de vida
+    distinto del archivo, con la regla que falta, sobra o cambió, y termina con error.
+- `platform/aws/conectar-integraciones.sh`: comprueba que Nova está `ACTIVE`, conecta s3 y
+  bedrock (ADR 0010) y muestra los `integration get`.
+- `docs/despliegue-aws.md`: la guía en orden, con las comprobaciones de cada paso y qué hacer si
+  algo falla.
+- El ADR 0006 tiene ahora la lista de scripts que solo corre Marco, y `.claude/settings.json` los
+  niega por nombre, junto con los comandos de AWS que envuelven.
 
 ## Pendiente
 

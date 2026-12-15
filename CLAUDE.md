@@ -8,6 +8,9 @@ Plug-in abierto (Apache-2.0) de participación ciudadana para obras públicas en
   reglas de AWS choca con ella, gana la constitución.
 - Todo cambio entra por pull request. Nunca hagas push a `main`, ni despliegues, promuevas,
   reviertas o borres ramas o datos (principio XII).
+- Hay scripts que solo corre Marco (lista en el [ADR 0006](docs/adr/0006-agentes-y-sus-limites.md)):
+  `scripts/limpiar-ramas.sh`, `scripts/desplegar-preview.sh`, `platform/aws/crear-bucket.sh` y
+  `platform/aws/conectar-integraciones.sh`. Puedes editarlos y probarlos, nunca ejecutarlos.
 - Pruebas primero en lo crítico: difuminado, permisos, límites de envío y webhooks (principio
   VIII). Cada FR-### tiene al menos una prueba con su ID.
 - Solo datos de demostración. No menciones municipalidades reales ni postulaciones a fondos

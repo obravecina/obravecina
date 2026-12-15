@@ -23,6 +23,21 @@ promuevan, reviertan ni borren ramas o datos.
 - **Más adelante, opcional:** agentes en Actions. Exigirán un ADR nuevo, permisos mínimos y las
   mismas prohibiciones.
 - Solo el mantenedor une a `main` y promueve a producción.
+- **Scripts que solo corre Marco.** Crean recursos con costo, cambian permisos, despliegan o
+  borran. Ningún agente los ejecuta, ni siquiera con un `aws` de prueba;
+  `.claude/settings.json` los niega por nombre, junto con los comandos de AWS que envuelven
+  (`aws s3api create-*`, `put-*` y `delete-*`, y `aws amplifygen3 integration connect`,
+  `disconnect`, `edit` y `delete`).
+
+  | Script                                   | Qué hace                                                             |
+  | ---------------------------------------- | -------------------------------------------------------------------- |
+  | `scripts/limpiar-ramas.sh`               | borra las ramas locales ya unidas a `main`                           |
+  | `scripts/desplegar-preview.sh`           | compila en local y despliega a `preview` con `--prebuilt` (ADR 0004) |
+  | `platform/aws/crear-bucket.sh`           | crea o corrige el bucket de fotos de un entorno (D-08)               |
+  | `platform/aws/conectar-integraciones.sh` | conecta las integraciones s3 y bedrock de un entorno (ADR 0010)      |
+
+  Los agentes sí pueden editarlos y probarlos sin ejecutarlos (`tests/despliegue/`). La guía es
+  `docs/despliegue-aws.md`.
 
 ## Consecuencias
 

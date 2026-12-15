@@ -1,5 +1,7 @@
 {
-  "enabledPlugins": { "aws-core@claude-plugins-official": true },
+  "enabledPlugins": {
+    "aws-core@claude-plugins-official": true
+  },
   "permissions": {
     "allow": ["Bash(pnpm *)", "Bash(git *)", "Bash(gh pr *)", "Bash(aws amplifygen3 local *)"],
     "deny": [
@@ -11,7 +13,6 @@
       "Bash(rm -rf *)",
       "Bash(sudo *)",
       "Bash(brew *)",
-
       "Bash(terraform apply)",
       "Bash(terraform apply *)",
       "Bash(terraform * apply)",
@@ -28,14 +29,12 @@
       "Bash(tofu destroy *)",
       "Bash(tofu * destroy)",
       "Bash(tofu * destroy *)",
-
       "Bash(gh pr merge)",
       "Bash(gh pr merge *)",
       "Bash(gh api)",
       "Bash(gh api *)",
       "Bash(gh repo delete)",
       "Bash(gh repo delete *)",
-
       "Bash(git push origin main)",
       "Bash(git push origin main *)",
       "Bash(git push * origin main)",
@@ -44,7 +43,6 @@
       "Bash(git push *:main *)",
       "Bash(git push *:refs/heads/main)",
       "Bash(git push *:refs/heads/main *)",
-
       "Bash(git push --force)",
       "Bash(git push --force*)",
       "Bash(git push * --force*)",
@@ -53,24 +51,33 @@
       "Bash(git push * -f)",
       "Bash(git push * -f *)",
       "Bash(git push * +*)",
-
       "Bash(git push --delete*)",
       "Bash(git push * --delete*)",
       "Bash(git push -d *)",
       "Bash(git push * -d *)",
       "Bash(git push * :*)",
-
       "Bash(git branch -d*)",
       "Bash(git branch -D*)",
       "Bash(git branch --delete*)",
       "Bash(git branch * -d*)",
       "Bash(git branch * -D*)",
       "Bash(git branch * --delete*)",
-
       "Bash(git reset --hard)",
       "Bash(git reset --hard *)",
       "Bash(git reset * --hard)",
-      "Bash(git reset * --hard *)"
+      "Bash(git reset * --hard *)",
+      "Bash(*crear-bucket.sh*)",
+      "Bash(*conectar-integraciones.sh*)",
+      "Bash(*desplegar-preview.sh*)",
+      "Bash(*limpiar-ramas.sh*)",
+      "Bash(aws s3api create-*)",
+      "Bash(aws s3api put-*)",
+      "Bash(aws s3api delete-*)",
+      "Bash(aws s3 rm *)",
+      "Bash(aws amplifygen3 integration connect *)",
+      "Bash(aws amplifygen3 integration disconnect *)",
+      "Bash(aws amplifygen3 integration edit *)",
+      "Bash(aws amplifygen3 integration delete *)"
     ]
   }
 }
