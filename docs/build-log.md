@@ -632,7 +632,12 @@ o en otra cuenta. Ningún agente corre estos scripts.
     `.aws-local.env`, fuera de git.
   - Aplica bloqueo de acceso público, cifrado AES256, política de solo TLS y CORS con la URL del
     entorno, desde las plantillas de `platform/aws/politicas/`.
-  - Es idempotente y deja fuera el ciclo de vida.
+  - Es idempotente.
+  - Aplica el ciclo de vida desde `platform/aws/s3-ciclo-de-vida.json`, la única fuente de esas
+    reglas (D-08). Ni el script ni las plantillas copian prefijos ni plazos, y una prueba lo
+    comprueba.
+  - Con `--verificar` solo lee. Avisa de cada ajuste que no cumple, incluido un ciclo de vida
+    distinto del archivo, con la regla que falta, sobra o cambió, y termina con error.
 - `platform/aws/conectar-integraciones.sh`: comprueba que Nova está `ACTIVE`, conecta s3 y
   bedrock (ADR 0010) y muestra los `integration get`.
 - `docs/despliegue-aws.md`: la guía en orden, con las comprobaciones de cada paso y qué hacer si

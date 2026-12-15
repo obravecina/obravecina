@@ -136,14 +136,39 @@ El script:
   - el cifrado AES256;
   - la política de solo TLS;
   - el CORS que permite POST solo desde la URL del entorno;
+- aplica el ciclo de vida desde `platform/aws/s3-ciclo-de-vida.json`, la única fuente de esas
+  reglas (D-08). Reemplaza todas las reglas del bucket por las del archivo:
+  - `cuarentena/` (subida sin revisar): respaldo de 1 día;
+  - `revisadas/` (espera moderación): respaldo de 15 días;
+  - subidas multiparte incompletas: 1 día;
+  - `aprobadas/` y `reducidas/` no tienen regla. Las borra la app según el cierre de la obra;
 - pide confirmación antes de crear o cambiar algo;
 - si el bucket ya existe, no lo crea de nuevo: vuelve a aplicar y verifica cada ajuste. Por eso
   puedes correrlo otra vez cuando quieras.
 
 - **Comprobación:** el script termina con una línea `✓` por ajuste: cifrado, bloqueo, no
-  público con solo TLS, CORS y sin versionado.
-- **Ciclo de vida:** el script no lo aplica. Queda pendiente hasta cerrar los prefijos de
-  cuarentena (D-08).
+  público con solo TLS, CORS, ciclo de vida igual al archivo y sin versionado.
+- **Solo verificar, sin cambiar nada:**
+
+  ```bash
+  platform/aws/crear-bucket.sh preview obravecina --verificar
+  ```
+
+  - Lee el bucket y marca con `✗` cada ajuste que no coincide.
+  - Si el ciclo de vida difiere de `s3-ciclo-de-vida.json`, dice qué regla falta, cuál sobra
+    y cuál es distinta.
+  - Termina con error si hubo alguna diferencia.
+  - No pide confirmación, porque no escribe nada.
+
+  Úsalo después de cambiar `s3-ciclo-de-vida.json` en un PR, o si alguien tocó el bucket desde
+  la consola. Después corre el script sin `--verificar` para corregir.
+
+- **Si cambia un plazo:** se cambia en `s3-ciclo-de-vida.json` por PR. La prueba
+  `tests/despliegue/ciclo-de-vida.test.ts` comprueba que el respaldo de `revisadas/` siga siendo
+  el máximo de `fotos.cuarentena_max_dias` más un día. Después de unir el PR, corre el script en
+  cada entorno.
+- **Los plazos exactos los cumple el cron.** S3 borra los objetos vencidos de forma asíncrona,
+  hasta un día después.
 - **Bucket creado a mano:** para adoptarlo, pon su nombre en `.aws-local.env`
   (`BUCKET_FOTOS__obravecina__preview=<nombre>`) antes de correr el script. Si su nombre lleva el
   número de cuenta, es mejor crear uno nuevo y desconectar el anterior.
@@ -221,6 +246,7 @@ Un rollback de la web no revierte la base de datos.
 | `/api/salud` no responde                                                                     | El servidor falló al arrancar                                              | `aws amplifygen3 logs get --log-type runtime -e <entorno>`                                                                                                                                                               |
 | El backend no responde después de días sin uso                                               | El plan gratuito lo pausó                                                  | `aws amplifygen3 backend resume --profile obravecina`                                                                                                                                                                    |
 | `crear-bucket.sh`: "existe pero no es de esta cuenta"                                        | Otro usa ese nombre                                                        | Borra la línea del bucket en `.aws-local.env` y corre el script de nuevo                                                                                                                                                 |
+| `crear-bucket.sh --verificar`: "El ciclo de vida del bucket no coincide"                     | Alguien cambió las reglas en la consola, o cambió el archivo en un PR      | Corre `crear-bucket.sh <entorno> obravecina` sin `--verificar`. Vuelve a dejar las reglas del archivo                                                                                                                    |
 | `conectar-integraciones.sh`: Nova no está `ACTIVE`                                           | El perfil no está disponible en `us-east-2`                                | Detente. No cambies a un perfil `global.*` ni a otra región (ADR 0010)                                                                                                                                                   |
 | `Integration '...' already exists ... different resource`                                    | Ese nombre ya apunta a otro bucket o modelo                                | Usa otro nombre en `.aws-local.env`                                                                                                                                                                                      |
 | `... defines the environment variable key 'BUCKET_NAME' ...`                                 | Hay dos integraciones s3 en el mismo entorno, por ejemplo una hecha a mano | Reutiliza la existente con `INTEGRACION_FOTOS__...` en `.aws-local.env`, o desconecta la vieja                                                                                                                           |
@@ -229,7 +255,6 @@ Un rollback de la web no revierte la base de datos.
 
 ## Pendiente
 
-- **Ciclo de vida del bucket:** se aplica cuando se cierren los prefijos y plazos de D-08.
 - **Caso con AWS Support** por el build en la nube (ADR 0004).
 - **Dependencias nativas en el servidor (ONNX):** cuando entren, hay que compilar en GitHub
   Actions, en Linux arm64, y desplegar con `--prebuilt` desde ahí (ADR 0004).

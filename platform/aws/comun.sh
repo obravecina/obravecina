@@ -5,6 +5,8 @@ REGION="us-east-2"   # Región del proyecto: nada se crea en otra (CLAUDE.md, AD
 APP="obravecina"
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 POLITICAS="$RAIZ/platform/aws/politicas"
+# Reglas de ciclo de vida del bucket de fotos: única fuente (001/research.md D-08).
+CICLO_DE_VIDA="$RAIZ/platform/aws/s3-ciclo-de-vida.json"
 # Nombres de recursos por perfil y entorno. Fuera de git (.gitignore): nunca va al repositorio.
 ARCHIVO_LOCAL="${OBRAVECINA_AWS_LOCAL:-$RAIZ/.aws-local.env}"
 # El CLI de Amplify lee amplify.jsonc del directorio actual.
@@ -103,4 +105,42 @@ plantilla() {
     error "Quedó un marcador sin reemplazar en $1"
   fi
   echo "$destino"
+}
+
+# Compara las reglas de ciclo de vida esperadas (el archivo del repositorio) con las del bucket
+# (salida JSON de get-bucket-lifecycle-configuration). Compara por ID el estado, el prefijo, los
+# plazos y cualquier otro ajuste. Imprime cada diferencia y devuelve 1 si hay alguna.
+comparar_ciclo_de_vida() {
+  node -e '
+    const fs = require("node:fs");
+    const leer = (ruta) => JSON.parse(fs.readFileSync(ruta, "utf8")).Rules ?? [];
+    const conocidos = new Set([
+      "ID", "Status", "Filter", "Prefix", "Expiration", "AbortIncompleteMultipartUpload",
+    ]);
+    const forma = (r) => {
+      const otros = Object.fromEntries(Object.entries(r).filter(([k]) => !conocidos.has(k)));
+      return JSON.stringify({
+        estado: r.Status,
+        prefijo: r.Filter?.Prefix ?? r.Filter?.And?.Prefix ?? r.Prefix ?? "",
+        vence_dias: r.Expiration?.Days ?? null,
+        multiparte_dias: r.AbortIncompleteMultipartUpload?.DaysAfterInitiation ?? null,
+        otros,
+      });
+    };
+    const porId = (reglas) => new Map(reglas.map((r) => [r.ID, forma(r)]));
+    const esperadas = porId(leer(process.argv[1]));
+    const actuales = porId(leer(process.argv[2]));
+    const diferencias = [];
+    for (const [id, f] of esperadas) {
+      if (!actuales.has(id)) diferencias.push("falta la regla " + id);
+      else if (actuales.get(id) !== f)
+        diferencias.push("la regla " + id + " es distinta: " + actuales.get(id) + " (se espera " + f + ")");
+    }
+    for (const id of actuales.keys()) {
+      if (!esperadas.has(id)) diferencias.push("sobra la regla " + id);
+    }
+    if (diferencias.length > 0) {
+      console.log(diferencias.join("\n"));
+      process.exit(1);
+    }' "$1" "$2"
 }

@@ -2,21 +2,32 @@
 # Crea o corrige el bucket privado de fotos de un entorno (001/research.md D-08;
 # docs/despliegue-aws.md).
 #
-#   platform/aws/crear-bucket.sh <preview|production> <perfil de AWS>
+#   platform/aws/crear-bucket.sh <preview|production> <perfil de AWS> [--verificar]
 #
 # - El nombre lleva un sufijo al azar, nunca el número de cuenta, y se guarda en .aws-local.env
 #   (fuera de git).
-# - Es idempotente: si el bucket ya existe, no lo crea de nuevo; vuelve a aplicar y verifica el
-#   bloqueo de acceso público, el cifrado AES256, la propiedad de objetos, la política de solo TLS
-#   y el CORS con el origen del entorno.
-# - No toca el ciclo de vida: queda fuera hasta cerrar los prefijos de cuarentena (D-08).
+# - Es idempotente: si el bucket ya existe, no lo crea de nuevo; vuelve a aplicar el bloqueo de
+#   acceso público, el cifrado AES256, la propiedad de objetos, la política de solo TLS, el CORS
+#   con el origen del entorno y el ciclo de vida, y después lo verifica todo.
+# - El ciclo de vida sale de platform/aws/s3-ciclo-de-vida.json, la única fuente de esas reglas.
+# - Con --verificar no cambia nada: solo lee el bucket y avisa de lo que no coincide.
 #
 # Lo corre Marco: crea un recurso con costo (principio XII; ADR 0006).
 set -euo pipefail
 
 # shellcheck source=platform/aws/comun.sh
 source "$(dirname "$0")/comun.sh"
-leer_argumentos "$@"
+
+VERIFICAR=0
+argumentos=()
+for argumento in "$@"; do
+  if [ "$argumento" = "--verificar" ]; then
+    VERIFICAR=1
+  else
+    argumentos+=("$argumento")
+  fi
+done
+leer_argumentos ${argumentos[@]+"${argumentos[@]}"}
 verificar_credenciales
 
 CLAVE_BUCKET="$(clave_local BUCKET_FOTOS)"
@@ -46,7 +57,17 @@ if [ -n "$BUCKET" ]; then
   fi
 fi
 
-if [ "$estado" = "nuevo" ]; then
+if [ "$estado" = "existe" ]; then
+  region_bucket="$(aws s3api get-bucket-location --bucket "$BUCKET" --profile "$PERFIL" \
+    --region "$REGION" --query LocationConstraint --output text)"
+  [ "$region_bucket" = "$REGION" ] || error "El bucket $BUCKET está en $region_bucket, no en $REGION."
+fi
+
+if [ "$VERIFICAR" = "1" ]; then
+  [ "$estado" = "existe" ] ||
+    error "No hay bucket de $ENTORNO para el perfil $PERFIL que verificar. Corre el script sin --verificar."
+  echo "Modo de verificación: no se cambia nada en $BUCKET."
+elif [ "$estado" = "nuevo" ]; then
   if [ -z "$BUCKET" ]; then
     sufijo="$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
     BUCKET="obravecina-fotos-${ENTORNO}-${sufijo}"
@@ -59,68 +80,103 @@ if [ "$estado" = "nuevo" ]; then
   guardar_local "$CLAVE_BUCKET" "$BUCKET"
   ok "Bucket creado y guardado en .aws-local.env ($CLAVE_BUCKET)"
 else
-  region_bucket="$(aws s3api get-bucket-location --bucket "$BUCKET" --profile "$PERFIL" \
-    --region "$REGION" --query LocationConstraint --output text)"
-  [ "$region_bucket" = "$REGION" ] || error "El bucket $BUCKET está en $region_bucket, no en $REGION."
-  echo "El bucket $BUCKET ya existe: se verifican y corrigen sus ajustes."
+  echo "El bucket $BUCKET ya existe: se vuelven a aplicar y se verifican sus ajustes."
   confirmar "¿Aplicar los ajustes de D-08 a $BUCKET?"
 fi
 
-# Ajustes de D-08. Cada put reemplaza el ajuste completo, así que repetirlos no cambia nada.
-aws s3api put-public-access-block --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-  --public-access-block-configuration "file://$POLITICAS/bloqueo-publico.json"
-aws s3api put-bucket-ownership-controls --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-  --ownership-controls "file://$POLITICAS/propiedad.json"
-aws s3api put-bucket-encryption --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-  --server-side-encryption-configuration "file://$POLITICAS/cifrado.json"
-politica="$(plantilla solo-tls.json BUCKET "$BUCKET")"
-aws s3api put-bucket-policy --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-  --policy "file://$politica"
-rm -f "$politica"
-if [ -n "$ORIGEN" ]; then
-  cors="$(plantilla cors.json ORIGEN "$ORIGEN")"
-  aws s3api put-bucket-cors --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-    --cors-configuration "file://$cors"
-  rm -f "$cors"
+if [ "$VERIFICAR" = "0" ]; then
+  # Ajustes de D-08. Cada put reemplaza el ajuste completo, así que repetirlos no cambia nada.
+  aws s3api put-public-access-block --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+    --public-access-block-configuration "file://$POLITICAS/bloqueo-publico.json"
+  aws s3api put-bucket-ownership-controls --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+    --ownership-controls "file://$POLITICAS/propiedad.json"
+  aws s3api put-bucket-encryption --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+    --server-side-encryption-configuration "file://$POLITICAS/cifrado.json"
+  politica="$(plantilla solo-tls.json BUCKET "$BUCKET")"
+  aws s3api put-bucket-policy --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+    --policy "file://$politica"
+  rm -f "$politica"
+  if [ -n "$ORIGEN" ]; then
+    cors="$(plantilla cors.json ORIGEN "$ORIGEN")"
+    aws s3api put-bucket-cors --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+      --cors-configuration "file://$cors"
+    rm -f "$cors"
+  fi
+  # Reemplaza todas las reglas del bucket por las del archivo (D-08).
+  aws s3api put-bucket-lifecycle-configuration --bucket "$BUCKET" --profile "$PERFIL" \
+    --region "$REGION" --lifecycle-configuration "file://$CICLO_DE_VIDA"
+  aws s3api put-bucket-tagging --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+    --tagging "TagSet=[{Key=proyecto,Value=obravecina},{Key=entorno,Value=$ENTORNO}]"
 fi
-aws s3api put-bucket-tagging --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-  --tagging "TagSet=[{Key=proyecto,Value=obravecina},{Key=entorno,Value=$ENTORNO}]"
 
-# Verificación: todo de solo lectura.
+# Verificación: todo de solo lectura. Avisa de cada problema y sigue, para mostrarlos todos.
 echo "Verificando $BUCKET..."
-[ "$(aws s3api get-bucket-encryption --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+PROBLEMAS=0
+problema() {
+  echo "✗ $*"
+  PROBLEMAS=$((PROBLEMAS + 1))
+}
+
+if [ "$(aws s3api get-bucket-encryption --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
   --query 'ServerSideEncryptionConfiguration.Rules[0].ApplyServerSideEncryptionByDefault.SSEAlgorithm' \
-  --output text)" = "AES256" ] || error "El cifrado no es AES256."
-ok "Cifrado AES256"
+  --output text 2>/dev/null)" = "AES256" ]; then
+  ok "Cifrado AES256"
+else
+  problema "El cifrado no es AES256."
+fi
 
 bloqueos="$(aws s3api get-public-access-block --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
   --query 'PublicAccessBlockConfiguration.[BlockPublicAcls,IgnorePublicAcls,BlockPublicPolicy,RestrictPublicBuckets]' \
-  --output text)"
-[ "$(echo "$bloqueos" | tr -s '[:space:]' ' ' | sed 's/ $//')" = "True True True True" ] ||
-  error "El bloqueo de acceso público no está completo: $bloqueos"
-ok "Bloqueo de acceso público"
-
-[ "$(aws s3api get-bucket-policy-status --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-  --query 'PolicyStatus.IsPublic' --output text)" = "False" ] || error "El bucket es público."
-aws s3api get-bucket-policy --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-  --query Policy --output text | grep -q '"aws:SecureTransport":"false"' ||
-  error "Falta la política de solo TLS."
-ok "No público y solo TLS"
-
-if [ -n "$ORIGEN" ]; then
-  aws s3api get-bucket-cors --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-    --query 'CORSRules[0].AllowedOrigins[0]' --output text | grep -qx "$ORIGEN" ||
-    error "El CORS no tiene el origen $ORIGEN."
-  ok "CORS: POST desde $ORIGEN"
+  --output text 2>/dev/null || true)"
+if [ "$(echo "$bloqueos" | tr -s '[:space:]' ' ' | sed 's/ $//')" = "True True True True" ]; then
+  ok "Bloqueo de acceso público"
+else
+  problema "El bloqueo de acceso público no está completo: ${bloqueos:-sin configurar}"
 fi
 
+if [ "$(aws s3api get-bucket-policy-status --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+  --query 'PolicyStatus.IsPublic' --output text 2>/dev/null)" = "False" ] &&
+  aws s3api get-bucket-policy --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+    --query Policy --output text 2>/dev/null | grep -q '"aws:SecureTransport":"false"'; then
+  ok "No público y solo TLS"
+else
+  problema "El bucket es público o le falta la política de solo TLS."
+fi
+
+if [ -n "$ORIGEN" ]; then
+  if aws s3api get-bucket-cors --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+    --query 'CORSRules[0].AllowedOrigins[0]' --output text 2>/dev/null | grep -qx "$ORIGEN"; then
+    ok "CORS: POST desde $ORIGEN"
+  else
+    problema "El CORS no tiene el origen $ORIGEN."
+  fi
+fi
+
+ciclo_actual="$(mktemp)"
+aws s3api get-bucket-lifecycle-configuration --bucket "$BUCKET" --profile "$PERFIL" \
+  --region "$REGION" --output json >"$ciclo_actual" 2>/dev/null || echo '{"Rules":[]}' >"$ciclo_actual"
+if diferencias="$(comparar_ciclo_de_vida "$CICLO_DE_VIDA" "$ciclo_actual")"; then
+  ok "Ciclo de vida igual a platform/aws/s3-ciclo-de-vida.json"
+else
+  problema "El ciclo de vida del bucket no coincide con platform/aws/s3-ciclo-de-vida.json:"
+  echo "$diferencias" | sed 's/^/    /'
+fi
+rm -f "$ciclo_actual"
+
 versionado="$(aws s3api get-bucket-versioning --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-  --query Status --output text)"
+  --query Status --output text 2>/dev/null || true)"
 if [ "$versionado" = "Enabled" ]; then
-  echo "! El versionado está activo: un borrado no sería definitivo (D-08). Revísalo a mano."
+  problema "El versionado está activo: un borrado no sería definitivo (D-08). Revísalo a mano."
 else
   ok "Sin versionado"
 fi
 
-echo "Listo. Ciclo de vida: sin aplicar todavía (pendiente en D-08)."
-echo "Siguiente paso: platform/aws/conectar-integraciones.sh $ENTORNO $PERFIL"
+if [ "$PROBLEMAS" -gt 0 ]; then
+  if [ "$VERIFICAR" = "1" ]; then
+    error "$PROBLEMAS ajuste(s) no coinciden. Corre el script sin --verificar para corregirlos."
+  fi
+  error "$PROBLEMAS ajuste(s) no quedaron bien después de aplicarlos. Revisa los mensajes de arriba."
+fi
+
+echo "Listo: $BUCKET cumple D-08."
+[ "$VERIFICAR" = "1" ] || echo "Siguiente paso: platform/aws/conectar-integraciones.sh $ENTORNO $PERFIL"

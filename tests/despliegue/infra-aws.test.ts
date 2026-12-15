@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -53,12 +53,53 @@ describe('scripts de platform/aws', () => {
     }
   });
 
-  it('nunca despliegan, borran, ni tocan IAM o el ciclo de vida', () => {
+  it('nunca despliegan, borran ni tocan IAM', () => {
     for (const texto of Object.values(scripts).map(codigo)) {
       expect(texto).not.toMatch(
-        /amplifygen3 (deploy|promote|rollback)|delete-|s3 rm|aws iam|put-bucket-lifecycle|--allow-destroy|--yes/,
+        /amplifygen3 (deploy|promote|rollback)|delete-|s3 rm|aws iam|--allow-destroy|--yes/,
       );
     }
+    expect(codigo(conectar)).not.toMatch(/lifecycle/);
+  });
+
+  it('el ciclo de vida sale solo de platform/aws/s3-ciclo-de-vida.json, sin copias', () => {
+    expect(comun).toMatch(/^CICLO_DE_VIDA="\$RAIZ\/platform\/aws\/s3-ciclo-de-vida\.json"$/m);
+    const aplicaciones = codigo(crearBucket).match(
+      /put-bucket-lifecycle-configuration[^\n]*\n[^\n]*/g,
+    );
+    expect(aplicaciones).toHaveLength(1);
+    expect(aplicaciones?.[0]).toContain('--lifecycle-configuration "file://$CICLO_DE_VIDA"');
+    // Ninguna regla escrita en los scripts ni en las plantillas.
+    for (const texto of [crearBucket, comun]) {
+      expect(codigo(texto)).not.toMatch(/"Days"|Days=|cuarentena\/|revisadas\//);
+    }
+    const carpeta = new URL('platform/aws/politicas/', raiz);
+    for (const archivo of readdirSync(carpeta)) {
+      expect(readFileSync(new URL(archivo, carpeta), 'utf8')).not.toMatch(/Expiration|Lifecycle/);
+    }
+    // La verificación lee el ciclo de vida del bucket y lo compara con el archivo.
+    expect(crearBucket).toContain('get-bucket-lifecycle-configuration');
+    expect(crearBucket).toContain('comparar_ciclo_de_vida "$CICLO_DE_VIDA"');
+  });
+
+  it('con --verificar no cambia nada: los cambios están fuera de ese modo', () => {
+    const texto = codigo(crearBucket);
+    const inicioCambios = texto.indexOf('if [ "$VERIFICAR" = "0" ]; then');
+    const finCambios = texto.indexOf('Verificando $BUCKET');
+    expect(inicioCambios).toBeGreaterThan(0);
+    for (const m of texto.matchAll(/aws s3api put-/g)) {
+      expect(m.index).toBeGreaterThan(inicioCambios);
+      expect(m.index).toBeLessThan(finCambios);
+    }
+    // create-bucket solo en la rama de bucket nuevo, que va después de la de verificación.
+    const ramaVerificar = texto.indexOf('if [ "$VERIFICAR" = "1" ]; then');
+    const ramaNuevo = texto.indexOf('elif [ "$estado" = "nuevo" ]; then');
+    expect(ramaVerificar).toBeGreaterThan(0);
+    expect(ramaNuevo).toBeGreaterThan(ramaVerificar);
+    expect(texto.indexOf('aws s3api create-bucket')).toBeGreaterThan(ramaNuevo);
+    // La verificación avisa de cada problema y falla al final si hubo alguno.
+    expect(texto).toMatch(/problema "El ciclo de vida del bucket no coincide/);
+    expect(texto).toMatch(/if \[ "\$PROBLEMAS" -gt 0 \]/);
   });
 
   it('el nombre del bucket no usa el número de cuenta', () => {
@@ -123,6 +164,62 @@ describe('plantillas de platform/aws/politicas', () => {
     expect(Object.values(bloqueo)).toEqual([true, true, true, true]);
     const propiedad = JSON.parse(readFileSync(new URL('propiedad.json', carpeta), 'utf8'));
     expect(propiedad.Rules[0].ObjectOwnership).toBe('BucketOwnerEnforced');
+  });
+});
+
+describe('comparar_ciclo_de_vida (sin AWS)', () => {
+  const carpeta = mkdtempSync(join(tmpdir(), 'obravecina-ciclo-'));
+  const esperado = new URL('platform/aws/s3-ciclo-de-vida.json', raiz).pathname;
+  const reglas = JSON.parse(readFileSync(esperado, 'utf8')).Rules as Record<string, unknown>[];
+
+  function comparar(actual: unknown): { iguales: boolean; salida: string } {
+    const ruta = join(carpeta, `actual-${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(ruta, JSON.stringify(actual));
+    try {
+      const salida = bashComun(
+        `comparar_ciclo_de_vida "${esperado}" "${ruta}"`,
+        join(carpeta, 'local'),
+      );
+      return { iguales: true, salida };
+    } catch (e) {
+      return { iguales: false, salida: String((e as { stdout?: string }).stdout ?? '') };
+    }
+  }
+
+  it('acepta las mismas reglas aunque AWS las devuelva en otro orden y con su forma', () => {
+    // AWS devuelve un filtro vacío como {"Prefix": ""} y agrega claves de primer nivel.
+    const comoAws = {
+      TransitionDefaultMinimumObjectSize: 'all_storage_classes_128K',
+      Rules: [...reglas]
+        .reverse()
+        .map((r) => (JSON.stringify(r.Filter) === '{}' ? { ...r, Filter: { Prefix: '' } } : r)),
+    };
+    expect(comparar(comoAws).iguales).toBe(true);
+  });
+
+  it('avisa si una regla tiene otro plazo', () => {
+    const cambiadas = reglas.map((r) =>
+      r.ID === 'revisadas-respaldo-15-dias' ? { ...r, Expiration: { Days: 1 } } : r,
+    );
+    const { iguales, salida } = comparar({ Rules: cambiadas });
+    expect(iguales).toBe(false);
+    expect(salida).toContain('revisadas-respaldo-15-dias es distinta');
+  });
+
+  it('avisa si falta una regla o sobra otra', () => {
+    const { iguales, salida } = comparar({
+      Rules: [
+        ...reglas.slice(1),
+        { ID: 'regla-a-mano', Status: 'Enabled', Filter: {}, Expiration: { Days: 3 } },
+      ],
+    });
+    expect(iguales).toBe(false);
+    expect(salida).toContain(`falta la regla ${String(reglas[0]?.ID)}`);
+    expect(salida).toContain('sobra la regla regla-a-mano');
+  });
+
+  it('avisa si el bucket no tiene ciclo de vida', () => {
+    expect(comparar({ Rules: [] }).iguales).toBe(false);
   });
 });
 
