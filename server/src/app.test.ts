@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { RegistroCronEnMemoria } from '@obravecina/adapters-local';
+import {
+  AlmacenFotosEnMemoria,
+  NotificadorNulo,
+  ProveedorClavesEnMemoria,
+  RegistroCronEnMemoria,
+  RelojFijo,
+  RepositorioCapturasEnMemoria,
+  RepositorioPuntosEnMemoria,
+} from '@obravecina/adapters-local';
 import { crearApp } from './app.js';
+import { opcionesDeArranque } from './arranque.js';
+import { ErrorConfiguracion, type Contenedor } from './contenedor.js';
 import {
   rutasQueRegistrarianElCuerpo,
   type EntradaRegistro,
 } from './middleware/sin-registro-de-cuerpo.js';
+import { montar } from './rutas/v1/prueba-apoyo.js';
 
 /** T024: API bajo /api, cabeceras de seguridad y errores RFC 9457 (001/research.md D-01 y D-02). */
 const BACKEND = 'https://backend-de-prueba.example';
@@ -100,11 +111,20 @@ describe('rutas de capturas sin registro del cuerpo (FR-004)', () => {
   const UBICACION = { lat: -12.098765, lng: -77.031234, precision: 7.25 };
   const PREFIJO = '/api/v1/capturas';
 
-  function appConRegistro() {
-    const entradas: EntradaRegistro[] = [];
-    const a = crearApp({ registrador: (e) => entradas.push(e) });
+  /** La app con las rutas /v1 montadas sobre adaptadores en memoria. */
+  function appConRegistro(): { a: ReturnType<typeof crearApp>; entradas: EntradaRegistro[] } {
+    const { app: a, entradas } = montar();
     return { a, entradas };
   }
+
+  it('FR-004: las tres rutas /v1/capturas* están montadas', () => {
+    const finales = appConRegistro()
+      .a.routes.filter((r) => r.path.startsWith(PREFIJO) && r.method === 'POST')
+      .map((r) => r.path);
+    expect(new Set(finales)).toEqual(
+      new Set([`${PREFIJO}/disponibilidad`, PREFIJO, `${PREFIJO}/:id/confirmar`]),
+    );
+  });
 
   it('FR-004: toda ruta /v1/capturas* lleva sinRegistroDeCuerpo() y no abre el mensaje', () => {
     expect(rutasQueRegistrarianElCuerpo(appConRegistro().a.routes, PREFIJO)).toEqual([]);
@@ -125,5 +145,110 @@ describe('rutas de capturas sin registro del cuerpo (FR-004)', () => {
     }
     const texto = JSON.stringify(entradas);
     for (const valor of ['12.098765', '77.031234', '7.25']) expect(texto).not.toContain(valor);
+  });
+});
+
+describe('arranque del servidor (T078)', () => {
+  const SECRETO = 'secreto-de-arranque-que-no-sale';
+
+  function contenedorEnMemoria(datosExiste = true): Contenedor {
+    const sinDatos = () => {
+      throw new ErrorConfiguracion('El adaptador postgrest de OBRAVECINA_DATOS todavía no existe');
+    };
+    return {
+      eleccion: {
+        nube: 'aws',
+        datos: 'amplify',
+        archivos: 's3',
+        ia: 'bedrock',
+        identidad: 'amplify',
+        correo: 'nulo',
+      },
+      repositorioPuntos: datosExiste ? () => new RepositorioPuntosEnMemoria() : sinDatos,
+      repositorioCapturas: () => new RepositorioCapturasEnMemoria(),
+      proveedorClaves: () => new ProveedorClavesEnMemoria(),
+      registroCron: () => new RegistroCronEnMemoria(),
+      almacenFotos: () => new AlmacenFotosEnMemoria(),
+      llm: () => {
+        throw new Error('sin IA en esta prueba');
+      },
+      notificador: () => new NotificadorNulo(),
+      reloj: () => new RelojFijo(new Date('2026-12-15T13:00:00Z')),
+    };
+  }
+
+  const appDe = (entorno: Record<string, string>, datosExiste = true) => {
+    const { opciones, avisos } = opcionesDeArranque(entorno, () =>
+      contenedorEnMemoria(datosExiste),
+    );
+    return { a: crearApp(opciones), avisos };
+  };
+
+  it('sin OBRAVECINA_NUBE solo sirve /api/salud y lo avisa', async () => {
+    const { a, avisos } = appDe({ CRON_SECRET: SECRETO });
+    expect((await a.request('/api/v1/puntos/K7MPQ2RX')).status).toBe(404);
+    expect((await a.request('/api/cron', { method: 'POST' })).status).toBe(404);
+    expect(avisos.join(' ')).toContain('OBRAVECINA_NUBE');
+  });
+
+  it('con la nube y sin CRON_SECRET monta /api/v1, no /api/cron, y lo avisa', async () => {
+    const { a, avisos } = appDe({ OBRAVECINA_NUBE: 'aws' });
+    const ficha = await a.request('/api/v1/puntos/K7MPQ2RX');
+    expect(ficha.headers.get('content-type')).toContain('application/problem+json');
+    expect(((await ficha.json()) as { codigo: string }).codigo).toBe('punto_no_encontrado');
+    expect((await a.request('/api/cron', { method: 'POST' })).status).toBe(404);
+    expect(avisos).toEqual([expect.stringContaining('CRON_SECRET')]);
+  });
+
+  it('con la nube y CRON_SECRET monta /api/cron con sus dos tareas', async () => {
+    const { a, avisos } = appDe({ OBRAVECINA_NUBE: 'aws', CRON_SECRET: SECRETO });
+    expect(avisos).toEqual([]);
+    expect((await a.request('/api/cron', { method: 'POST' })).status).toBe(401);
+    const res = await a.request('/api/cron', {
+      method: 'POST',
+      headers: { 'X-Cron-Secret': SECRETO },
+    });
+    expect(res.status).toBe(200);
+    const { tareas } = (await res.json()) as { tareas: { tarea: string; estado: string }[] };
+    expect(tareas.map((t) => [t.tarea, t.estado])).toEqual([
+      ['claves_vencidas', 'hecha'],
+      ['reservas_vencidas', 'hecha'],
+    ]);
+  });
+
+  it('si el adaptador de datos no existe, no monta /api/v1 ni /api/cron y lo avisa', async () => {
+    const { a, avisos } = appDe({ OBRAVECINA_NUBE: 'local', CRON_SECRET: SECRETO }, false);
+    expect((await a.request('/api/v1/capturas/disponibilidad', { method: 'POST' })).status).toBe(
+      404,
+    );
+    expect((await a.request('/api/cron', { method: 'POST' })).status).toBe(404);
+    expect(avisos.join(' ')).toContain('OBRAVECINA_DATOS');
+  });
+
+  it('con el contenedor real y variables faltantes, avisa sus nombres y no monta /api/v1', async () => {
+    const { opciones, avisos } = opcionesDeArranque({
+      OBRAVECINA_NUBE: 'aws',
+      CRON_SECRET: SECRETO,
+      AMPLIFY_BACKEND_URL: 'https://backend-secreto.example',
+    });
+    const a = crearApp(opciones);
+    expect((await a.request('/api/salud')).status).toBe(200);
+    expect((await a.request('/api/v1/puntos/K7MPQ2RX')).status).toBe(404);
+    const texto = avisos.join(' ');
+    expect(texto).toContain('BUCKET_NAME');
+    expect(texto).not.toContain(SECRETO);
+    expect(texto).not.toContain('backend-secreto');
+  });
+
+  it('los avisos nunca muestran valores de las variables', () => {
+    for (const entorno of [
+      { CRON_SECRET: SECRETO },
+      { OBRAVECINA_NUBE: 'aws', AMPLIFY_BACKEND_URL: 'https://backend-secreto.example' },
+    ]) {
+      const { avisos } = opcionesDeArranque(entorno, () => contenedorEnMemoria());
+      const texto = avisos.join(' ');
+      expect(texto).not.toContain(SECRETO);
+      expect(texto).not.toContain('backend-secreto');
+    }
   });
 });

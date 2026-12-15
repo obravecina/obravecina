@@ -4,6 +4,7 @@ import type {
   AmbitoClave,
   Captura,
   EstadoCaptura,
+  FichaPunto,
   ModoGuia,
   NuevaCaptura,
   ProveedorClaves,
@@ -97,6 +98,39 @@ function aPunto(f: FilaPunto): PuntoFoto {
   };
 }
 
+const COLUMNAS_FICHA =
+  'codigo, nombre_publico, lat, lng, radio_m, rumbo_ref, inclinacion_ref, estado, obra_nombre, obra_estado, silueta_objeto';
+
+interface FilaFicha {
+  codigo: string;
+  nombre_publico: string;
+  lat: number | string;
+  lng: number | string;
+  radio_m: number;
+  rumbo_ref: number;
+  inclinacion_ref: number;
+  estado: FichaPunto['estado'];
+  obra_nombre: string;
+  obra_estado: FichaPunto['obraEstado'];
+  silueta_objeto: string | null;
+}
+
+function aFicha(f: FilaFicha): FichaPunto {
+  return {
+    codigo: f.codigo,
+    nombrePublico: f.nombre_publico,
+    lat: Number(f.lat),
+    lng: Number(f.lng),
+    radioM: f.radio_m,
+    rumboRef: f.rumbo_ref,
+    inclinacionRef: f.inclinacion_ref,
+    estado: f.estado,
+    obraNombre: f.obra_nombre,
+    obraEstado: f.obra_estado,
+    siluetaObjeto: f.silueta_objeto,
+  };
+}
+
 export class RepositorioPuntosAmplify implements RepositorioPuntos {
   readonly #cliente: ClienteServicio;
 
@@ -113,20 +147,32 @@ export class RepositorioPuntosAmplify implements RepositorioPuntos {
     if (error) throw new ErrorDatos('la lectura del punto', error.code);
     return data ? aPunto(data) : undefined;
   }
+
+  async fichaPublica(codigo: string): Promise<FichaPunto | undefined> {
+    const { data, error } = await this.#cliente
+      .from('v_puntos_publicos')
+      .select(COLUMNAS_FICHA)
+      .eq('codigo', codigo)
+      .maybeSingle<FilaFicha>();
+    if (error) throw new ErrorDatos('la lectura de la ficha del punto', error.code);
+    return data ? aFicha(data) : undefined;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
 
 const COLUMNAS_CAPTURA =
-  'id, punto_id, capturada_en, modo_guia, captura_manual, ubicacion_imprecisa, id_anonimo_dia, estado, objeto';
+  'id, punto_id, capturada_en, enviada_en, modo_guia, captura_manual, ubicacion_imprecisa, enviada_desde_cola, id_anonimo_dia, estado, objeto';
 
 interface FilaCaptura {
   id: string;
   punto_id: string;
   capturada_en: string;
+  enviada_en: string;
   modo_guia: ModoGuia;
   captura_manual: boolean;
   ubicacion_imprecisa: boolean;
+  enviada_desde_cola: boolean;
   id_anonimo_dia: string;
   estado: EstadoCaptura;
   objeto: string;
@@ -137,9 +183,11 @@ function aCaptura(f: FilaCaptura): Captura {
     id: f.id,
     puntoId: f.punto_id,
     capturadaEn: new Date(f.capturada_en),
+    enviadaEn: new Date(f.enviada_en),
     modoGuia: f.modo_guia,
     capturaManual: f.captura_manual,
     ubicacionImprecisa: f.ubicacion_imprecisa,
+    enviadaDesdeCola: f.enviada_desde_cola,
     idAnonimoDia: f.id_anonimo_dia,
     estado: f.estado,
     objeto: f.objeto,
@@ -162,9 +210,11 @@ export class RepositorioCapturasAmplify implements RepositorioCapturas {
       .insert({
         punto_id: c.puntoId,
         capturada_en: c.capturadaEn.toISOString(),
+        enviada_en: c.enviadaEn.toISOString(),
         modo_guia: c.modoGuia,
         captura_manual: c.capturaManual,
         ubicacion_imprecisa: c.ubicacionImprecisa,
+        enviada_desde_cola: c.enviadaDesdeCola,
         id_anonimo_dia: c.idAnonimoDia,
         estado: 'reservada',
         objeto: c.objeto,
@@ -185,6 +235,29 @@ export class RepositorioCapturasAmplify implements RepositorioCapturas {
       .maybeSingle<FilaCaptura>();
     if (error) throw new ErrorDatos('la lectura de la captura', error.code);
     return data ? aCaptura(data) : undefined;
+  }
+
+  async delIdAnonimo(puntoId: string, idAnonimoDia: string): Promise<Captura | undefined> {
+    if (!UUID.test(puntoId)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('capturas')
+      .select(COLUMNAS_CAPTURA)
+      .eq('punto_id', puntoId)
+      .eq('id_anonimo_dia', idAnonimoDia)
+      .maybeSingle<FilaCaptura>();
+    if (error) throw new ErrorDatos('la búsqueda de la captura del día', error.code);
+    return data ? aCaptura(data) : undefined;
+  }
+
+  async vencerReservas(antesDe: Date): Promise<number> {
+    const { data, error } = await this.#cliente
+      .from('capturas')
+      .update({ estado: 'vencida' })
+      .eq('estado', 'reservada')
+      .lt('enviada_en', antesDe.toISOString())
+      .select('id');
+    if (error) throw new ErrorDatos('el vencimiento de reservas', error.code);
+    return (data ?? []).length;
   }
 
   async cambiarEstado(id: string, de: EstadoCaptura, a: EstadoCaptura): Promise<boolean> {

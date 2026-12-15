@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
-import { numeroVigente } from '@obravecina/domain';
-import type { ProveedorClaves, RegistroCron, Reloj } from '@obravecina/ports';
+import { numeroVigente, RESERVA_VENCE_MS } from '@obravecina/domain';
+import type { ProveedorClaves, RegistroCron, Reloj, RepositorioCapturas } from '@obravecina/ports';
 import { problema } from '../problema.js';
 
 /**
@@ -44,6 +44,18 @@ function resumen(texto: string): Buffer {
 /** Borra las claves de los identificadores anónimos cuyo plazo pasó (D-07; FR-017). */
 export function tareaClavesVencidas(claves: ProveedorClaves): TareaCron {
   return { nombre: 'claves_vencidas', correr: (ahora) => claves.borrarVencidas(ahora) };
+}
+
+/**
+ * Pasa a `vencida` las reservas que no recibieron su archivo a los 15 min (T047; data-model.md,
+ * transiciones de `capturas`). Como el cron corre cada `cron.intervalo_horas`, una reserva puede
+ * seguir `reservada` hasta ese intervalo más 15 min; mientras tanto el teléfono puede reintentar.
+ */
+export function tareaReservasVencidas(capturas: RepositorioCapturas): TareaCron {
+  return {
+    nombre: 'reservas_vencidas',
+    correr: (ahora) => capturas.vencerReservas(new Date(ahora.getTime() - RESERVA_VENCE_MS)),
+  };
 }
 
 export function crearRutaCron(opciones: OpcionesCron) {

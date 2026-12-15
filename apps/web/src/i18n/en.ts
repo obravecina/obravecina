@@ -13,6 +13,19 @@ export const en: Catalogo = {
   idioma: {
     selector: 'Language',
   },
+  privacidad: {
+    aviso: {
+      titulo: 'Before you take the photo',
+      ubicacion:
+        'Your location is only used to check that you are at the point. It is not stored on the server.',
+      cola: 'If there is no signal, your location waits on this phone with the photo, for {{horas}} hours at most, and is deleted when the photo is sent, when it expires or if you delete the pending photo.',
+      difuminado: 'Faces and license plates are blurred on your phone before the photo is sent.',
+      identificador:
+        'An anonymous identifier that changes every day limits photos to one per point per day. It cannot be used to find out who you are.',
+      politica: 'Read the full privacy policy (Law 29733).',
+      aceptar: 'I accept',
+    },
+  },
   parametros: {
     captura: {
       radio_validacion_m:

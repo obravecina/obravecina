@@ -2,7 +2,7 @@
 -- los puntos de obras visibles y no escribe. El radio de cada punto queda dentro del rango de
 -- captura.radio_validacion_m del catálogo (principio XIII). Solo datos de demostración.
 begin;
-select plan(24);
+select plan(25);
 
 select ok((select relrowsecurity from pg_class where oid = 'public.puntos_foto'::regclass),
   'puntos_foto tiene RLS');
@@ -57,11 +57,17 @@ select throws_ok($$select pg_temp.punto('PRB2345D', inclinacion => 91)$$, '23514
   'la inclinación de referencia va de -90 a 90');
 select throws_ok($$select pg_temp.punto('PRB2345D', nombre => repeat('x', 61))$$, '23514', null,
   'el nombre público tiene hasta 60 caracteres');
+select throws_ok($$select pg_temp.punto('PRB2345U')$$, '23514', null,
+  'D-25: el código no usa la U, igual que CodigoPunto del contrato');
 select throws_ok($$select pg_temp.punto('PRB2345D', estado => 'borrador')$$, '23514', null,
   'el estado es activo o inactivo');
 select throws_ok(
   $$update public.puntos_foto set radio_m = 40 where codigo = 'PRB2345A'$$, '23514', null,
   'FR-003: tampoco se puede cambiar el radio fuera del rango');
+insert into public.capturas (id, punto_id, capturada_en, modo_guia, id_anonimo_dia, estado, objeto)
+  select '00000000-0000-4000-8000-0000000000c1', id, now(), 'completa', repeat('p', 43),
+         'reservada', 'cuarentena/prueba-c1.webp'
+    from public.puntos_foto where codigo = 'PRB2345A';
 update public.puntos_foto set foto_referencia_id = '00000000-0000-4000-8000-0000000000c1'
   where codigo = 'PRB2345A';
 reset role;

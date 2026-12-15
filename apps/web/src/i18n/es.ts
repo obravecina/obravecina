@@ -14,6 +14,21 @@ export const es = {
   idioma: {
     selector: 'Idioma',
   },
+  privacidad: {
+    // FR-019 y principio I (constitución 3.3.2). Si cambia el texto, cambia la versión del aviso
+    // y se vuelve a mostrar (research.md D-26).
+    aviso: {
+      titulo: 'Antes de tomar la foto',
+      ubicacion:
+        'Tu ubicación solo sirve para comprobar que estás en el punto. No se guarda en el servidor.',
+      cola: 'Si no hay señal, tu ubicación espera en este teléfono junto con la foto, como mucho {{horas}} horas, y se borra al enviarse, al vencer o si borras la foto pendiente.',
+      difuminado: 'Las caras y las placas se difuminan en tu teléfono antes de enviar la foto.',
+      identificador:
+        'Un identificador anónimo que cambia cada día limita las fotos a una por punto y día. No sirve para saber quién eres.',
+      politica: 'Lee la política de privacidad completa (Ley 29733).',
+      aceptar: 'Acepto',
+    },
+  },
   parametros: {
     captura: {
       radio_validacion_m:

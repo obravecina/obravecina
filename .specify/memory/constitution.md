@@ -12,7 +12,10 @@ Los principios siguientes no se negocian.
 - Si el difuminado falla, la foto MUST NOT subirse.
 - Ninguna foto se publica sin una segunda revisión en el servidor y moderación humana.
 - Los metadatos EXIF MUST eliminarse antes de guardar o publicar una foto.
-- La ubicación del vecino solo valida el punto fijo y luego MUST descartarse; nunca se guarda.
+- La ubicación del vecino solo valida el punto fijo y luego MUST descartarse; nunca se guarda en
+  el servidor. En el teléfono solo espera el envío dentro de la cola de envío (`cola_envio`),
+  como mucho `captura.envio_pendiente_max_horas` (24 horas o menos), y MUST borrarse al enviarse,
+  al vencer o cuando el vecino borra la foto pendiente.
 - El sistema MUST cumplir la ley de protección de datos personales del país donde se instala,
   que nombra su perfil de país (ADR 0011). En Perú es la Ley 29733 de Protección de Datos
   Personales.
@@ -156,4 +159,4 @@ protecciones que prometemos a los vecinos.
   o una sección, PATCH si se aclara la redacción.
 - Cada revisión de pull request verifica que el cambio cumple con estos principios.
 
-**Versión**: 3.3.1 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-15
+**Versión**: 3.3.2 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-15

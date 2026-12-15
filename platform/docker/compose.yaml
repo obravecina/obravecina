@@ -20,7 +20,8 @@ services:
     ports:
       - '127.0.0.1:${OBRAVECINA_PG_PORT:-54329}:5432'
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'obravecina']
+      # Por TCP: durante la inicialización solo escucha el socket (servidor temporal).
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'obravecina']
       interval: 2s
       timeout: 3s
       retries: 30

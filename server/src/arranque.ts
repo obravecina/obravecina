@@ -1,0 +1,74 @@
+import type { OpcionesApp } from './app.js';
+import { crearContenedor, ErrorConfiguracion, type Contenedor } from './contenedor.js';
+import { tareaClavesVencidas, tareaReservasVencidas } from './rutas/cron.js';
+import type { DependenciasV1 } from './rutas/v1/dependencias.js';
+
+type Entorno = Readonly<Record<string, string | undefined>>;
+
+export interface Arranque {
+  readonly opciones: Omit<OpcionesApp, 'registrador'>;
+  /** Avisos para el registro del servidor. Nombran variables, nunca sus valores. */
+  readonly avisos: readonly string[];
+}
+
+/**
+ * Qué monta el servidor según el entorno (T078; ADR 0009; research.md D-05).
+ *
+ * - Sin `OBRAVECINA_NUBE` no hay adaptadores: la API solo sirve `/api/salud`. Así `pnpm dev`
+ *   arranca sin nube.
+ * - Con `OBRAVECINA_NUBE`, el contenedor valida las variables. Si falta alguna, o si el
+ *   adaptador de datos todavía no existe (por ejemplo, PostgREST antes de T077), las rutas /v1 y
+ *   el cron no se montan y se avisa con los nombres de las variables. El servidor sigue arriba:
+ *   también sirve la PWA, y una variable olvidada no debe tumbar el sitio entero.
+ * - Sin `CRON_SECRET`, `POST /api/cron` no se monta y se avisa.
+ */
+export function opcionesDeArranque(
+  entorno: Entorno,
+  crear: (entorno: Entorno) => Contenedor = crearContenedor,
+): Arranque {
+  const avisos: string[] = [];
+  const urlBackend = entorno['AMPLIFY_BACKEND_URL'] || undefined;
+  const base = { ...(urlBackend && { urlBackend }) };
+
+  if (!entorno['OBRAVECINA_NUBE']) {
+    avisos.push('Sin OBRAVECINA_NUBE: solo se sirve /api/salud.');
+    return { opciones: base, avisos };
+  }
+
+  let contenedor: Contenedor;
+  let v1: DependenciasV1;
+  try {
+    contenedor = crear(entorno);
+    v1 = {
+      puntos: contenedor.repositorioPuntos(),
+      capturas: contenedor.repositorioCapturas(),
+      claves: contenedor.proveedorClaves(),
+      almacen: contenedor.almacenFotos(),
+      reloj: contenedor.reloj(),
+    };
+  } catch (error) {
+    if (!(error instanceof ErrorConfiguracion)) throw error;
+    avisos.push(`${error.message}: no se montan /api/v1 ni /api/cron.`);
+    return { opciones: base, avisos };
+  }
+
+  const secreto = entorno['CRON_SECRET'];
+  if (!secreto) {
+    avisos.push('Sin CRON_SECRET: no se monta /api/cron.');
+    return { opciones: { ...base, v1 }, avisos };
+  }
+
+  return {
+    opciones: {
+      ...base,
+      v1,
+      cron: {
+        secreto,
+        reloj: v1.reloj,
+        registro: contenedor.registroCron(),
+        tareas: [tareaClavesVencidas(v1.claves), tareaReservasVencidas(v1.capturas)],
+      },
+    },
+    avisos,
+  };
+}

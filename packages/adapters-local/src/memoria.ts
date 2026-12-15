@@ -4,6 +4,7 @@ import {
   type AmbitoClave,
   type Captura,
   type EstadoCaptura,
+  type FichaPunto,
   type MensajeCorreo,
   type Notificador,
   type NuevaCaptura,
@@ -36,6 +37,26 @@ export class RepositorioPuntosEnMemoria implements RepositorioPuntos {
   async porCodigo(codigo: string): Promise<PuntoFoto | undefined> {
     return this.#porCodigo.get(codigo);
   }
+
+  /** En memoria todas las obras son visibles y se llaman igual. */
+  async fichaPublica(codigo: string): Promise<FichaPunto | undefined> {
+    const p = this.#porCodigo.get(codigo);
+    return (
+      p && {
+        codigo: p.codigo,
+        nombrePublico: p.nombrePublico,
+        lat: p.lat,
+        lng: p.lng,
+        radioM: p.radioM,
+        rumboRef: p.rumboRef,
+        inclinacionRef: p.inclinacionRef,
+        estado: p.estado,
+        obraNombre: 'Obra en memoria',
+        obraEstado: 'activa',
+        siluetaObjeto: p.fotoReferenciaId ? `reducidas/${p.fotoReferenciaId}-silueta.webp` : null,
+      }
+    );
+  }
 }
 
 export class RepositorioCapturasEnMemoria implements RepositorioCapturas {
@@ -50,6 +71,7 @@ export class RepositorioCapturasEnMemoria implements RepositorioCapturas {
     const captura: Captura = {
       ...datos,
       capturadaEn: new Date(datos.capturadaEn),
+      enviadaEn: new Date(datos.enviadaEn),
       id: crypto.randomUUID(),
       estado: 'reservada',
     };
@@ -60,6 +82,24 @@ export class RepositorioCapturasEnMemoria implements RepositorioCapturas {
   async obtener(id: string): Promise<Captura | undefined> {
     const c = this.#porId.get(id);
     return c && { ...c };
+  }
+
+  async delIdAnonimo(puntoId: string, idAnonimoDia: string): Promise<Captura | undefined> {
+    for (const c of this.#porId.values()) {
+      if (c.puntoId === puntoId && c.idAnonimoDia === idAnonimoDia) return { ...c };
+    }
+    return undefined;
+  }
+
+  async vencerReservas(antesDe: Date): Promise<number> {
+    let n = 0;
+    for (const [id, c] of this.#porId) {
+      if (c.estado === 'reservada' && c.enviadaEn.getTime() < antesDe.getTime()) {
+        this.#porId.set(id, { ...c, estado: 'vencida' });
+        n++;
+      }
+    }
+    return n;
   }
 
   async cambiarEstado(id: string, de: EstadoCaptura, a: EstadoCaptura): Promise<boolean> {
@@ -110,6 +150,23 @@ export class AlmacenFotosEnMemoria implements AlmacenFotos {
   async leer(objeto: string): Promise<Uint8Array | undefined> {
     const b = this.#objetos.get(objeto);
     return b && new Uint8Array(b);
+  }
+
+  readonly #lecturas = new Map<string, { objeto: string; expiraEn: number }>();
+
+  async urlLectura(objeto: string, vigenciaS: number): Promise<string> {
+    if (!esObjetoFotoValido(objeto)) throw new Error('Clave de foto no válida (D-08)');
+    const firma = crypto.randomUUID();
+    this.#lecturas.set(firma, { objeto, expiraEn: Date.now() + vigenciaS * 1000 });
+    return `https://almacen.memoria.invalid/${objeto}?firma=${firma}`;
+  }
+
+  /** Lo que haría el navegador con la URL firmada: los bytes, o `undefined` si no vale. */
+  async descargar(url: string): Promise<Uint8Array | undefined> {
+    const firma = new URL(url).searchParams.get('firma') ?? '';
+    const l = this.#lecturas.get(firma);
+    if (!l || l.expiraEn < Date.now()) return undefined;
+    return this.leer(l.objeto);
   }
 }
 

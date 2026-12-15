@@ -8,9 +8,11 @@ import { aBase64Url, esTokenDispositivo } from '@obravecina/domain';
  */
 
 export const NOMBRE_BD = 'obravecina';
-/** Sube cuando otra tarea agregue almacenes (`preferencias`, `cola_envio`, `cache_puntos`). */
-const VERSION_BD = 1;
+/** Sube cuando otra tarea agregue almacenes (`preferencias`, `cache_puntos`). 2: `cola_envio`. */
+const VERSION_BD = 2;
 export const ALMACEN_DISPOSITIVO = 'dispositivo';
+/** 001/data-model.md, teléfono: la cola de envío (T053), con la clave en `id`. */
+export const ALMACEN_COLA_ENVIO = 'cola_envio';
 export const CLAVE_TOKEN = 'tokenDispositivo';
 const BYTES_TOKEN = 32;
 
@@ -22,6 +24,9 @@ export function abrirBd(fabrica: IDBFactory = indexedDB): Promise<IDBDatabase> {
       const bd = pedido.result;
       if (!bd.objectStoreNames.contains(ALMACEN_DISPOSITIVO)) {
         bd.createObjectStore(ALMACEN_DISPOSITIVO);
+      }
+      if (!bd.objectStoreNames.contains(ALMACEN_COLA_ENVIO)) {
+        bd.createObjectStore(ALMACEN_COLA_ENVIO, { keyPath: 'id' });
       }
     };
     pedido.onsuccess = () => resolver(pedido.result);

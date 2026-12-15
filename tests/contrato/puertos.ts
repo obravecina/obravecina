@@ -66,6 +66,28 @@ export function probarRepositorioPuntos(
     it('un código que no existe da undefined', opcionesDePrueba(opciones), async () => {
       const { repo } = await preparar();
       expect(await repo.porCodigo(`NO${hexAlAzar(3)}`)).toBeUndefined();
+      expect(await repo.fichaPublica(`NO${hexAlAzar(3)}`)).toBeUndefined();
+    });
+
+    it('da la ficha pública del punto, con su obra', opcionesDePrueba(opciones), async () => {
+      const { repo, codigoExistente } = await preparar();
+      const punto = await repo.porCodigo(codigoExistente);
+      const ficha = await repo.fichaPublica(codigoExistente);
+      expect(ficha).toMatchObject({
+        codigo: codigoExistente,
+        nombrePublico: punto?.nombrePublico,
+        lat: punto?.lat,
+        lng: punto?.lng,
+        radioM: punto?.radioM,
+        estado: punto?.estado,
+      });
+      expect(['activa', 'terminada']).toContain(ficha?.obraEstado);
+      expect(typeof ficha?.obraNombre).toBe('string');
+      if (punto?.fotoReferenciaId) {
+        expect(ficha?.siluetaObjeto).toBe(`reducidas/${punto.fotoReferenciaId}-silueta.webp`);
+      } else {
+        expect(ficha?.siluetaObjeto).toBeNull();
+      }
     });
   });
 }
@@ -85,8 +107,11 @@ function nuevaCaptura(puntoId: string): NuevaCaptura {
     modoGuia: 'completa',
     capturaManual: false,
     ubicacionImprecisa: false,
-    idAnonimoDia: `prueba-${hexAlAzar(16)}`,
+    // 43 caracteres en base64url, como el HMAC de D-07.
+    idAnonimoDia: `p${hexAlAzar(21)}`,
     objeto: `cuarentena/prueba-${hexAlAzar(8)}.webp`,
+    enviadaDesdeCola: false,
+    enviadaEn: new Date(Math.floor(Date.now() / 1000) * 1000),
   };
 }
 
@@ -125,6 +150,39 @@ export function probarRepositorioCapturas(
       expect((await repo.obtener(r.captura.id))?.estado).toBe('en_cuarentena');
     });
 
+    it('FR-018: guarda si vino de la cola y cuándo llegó', t, async () => {
+      const { repo, puntoId } = await preparar();
+      const datos = { ...nuevaCaptura(puntoId), enviadaDesdeCola: true };
+      const r = await repo.reservar(datos);
+      if (!r.ok) throw new Error('la reserva debía pasar');
+      expect(r.captura.enviadaDesdeCola).toBe(true);
+      expect(r.captura.enviadaEn.getTime()).toBe(datos.enviadaEn.getTime());
+    });
+
+    it('encuentra la captura por punto e id anónimo del día', t, async () => {
+      const { repo, puntoId } = await preparar();
+      const datos = nuevaCaptura(puntoId);
+      const r = await repo.reservar(datos);
+      if (!r.ok) throw new Error('la reserva debía pasar');
+      expect((await repo.delIdAnonimo(puntoId, datos.idAnonimoDia))?.id).toBe(r.captura.id);
+      expect(await repo.delIdAnonimo(puntoId, `p${hexAlAzar(21)}`)).toBeUndefined();
+    });
+
+    it('vence solo las reservas que llegaron antes del corte', t, async () => {
+      const { repo, puntoId } = await preparar();
+      // Un corte en el año 2000: contra `preview` no vence ninguna reserva real.
+      const corte = new Date(Date.UTC(2000, 0, 1));
+      const vieja = await repo.reservar({
+        ...nuevaCaptura(puntoId),
+        enviadaEn: new Date(corte.getTime() - 1000),
+      });
+      const nueva = await repo.reservar(nuevaCaptura(puntoId));
+      if (!vieja.ok || !nueva.ok) throw new Error('las reservas debían pasar');
+      expect(await repo.vencerReservas(corte)).toBeGreaterThanOrEqual(1);
+      expect((await repo.obtener(vieja.captura.id))?.estado).toBe('vencida');
+      expect((await repo.obtener(nueva.captura.id))?.estado).toBe('reservada');
+    });
+
     it('una captura que no existe: obtener da undefined y cambiarEstado da false', t, async () => {
       const { repo } = await preparar();
       const id = crypto.randomUUID();
@@ -140,6 +198,13 @@ export interface ContextoFotos {
   readonly almacen: AlmacenFotos;
   /** Sube un archivo con el POST firmado, como lo haría el teléfono. `true` si se aceptó. */
   subir(subida: SubidaFirmada, contenido: Uint8Array, tipo: TipoFoto): Promise<boolean>;
+  /** Descarga con la URL firmada de lectura. Por defecto, `fetch`. */
+  descargar?(url: string): Promise<Uint8Array | undefined>;
+}
+
+async function descargarConFetch(url: string): Promise<Uint8Array | undefined> {
+  const r = await fetch(url);
+  return r.ok ? new Uint8Array(await r.arrayBuffer()) : undefined;
 }
 
 const LIMITE_PRUEBA_BYTES = 1024;
@@ -179,6 +244,20 @@ export function probarAlmacenFotos(
       );
       expect(await almacen.existe(o)).toBe(true);
       expect(bytes(await almacen.leer(o))).toEqual(bytes(contenido));
+    });
+
+    it('D-08: da una URL firmada de lectura que devuelve el objeto', t, async () => {
+      const ctx = await preparar();
+      const o = objeto();
+      const contenido = crypto.getRandomValues(new Uint8Array(LIMITE_PRUEBA_BYTES / 4));
+      expect(
+        await ctx.subir(await ctx.almacen.prepararSubida(pedido(o)), contenido, 'image/webp'),
+      ).toBe(true);
+      const url = await ctx.almacen.urlLectura(o, VIGENCIA_PRUEBA_S);
+      expect(url).toMatch(/^https?:\/\//);
+      const descargar = ctx.descargar ?? descargarConFetch;
+      expect(bytes(await descargar(url))).toEqual(bytes(contenido));
+      await expect(ctx.almacen.urlLectura('../fuera.webp', VIGENCIA_PRUEBA_S)).rejects.toThrow();
     });
 
     it('rechaza un archivo más grande que maxBytes', t, async () => {
