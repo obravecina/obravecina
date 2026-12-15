@@ -1,0 +1,199 @@
+import { Hono } from 'hono';
+import { describe, expect, it } from 'vitest';
+import { numeroVigente } from '@obravecina/domain';
+import {
+  ProveedorClavesEnMemoria,
+  RegistroCronEnMemoria,
+  RelojFijo,
+} from '@obravecina/adapters-local';
+import { crearRutaCron, tareaClavesVencidas, type TareaCron } from './cron.js';
+
+/**
+ * T014: `/api/cron` (ADR 0009; research.md D-11). Sin el secreto correcto responde 401 y no toca
+ * nada; dos llamadas en la misma ventana no repiten trabajo; hay un límite de llamadas por
+ * ventana. La ventana y el límite vienen del catálogo (principio XIII).
+ */
+
+const SECRETO = 'secreto-de-prueba-que-no-es-real-0123456789';
+const HORA_MS = 3_600_000;
+const INTERVALO_MS = numeroVigente('cron.intervalo_horas') * HORA_MS;
+const MAX_LLAMADAS = numeroVigente('cron.llamadas_max_ventana');
+// 13:00 UTC: dentro de la ventana que empieza a las 12:00 si el intervalo es de 6 h.
+const INICIO = new Date('2026-12-15T13:00:00Z');
+
+function tareaContada(nombre = 'contada') {
+  const corridas: Date[] = [];
+  let fallar = false;
+  const tarea: TareaCron = {
+    nombre,
+    async correr(ahora) {
+      corridas.push(ahora);
+      if (fallar) throw new Error('falla de prueba');
+      return 1;
+    },
+  };
+  return {
+    tarea,
+    corridas,
+    fallar: (valor: boolean) => {
+      fallar = valor;
+    },
+  };
+}
+
+function montar(tareas: readonly TareaCron[]) {
+  const reloj = new RelojFijo(INICIO);
+  const registro = new RegistroCronEnMemoria();
+  const app = new Hono().route(
+    '/api/cron',
+    crearRutaCron({ secreto: SECRETO, reloj, registro, tareas }),
+  );
+  const llamar = (secreto?: string) =>
+    app.request('/api/cron', {
+      method: 'POST',
+      headers: secreto === undefined ? {} : { 'X-Cron-Secret': secreto },
+    });
+  return { app, reloj, registro, llamar };
+}
+
+describe('/api/cron (ADR 0009)', () => {
+  it('sin X-Cron-Secret responde 401 y no corre ni anota nada', async () => {
+    const t = tareaContada();
+    const { llamar, registro } = montar([t.tarea]);
+    const res = await llamar();
+    expect(res.status).toBe(401);
+    expect(res.headers.get('content-type')).toContain('application/problem+json');
+    expect(t.corridas).toHaveLength(0);
+    // Ninguna llamada quedó anotada: la siguiente de la ventana es la primera.
+    expect(await registro.registrarLlamada(new Date('2026-12-15T12:00:00Z'))).toBe(1);
+  });
+
+  it.each([
+    ['otro de la misma longitud', SECRETO.replace(/.$/, 'X')],
+    ['más corto', SECRETO.slice(0, 8)],
+    ['más largo', `${SECRETO}0`],
+    ['vacío', ''],
+  ])('con un secreto incorrecto (%s) responde 401', async (_caso, secreto) => {
+    const t = tareaContada();
+    const { llamar } = montar([t.tarea]);
+    expect((await llamar(secreto)).status).toBe(401);
+    expect(t.corridas).toHaveLength(0);
+  });
+
+  it('no acepta GET', async () => {
+    const { app } = montar([]);
+    const res = await app.request('/api/cron', { headers: { 'X-Cron-Secret': SECRETO } });
+    expect(res.status).not.toBe(200);
+  });
+
+  it('con el secreto corre cada tarea y dice qué hizo', async () => {
+    const t = tareaContada();
+    const { llamar } = montar([t.tarea]);
+    const res = await llamar(SECRETO);
+    expect(res.status).toBe(200);
+    const ventana = new Date(Math.floor(INICIO.getTime() / INTERVALO_MS) * INTERVALO_MS);
+    expect(await res.json()).toEqual({
+      ventana: ventana.toISOString(),
+      tareas: [{ tarea: 'contada', estado: 'hecha', cantidad: 1 }],
+    });
+    expect(t.corridas).toEqual([INICIO]);
+  });
+
+  it('dos llamadas en la misma ventana no repiten trabajo', async () => {
+    const t = tareaContada();
+    const { llamar, reloj } = montar([t.tarea]);
+    await llamar(SECRETO);
+    reloj.avanzar(HORA_MS);
+    const res = await llamar(SECRETO);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ tareas: [{ tarea: 'contada', estado: 'ya_hecha' }] });
+    expect(t.corridas).toHaveLength(1);
+  });
+
+  it('en la ventana siguiente la tarea vuelve a correr', async () => {
+    const t = tareaContada();
+    const { llamar, reloj } = montar([t.tarea]);
+    await llamar(SECRETO);
+    reloj.avanzar(INTERVALO_MS);
+    await llamar(SECRETO);
+    expect(t.corridas).toHaveLength(2);
+  });
+
+  it('tiene un límite de llamadas por ventana (429 con Retry-After)', async () => {
+    const t = tareaContada();
+    const { llamar, reloj } = montar([t.tarea]);
+    for (let i = 0; i < MAX_LLAMADAS; i++) expect((await llamar(SECRETO)).status).toBe(200);
+    const res = await llamar(SECRETO);
+    expect(res.status).toBe(429);
+    const ventanaSiguiente = (Math.floor(INICIO.getTime() / INTERVALO_MS) + 1) * INTERVALO_MS;
+    expect(Number(res.headers.get('retry-after'))).toBe(
+      Math.ceil((ventanaSiguiente - INICIO.getTime()) / 1000),
+    );
+    // En la ventana siguiente se puede llamar otra vez.
+    reloj.avanzar(INTERVALO_MS);
+    expect((await llamar(SECRETO)).status).toBe(200);
+  });
+
+  it('si una tarea falla responde 500, sigue con las demás y la reintenta en la próxima llamada', async () => {
+    const mala = tareaContada('mala');
+    const buena = tareaContada('buena');
+    mala.fallar(true);
+    const { llamar } = montar([mala.tarea, buena.tarea]);
+
+    const res = await llamar(SECRETO);
+    expect(res.status).toBe(500);
+    const cuerpo = await res.json();
+    expect(cuerpo).toMatchObject({
+      tareas: [
+        { tarea: 'mala', estado: 'fallida' },
+        { tarea: 'buena', estado: 'hecha', cantidad: 1 },
+      ],
+    });
+    // El cuerpo no trae el mensaje del error.
+    expect(JSON.stringify(cuerpo)).not.toContain('falla de prueba');
+
+    mala.fallar(false);
+    const otra = await llamar(SECRETO);
+    expect(otra.status).toBe(200);
+    expect(await otra.json()).toMatchObject({
+      tareas: [
+        { tarea: 'mala', estado: 'hecha' },
+        { tarea: 'buena', estado: 'ya_hecha' },
+      ],
+    });
+    expect(buena.corridas).toHaveLength(1);
+  });
+
+  it('borra el registro de las ventanas anteriores', async () => {
+    const t = tareaContada();
+    const { llamar, reloj, registro } = montar([t.tarea]);
+    await llamar(SECRETO);
+    const vieja = new Date(Math.floor(INICIO.getTime() / INTERVALO_MS) * INTERVALO_MS);
+    reloj.avanzar(INTERVALO_MS);
+    await llamar(SECRETO);
+    expect(await registro.reservarTarea('contada', vieja)).toBe(true);
+  });
+
+  it('no se puede montar sin secreto', () => {
+    expect(() =>
+      crearRutaCron({
+        secreto: '',
+        reloj: new RelojFijo(INICIO),
+        registro: new RegistroCronEnMemoria(),
+        tareas: [],
+      }),
+    ).toThrow(/CRON_SECRET/);
+  });
+});
+
+describe('tarea claves_vencidas (D-07)', () => {
+  it('FR-017: borra las claves rotativas vencidas y deja las vigentes', async () => {
+    const claves = new ProveedorClavesEnMemoria();
+    await claves.claveDelPeriodo('captura_dia', '2026-12-13', new Date('2026-12-15T05:00:00Z'));
+    await claves.claveDelPeriodo('captura_dia', '2026-12-15', new Date('2026-12-17T05:00:00Z'));
+    const tarea = tareaClavesVencidas(claves);
+    expect(tarea.nombre).toBe('claves_vencidas');
+    expect(await tarea.correr(INICIO)).toBe(1);
+    expect(await tarea.correr(INICIO)).toBe(0);
+  });
+});

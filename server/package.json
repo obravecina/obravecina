@@ -12,6 +12,9 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
+    "@obravecina/adapters-aws": "workspace:*",
+    "@obravecina/adapters-local": "workspace:*",
+    "@obravecina/domain": "workspace:*",
     "@obravecina/ports": "workspace:*",
     "hono": "^5.0.2"
   },

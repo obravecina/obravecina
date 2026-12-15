@@ -2,7 +2,7 @@
  * Catálogo de parámetros (principio XIII; 001/research.md D-17; inventario de la especificación
  * 009). Ningún número de comportamiento queda fijo fuera de aquí. Sin dependencias de nube.
  *
- * Por ahora tiene las claves de 001 a 003 y las de IA. Las demás entran con su especificación.
+ * Por ahora tiene las claves de 001 a 003, las de IA y las del cron. Las demás entran con su especificación.
  * Los textos que explican cada parámetro viven en el catálogo de mensajes es/en de la web, bajo
  * `parametros.<clave>` (principio IX).
  */
@@ -135,6 +135,10 @@ export const catalogo: readonly Parametro[] = [
   entero('opinion.coordinadas_min_iguales', 'cantidad', 20, 10, 100, 'municipalidad'),
   entero('opinion.coordinadas_max_redes', 'cantidad', 3, 1, 10, 'municipalidad'),
   entero('opinion.coordinadas_max_telefonos', 'cantidad', 5, 1, 20, 'municipalidad'),
+  // Tareas programadas (ADR 0009). Solo código: el horario del workflow sigue al intervalo, y el
+  // límite de llamadas por ventana acota lo que puede hacer quien obtenga CRON_SECRET.
+  entero('cron.intervalo_horas', 'horas', 6, 6, 6, 'solo_codigo'),
+  entero('cron.llamadas_max_ventana', 'cantidad', 3, 3, 3, 'solo_codigo'),
   // IA (D-10). Los modelos permitidos crecen con la tabla de precios del núcleo.
   entero('ia.tiempo_max_s', 'segundos', 30, 10, 50, 'instalacion'),
   {

@@ -61,6 +61,11 @@ export const es = {
       modelo_bedrock: 'Modelo de Amazon Bedrock que usa la IA. Solo modelos con precio conocido.',
       modelo_vertex: 'Modelo de Vertex AI que usa la IA. Solo modelos con precio conocido.',
     },
+    cron: {
+      intervalo_horas: 'Horas entre las corridas de las tareas programadas.',
+      llamadas_max_ventana:
+        'Llamadas máximas a las tareas programadas en cada intervalo; las demás se rechazan.',
+    },
   },
 } as const;
 

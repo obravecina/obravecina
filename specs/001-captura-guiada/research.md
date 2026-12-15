@@ -79,7 +79,7 @@ leyeron de la copia local del skill.
   los SDK de nube, y T072 suma `ai`, `@ai-sdk/*` y `better-auth`. Paquetes de adaptadores:
   - `packages/adapters-aws`: backend de Amplify (datos e identidad), S3 (fotos) y Bedrock (IA);
   - `packages/adapters-gcp`: Cloud SQL, Cloud Storage y Vertex AI;
-  - `packages/adapters-local`: PostgreSQL, PostgREST, MinIO y Better Auth propio en Docker, más
+  - `packages/adapters-local`: PostgreSQL, PostgREST, SeaweedFS y Better Auth propio en Docker, más
     adaptadores en memoria y una IA de respuestas fijas para las pruebas.
 
   `server/src/contenedor.ts` elige un adaptador **por puerto**. `OBRAVECINA_NUBE`
@@ -89,7 +89,7 @@ leyeron de la copia local del skill.
   | Puerto | Variable | Con `aws` | Con `gcp` | Con `local` | Otros valores |
   |---|---|---|---|---|---|
   | Repositorios (datos) | `OBRAVECINA_DATOS` | `amplify` | `postgrest` | `postgrest` | |
-  | `AlmacenFotos` | `OBRAVECINA_ARCHIVOS` | `s3` | `gcs` | `minio` | |
+  | `AlmacenFotos` | `OBRAVECINA_ARCHIVOS` | `s3` | `gcs` | `seaweedfs` | |
   | `LlmProvider` (D-10) | `OBRAVECINA_IA` | `bedrock` | `vertex` | `fija` | `xai` |
   | `IdentidadFuncionarios` (D-18) | `OBRAVECINA_IDENTIDAD` | `amplify` | `better-auth` | `better-auth` | |
   | `Notificador` (D-12) | `OBRAVECINA_CORREO` | `nulo` | `nulo` | `consola` | `ses` (piloto) |
@@ -109,6 +109,16 @@ leyeron de la copia local del skill.
     del entorno: nunca en el catálogo, en el repositorio ni en el código.
 
   Cómo agregar un adaptador, paso a paso: [docs/adaptadores.md](../../docs/adaptadores.md).
+- **Almacén de fotos en Docker (2026-12-15)**: SeaweedFS reemplaza a MinIO, que dejó de publicar
+  imágenes de Docker. Se evaluaron tres opciones con licencia Apache-2.0 e imagen oficial,
+  pasándoles la batería de `AlmacenFotos`:
+  - **SeaweedFS** (`chrislusf/seaweedfs`) y **RustFS** (`rustfs/rustfs`) aplican la política del
+    POST firmado: rechazan un archivo más grande, otro tipo, una firma alterada y una subida
+    vencida.
+  - **Adobe S3Mock** acepta el POST, pero no aplica la política ni la firma. No sirve.
+
+  Se eligió SeaweedFS por su madurez: RustFS acaba de llegar a la versión 1.0. El adaptador
+  `seaweedfs` es el mismo `AlmacenFotosS3` de AWS, con otro endpoint.
 - **Alcance del MVP (hasta el 20 de diciembre de 2026)**: local y AWS completos. De GCP, solo el
   `LlmProvider` de Vertex, con su prueba de contrato, que corre a mano cuando haya un proyecto de
   GCP. `postgrest` sobre Cloud SQL, `gcs`, Better Auth en Cloud Run y la infraestructura de GCP
@@ -306,7 +316,7 @@ leyeron de la copia local del skill.
     falsa de Chromium.
   - **Contrato**: una batería por puerto en `tests/contrato/`, que recibe una fábrica de
     adaptador y corre igual contra cada uno:
-    - en el CI: memoria, `fija` y Docker (PostgREST, MinIO y Better Auth propio);
+    - en el CI: memoria, `fija` y Docker (PostgREST, SeaweedFS y Better Auth propio);
     - a mano: AWS en `preview` (`pnpm test:contrato:aws`) y Vertex (`pnpm test:contrato:vertex`).
       Se saltan solas si faltan sus variables de entorno, y nunca corren en el CI ni con
       credenciales del repositorio.

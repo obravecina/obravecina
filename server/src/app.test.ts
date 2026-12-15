@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { RegistroCronEnMemoria } from '@obravecina/adapters-local';
 import { crearApp } from './app.js';
+import {
+  rutasQueRegistrarianElCuerpo,
+  type EntradaRegistro,
+} from './middleware/sin-registro-de-cuerpo.js';
 
 /** T024: API bajo /api, cabeceras de seguridad y errores RFC 9457 (001/research.md D-01 y D-02). */
 const BACKEND = 'https://backend-de-prueba.example';
@@ -64,5 +69,61 @@ describe('API', () => {
     const texto = await res.text();
     expect(texto).not.toContain('detalle interno');
     expect(JSON.parse(texto)).toMatchObject({ status: 500, codigo: 'error_interno' });
+  });
+});
+
+describe('API con /api/cron montado (ADR 0009)', () => {
+  it('sin cron en las opciones, /api/cron no existe', async () => {
+    const res = await app().request('/api/cron', { method: 'POST' });
+    expect(res.status).toBe(404);
+  });
+
+  it('con cron en las opciones, /api/cron pide el secreto', async () => {
+    const a = crearApp({
+      cron: {
+        secreto: 'secreto-de-prueba',
+        reloj: { ahora: () => new Date('2026-12-15T13:00:00Z') },
+        registro: new RegistroCronEnMemoria(),
+        tareas: [],
+      },
+    });
+    expect((await a.request('/api/cron', { method: 'POST' })).status).toBe(401);
+    const res = await a.request('/api/cron', {
+      method: 'POST',
+      headers: { 'X-Cron-Secret': 'secreto-de-prueba' },
+    });
+    expect(res.status).toBe(200);
+  });
+});
+
+describe('rutas de capturas sin registro del cuerpo (FR-004)', () => {
+  const UBICACION = { lat: -12.098765, lng: -77.031234, precision: 7.25 };
+  const PREFIJO = '/api/v1/capturas';
+
+  function appConRegistro() {
+    const entradas: EntradaRegistro[] = [];
+    const a = crearApp({ registrador: (e) => entradas.push(e) });
+    return { a, entradas };
+  }
+
+  it('FR-004: toda ruta /v1/capturas* lleva sinRegistroDeCuerpo() y no abre el mensaje', () => {
+    expect(rutasQueRegistrarianElCuerpo(appConRegistro().a.routes, PREFIJO)).toEqual([]);
+  });
+
+  it('FR-004: ninguna ruta /v1/capturas* anota algo del cuerpo, aunque falle', async () => {
+    const { a, entradas } = appConRegistro();
+    const finales = a.routes.filter(
+      (r) => r.path.startsWith(PREFIJO) && !r.path.endsWith('*') && r.method !== 'ALL',
+    );
+    for (const r of finales) {
+      const ruta = r.path.replace(/:[^/]+/g, '00000000-0000-4000-8000-000000000000');
+      await a.request(ruta, {
+        method: r.method,
+        headers: { 'Content-Type': 'application/json' },
+        ...(r.method !== 'GET' && { body: JSON.stringify(UBICACION) }),
+      });
+    }
+    const texto = JSON.stringify(entradas);
+    for (const valor of ['12.098765', '77.031234', '7.25']) expect(texto).not.toContain(valor);
   });
 });

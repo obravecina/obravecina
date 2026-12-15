@@ -130,6 +130,7 @@ aws amplifygen3 create --name obravecina --region us-east-2 --profile obravecina
 - **MinIO ya no publica imágenes de Docker.** No se encontró ninguna etiqueta en Docker Hub ni en
   Quay. El compose queda sin almacén compatible con S3. La alternativa se decide con T029 (el
   adaptador de fotos de Docker).
+  - **Resuelto el 2026-12-15:** SeaweedFS reemplaza a MinIO (001/research.md D-05).
 
 ## Resultados de la prueba en local (2026-12-15)
 

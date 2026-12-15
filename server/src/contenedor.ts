@@ -1,0 +1,233 @@
+import {
+  AlmacenFotosS3,
+  LlmBedrock,
+  opcionesBackendDesdeEntorno,
+  opcionesBedrockDesdeEntorno,
+  opcionesFotosDesdeEntorno,
+  ProveedorClavesAmplify,
+  RegistroCronAmplify,
+  RepositorioCapturasAmplify,
+  RepositorioPuntosAmplify,
+} from '@obravecina/adapters-aws';
+import {
+  crearAlmacenFotosSeaweedFs,
+  NotificadorConsola,
+  NotificadorNulo,
+  opcionesSeaweedFsDesdeEntorno,
+  RelojDelSistema,
+} from '@obravecina/adapters-local';
+import { valorVigente } from '@obravecina/domain';
+import type {
+  AlmacenFotos,
+  LlmProvider,
+  Notificador,
+  ProveedorClaves,
+  RegistroCron,
+  Reloj,
+  RepositorioCapturas,
+  RepositorioPuntos,
+} from '@obravecina/ports';
+
+/**
+ * Contenedor de adaptadores (001/research.md D-05). `OBRAVECINA_NUBE` da el adaptador por defecto
+ * de cada puerto, y cada puerto puede elegir el suyo con su variable. Al arrancar se valida la
+ * combinación y que estén las variables que cada adaptador exige; los errores nombran las
+ * variables, nunca sus valores. Los adaptadores se crean al pedirlos.
+ */
+
+type Entorno = Readonly<Record<string, string | undefined>>;
+
+const NUBES = ['aws', 'gcp', 'local'] as const;
+export type Nube = (typeof NUBES)[number];
+
+const PUERTOS = {
+  datos: { variable: 'OBRAVECINA_DATOS', valores: ['amplify', 'postgrest'] },
+  archivos: { variable: 'OBRAVECINA_ARCHIVOS', valores: ['s3', 'gcs', 'seaweedfs'] },
+  ia: { variable: 'OBRAVECINA_IA', valores: ['bedrock', 'vertex', 'fija', 'xai'] },
+  identidad: { variable: 'OBRAVECINA_IDENTIDAD', valores: ['amplify', 'better-auth'] },
+  correo: { variable: 'OBRAVECINA_CORREO', valores: ['nulo', 'consola', 'ses'] },
+} as const;
+type Puerto = keyof typeof PUERTOS;
+
+export type Eleccion = { readonly nube: Nube } & {
+  readonly [P in Puerto]: (typeof PUERTOS)[P]['valores'][number];
+};
+
+const POR_NUBE: Record<Nube, { readonly [P in Puerto]: Eleccion[P] }> = {
+  aws: { datos: 'amplify', archivos: 's3', ia: 'bedrock', identidad: 'amplify', correo: 'nulo' },
+  gcp: {
+    datos: 'postgrest',
+    archivos: 'gcs',
+    ia: 'vertex',
+    identidad: 'better-auth',
+    correo: 'nulo',
+  },
+  local: {
+    datos: 'postgrest',
+    archivos: 'seaweedfs',
+    ia: 'fija',
+    identidad: 'better-auth',
+    correo: 'consola',
+  },
+};
+
+/**
+ * Las variables que exige cada adaptador. Los que todavía no existen (`postgrest`, `gcs`,
+ * `better-auth` y `ses`) suman las suyas cuando se implementen.
+ */
+const VARIABLES: { readonly [P in Puerto]: Partial<Record<Eleccion[P], readonly string[]>> } = {
+  datos: { amplify: ['AMPLIFY_BACKEND_URL'] },
+  archivos: {
+    s3: ['BUCKET_NAME', 'BUCKET_REGION'],
+    seaweedfs: [
+      'OBRAVECINA_S3_ENDPOINT',
+      'OBRAVECINA_S3_BUCKET',
+      'OBRAVECINA_S3_ACCESS_KEY',
+      'OBRAVECINA_S3_SECRET_KEY',
+    ],
+  },
+  ia: {
+    bedrock: ['BEDROCK_REGION', 'BEDROCK_MODEL_ID'],
+    vertex: ['GOOGLE_VERTEX_PROJECT', 'GOOGLE_VERTEX_LOCATION'],
+    xai: ['XAI_API_KEY'],
+  },
+  identidad: { amplify: ['AMPLIFY_BACKEND_URL', 'AMPLIFY_BACKEND_PUBLISHABLE_KEY'] },
+  correo: {},
+};
+
+/** La identidad y los datos deben ver el mismo `auth.uid()` (D-18). */
+const IDENTIDAD_PARA_DATOS: Record<Eleccion['datos'], Eleccion['identidad']> = {
+  amplify: 'amplify',
+  postgrest: 'better-auth',
+};
+
+export class ErrorConfiguracion extends Error {
+  override readonly name = 'ErrorConfiguracion';
+}
+
+function leer(entorno: Entorno, variable: string): string | undefined {
+  const valor = entorno[variable];
+  return valor === undefined || valor === '' ? undefined : valor;
+}
+
+function elegir<P extends Puerto>(puerto: P, entorno: Entorno, defecto: Eleccion[P]): Eleccion[P] {
+  const { variable, valores } = PUERTOS[puerto];
+  const valor = leer(entorno, variable);
+  if (valor === undefined) return defecto;
+  if (!(valores as readonly string[]).includes(valor)) {
+    throw new ErrorConfiguracion(`${variable} no acepta ese valor. Valores: ${valores.join(', ')}`);
+  }
+  return valor as Eleccion[P];
+}
+
+/** Elige el adaptador de cada puerto y valida la combinación. */
+export function elegirAdaptadores(entorno: Entorno): Eleccion {
+  const nubeElegida = leer(entorno, 'OBRAVECINA_NUBE') ?? 'local';
+  if (!(NUBES as readonly string[]).includes(nubeElegida)) {
+    throw new ErrorConfiguracion(
+      `OBRAVECINA_NUBE no acepta ese valor. Valores: ${NUBES.join(', ')}`,
+    );
+  }
+  const nube = nubeElegida as Nube;
+  const defecto = POR_NUBE[nube];
+  const eleccion: Eleccion = {
+    nube,
+    datos: elegir('datos', entorno, defecto.datos),
+    archivos: elegir('archivos', entorno, defecto.archivos),
+    ia: elegir('ia', entorno, defecto.ia),
+    identidad: elegir('identidad', entorno, defecto.identidad),
+    correo: elegir('correo', entorno, defecto.correo),
+  };
+  const identidadEsperada = IDENTIDAD_PARA_DATOS[eleccion.datos];
+  if (eleccion.identidad !== identidadEsperada) {
+    throw new ErrorConfiguracion(
+      `OBRAVECINA_IDENTIDAD=${eleccion.identidad} no comparte auth.uid() con ` +
+        `OBRAVECINA_DATOS=${eleccion.datos}: use ${identidadEsperada}`,
+    );
+  }
+  return eleccion;
+}
+
+/** Las variables que exigen los adaptadores elegidos y faltan, sin repetir. */
+export function variablesFaltantes(eleccion: Eleccion, entorno: Entorno): string[] {
+  const exigidas = (Object.keys(PUERTOS) as Puerto[]).flatMap(
+    (puerto) => (VARIABLES[puerto] as Record<string, readonly string[]>)[eleccion[puerto]] ?? [],
+  );
+  return [...new Set(exigidas)].filter((variable) => leer(entorno, variable) === undefined);
+}
+
+/** Elige y comprueba que estén todas las variables. Lo llama el servidor al arrancar. */
+export function validarEntorno(entorno: Entorno): Eleccion {
+  const eleccion = elegirAdaptadores(entorno);
+  const faltan = variablesFaltantes(eleccion, entorno);
+  if (faltan.length > 0) {
+    throw new ErrorConfiguracion(`Faltan variables de entorno: ${faltan.join(', ')}`);
+  }
+  return eleccion;
+}
+
+export interface Contenedor {
+  readonly eleccion: Eleccion;
+  repositorioPuntos(): RepositorioPuntos;
+  repositorioCapturas(): RepositorioCapturas;
+  proveedorClaves(): ProveedorClaves;
+  registroCron(): RegistroCron;
+  almacenFotos(): AlmacenFotos;
+  llm(): LlmProvider;
+  notificador(): Notificador;
+  reloj(): Reloj;
+}
+
+function noExiste(variable: string, valor: string): never {
+  throw new ErrorConfiguracion(`El adaptador ${valor} de ${variable} todavía no existe`);
+}
+
+/** Crea una sola vez cada adaptador, al pedirlo por primera vez. */
+function unaVez<T>(crear: () => T): () => T {
+  let instancia: T | undefined;
+  return () => (instancia ??= crear());
+}
+
+export function crearContenedor(entorno: Entorno = process.env): Contenedor {
+  const eleccion = validarEntorno(entorno);
+
+  const backend = unaVez(() => {
+    if (eleccion.datos !== 'amplify') noExiste('OBRAVECINA_DATOS', eleccion.datos);
+    return opcionesBackendDesdeEntorno(entorno);
+  });
+
+  return {
+    eleccion,
+    repositorioPuntos: unaVez(() => new RepositorioPuntosAmplify(backend())),
+    repositorioCapturas: unaVez(() => new RepositorioCapturasAmplify(backend())),
+    proveedorClaves: unaVez(() => new ProveedorClavesAmplify(backend())),
+    registroCron: unaVez(() => new RegistroCronAmplify(backend())),
+    almacenFotos: unaVez((): AlmacenFotos => {
+      switch (eleccion.archivos) {
+        case 's3':
+          return new AlmacenFotosS3(opcionesFotosDesdeEntorno(entorno));
+        case 'seaweedfs':
+          return crearAlmacenFotosSeaweedFs(opcionesSeaweedFsDesdeEntorno(entorno));
+        default:
+          return noExiste('OBRAVECINA_ARCHIVOS', eleccion.archivos);
+      }
+    }),
+    llm: unaVez((): LlmProvider => {
+      if (eleccion.ia !== 'bedrock') return noExiste('OBRAVECINA_IA', eleccion.ia);
+      const modelo = String(valorVigente('ia.modelo_bedrock'));
+      return new LlmBedrock(opcionesBedrockDesdeEntorno(modelo, entorno));
+    }),
+    notificador: unaVez((): Notificador => {
+      switch (eleccion.correo) {
+        case 'nulo':
+          return new NotificadorNulo();
+        case 'consola':
+          return new NotificadorConsola();
+        default:
+          return noExiste('OBRAVECINA_CORREO', eleccion.correo);
+      }
+    }),
+    // El reloj sigue al alojamiento (D-05): todas las nubes usan el del sistema.
+    reloj: unaVez(() => new RelojDelSistema()),
+  };
+}

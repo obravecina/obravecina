@@ -61,7 +61,7 @@ Razón: pedir una cuenta aleja a los vecinos y acumula datos personales innecesa
 
 - Licencia Apache-2.0.
 - Arquitectura de puertos y adaptadores: el mismo núcleo MUST correr en AWS Amplify, en Google
-  Cloud (Cloud Run, Cloud SQL, Cloud Storage) y en Docker con PostgreSQL, PostgREST y MinIO.
+  Cloud (Cloud Run, Cloud SQL, Cloud Storage) y en Docker con PostgreSQL, PostgREST y SeaweedFS.
 - Ningún SDK de nube fuera de los paquetes de adaptadores.
 - El proveedor de IA va detrás de una interfaz intercambiable.
 
@@ -156,4 +156,4 @@ protecciones que prometemos a los vecinos.
   o una sección, PATCH si se aclara la redacción.
 - Cada revisión de pull request verifica que el cambio cumple con estos principios.
 
-**Versión**: 3.3.0 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-14
+**Versión**: 3.3.1 | **Ratificada**: 2026-12-14 | **Última enmienda**: 2026-12-15

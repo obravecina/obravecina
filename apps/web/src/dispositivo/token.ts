@@ -1,0 +1,64 @@
+import { aBase64Url, esTokenDispositivo } from '@obravecina/domain';
+
+/**
+ * Token del dispositivo (001/data-model.md, teléfono, almacén `dispositivo`; research.md D-07;
+ * T030). Son 256 bits al azar en base64url, generados una sola vez y guardados en IndexedDB. El
+ * teléfono lo manda solo para derivar el id anónimo del día (FR-017); el servidor no lo guarda.
+ * Se pierde si el vecino borra los datos de la app, y entonces el teléfono recibe uno nuevo.
+ */
+
+export const NOMBRE_BD = 'obravecina';
+/** Sube cuando otra tarea agregue almacenes (`preferencias`, `cola_envio`, `cache_puntos`). */
+const VERSION_BD = 1;
+export const ALMACEN_DISPOSITIVO = 'dispositivo';
+export const CLAVE_TOKEN = 'tokenDispositivo';
+const BYTES_TOKEN = 32;
+
+/** Abre la base de la app y crea los almacenes que falten. */
+export function abrirBd(fabrica: IDBFactory = indexedDB): Promise<IDBDatabase> {
+  return new Promise((resolver, rechazar) => {
+    const pedido = fabrica.open(NOMBRE_BD, VERSION_BD);
+    pedido.onupgradeneeded = () => {
+      const bd = pedido.result;
+      if (!bd.objectStoreNames.contains(ALMACEN_DISPOSITIVO)) {
+        bd.createObjectStore(ALMACEN_DISPOSITIVO);
+      }
+    };
+    pedido.onsuccess = () => resolver(pedido.result);
+    pedido.onerror = () => rechazar(pedido.error);
+  });
+}
+
+function nuevoToken(): string {
+  return aBase64Url(crypto.getRandomValues(new Uint8Array(BYTES_TOKEN)));
+}
+
+/**
+ * Devuelve el token del teléfono y lo crea si no existe. Lee y escribe en una sola transacción
+ * `readwrite`: dos pestañas que piden a la vez reciben el mismo.
+ */
+export async function tokenDispositivo(fabrica: IDBFactory = indexedDB): Promise<string> {
+  const bd = await abrirBd(fabrica);
+  try {
+    return await new Promise<string>((resolver, rechazar) => {
+      const tx = bd.transaction(ALMACEN_DISPOSITIVO, 'readwrite');
+      const almacen = tx.objectStore(ALMACEN_DISPOSITIVO);
+      let token = '';
+      const lectura = almacen.get(CLAVE_TOKEN);
+      lectura.onsuccess = () => {
+        const guardado: unknown = lectura.result;
+        if (typeof guardado === 'string' && esTokenDispositivo(guardado)) {
+          token = guardado;
+          return;
+        }
+        token = nuevoToken();
+        almacen.put(token, CLAVE_TOKEN);
+      };
+      tx.oncomplete = () => resolver(token);
+      tx.onerror = () => rechazar(tx.error);
+      tx.onabort = () => rechazar(tx.error);
+    });
+  } finally {
+    bd.close();
+  }
+}

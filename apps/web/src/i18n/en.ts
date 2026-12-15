@@ -57,5 +57,10 @@ export const en: Catalogo = {
       modelo_bedrock: 'Amazon Bedrock model the AI uses. Only models with a known price.',
       modelo_vertex: 'Vertex AI model the AI uses. Only models with a known price.',
     },
+    cron: {
+      intervalo_horas: 'Hours between runs of the scheduled tasks.',
+      llamadas_max_ventana:
+        'Maximum calls to the scheduled tasks in each interval; any more are rejected.',
+    },
   },
 };

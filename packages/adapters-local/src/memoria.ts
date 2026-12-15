@@ -11,6 +11,7 @@ import {
   type PedidoSubida,
   type ProveedorClaves,
   type PuntoFoto,
+  type RegistroCron,
   type Reloj,
   type RepositorioCapturas,
   type RepositorioOpiniones,
@@ -138,6 +139,36 @@ export class ProveedorClavesEnMemoria implements ProveedorClaves {
       }
     }
     return borradas;
+  }
+}
+
+export class RegistroCronEnMemoria implements RegistroCron {
+  readonly #llamadas = new Map<number, number>();
+  readonly #tareas = new Set<string>();
+
+  async registrarLlamada(ventana: Date): Promise<number> {
+    const n = (this.#llamadas.get(ventana.getTime()) ?? 0) + 1;
+    this.#llamadas.set(ventana.getTime(), n);
+    return n;
+  }
+
+  async reservarTarea(tarea: string, ventana: Date): Promise<boolean> {
+    const id = `${tarea}\u0000${ventana.getTime()}`;
+    if (this.#tareas.has(id)) return false;
+    this.#tareas.add(id);
+    return true;
+  }
+
+  async liberarTarea(tarea: string, ventana: Date): Promise<void> {
+    this.#tareas.delete(`${tarea}\u0000${ventana.getTime()}`);
+  }
+
+  async borrarAnteriores(ventana: Date): Promise<void> {
+    const limite = ventana.getTime();
+    for (const t of this.#llamadas.keys()) if (t < limite) this.#llamadas.delete(t);
+    for (const id of this.#tareas) {
+      if (Number(id.split('\u0000')[1]) < limite) this.#tareas.delete(id);
+    }
   }
 }
 
