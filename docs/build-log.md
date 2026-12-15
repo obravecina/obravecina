@@ -47,6 +47,8 @@ AWS no conectaba.
 | 2026-12-15 | Adaptadores de AWS: fotos (T028)                | `integration-aws.md`                                                                                   | El bucket llega por `BUCKET_NAME` y `BUCKET_REGION`. La subida es un POST firmado que limita tamaño y tipo, sin pasar por el cómputo                                                                                                                                                                      |
 | 2026-12-15 | Adaptador de Bedrock (T074)                     | `integration-aws.md`                                                                                   | `createAmazonBedrock` con `BEDROCK_REGION` y `fromNodeProviderChain()`. `BEDROCK_MODEL_ID` solo existe con `--arn`; el adaptador lo compara con `ia.modelo_bedrock` al arrancar. AI SDK 7 usa `maxOutputTokens` e `instructions`                                                                          |
 | 2026-12-15 | Doble factor en `amplify.jsonc`                 | `backend-sdk-auth.md`, `backend-auth-config.md`, `backend-auth-signin.md`                              | `plugins.twoFactor` y `plugins.passkey` con `"enabled": true`; sin ellos, las llamadas del SDK fallan. Un dispositivo de confianza (`trustDevice`) salta el paso, por eso el servidor revisa cada sesión                                                                                                  |
+| 2026-12-15 | Validar el doble factor en local                | `backend-local-run.md`, `backend-sdk-auth.md`                                                          | `local run` valida `backend.auth` antes de arrancar (`invalid_auth_config` si no sirve). Arrancó, y `/auth/methods` confirmó `twoFactor` con TOTP, sin código por correo, y `passkey`. El ADR 0004 no cambia                                                                                              |
+| 2026-12-15 | Parámetro de fotos por día                      | `backend-migrations-create.md`                                                                         | La migración de parámetros ya aplicada no se edita (`checksum_mismatch`): el cambio va en una migración nueva, creada con `local migration create` y generada desde el catálogo                                                                                                                           |
 
 ### Diferencias entre el skill y el CLI
 
@@ -676,6 +678,21 @@ Rama `feat/001-adaptadores-aws`. Nada se conectó a una cuenta ni se desplegó.
     FR-001 y FR-024; ADR 0008).
 - La prueba de la regla `sin-textos-fijos` carga ESLint una vez antes de empezar. Con la suite más
   grande, la carga en frío pasaba el plazo por defecto de 5 s.
+- **Decisiones de Marco:**
+  - `captura.fotos_por_telefono_punto_dia` pasa a solo código, con valor 1 (001 FR-017). Sale de
+    lo configurable en el inventario de la 009 y se mantiene la unicidad de `capturas` por punto,
+    teléfono y día. Va en la migración nueva `20261215162221_parametros_fotos_solo_codigo.sql`;
+    la que ya estaba aplicada no se toca. Si el piloto pide más, se revisa entonces.
+  - El `amplify.jsonc` nuevo se validó con `aws amplifygen3 local run` antes de desplegar. El
+    backend local arrancó sin errores, y `/auth/methods` informa `twoFactor` (TOTP sí, código por
+    correo no), `passkey` activo, sin enlace mágico y sin registro abierto. No hubo que cambiar
+    nada.
+  - La batería de la base contra `preview` espera a T021, T022 y T043.
+- **Decisión de seguridad: no se aprueban los skills que traen las dependencias.** pnpm deja
+  pendientes de aprobación los "skills" del paquete `ai` (`pnpm approve`). Son instrucciones para
+  agentes que escribió un tercero y que llegan con una actualización de la dependencia, sin
+  revisión. No se aprueban ni estos ni los de ninguna otra dependencia. Los skills de este
+  repositorio son solo los de `.claude/skills/`, que entran por PR.
 
 ## Pendiente
 
@@ -694,13 +711,8 @@ Rama `feat/001-adaptadores-aws`. Nada se conectó a una cuenta ni se desplegó.
   gratuito no abre casos técnicos (ADR 0004).
 - Cuando entren dependencias nativas en el servidor (ONNX), compilar en GitHub Actions en Linux
   arm64 y desplegar con `--prebuilt` desde ahí (ADR 0004).
-- **`captura.fotos_por_telefono_punto_dia` contra la unicidad de `capturas`:** el parámetro va de
-  1 a 3, pero data-model.md pide una fila por punto, id anónimo y día. Con un valor mayor que 1, la
-  unicidad rechazaría la segunda captura. Hay que decidirlo antes de T043 y T044.
-- **`amplify.jsonc` con `twoFactor` y `passkey`:** comprobarlo con `aws amplifygen3 local run`
-  antes del siguiente despliegue. `deploy` rechaza un `backend.auth` que no sea válido.
-- **pnpm deja pendiente de aprobación los "skills" que trae el paquete `ai`** (`pnpm approve`).
-  No se aprobaron, porque el adaptador no los necesita.
+- Batería de contrato de la base contra `preview`: cuando existan las migraciones de T021, T022 y
+  T043.
 - Si la web llama al backend desde el navegador (004), el script de despliegue tiene que pasarle
   la URL y la clave pública del entorno al build.
 - Primera spec con `/speckit-specify`, después `/speckit-plan` y `/speckit-tasks`.

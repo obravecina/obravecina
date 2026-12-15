@@ -347,7 +347,7 @@ columna "Cambia desde" dice el nivel más bajo que puede fijar el valor. "Privac
 | `captura.disparo_manual_tras_s` | 20 s | 10–60 s | M | | 001 FR-009 |
 | `captura.tolerancia_rumbo_grados` | ±10° | ±5–20° | O (punto) | | 001 Assumptions |
 | `captura.tolerancia_inclinacion_grados` | ±5° | ±2–10° | O (punto) | | 001 Assumptions |
-| `captura.fotos_por_telefono_punto_dia` | 1 | 1–3 | M | | 001 aclaración |
+| `captura.fotos_por_telefono_punto_dia` | 1 | 1 | Solo código | | 001 FR-017 |
 | `captura.envio_pendiente_max_horas` | 24 h | 1–24 h | I | ↓ | 001 FR-018 |
 | `difuminado.pendiente_max_horas` | 24 h | 1–24 h | I | ↓ | 002 FR-007 |
 | `difuminado.margen_pct` | 25% | 25–50% | I | ↑ | 002 FR-002 |

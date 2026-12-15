@@ -28,6 +28,12 @@
   una vez por teléfono: un aviso breve en es/en que explica qué se guarda y qué no, con enlace a
   la política completa; sin aceptarlo no se abre la cámara.
 
+### Session 2026-12-15
+
+- Q: ¿Cuántas capturas puede mandar un teléfono por punto y día, y quién lo cambia? → A: Una, y
+  solo por código (`captura.fotos_por_telefono_punto_dia` vale 1). La unicidad de `capturas` por
+  punto, teléfono y día se mantiene. Si el piloto pide más, se revisa entonces.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Tomar la foto guiada desde el QR del punto (Priority: P1)
@@ -180,9 +186,9 @@ camina hasta entrar al radio y completa la captura.
   (WCAG 2.2 AA).
 - **FR-016**: Cada captura MUST registrar el modo de guía usado (completa, solo silueta, sin
   silueta o manual) para la moderación y para medir la calidad.
-- **FR-017**: El sistema MUST aceptar como máximo `captura.fotos_por_telefono_punto_dia` capturas
-  por teléfono, punto y día. El
-  control usa un identificador anónimo del teléfono que rota (no se guarda ningún dato que
+- **FR-017**: El sistema MUST aceptar una sola captura por teléfono, punto y día
+  (`captura.fotos_por_telefono_punto_dia`, que es solo código y vale 1). Si el piloto pide más,
+  se revisa junto con la unicidad de data-model.md `capturas`. El control usa un identificador anónimo del teléfono que rota (no se guarda ningún dato que
   identifique al vecino). Si el vecino ya fotografió ese punto hoy, la app se lo dice antes de
   abrir la cámara y lo invita a volver mañana o a fotografiar otro punto.
 - **FR-018**: Si no hay conexión al terminar la captura, la foto ya difuminada (nunca la

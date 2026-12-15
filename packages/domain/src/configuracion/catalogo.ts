@@ -106,7 +106,8 @@ export const catalogo: readonly Parametro[] = [
   entero('captura.disparo_manual_tras_s', 'segundos', 20, 10, 60, 'municipalidad'),
   entero('captura.tolerancia_rumbo_grados', 'grados', 10, 5, 20, 'obra'),
   entero('captura.tolerancia_inclinacion_grados', 'grados', 5, 2, 10, 'obra'),
-  entero('captura.fotos_por_telefono_punto_dia', 'cantidad', 1, 1, 3, 'municipalidad'),
+  // Solo código: la unicidad de `capturas` (punto, id anónimo y día) depende de este 1 (FR-017).
+  entero('captura.fotos_por_telefono_punto_dia', 'cantidad', 1, 1, 1, 'solo_codigo'),
   entero('captura.envio_pendiente_max_horas', 'horas', 24, 1, 24, 'instalacion', 'solo_bajar'),
   // 002, difuminado en el teléfono
   entero('difuminado.pendiente_max_horas', 'horas', 24, 1, 24, 'instalacion', 'solo_bajar'),
