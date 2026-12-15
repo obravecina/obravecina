@@ -2,9 +2,9 @@
 -- No editar a mano (principio XIII; 001/research.md D-17).
 
 begin;
-select plan(31);
+select plan(33);
 
-select is((select count(*)::int from public.parametros_defecto), 26,
+select is((select count(*)::int from public.parametros_defecto), 28,
   'parametros_defecto tiene exactamente las claves del catálogo');
 select is(public.parametro_vigente('no.existe'), null::jsonb, 'una clave desconocida no tiene valor');
 
@@ -15,6 +15,8 @@ select is(public.parametro_vigente('captura.fotos_por_telefono_punto_dia'), '1':
 select is(public.parametro_vigente('captura.radio_validacion_m'), '25'::jsonb, 'captura.radio_validacion_m: defecto del catálogo');
 select is(public.parametro_vigente('captura.tolerancia_inclinacion_grados'), '5'::jsonb, 'captura.tolerancia_inclinacion_grados: defecto del catálogo');
 select is(public.parametro_vigente('captura.tolerancia_rumbo_grados'), '10'::jsonb, 'captura.tolerancia_rumbo_grados: defecto del catálogo');
+select is(public.parametro_vigente('cron.intervalo_horas'), '6'::jsonb, 'cron.intervalo_horas: defecto del catálogo');
+select is(public.parametro_vigente('cron.llamadas_max_ventana'), '3'::jsonb, 'cron.llamadas_max_ventana: defecto del catálogo');
 select is(public.parametro_vigente('difuminado.lado_max_px'), '2048'::jsonb, 'difuminado.lado_max_px: defecto del catálogo');
 select is(public.parametro_vigente('difuminado.margen_pct'), '25'::jsonb, 'difuminado.margen_pct: defecto del catálogo');
 select is(public.parametro_vigente('difuminado.pendiente_max_horas'), '24'::jsonb, 'difuminado.pendiente_max_horas: defecto del catálogo');

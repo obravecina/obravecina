@@ -136,6 +136,25 @@ export interface ProveedorClaves {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Tareas programadas (ADR 0009; research.md D-11)
+
+/**
+ * Registro de `/api/cron`: el límite de uso y la idempotencia por ventana. Persiste fuera del
+ * proceso, porque la app puede correr en varias instancias. La ventana es el inicio del intervalo
+ * (`cron.intervalo_horas`) en el que cae la llamada.
+ */
+export interface RegistroCron {
+  /** Anota una llamada en la ventana y dice cuántas lleva esa ventana, esta incluida. */
+  registrarLlamada(ventana: Date): Promise<number>;
+  /** Reserva la tarea en la ventana: `true` solo la primera vez, también si dos llegan a la vez. */
+  reservarTarea(tarea: string, ventana: Date): Promise<boolean>;
+  /** Suelta la reserva de una tarea que falló, para que la próxima llamada la reintente. */
+  liberarTarea(tarea: string, ventana: Date): Promise<void>;
+  /** Borra las llamadas y reservas de las ventanas anteriores a `ventana`. */
+  borrarAnteriores(ventana: Date): Promise<void>;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Reloj y correo (D-05 y D-12)
 
 export interface Reloj {

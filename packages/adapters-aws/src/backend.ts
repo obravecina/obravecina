@@ -8,6 +8,7 @@ import type {
   NuevaCaptura,
   ProveedorClaves,
   PuntoFoto,
+  RegistroCron,
   RepositorioCapturas,
   RepositorioPuntos,
   ResultadoReserva,
@@ -256,5 +257,60 @@ export class ProveedorClavesAmplify implements ProveedorClaves {
       .lt('borrar_despues_de', ahora.toISOString());
     if (error) throw new ErrorDatos('el borrado de claves vencidas', error.code);
     return count ?? 0;
+  }
+}
+
+/** Tablas `cron_llamadas` y `cron_tareas` (ADR 0009; T027): solo `service_role` las lee. */
+export class RegistroCronAmplify implements RegistroCron {
+  readonly #cliente: ClienteServicio;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async registrarLlamada(ventana: Date): Promise<number> {
+    const { error: errorAlta } = await this.#cliente
+      .from('cron_llamadas')
+      .insert({ ventana: ventana.toISOString() });
+    if (errorAlta) throw new ErrorDatos('el registro de la llamada al cron', errorAlta.code);
+
+    const { count, error } = await this.#cliente
+      .from('cron_llamadas')
+      .select('id', { count: 'exact', head: true })
+      .eq('ventana', ventana.toISOString());
+    if (error) throw new ErrorDatos('el conteo de llamadas al cron', error.code);
+    return count ?? 0;
+  }
+
+  async reservarTarea(tarea: string, ventana: Date): Promise<boolean> {
+    // Con `ignoreDuplicates`, la respuesta solo trae la fila si este pedido la insertó.
+    const { data, error } = await this.#cliente
+      .from('cron_tareas')
+      .upsert(
+        { tarea, ventana: ventana.toISOString() },
+        { onConflict: 'tarea,ventana', ignoreDuplicates: true },
+      )
+      .select('tarea');
+    if (error) throw new ErrorDatos('la reserva de la tarea del cron', error.code);
+    return (data?.length ?? 0) > 0;
+  }
+
+  async liberarTarea(tarea: string, ventana: Date): Promise<void> {
+    const { error } = await this.#cliente
+      .from('cron_tareas')
+      .delete()
+      .eq('tarea', tarea)
+      .eq('ventana', ventana.toISOString());
+    if (error) throw new ErrorDatos('la liberación de la tarea del cron', error.code);
+  }
+
+  async borrarAnteriores(ventana: Date): Promise<void> {
+    for (const tabla of ['cron_llamadas', 'cron_tareas'] as const) {
+      const { error } = await this.#cliente
+        .from(tabla)
+        .delete()
+        .lt('ventana', ventana.toISOString());
+      if (error) throw new ErrorDatos(`el borrado de ${tabla} anteriores`, error.code);
+    }
   }
 }

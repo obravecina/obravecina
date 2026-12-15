@@ -17,10 +17,13 @@ puerto puede elegir el suyo con su propia variable:
 | Puerto                  | Variable               | Con `aws` | Con `gcp`     | Con `local`   | Otros valores  |
 | ----------------------- | ---------------------- | --------- | ------------- | ------------- | -------------- |
 | Repositorios (datos)    | `OBRAVECINA_DATOS`     | `amplify` | `postgrest`   | `postgrest`   |                |
-| `AlmacenFotos`          | `OBRAVECINA_ARCHIVOS`  | `s3`      | `gcs`         | `minio`       |                |
+| `AlmacenFotos`          | `OBRAVECINA_ARCHIVOS`  | `s3`      | `gcs`         | `seaweedfs`   |                |
 | `LlmProvider`           | `OBRAVECINA_IA`        | `bedrock` | `vertex`      | `fija`        | `xai`          |
 | `IdentidadFuncionarios` | `OBRAVECINA_IDENTIDAD` | `amplify` | `better-auth` | `better-auth` |                |
 | `Notificador`           | `OBRAVECINA_CORREO`    | `nulo`    | `nulo`        | `consola`     | `ses` (piloto) |
+
+Los repositorios incluyen `ProveedorClaves` (claves rotativas, D-07) y `RegistroCron` (llamadas y
+tareas de `/api/cron`, ADR 0009): los da el mismo adaptador de datos.
 
 Por ejemplo, datos, fotos e identidad en AWS y la IA en Vertex:
 
@@ -142,11 +145,14 @@ probarLlmProvider(
 ```
 
 Las baterías están en `tests/contrato/puertos.ts` (`probarRepositorioPuntos`,
-`probarRepositorioCapturas`, `probarAlmacenFotos`, `probarProveedorClaves`) y en
-`tests/contrato/llm.ts` (`probarLlmProvider`). Cada una escribe datos de prueba únicos por
-corrida, así que se puede repetir sobre el mismo entorno.
+`probarRepositorioCapturas`, `probarAlmacenFotos`, `probarProveedorClaves`,
+`probarRegistroCron`) y en `tests/contrato/llm.ts` (`probarLlmProvider`). Cada una escribe
+datos de prueba únicos por corrida, así que se puede repetir sobre el mismo entorno.
 
-- Los adaptadores en memoria, `fija` y Docker corren su batería en el CI.
+- Los adaptadores en memoria, `fija` y Docker corren su batería en el CI. Los de Docker, con
+  `pnpm test:docker`: levanta los servicios con credenciales de un solo uso, corre
+  `packages/adapters-local/src/docker.test.ts` y los borra al terminar. Hoy cubre el almacén de
+  fotos (SeaweedFS); PostgREST se suma con T077.
 - Los que llaman a una nube (AWS en `preview` y Vertex) corren a mano, con
   `pnpm test:contrato:aws` o `pnpm test:contrato:vertex`. Se saltan solos si faltan sus
   variables, y nunca corren en el CI ni con credenciales del repositorio.
@@ -192,7 +198,7 @@ Cada plataforma usa la herramienta que su proveedor recomienda (ADR 0012):
   backend borra sus datos.
 - **Google Cloud**: Cloud Run, Cloud SQL, Cloud Storage, Vertex AI y Secret Manager. El HCL llega
   después del 20 de diciembre de 2026. El estado y los `*.tfvars` nunca entran al repositorio.
-- **Docker**: PostgreSQL, PostgREST, MinIO y Better Auth propio, más `auth.sql` (el `auth.uid()`
+- **Docker**: PostgreSQL, PostgREST, SeaweedFS y Better Auth propio, más `auth.sql` (el `auth.uid()`
   que usa RLS fuera de Amplify) e `identidad.sql` (las tablas de Better Auth).
 
 Ningún agente aplica ni destruye infraestructura. `terraform apply`, `terraform destroy`,

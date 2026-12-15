@@ -1,10 +1,12 @@
 import {
   probarProveedorClaves,
+  probarRegistroCron,
   probarRepositorioCapturas,
   probarRepositorioPuntos,
 } from '../../../tests/contrato/puertos.js';
 import {
   ProveedorClavesAmplify,
+  RegistroCronAmplify,
   RepositorioCapturasAmplify,
   RepositorioPuntosAmplify,
   opcionesBackendDesdeEntorno,
@@ -13,7 +15,8 @@ import {
 /**
  * Batería de contrato contra el backend de Amplify de `preview` (D-14). Solo corre a mano, con
  * `pnpm test:contrato:aws`, las variables del entorno y credenciales de AWS en la máquina. Nunca
- * en el CI. Escribe capturas y claves de prueba en `preview`.
+ * en el CI. Escribe capturas, claves y registros del cron de prueba en `preview` (estos, en
+ * ventanas de 1900 a 1980, que no tocan las del cron real).
  *
  * - `AMPLIFY_BACKEND_URL` y `AWS_REGION`: los del entorno (`aws amplifygen3 var download`).
  * - `OBRAVECINA_CONTRATO_PUNTO`: el código de un punto de demostración que exista en `preview`.
@@ -47,5 +50,11 @@ probarRepositorioCapturas(
 probarProveedorClaves(
   'Amplify (preview)',
   async () => ({ proveedor: new ProveedorClavesAmplify(opcionesBackendDesdeEntorno()) }),
+  opciones,
+);
+
+probarRegistroCron(
+  'Amplify (preview)',
+  async () => ({ registro: new RegistroCronAmplify(opcionesBackendDesdeEntorno()) }),
   opciones,
 );

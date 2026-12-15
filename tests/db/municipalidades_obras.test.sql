@@ -8,6 +8,12 @@ select ok((select relrowsecurity from pg_class where oid = 'public.municipalidad
 select ok((select relrowsecurity from pg_class where oid = 'public.obras'::regclass),
   'obras tiene RLS');
 
+-- La prueba arma sus propios datos: quita las semillas de demostración (T023) dentro de la
+-- transacción, que se deshace al final.
+delete from public.puntos_foto;
+delete from public.obras;
+delete from public.municipalidades;
+
 insert into public.municipalidades (id, nombre, es_demostracion)
   values ('00000000-0000-4000-8000-000000000001', 'Municipalidad de Demostración', true);
 insert into public.obras (id, municipalidad_id, cui, nombre, estado) values

@@ -3,12 +3,14 @@ import type { PuntoFoto } from '@obravecina/ports';
 import {
   probarAlmacenFotos,
   probarProveedorClaves,
+  probarRegistroCron,
   probarRepositorioCapturas,
   probarRepositorioPuntos,
 } from '../../../tests/contrato/puertos.js';
 import {
   AlmacenFotosEnMemoria,
   ProveedorClavesEnMemoria,
+  RegistroCronEnMemoria,
   RelojFijo,
   RepositorioCapturasEnMemoria,
   RepositorioOpinionesEnMemoria,
@@ -45,6 +47,7 @@ probarAlmacenFotos('memoria', async () => {
 });
 
 probarProveedorClaves('memoria', async () => ({ proveedor: new ProveedorClavesEnMemoria() }));
+probarRegistroCron('memoria', async () => ({ registro: new RegistroCronEnMemoria() }));
 
 describe('RelojFijo', () => {
   it('solo avanza cuando se le pide', () => {

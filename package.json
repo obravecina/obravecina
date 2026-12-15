@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:db": "bash tests/db/ejecutar.sh",
+    "test:docker": "bash tests/docker/ejecutar.sh",
     "test:contrato:aws": "OBRAVECINA_CONTRATO_AWS=1 vitest run packages/adapters-aws/src/backend.contrato packages/adapters-aws/src/fotos.contrato packages/adapters-aws/src/ia-bedrock.contrato",
     "parametros:generar": "tsx tools/parametros/generar-migracion.ts",
     "build": "pnpm -r build"

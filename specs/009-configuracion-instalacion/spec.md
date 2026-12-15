@@ -392,6 +392,7 @@ columna "Cambia desde" dice el nivel más bajo que puede fijar el valor. "Privac
 | `api.limite_sin_clave_por_min` | 60 | 10–300 | I | | 008 FR-007 |
 | `api.limite_con_clave_por_min` | 600 | 60–3000 | M | | 008 FR-007 |
 | `cron.intervalo_horas` | 6 h | 6 h | Solo código | | ADR 0009 |
+| `cron.llamadas_max_ventana` | 3 | 3 | Solo código | | ADR 0009 (límite de uso de `/api/cron`) |
 | `fotos.cuarentena_max_dias` | 14 días | 7–14 días | M | ↓ | Nuevo (FR-019) |
 | `fotos.aprobadas_tras_cierre_dias` | 1825 días (5 años) | 365–1825 días | M | ↓ | Nuevo (FR-019) |
 | `fotos.aviso_por_vencer_dias` | 3 días | 1–7 días | M | | Nuevo (FR-019) |

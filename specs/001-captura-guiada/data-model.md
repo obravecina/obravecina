@@ -33,14 +33,14 @@ tabla. Las escrituras de vecinos entran por el servidor como `service_role` (D-0
 |---|---|---|
 | `id` | `uuid` PK | |
 | `obra_id` | `uuid` FK → `obras` | obligatorio |
-| `codigo` | `text` | único, 8 caracteres de un alfabeto sin ambigüedades (D-25) |
+| `codigo` | `text` | único, 8 caracteres de `2-9A-HJKMNP-Z` (sin 0, 1, I, L ni O; D-25) |
 | `nombre_publico` | `text` | hasta 60 caracteres (005, FR-018) |
 | `lat`, `lng` | `numeric(9,6)` | rangos geográficos válidos |
-| `radio_m` | `smallint` | dentro del rango de `captura.radio_validacion_m` (FR-003) |
+| `radio_m` | `smallint` | dentro del rango de `captura.radio_validacion_m` (FR-003); un trigger lo lee de `parametros_defecto`, sin literales |
 | `rumbo_ref` | `smallint` | 0 a 359 |
 | `inclinacion_ref` | `smallint` | −90 a 90 |
 | `estado` | `text` | `activo` \| `inactivo` |
-| `foto_referencia_id` | `uuid` FK → `capturas` nullable | última aprobada; da la silueta (FR-010 si es nulo) |
+| `foto_referencia_id` | `uuid` FK → `capturas` nullable | última aprobada; da la silueta (FR-010 si es nulo). La FK llega con T043, cuando exista `capturas` |
 
 ### `capturas`
 
@@ -79,11 +79,22 @@ tabla. Las escrituras de vecinos entran por el servidor como `service_role` (D-0
 
 Solo `service_role` la lee. No tiene políticas para `anon` ni para `authenticated`.
 
+### `cron_llamadas` y `cron_tareas` (común, ADR 0009)
+
+| Tabla | Campos | Reglas |
+|---|---|---|
+| `cron_llamadas` | `id`, `ventana`, `llamada_en` | una fila por llamada aceptada a `/api/cron`; límite `cron.llamadas_max_ventana` |
+| `cron_tareas` | `tarea`, `ventana`, `reservada_en` | PK (`tarea`, `ventana`): cada tarea corre una vez por ventana |
+
+`ventana` es el inicio del intervalo de `cron.intervalo_horas` (UTC). Cada llamada borra las filas
+de ventanas anteriores. Sin datos de vecinos; solo `service_role` las lee y las escribe.
+
 ## Vistas públicas (solo lectura para `anon`)
 
 - `v_puntos_publicos`: `codigo`, `nombre_publico`, `lat`, `lng`, `radio_m`, `rumbo_ref`,
   `inclinacion_ref`, `estado`, nombre de la obra, estado de la obra y la ruta de la silueta. Solo
-  puntos de obras visibles.
+  puntos de obras visibles. La silueta es el objeto `reducidas/<foto_referencia_id>-silueta.webp`
+  del bucket privado (D-08), o nula si el punto no tiene foto de referencia.
 
 ## Teléfono (IndexedDB, nunca en el servidor)
 

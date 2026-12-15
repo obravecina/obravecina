@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
 import { I18nextProvider } from 'react-i18next';
 import { App } from './App.js';
 import {
@@ -48,3 +49,6 @@ createRoot(raiz).render(
     </I18nextProvider>
   </StrictMode>,
 );
+
+// Service worker de la PWA (research.md D-24; T031): se actualiza solo al haber versión nueva.
+registerSW({ immediate: true });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RegistroCronEnMemoria } from '@obravecina/adapters-local';
 import { crearApp } from './app.js';
 
 /** T024: API bajo /api, cabeceras de seguridad y errores RFC 9457 (001/research.md D-01 y D-02). */
@@ -64,5 +65,29 @@ describe('API', () => {
     const texto = await res.text();
     expect(texto).not.toContain('detalle interno');
     expect(JSON.parse(texto)).toMatchObject({ status: 500, codigo: 'error_interno' });
+  });
+});
+
+describe('API con /api/cron montado (ADR 0009)', () => {
+  it('sin cron en las opciones, /api/cron no existe', async () => {
+    const res = await app().request('/api/cron', { method: 'POST' });
+    expect(res.status).toBe(404);
+  });
+
+  it('con cron en las opciones, /api/cron pide el secreto', async () => {
+    const a = crearApp({
+      cron: {
+        secreto: 'secreto-de-prueba',
+        reloj: { ahora: () => new Date('2026-12-15T13:00:00Z') },
+        registro: new RegistroCronEnMemoria(),
+        tareas: [],
+      },
+    });
+    expect((await a.request('/api/cron', { method: 'POST' })).status).toBe(401);
+    const res = await a.request('/api/cron', {
+      method: 'POST',
+      headers: { 'X-Cron-Secret': 'secreto-de-prueba' },
+    });
+    expect(res.status).toBe(200);
   });
 });

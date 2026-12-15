@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { problema } from './problema.js';
+import { registrarPedidos, type Registrador } from './middleware/sin-registro-de-cuerpo.js';
+import { crearRutaCron, type OpcionesCron } from './rutas/cron.js';
 
 /**
  * API de ObraVecina (001/research.md D-01 y D-02). Vive bajo /api: el adaptador de Node.js de
@@ -10,11 +12,17 @@ import { problema } from './problema.js';
 export interface OpcionesApp {
   /** URL del backend que la PWA llama desde el navegador; se permite en connect-src. */
   readonly urlBackend?: string;
+  /** Recibe una entrada por pedido, sin cuerpo ni consulta (FR-004). Sin él, no se anota nada. */
+  readonly registrador?: Registrador;
+  /** Monta `POST /api/cron` (ADR 0009). Sin estas opciones, la ruta no existe. */
+  readonly cron?: OpcionesCron;
 }
 
 export function crearApp(opciones: OpcionesApp = {}) {
   const connectSrc = ["'self'", ...(opciones.urlBackend ? [opciones.urlBackend] : [])];
   const app = new Hono().basePath('/api');
+
+  if (opciones.registrador) app.use('*', registrarPedidos(opciones.registrador));
 
   app.use(
     '*',
@@ -36,6 +44,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
   );
 
   app.get('/salud', (c) => c.json({ estado: 'ok' }));
+  if (opciones.cron) app.route('/cron', crearRutaCron(opciones.cron));
 
   app.notFound((c) => problema(c, 404, 'no_encontrado', 'Not Found'));
   app.onError((_error, c) => problema(c, 500, 'error_interno', 'Internal Server Error'));

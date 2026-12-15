@@ -2,7 +2,7 @@
   "name": "@obravecina/adapters-local",
   "version": "0.0.0",
   "private": true,
-  "description": "Adaptadores locales: Docker con PostgreSQL, PostgREST y MinIO, y memoria para pruebas.",
+  "description": "Adaptadores locales: Docker con PostgreSQL, PostgREST y SeaweedFS, y memoria para pruebas.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -12,6 +12,8 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@obravecina/adapters-aws": "workspace:*",
     "@obravecina/ports": "workspace:*"
   },
   "devDependencies": {

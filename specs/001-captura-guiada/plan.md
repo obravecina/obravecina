@@ -32,7 +32,7 @@ D-16), que reutilizan los planes de 002 a 008.
   `@ai-sdk/amazon-bedrock`.
 - **Adaptadores GCP** (hasta el 20 de diciembre, solo la IA): `ai` con
   `@ai-sdk/google-vertex` (D-10).
-- **Adaptadores locales**: PostgREST, MinIO y `better-auth` sobre PostgreSQL en Docker (D-18).
+- **Adaptadores locales**: PostgREST, SeaweedFS y `better-auth` sobre PostgreSQL en Docker (D-18).
 - **Elección de adaptadores**: por puerto, con `OBRAVECINA_NUBE` como valor por defecto (D-05).
 
 **Storage**:
@@ -149,7 +149,7 @@ packages/ports/src/index.ts        # RepositorioPuntos, RepositorioCapturas, Alm
                                    # ProveedorClaves, LlmProvider, Notificador, Reloj
 packages/adapters-aws/src/         # backend de Amplify (datos e identidad), S3, Bedrock
 packages/adapters-gcp/src/         # Vertex AI; Cloud SQL y Cloud Storage después del 20
-packages/adapters-local/src/       # memoria, IA fija, PostgREST, MinIO y Better Auth en Docker
+packages/adapters-local/src/       # memoria, IA fija, PostgREST, SeaweedFS y Better Auth en Docker
 tests/
 ├── e2e/                           # Playwright
 ├── db/                            # pgTAP

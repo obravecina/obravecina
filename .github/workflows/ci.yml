@@ -32,6 +32,8 @@ jobs:
       - run: pnpm test
       - name: Pruebas de la base (pgTAP en Docker)
         run: pnpm test:db
+      - name: Contrato de los adaptadores de Docker (SeaweedFS)
+        run: pnpm test:docker
 
   secretos:
     name: Gitleaks

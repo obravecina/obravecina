@@ -1,0 +1,90 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { Hono } from 'hono';
+import { numeroVigente } from '@obravecina/domain';
+import type { ProveedorClaves, RegistroCron, Reloj } from '@obravecina/ports';
+import { problema } from '../problema.js';
+
+/**
+ * `POST /api/cron` (ADR 0009; research.md D-11; T027). Lo llama el workflow `cron.yml` cada
+ * `cron.intervalo_horas`. Se protege solo:
+ *
+ * - compara `X-Cron-Secret` con `CRON_SECRET` en tiempo constante (sobre resúmenes SHA-256, para
+ *   no revelar tampoco la longitud), antes de tocar la base;
+ * - es idempotente: cada tarea corre una vez por ventana, aunque la app tenga varias instancias;
+ * - tiene un límite de `cron.llamadas_max_ventana` llamadas por ventana.
+ *
+ * Si una tarea falla, suelta su reserva para que la próxima llamada la reintente, y la respuesta
+ * es 500 para que el workflow lo muestre. Nunca devuelve el mensaje del error.
+ */
+export interface TareaCron {
+  /** Identificador en minúsculas, único entre las tareas (`cron_tareas.tarea`). */
+  readonly nombre: string;
+  /** Hace el trabajo de la ventana y dice cuántos elementos procesó. */
+  correr(ahora: Date): Promise<number>;
+}
+
+export interface OpcionesCron {
+  /** `CRON_SECRET`. */
+  readonly secreto: string;
+  readonly reloj: Reloj;
+  readonly registro: RegistroCron;
+  readonly tareas: readonly TareaCron[];
+}
+
+type ResultadoTarea =
+  | { readonly tarea: string; readonly estado: 'hecha'; readonly cantidad: number }
+  | { readonly tarea: string; readonly estado: 'ya_hecha' | 'fallida' };
+
+const HORA_MS = 3_600_000;
+
+function resumen(texto: string): Buffer {
+  return createHash('sha256').update(texto, 'utf8').digest();
+}
+
+/** Borra las claves de los identificadores anónimos cuyo plazo pasó (D-07; FR-017). */
+export function tareaClavesVencidas(claves: ProveedorClaves): TareaCron {
+  return { nombre: 'claves_vencidas', correr: (ahora) => claves.borrarVencidas(ahora) };
+}
+
+export function crearRutaCron(opciones: OpcionesCron) {
+  if (!opciones.secreto) throw new Error('Falta CRON_SECRET');
+  const esperado = resumen(opciones.secreto);
+  const intervaloMs = numeroVigente('cron.intervalo_horas') * HORA_MS;
+  const maxLlamadas = numeroVigente('cron.llamadas_max_ventana');
+
+  return new Hono().post('/', async (c) => {
+    const dado = c.req.header('X-Cron-Secret') ?? '';
+    if (!timingSafeEqual(resumen(dado), esperado) || dado === '') {
+      return problema(c, 401, 'sin_secreto', 'Unauthorized');
+    }
+
+    const ahora = opciones.reloj.ahora();
+    const inicio = Math.floor(ahora.getTime() / intervaloMs) * intervaloMs;
+    const ventana = new Date(inicio);
+
+    const llamadas = await opciones.registro.registrarLlamada(ventana);
+    if (llamadas > maxLlamadas) {
+      c.header('Retry-After', String(Math.ceil((inicio + intervaloMs - ahora.getTime()) / 1000)));
+      return problema(c, 429, 'limite_cron', 'Too Many Requests');
+    }
+    await opciones.registro.borrarAnteriores(ventana);
+
+    const resultados: ResultadoTarea[] = [];
+    for (const tarea of opciones.tareas) {
+      if (!(await opciones.registro.reservarTarea(tarea.nombre, ventana))) {
+        resultados.push({ tarea: tarea.nombre, estado: 'ya_hecha' });
+        continue;
+      }
+      try {
+        const cantidad = await tarea.correr(ahora);
+        resultados.push({ tarea: tarea.nombre, estado: 'hecha', cantidad });
+      } catch {
+        await opciones.registro.liberarTarea(tarea.nombre, ventana);
+        resultados.push({ tarea: tarea.nombre, estado: 'fallida' });
+      }
+    }
+
+    const fallo = resultados.some((r) => r.estado === 'fallida');
+    return c.json({ ventana: ventana.toISOString(), tareas: resultados }, fallo ? 500 : 200);
+  });
+}

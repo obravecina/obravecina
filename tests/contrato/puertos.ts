@@ -8,6 +8,7 @@ import type {
   AlmacenFotos,
   NuevaCaptura,
   ProveedorClaves,
+  RegistroCron,
   RepositorioCapturas,
   RepositorioPuntos,
   SubidaFirmada,
@@ -207,6 +208,31 @@ export function probarAlmacenFotos(
       }
     });
 
+    it('rechaza una subida con los campos firmados alterados', t, async () => {
+      const { almacen, subir } = await preparar();
+      const o = objeto();
+      const subida = await almacen.prepararSubida(pedido(o));
+      const alterados = Object.fromEntries(
+        Object.entries(subida.campos).map(([campo, valor]) =>
+          campo.toLowerCase() === 'key' || campo === 'Content-Type'
+            ? [campo, valor]
+            : [campo, `${valor}0`],
+        ),
+      );
+      const contenido = new Uint8Array(16);
+      expect(await subir({ ...subida, campos: alterados }, contenido, 'image/webp')).toBe(false);
+      expect(await almacen.existe(o)).toBe(false);
+    });
+
+    it('rechaza una subida después de su vigencia', t, async () => {
+      const { almacen, subir } = await preparar();
+      const o = objeto();
+      const subida = await almacen.prepararSubida({ ...pedido(o), vigenciaS: 1 });
+      await new Promise((listo) => setTimeout(listo, 2_500));
+      expect(await subir(subida, new Uint8Array(16), 'image/webp')).toBe(false);
+      expect(await almacen.existe(o)).toBe(false);
+    });
+
     it('un objeto que no existe: existe da false y leer da undefined', t, async () => {
       const { almacen } = await preparar();
       const o = objeto();
@@ -284,6 +310,90 @@ export function probarProveedorClaves(
       expect(await proveedor.borrarVencidas(ahora)).toBeGreaterThanOrEqual(1);
       const nueva = await proveedor.claveDelPeriodo('propuesta_semana', periodo, lejos());
       expect(bytes(nueva)).not.toEqual(bytes(vieja));
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+
+export interface ContextoCron {
+  readonly registro: RegistroCron;
+}
+
+const HORA_MS = 3_600_000;
+
+/**
+ * Una ventana al azar entre 1900 y 1980: así la batería no toca las ventanas del cron real si
+ * corre contra `preview`, ni siquiera al borrar las anteriores.
+ */
+function ventanaDePrueba(): Date {
+  const horas = Math.floor(Math.random() * 80 * 365 * 24);
+  return new Date(Date.UTC(1900, 0, 1) + horas * HORA_MS);
+}
+
+function tareaDePrueba(): string {
+  return `prueba_${hexAlAzar(6)}`;
+}
+
+export function probarRegistroCron(
+  nombre: string,
+  preparar: () => Promise<ContextoCron>,
+  opciones: OpcionesBateria = {},
+): void {
+  const t = opcionesDePrueba(opciones);
+
+  describe.skipIf(opciones.saltar)(`RegistroCron: ${nombre}`, () => {
+    it('cuenta las llamadas de cada ventana por separado', t, async () => {
+      const { registro } = await preparar();
+      const ventana = ventanaDePrueba();
+      expect(await registro.registrarLlamada(ventana)).toBe(1);
+      expect(await registro.registrarLlamada(ventana)).toBe(2);
+      expect(await registro.registrarLlamada(new Date(ventana.getTime() + HORA_MS))).toBe(1);
+    });
+
+    it(
+      'reserva una tarea una sola vez por ventana, también si dos llegan a la vez',
+      t,
+      async () => {
+        const { registro } = await preparar();
+        const ventana = ventanaDePrueba();
+        const tarea = tareaDePrueba();
+        const resultados = await Promise.all([
+          registro.reservarTarea(tarea, ventana),
+          registro.reservarTarea(tarea, ventana),
+        ]);
+        expect(resultados.filter(Boolean)).toHaveLength(1);
+        expect(await registro.reservarTarea(tarea, ventana)).toBe(false);
+        expect(await registro.reservarTarea(tarea, new Date(ventana.getTime() + HORA_MS))).toBe(
+          true,
+        );
+        expect(await registro.reservarTarea(tareaDePrueba(), ventana)).toBe(true);
+      },
+    );
+
+    it('una tarea liberada se puede reservar otra vez', t, async () => {
+      const { registro } = await preparar();
+      const ventana = ventanaDePrueba();
+      const tarea = tareaDePrueba();
+      expect(await registro.reservarTarea(tarea, ventana)).toBe(true);
+      await registro.liberarTarea(tarea, ventana);
+      expect(await registro.reservarTarea(tarea, ventana)).toBe(true);
+    });
+
+    it('borra las ventanas anteriores, no la indicada', t, async () => {
+      const { registro } = await preparar();
+      const vieja = ventanaDePrueba();
+      const actual = new Date(vieja.getTime() + HORA_MS);
+      const tarea = tareaDePrueba();
+      await registro.registrarLlamada(vieja);
+      await registro.registrarLlamada(actual);
+      await registro.reservarTarea(tarea, vieja);
+      await registro.reservarTarea(tarea, actual);
+      await registro.borrarAnteriores(actual);
+      expect(await registro.registrarLlamada(vieja)).toBe(1);
+      expect(await registro.registrarLlamada(actual)).toBe(2);
+      expect(await registro.reservarTarea(tarea, vieja)).toBe(true);
+      expect(await registro.reservarTarea(tarea, actual)).toBe(false);
     });
   });
 }
