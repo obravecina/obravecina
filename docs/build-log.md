@@ -549,6 +549,19 @@ Los detalles y el comando de `create` están en el
   la plataforma y no necesita proveedores. Aun así, el bloque `auth` queda comentado para aislar
   el fallo. Hay que restaurarlo antes de unir a `main` (ADR 0004).
 
+## 2026-12-15: causa aislada y despliegue con `--prebuilt`
+
+- El build en la nube de Amplify falla con `INTERNAL_SERVICE_ERROR`: 3 intentos, uno de ellos sin
+  `backend.auth`. Compilando en local y desplegando con `--prebuilt` funcionó en 25 s, y
+  `/api/salud` responde en `preview`.
+- `scripts/desplegar-preview.sh`: instala con el lockfile, compila con el adaptador y despliega a
+  `preview` con `--prebuilt`. Lo corre Marco.
+- `deploy.build` ya no corre `pnpm build` antes del adaptador, porque el adaptador lo corre.
+- `backend.auth` vuelve a `amplify.jsonc`.
+- La web no llama directo al backend, así que el aviso de `AMPLIFY_BACKEND_URL` con
+  `--prebuilt` se puede ignorar por ahora.
+- Se abrirá un caso con AWS Support (ADR 0004).
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de
@@ -562,7 +575,12 @@ Los detalles y el comando de `create` están en el
 - Activar el reporte privado de vulnerabilidades en GitHub, al que remite SECURITY.md.
 - Agregar `aws amplifygen3 local db lint` al CI (ya hay migraciones; principio XI).
 - Elegir el almacén compatible con S3 para Docker, que reemplaza a MinIO (T029, ADR 0004).
-- Restaurar `backend.auth` en `amplify.jsonc` antes de unir el PR #7 (ADR 0004).
+- Caso con AWS Support por el `INTERNAL_SERVICE_ERROR` del build en la nube. El plan de soporte
+  gratuito no abre casos técnicos (ADR 0004).
+- Cuando entren dependencias nativas en el servidor (ONNX), compilar en GitHub Actions en Linux
+  arm64 y desplegar con `--prebuilt` desde ahí (ADR 0004).
+- Si la web llama al backend desde el navegador (004), el script de despliegue tiene que pasarle
+  la URL y la clave pública del entorno al build.
 - Primera spec con `/speckit-specify`, después `/speckit-plan` y `/speckit-tasks`.
 - Iconos de la PWA (el manifiesto tiene `icons: []`). El manifiesto y el `<title>` inicial de
   `index.html` están solo en español.

@@ -53,9 +53,12 @@ aws amplifygen3 create --name obravecina --region us-east-2 --profile obravecina
 
 - Entornos `production` y `preview`.
 - `deploy.install`: `corepack enable && pnpm install --frozen-lockfile`.
-- `deploy.build`: `pnpm build` compila la web y el servidor; después
-  `pnpm exec adapter-nodejs build` empaqueta `server/dist/main.js` en la ruta `/api` y sirve
-  `apps/web/dist`. `spa_fallback` es `/index.html`.
+- `deploy.build`: `pnpm exec adapter-nodejs build` empaqueta `server/dist/main.js` en la ruta
+  `/api` y sirve `apps/web/dist`. `spa_fallback` es `/index.html`.
+  - El adaptador corre por su cuenta el script `build` del proyecto antes de empaquetar
+    (`pnpm run build`, porque encuentra `pnpm-lock.yaml`). Hasta el 2026-12-15 el comando era
+    `pnpm build && pnpm exec adapter-nodejs build`, y compilaba todo dos veces. Ahora compila
+    una vez, y `tests/despliegue/desplegar-preview.test.ts` lo comprueba.
   - El adaptador es una devDependency de la raíz y se llama con `pnpm exec`, no con `npx`.
     Con `npx`, el build de Amplify descargaría la última versión de npm, fuera del lockfile y del
     override de `tar`.
@@ -64,8 +67,8 @@ aws amplifygen3 create --name obravecina --region us-east-2 --profile obravecina
 - `backend.auth`: correo y contraseña con `disableSignUp: true` y 12 caracteres como mínimo. Sin
   el bloque `auth`, los valores por defecto aceptan el registro abierto de cualquier persona; aquí
   solo inician sesión funcionarios que se crean desde el panel (principio II).
-  - **Comentado por ahora** para el diagnóstico del segundo intento (abajo). Se restaura antes de
-    unir a `main` o de desplegar a `production`.
+  - Estuvo comentado durante el diagnóstico (abajo). Se restauró cuando se vio que la causa era
+    el build en la nube.
 - **Sin comas finales.** El CLI rechaza `amplify.jsonc` con una coma final (`invalid_config`) y
   Prettier las agrega. Por eso el archivo está en `.prettierignore`.
 
@@ -255,6 +258,63 @@ bloque `auth` comentado. La 001 no tiene inicio de sesión: los vecinos no tiene
 - **Si funciona,** el siguiente paso es volver a poner el bloque `auth` y desplegar una vez más
   para confirmar si es la causa.
 
+## Causa aislada: el build en la nube (2026-12-15)
+
+- **El build en la nube es lo que falla.** Hubo tres despliegues con build en la nube, uno de
+  ellos sin `backend.auth`, y los tres fallaron con `INTERNAL_SERVICE_ERROR` antes de la
+  instalación.
+- **`--prebuilt` funcionó.** Se compiló en local y se desplegó con `--prebuilt`. Tardó 25
+  segundos, y en `preview` `/api/salud` responde `{"estado":"ok"}`.
+  - Un despliegue `--prebuilt` no compila nada en la nube.
+  - Sube `.amplify/` junto con `amplify.jsonc` (con su `backend.auth`) y `migrations/`
+    (`deployment-ci-cd.md`).
+  - Las variables del entorno solo llegan al código del servidor, en tiempo de ejecución.
+- **El inicio de sesión no era la causa.** El build en la nube falló también sin
+  `backend.auth`, y ese despliegue no llegó a compilar nada. Por eso `backend.auth` vuelve a
+  `amplify.jsonc`.
+  - El siguiente `--prebuilt` lo envía y confirma que el inicio de sesión se aplica.
+  - Para ver lo que aplica el entorno, con una consulta que solo lee:
+    `aws amplifygen3 env get --env preview`, sección `Applied backend config`.
+
+### Arreglo: compilar en local y desplegar con `--prebuilt`
+
+- **`scripts/desplegar-preview.sh`** (lo corre Marco):
+  1. se niega a seguir si hay cambios sin commit o si Node no es la versión 24;
+  2. corre `pnpm install --frozen-lockfile`;
+  3. corre el mismo comando que `deploy.build`;
+  4. despliega con `aws amplifygen3 deploy -e preview --prebuilt --profile obravecina`.
+  - Solo despliega a `preview`. `production` sigue siendo una acción aparte, con el sí de Marco.
+  - `tests/despliegue/desplegar-preview.test.ts` comprueba que el script compila igual que
+    `amplify.jsonc` y que no despliega a otro entorno.
+- **`deploy.install` y `deploy.build` se quedan en `amplify.jsonc`.** Documentan el build y
+  sirven si el build en la nube vuelve a funcionar.
+
+### Aviso de `AMPLIFY_BACKEND_URL` con `--prebuilt`
+
+`--prebuilt` avisa porque el build local no recibe `AMPLIFY_BACKEND_URL`. Para esta app se
+puede ignorar:
+
+- **La web nunca llama directo al backend de Amplify.**
+  - `apps/web` no lee `AMPLIFY_*` ni `VITE_*`;
+  - no usa un cliente de Amplify;
+  - solo llama a `/api`;
+  - su build no contiene la URL del backend ni la clave pública.
+- **El servidor lee `AMPLIFY_BACKEND_URL` en tiempo de ejecución**, para el `connect-src` de la
+  CSP (`server/src/main.ts`). Amplify le da esa variable al desplegar, con o sin `--prebuilt`.
+- **Esto cambia si la web llama al backend desde el navegador**, por ejemplo con el inicio de
+  sesión del panel en la 004. Entonces el build local necesita la URL y la clave pública del
+  entorno, y el script tendría que leerlas antes de compilar.
+
+### Caso con AWS Support
+
+- Se abrirá un caso por el `INTERNAL_SERVICE_ERROR` del build en la nube, con los ids de los
+  despliegues fallidos.
+- **Límite del plan Basic:** según el skill (`troubleshooting.md`), el plan de soporte gratuito
+  no puede abrir casos técnicos.
+  - Si la cuenta no tiene un plan de soporte de pago, el reporte es un issue público con un
+    ejemplo nuevo que reproduzca el fallo, la región y la hora, sin ids ni código del proyecto.
+  - Ese reporte se publica a nombre de Marco y espera su sí.
+
 ## Consecuencias
 
 - La app de AWS se crea con un solo comando, sin GitHub y sin previews por PR. Desplegar sigue
@@ -265,3 +325,12 @@ bloque `auth` comentado. La 001 no tiene inicio de sesión: los vecinos no tiene
 - Hasta decidir T029, las pruebas de Docker no cubren el almacén de fotos.
 - En la terminal del agente, la shell no carga fnm y Node es la v22 (pnpm avisa que el proyecto
   pide ≥24). El CI y Amplify usan Node 24.
+- Mientras el build en la nube falle, `preview` se despliega desde la máquina de Marco con
+  `scripts/desplegar-preview.sh`.
+- **Pendiente: dependencias nativas.** Cuando entren dependencias nativas en el servidor (ONNX
+  Runtime para el difuminado del servidor), la compilación local en macOS x86_64 ya no sirve.
+  - Amplify ejecuta el servidor en Linux arm64 y no tiene compilador. Un módulo nativo necesita el
+    binario de esa plataforma.
+  - Entonces hay que compilar en GitHub Actions, en un runner Linux arm64 (`ubuntu-24.04-arm`), y
+    desplegar con `--prebuilt` desde ahí.
+  - Eso necesita un rol de IAM con OIDC, que crea Marco (`deployment-ci-cd.md`).
