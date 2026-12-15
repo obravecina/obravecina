@@ -23,9 +23,13 @@
 - Q: ¿Qué pasa si no hay un detector de placas que cumpla la meta antes del hackathon? → A: No se
   entrena un detector propio antes del hackathon. Se evalúan dos detectores ya publicados con
   licencia compatible, verificando la licencia del código y de los pesos. Si ninguno alcanza la
-  meta de placas en el conjunto de evaluación, el MVP difumina solo caras y lo dice en pantalla
-  (FR-018). Este modo necesita una enmienda del principio I de la constitución antes de
-  activarse.
+  meta de placas en el conjunto de evaluación, se usa el mejor detector de placas con licencia
+  compatible aunque esté por debajo de la meta, la pantalla lo dice antes de capturar y en la
+  revisión, cada foto registra la versión del detector, la moderación revisa las placas y el
+  resultado medido se publica tal cual en la documentación (FR-018). Así el teléfono sigue
+  difuminando placas y se cumple el principio I. El modo "solo caras" queda solo para el caso en
+  que ningún detector de placas se pueda usar (por licencia, integridad o tiempo), y ese caso
+  necesita una enmienda del principio I con su ADR.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -150,9 +154,12 @@ en cuarentena.
 - **El vecino toca toda la imagen**: se permite; la moderación decide si la foto sirve.
 - **Detector desactualizado**: el teléfono usa solo la versión que el servidor indica como
   vigente y que pasa la verificación de integridad.
-- **No hay detector de placas que cumpla la meta**: el MVP funciona en modo "solo caras" y lo
-  dice en pantalla antes de capturar y en la revisión de la foto, donde invita al vecino a tocar
-  las placas para cubrirlas (FR-018).
+- **Ningún detector de placas alcanza la meta**: se usa el mejor con licencia compatible, la
+  pantalla lo avisa antes de capturar y en la revisión, y la moderación revisa las placas
+  (FR-018).
+- **Ningún detector de placas se puede usar** (por licencia, integridad o tiempo): no se activa
+  nada por cuenta propia. Un modo "solo caras" necesitaría antes una enmienda del principio I con
+  su ADR.
 
 ## Requirements *(mandatory)*
 
@@ -203,12 +210,13 @@ en cuarentena.
   guardar imágenes de esas zonas.
 - **FR-017**: La detección MUST hacerse sobre la foto completa que entrega la cámara; la
   reducción a 2048 píxeles se hace después de difuminar, para no perder caras ni placas lejanas.
-- **FR-018**: Si ningún detector de placas con licencia compatible alcanza la meta SC-002 en el
-  conjunto de evaluación, el MVP MUST funcionar en modo "solo caras": difumina solo caras, MUST
-  decirlo en pantalla antes de capturar y en la revisión de la foto ("Esta versión no detecta
-  placas. Toca las placas para cubrirlas."), y cada foto MUST registrar que se procesó en ese
-  modo para que la moderación revise las placas. El modo se decide por la versión vigente de los
-  detectores, nunca en el teléfono del vecino, y no se activa sin la enmienda del principio I.
+- **FR-018**: Si ningún detector de placas con licencia compatible alcanza SC-002 en el conjunto
+  de evaluación, el sistema MUST usar el mejor de ellos aunque esté por debajo de la meta, y la
+  pantalla MUST decirlo antes de capturar y en la revisión de la foto ("Esta versión puede no detectar todas las placas. Toca las que veas para cubrirlas."). Cada foto MUST
+  registrar la versión del detector que la procesó y quedar marcada para que la moderación revise
+  las placas. El resultado medido MUST publicarse tal cual en la documentación del proyecto. Que
+  el detector esté por debajo de la meta lo decide la versión vigente de los detectores, nunca el
+  teléfono del vecino.
 
 ### Key Entities
 
@@ -230,7 +238,8 @@ en cuarentena.
 - **SC-001**: En el conjunto de evaluación de 200 fotos, se difumina al menos el 98% de las caras
   de más de 20 píxeles de alto.
 - **SC-002**: En el mismo conjunto, se difumina al menos el 95% de las placas legibles. Si
-  ningún detector la alcanza, rige el modo "solo caras" (FR-018) y SC-002 queda para el piloto.
+  ningún detector con licencia compatible la alcanza, se usa el mejor con el aviso de FR-018, su
+  resultado medido se publica tal cual y alcanzar el 95% queda como meta del piloto.
 - **SC-003**: En un Android de gama media, el difuminado de una foto termina en menos de 4
   segundos en el 90% de los casos.
 - **SC-004**: El 100% de las fotos que salen del teléfono no tiene metadatos (verificado con una
@@ -249,6 +258,8 @@ en cuarentena.
   identificables fuera del equipo del proyecto (principio X).
 - "Android de gama media" se define en el plan con un modelo de referencia concreto.
 - La revisión del servidor usa los mismos detectores que el teléfono, en su versión vigente.
+- Antes del conjunto de 200 fotos se mide LPD-YuNet con una muestra de 20 a 30 fotos de
+  evaluación con placas peruanas, para saber pronto dónde estamos.
 - La espera por falta de conexión después de difuminar es parte de la especificación 001
   (FR-018: hasta 24 horas).
 - La moderación humana, la aprobación y el rechazo son parte de la especificación 004.

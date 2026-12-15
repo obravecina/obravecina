@@ -45,8 +45,15 @@ adelante).
       YOLOv9 conocidas tienen licencia GPL-3.0 o AGPL-3.0. No se distribuyen esos pesos salvo
       que su autor confirme por escrito una licencia compatible; hasta entonces solo se pueden
       medir en local, sin publicarlos.
-    - Se mide cada candidato con el conjunto de evaluación (D-39). Si ninguno alcanza SC-002, el
-      MVP funciona en modo "solo caras" (FR-018), que requiere una enmienda del principio I.
+    - Primero se mide LPD-YuNet con una muestra de 20 a 30 fotos de evaluación con placas
+      peruanas; después, cada candidato con el conjunto completo (D-39).
+    - Si ninguno alcanza SC-002, se usa el mejor con licencia compatible, con el aviso en
+      pantalla de FR-018, la marca para que la moderación revise las placas y el resultado
+      medido publicado tal cual en `docs/modelos/placas.md`. El teléfono sigue difuminando placas
+      y se cumple el principio I sin enmienda.
+    - Solo si ningún detector de placas se puede usar (por licencia, integridad o tiempo) se
+      plantearía un modo "solo caras", que necesita una enmienda del principio I (constitución
+      4.0.0) con su ADR. Se prepara solo si llega a pasar.
 - **Rationale**: Un modelo con licencia AGPL o de uso no comercial (por ejemplo, Ultralytics
   YOLOv8, o los modelos SCRFD de insightface) no puede ir en un plug-in Apache-2.0.
 - **Alternatives considered**: YOLOv8 o YOLO11 para placas (AGPL); SCRFD (pesos no comerciales);
@@ -54,6 +61,7 @@ adelante).
   no cumple SC-001).
 - **Riesgo**: ningún candidato llega al 95% con placas peruanas. En ese caso rige FR-018 y un
   detector entrenado para placas peruanas, con datos de licencia abierta, queda para el piloto.
+  La muestra temprana dice pronto cuán lejos estamos.
 
 ## D-32. Mosaicos con traslape
 

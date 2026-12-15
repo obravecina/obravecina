@@ -16,8 +16,9 @@ Además, los modelos de la versión vigente en `apps/web/public/modelos/` (se de
 | 6 | Zonas del vecino (FR-005) | `pnpm test:e2e --grep FR-005` | El vecino agrega y deshace sus zonas; no puede quitar las automáticas. |
 | 7 | Revisión del servidor (FR-009, FR-010, FR-011) | `pnpm test --grep "FR-009\|FR-010\|FR-011"` | Una foto con una cara sin cubrir sale "corregida en servidor"; el original recibido se borra; ninguna captura sin revisar llega a moderación. |
 | 8 | Rendimiento (FR-004, SC-003) | `pnpm test:e2e --grep SC-003` con CPU limitada; prueba manual en el teléfono de referencia | Menos de 4 s en el 90% de las fotos; la interfaz responde durante el proceso. |
-| 9 | Metas de detección (FR-014, SC-001, SC-002) | `pnpm evaluacion` (requiere el bucket de evaluación, D-39) | Al menos 98% de caras de más de 20 px y 95% de placas legibles cubiertas. Si LPD-YuNet no llega al 95%, se anota y rige el escenario 10. |
-| 10 | Modo "solo caras" (FR-018) | `pnpm test --grep FR-018` y `pnpm test:e2e --grep FR-018` | Sin detector de placas vigente, se difuminan solo caras, la captura queda marcada y el aviso aparece en es y en. |
+| 9 | Metas de detección (FR-014, SC-001, SC-002) | `pnpm evaluacion` (requiere el bucket de evaluación, D-39) | Al menos 98% de caras de más de 20 px y 95% de placas legibles cubiertas. Si LPD-YuNet no llega al 95%, el resultado se publica tal cual y rige el escenario 10. |
+| 10 | Detector de placas bajo la meta (FR-018) | `pnpm test --grep FR-018` y `pnpm test:e2e --grep FR-018` | Con el detector marcado `bajo_meta`, las placas se siguen difuminando, la captura queda marcada con la versión del detector y el aviso aparece en es y en. |
+| 11 | Muestra temprana de placas (T043) | `pnpm evaluacion:muestra` (requiere la muestra en el bucket de evaluación, D-39) | Cobertura de LPD-YuNet en 20 a 30 fotos con placas peruanas, publicada tal cual en `docs/modelos/placas.md`. |
 
 ## Comprobación final
 

@@ -57,6 +57,7 @@ compatible con Apache-2.0 (research.md D-31); ninguna foto real de personas en e
 - [ ] T011 Implementar `packages/edge-blur/src/tratamiento.ts` (pixelado de `max(8 px, lado/8)` más desenfoque de `max(6 px, lado/10)`, D-33) y `procesarFoto` en `packages/edge-blur/src/index.ts` (detectar, difuminar, reducir a 2048 px, codificar en WebP 0,8 y bajar hasta 0,6 si pasa de 700 KB, D-34), conservando `puedeSubirse`, hasta que pase T007.
 - [ ] T012 Crear `packages/edge-blur/src/manifiesto.ts` con nombre, versión y SHA-256 de cada modelo vigente, y la migración `migrations/0006_detectores.sql` con la tabla de data-model.md `detectores` (`nombre`, `version`, `sha256`, `estado`), con lectura pública y un solo `vigente` por nombre.
 - [ ] T013 Documentar los modelos en `docs/modelos/caras-yunet.md` y `docs/modelos/placas.md` según research.md D-31, con la licencia verificada de punta a punta (código, pesos y origen): LPD-YuNet de OpenCV Zoo (Apache-2.0, con su LICENSE y atribución) como candidato de placas, y open-image-models solo medido en local, sin publicar sus pesos, mientras no tengan licencia declarada. Sin entrenar ningún detector. Publicar los primeros ONNX con su huella en el manifiesto de T012.
+- [ ] T043 Medición temprana, justo después de T013 y antes del conjunto de 200 fotos: medir LPD-YuNet en local con una muestra de 20 a 30 fotos de evaluación con placas peruanas (del bucket privado, D-39), con el script mínimo `tools/evaluacion/muestra.ts` y el comando `pnpm evaluacion:muestra` (que luego reutiliza T037), y publicar el resultado tal cual en `docs/modelos/placas.md` (cobertura por placa legible, tamaño de placa y tiempo).
 
 **Checkpoint**: `edge-blur` completo y probado con detectores falsos.
 
@@ -82,8 +83,8 @@ protegida; el archivo sale sin metadatos y con 2048 px como máximo.
 - [ ] T019 [US1] Implementar `apps/web/src/difuminado/` (pantalla de revisión de la foto protegida con progreso, estados anunciados por lector de pantalla y botón "Enviar") y conectarla después de la captura en lugar del difuminado falso de la tarea T054 de la 001, hasta que pasen T016 y T017.
 - [ ] T020 [US1] Hacer que la cola de envío de la 001 (`apps/web/src/cola/`) guarde el resultado `ok` de `procesarFoto` con sus campos de data-model.md `capturas` (`zonas_auto`, `zonas_vecino`, `version_detectores_tel`) y que la reserva de captura los envíe (FR-016).
 - [ ] T021 [US1] Agregar al catálogo `apps/web/src/i18n/es.ts` y `en.ts` los textos de progreso, revisión y errores `errores.difuminado.<motivo>` (FR-013).
-- [ ] T041 [P] [US1] Pruebas con el nombre `FR-018` en `packages/edge-blur/src/solo-caras.test.ts` y `tests/e2e/solo-caras.spec.ts`: sin un detector `placas` vigente, `procesarFoto` difumina solo caras y marca `solo_caras`; la pantalla de captura y la de revisión muestran el aviso "Esta versión no detecta placas. Toca las placas para cubrirlas." en es y en; con un detector `placas` vigente, el aviso no aparece.
-- [ ] T042 [US1] Implementar el modo "solo caras" (FR-018) hasta que pase T041: el manifiesto de T012 dice si hay detector `placas` vigente; `procesarFoto` y la revisión del servidor (T034) usan solo caras en ese caso; agregar la columna de data-model.md `capturas.solo_caras` en `migrations/0007_capturas_revision.sql` (T033) y los textos `difuminado.soloCaras.*` al catálogo. El modo queda apagado hasta que se apruebe la enmienda del principio I (plan.md, Complexity Tracking).
+- [ ] T041 [P] [US1] Pruebas con el nombre `FR-018` en `packages/edge-blur/src/placas-bajo-meta.test.ts` y `tests/e2e/placas-bajo-meta.spec.ts`: con un detector `placas` vigente marcado `bajo_meta`, `procesarFoto` sigue difuminando placas y marca `placas_bajo_meta`; la captura registra la versión del detector; la pantalla de captura y la de revisión muestran el aviso "Esta versión puede no detectar todas las placas. Toca las que veas para cubrirlas." en es y en; con un detector que cumple la meta, el aviso no aparece y la marca es falsa.
+- [ ] T042 [US1] Implementar el aviso de detector bajo la meta (FR-018) hasta que pase T041: agregar a `detectores` las columnas de data-model.md `detectores.cobertura_medida` y `detectores.bajo_meta` en `migrations/0006_detectores.sql` (T012) y llevarlas al manifiesto; agregar la columna de data-model.md `capturas.placas_bajo_meta` en `migrations/0007_capturas_revision.sql` (T033), que la revisión del servidor (T034) también fija; y los textos `difuminado.placasBajoMeta.*` al catálogo.
 
 **Checkpoint**: La historia 1 funciona sola.
 
@@ -168,6 +169,9 @@ llega a moderación.
 - **US3 (fase 4)**: depende de T018 (Worker).
 - **US2 (fase 5)**: depende de T019 (pantalla de revisión).
 - **US4 (fase 6)**: depende de la fase 2 y de la ruta `confirmar` de la 001 (T046).
+- **T043**: justo después de T013; necesita la muestra de 20 a 30 fotos con placas
+  (prerrequisito de Marco). No bloquea las historias, pero su resultado se conoce antes de
+  armar el conjunto de 200.
 - **Polish**: al final. T037 necesita las fotos de evaluación (prerrequisito de Marco).
 
 ### Parallel Opportunities
@@ -214,4 +218,4 @@ Task: "T031 server/src/rutas/v1/capturas.revision.test.ts"     # US4, pruebas
 | FR-015 | Todas: escritas antes de implementar |
 | FR-016 | T020, T031 |
 | FR-017 | T006, T007 |
-| FR-018 | T041 |
+| FR-018 | T041 (T043 y T037 publican el resultado medido) |
