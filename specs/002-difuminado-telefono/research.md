@@ -32,17 +32,28 @@ adelante).
 - **Decision**: Solo modelos con licencia compatible con Apache-2.0 (MIT, Apache-2.0 o BSD).
   - **Caras**: YuNet (OpenCV Zoo, licencia MIT), exportado a ONNX. Es pequeño y está pensado para
     caras pequeñas.
-  - **Placas**: un detector YOLOX-nano (Apache-2.0) entrenado para placas peruanas, con datos de
-    licencia abierta y fotos de demostración propias. El entrenamiento y la licencia de los datos
-    se documentan en `docs/modelos/` con una tarjeta de modelo por versión.
+  - **Placas**: no se entrena un detector antes del hackathon. Se evalúan dos detectores
+    publicados, con la licencia verificada de punta a punta (código, pesos y origen de los
+    pesos), y cada uno tiene su tarjeta de modelo en `docs/modelos/`:
+    - **LPD-YuNet (OpenCV Zoo)**: candidato principal. Todo su directorio (código y pesos ONNX)
+      está bajo Apache-2.0, con aviso de copyright de WATRIX; se incluye el texto de la
+      licencia y la atribución. Está entrenado con placas chinas, y el propio README advierte
+      que puede rendir menos con placas de otros países, así que hay que medirlo. Los datos de
+      entrenamiento no están documentados.
+    - **open-image-models (detectores YOLOv9 de placas)**: el código es MIT, pero los pesos no
+      declaran licencia ni el código y los datos con que se entrenaron. Las implementaciones de
+      YOLOv9 conocidas tienen licencia GPL-3.0 o AGPL-3.0. No se distribuyen esos pesos salvo
+      que su autor confirme por escrito una licencia compatible; hasta entonces solo se pueden
+      medir en local, sin publicarlos.
+    - Se mide cada candidato con el conjunto de evaluación (D-39). Si ninguno alcanza SC-002, el
+      MVP funciona en modo "solo caras" (FR-018), que requiere una enmienda del principio I.
 - **Rationale**: Un modelo con licencia AGPL o de uso no comercial (por ejemplo, Ultralytics
   YOLOv8, o los modelos SCRFD de insightface) no puede ir en un plug-in Apache-2.0.
 - **Alternatives considered**: YOLOv8 o YOLO11 para placas (AGPL); SCRFD (pesos no comerciales);
   BlazeFace de MediaPipe (Apache-2.0, pero pierde caras lejanas; queda como alternativa si YuNet
   no cumple SC-001).
-- **Riesgo**: el detector de placas necesita un conjunto de entrenamiento. Si no se consigue con
-  licencia abierta a tiempo, el plan B es un detector de texto con licencia permisiva y un filtro
-  de forma de placa. La meta SC-002 decide cuál queda.
+- **Riesgo**: ningún candidato llega al 95% con placas peruanas. En ese caso rige FR-018 y un
+  detector entrenado para placas peruanas, con datos de licencia abierta, queda para el piloto.
 
 ## D-32. Mosaicos con traslape
 

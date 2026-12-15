@@ -24,7 +24,8 @@ en [research.md](./research.md) (D-30 a D-39).
 **Primary Dependencies**:
 
 - `onnxruntime-web` en el teléfono y `onnxruntime-node` en el servidor (MIT).
-- Modelos YuNet (MIT) y un detector de placas YOLOX-nano (Apache-2.0) (D-31).
+- YuNet (MIT) para caras; para placas, LPD-YuNet de OpenCV Zoo (Apache-2.0) si alcanza la meta,
+  o el modo "solo caras" de FR-018 (D-31).
 - `sharp` en el servidor para quitar metadatos y volver a codificar.
 - Web Worker con `OffscreenCanvas`; OPFS para la foto pendiente.
 
@@ -121,8 +122,12 @@ El teléfono y el servidor solo aportan los adaptadores de `Detector` y `Lienzo`
 ## Prerrequisitos fuera del código (los hace Marco)
 
 1. Reunir las 200 fotos de evaluación con permiso y crear el bucket privado de evaluación (D-39).
-2. Aprobar la licencia del conjunto de datos de entrenamiento de placas (D-31).
+2. Medir LPD-YuNet con las fotos de evaluación y decidir entre el detector de placas y el modo
+   "solo caras" (D-31, FR-018). Si queda el modo "solo caras", aprobar antes la enmienda del
+   principio I.
 
 ## Complexity Tracking
 
-Sin violaciones de la constitución que justificar.
+| Tensión | Por qué | Cómo se resuelve |
+|---|---|---|
+| El modo "solo caras" (FR-018) no cumple el principio I ("caras y placas"). | Puede que ningún detector de placas con licencia compatible alcance la meta antes del hackathon. | El modo queda apagado hasta que se apruebe una enmienda del principio I (decisión pendiente). |

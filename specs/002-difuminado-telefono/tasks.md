@@ -56,7 +56,7 @@ compatible con Apache-2.0 (research.md D-31); ninguna foto real de personas en e
 - [ ] T010 [P] Implementar `packages/edge-blur/src/mosaicos.ts` (D-32) hasta que pase T006.
 - [ ] T011 Implementar `packages/edge-blur/src/tratamiento.ts` (pixelado de `max(8 px, lado/8)` más desenfoque de `max(6 px, lado/10)`, D-33) y `procesarFoto` en `packages/edge-blur/src/index.ts` (detectar, difuminar, reducir a 2048 px, codificar en WebP 0,8 y bajar hasta 0,6 si pasa de 700 KB, D-34), conservando `puedeSubirse`, hasta que pase T007.
 - [ ] T012 Crear `packages/edge-blur/src/manifiesto.ts` con nombre, versión y SHA-256 de cada modelo vigente, y la migración `migrations/0006_detectores.sql` con la tabla de data-model.md `detectores` (`nombre`, `version`, `sha256`, `estado`), con lectura pública y un solo `vigente` por nombre.
-- [ ] T013 Elegir y documentar los modelos en `docs/modelos/caras-yunet.md` y `docs/modelos/placas.md` (licencia verificada, fuente y entrenamiento de placas o plan B de research.md D-31), y publicar los primeros ONNX con su huella en el manifiesto de T012.
+- [ ] T013 Documentar los modelos en `docs/modelos/caras-yunet.md` y `docs/modelos/placas.md` según research.md D-31, con la licencia verificada de punta a punta (código, pesos y origen): LPD-YuNet de OpenCV Zoo (Apache-2.0, con su LICENSE y atribución) como candidato de placas, y open-image-models solo medido en local, sin publicar sus pesos, mientras no tengan licencia declarada. Sin entrenar ningún detector. Publicar los primeros ONNX con su huella en el manifiesto de T012.
 
 **Checkpoint**: `edge-blur` completo y probado con detectores falsos.
 
@@ -67,7 +67,7 @@ compatible con Apache-2.0 (research.md D-31); ninguna foto real de personas en e
 **Goal**: El teléfono cubre caras y placas, incluso lejanas, con margen; el vecino ve la foto
 protegida; el archivo sale sin metadatos y con 2048 px como máximo.
 
-**Independent Test**: quickstart.md, escenarios 1, 2, 3 y 8.
+**Independent Test**: quickstart.md, escenarios 1, 2, 3, 8 y 10.
 
 ### Tests for User Story 1 ⚠️
 
@@ -82,6 +82,8 @@ protegida; el archivo sale sin metadatos y con 2048 px como máximo.
 - [ ] T019 [US1] Implementar `apps/web/src/difuminado/` (pantalla de revisión de la foto protegida con progreso, estados anunciados por lector de pantalla y botón "Enviar") y conectarla después de la captura en lugar del difuminado falso de la tarea T054 de la 001, hasta que pasen T016 y T017.
 - [ ] T020 [US1] Hacer que la cola de envío de la 001 (`apps/web/src/cola/`) guarde el resultado `ok` de `procesarFoto` con sus campos de data-model.md `capturas` (`zonas_auto`, `zonas_vecino`, `version_detectores_tel`) y que la reserva de captura los envíe (FR-016).
 - [ ] T021 [US1] Agregar al catálogo `apps/web/src/i18n/es.ts` y `en.ts` los textos de progreso, revisión y errores `errores.difuminado.<motivo>` (FR-013).
+- [ ] T041 [P] [US1] Pruebas con el nombre `FR-018` en `packages/edge-blur/src/solo-caras.test.ts` y `tests/e2e/solo-caras.spec.ts`: sin un detector `placas` vigente, `procesarFoto` difumina solo caras y marca `solo_caras`; la pantalla de captura y la de revisión muestran el aviso "Esta versión no detecta placas. Toca las placas para cubrirlas." en es y en; con un detector `placas` vigente, el aviso no aparece.
+- [ ] T042 [US1] Implementar el modo "solo caras" (FR-018) hasta que pase T041: el manifiesto de T012 dice si hay detector `placas` vigente; `procesarFoto` y la revisión del servidor (T034) usan solo caras en ese caso; agregar la columna de data-model.md `capturas.solo_caras` en `migrations/0007_capturas_revision.sql` (T033) y los textos `difuminado.soloCaras.*` al catálogo. El modo queda apagado hasta que se apruebe la enmienda del principio I (plan.md, Complexity Tracking).
 
 **Checkpoint**: La historia 1 funciona sola.
 
@@ -155,7 +157,7 @@ llega a moderación.
 - [ ] T037 Crear `tools/evaluacion/` (manifiesto con SHA-256, anotaciones COCO y `medir.ts`) y el script `pnpm evaluacion`, que lee las fotos del bucket privado de evaluación por una ruta local configurable y falla si no se cumplen SC-001 y SC-002 (FR-014, research.md D-39). Sin fotos en el repositorio.
 - [ ] T038 [P] Prueba de tamaño en `packages/edge-blur/src/tamano.test.ts` para SC-007: el 95% de las imágenes sintéticas grandes sale con 700 KB o menos.
 - [ ] T039 [P] Prueba e2e de accesibilidad en `tests/e2e/a11y-difuminado.spec.ts`: axe sin errores críticos en la pantalla de revisión, en es y en en.
-- [ ] T040 Correr la guía de [quickstart.md](./quickstart.md), anotar en `docs/build-log.md` los tiempos medidos en el teléfono de referencia y revisar que FR-001 a FR-017 tengan su prueba.
+- [ ] T040 Correr la guía de [quickstart.md](./quickstart.md), anotar en `docs/build-log.md` los tiempos medidos en el teléfono de referencia y revisar que FR-001 a FR-018 tengan su prueba.
 
 ---
 
@@ -212,3 +214,4 @@ Task: "T031 server/src/rutas/v1/capturas.revision.test.ts"     # US4, pruebas
 | FR-015 | Todas: escritas antes de implementar |
 | FR-016 | T020, T031 |
 | FR-017 | T006, T007 |
+| FR-018 | T041 |

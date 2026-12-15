@@ -20,6 +20,12 @@
   la marca como "corregida en servidor" para la moderación.
 - Q: ¿Con qué tamaño máximo se envía cada foto? → A: Lado mayor de 2048 píxeles (unos 500 KB).
   La detección usa la foto completa de la cámara y la reducción se hace después de difuminar.
+- Q: ¿Qué pasa si no hay un detector de placas que cumpla la meta antes del hackathon? → A: No se
+  entrena un detector propio antes del hackathon. Se evalúan dos detectores ya publicados con
+  licencia compatible, verificando la licencia del código y de los pesos. Si ninguno alcanza la
+  meta de placas en el conjunto de evaluación, el MVP difumina solo caras y lo dice en pantalla
+  (FR-018). Este modo necesita una enmienda del principio I de la constitución antes de
+  activarse.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -144,6 +150,9 @@ en cuarentena.
 - **El vecino toca toda la imagen**: se permite; la moderación decide si la foto sirve.
 - **Detector desactualizado**: el teléfono usa solo la versión que el servidor indica como
   vigente y que pasa la verificación de integridad.
+- **No hay detector de placas que cumpla la meta**: el MVP funciona en modo "solo caras" y lo
+  dice en pantalla antes de capturar y en la revisión de la foto, donde invita al vecino a tocar
+  las placas para cubrirlas (FR-018).
 
 ## Requirements *(mandatory)*
 
@@ -194,6 +203,12 @@ en cuarentena.
   guardar imágenes de esas zonas.
 - **FR-017**: La detección MUST hacerse sobre la foto completa que entrega la cámara; la
   reducción a 2048 píxeles se hace después de difuminar, para no perder caras ni placas lejanas.
+- **FR-018**: Si ningún detector de placas con licencia compatible alcanza la meta SC-002 en el
+  conjunto de evaluación, el MVP MUST funcionar en modo "solo caras": difumina solo caras, MUST
+  decirlo en pantalla antes de capturar y en la revisión de la foto ("Esta versión no detecta
+  placas. Toca las placas para cubrirlas."), y cada foto MUST registrar que se procesó en ese
+  modo para que la moderación revise las placas. El modo se decide por la versión vigente de los
+  detectores, nunca en el teléfono del vecino, y no se activa sin la enmienda del principio I.
 
 ### Key Entities
 
@@ -214,7 +229,8 @@ en cuarentena.
 
 - **SC-001**: En el conjunto de evaluación de 200 fotos, se difumina al menos el 98% de las caras
   de más de 20 píxeles de alto.
-- **SC-002**: En el mismo conjunto, se difumina al menos el 95% de las placas legibles.
+- **SC-002**: En el mismo conjunto, se difumina al menos el 95% de las placas legibles. Si
+  ningún detector la alcanza, rige el modo "solo caras" (FR-018) y SC-002 queda para el piloto.
 - **SC-003**: En un Android de gama media, el difuminado de una foto termina en menos de 4
   segundos en el 90% de los casos.
 - **SC-004**: El 100% de las fotos que salen del teléfono no tiene metadatos (verificado con una
@@ -236,6 +252,8 @@ en cuarentena.
 - La espera por falta de conexión después de difuminar es parte de la especificación 001
   (FR-018: hasta 24 horas).
 - La moderación humana, la aprobación y el rechazo son parte de la especificación 004.
+- No se entrena un detector de placas antes del hackathon. Entrenar uno para placas peruanas
+  queda para el piloto si los detectores publicados no alcanzan la meta.
 - Detalles técnicos dados en la descripción (procesamiento en segundo plano, análisis por partes
   superpuestas, verificación de integridad por huella) se tratan como restricciones de diseño
   para el plan.

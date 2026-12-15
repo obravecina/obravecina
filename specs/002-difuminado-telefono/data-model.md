@@ -17,6 +17,7 @@ Amplía el modelo de la 001. Mismas reglas: RLS, grants explícitos, `anon` sin 
 | `version_detectores_tel` | `text` | por ejemplo `yunet-2026.12+placas-0.3` |
 | `version_detectores_srv` | `text` | la vigente en el servidor al revisar |
 | `revisada_en` | `timestamptz` | nula mientras no termine la revisión |
+| `solo_caras` | `boolean` | FR-018; verdadero si se procesó sin detector de placas; la moderación lo ve como aviso |
 
 **Estados de la captura** (amplía la 001):
 
@@ -37,7 +38,8 @@ Una captura sin `revisada_en` nunca llega a la cola de moderación (FR-009).
 | `sha256` | `text` | 64 hexadecimales; igual al manifiesto incluido en la app (D-36) |
 | `estado` | `text` | `vigente` \| `retirado`; un solo `vigente` por nombre |
 
-Solo lectura pública; la escribe la migración que publica cada versión.
+Solo lectura pública; la escribe la migración que publica cada versión. Si no hay un detector
+`placas` vigente, rige el modo "solo caras" (FR-018): lo decide el servidor, nunca el teléfono.
 
 ### Bucket (D-08)
 
