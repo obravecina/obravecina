@@ -147,7 +147,7 @@ en cuarentena.
 - **Zonas difuminadas que se superponen**: se combinan en una sola zona más grande.
 - **El vecino cierra la app durante el procesamiento**: la foto queda pendiente en el teléfono,
   sin enviar, y se reintenta al volver a abrir la app.
-- **Pasan 24 horas sin poder difuminar**: la foto pendiente se borra sola y el vecino ve un
+- **Se cumple `difuminado.pendiente_max_horas` sin poder difuminar**: la foto pendiente se borra sola y el vecino ve un
   aviso la próxima vez que abre la app (FR-007).
 - **Teléfono sin memoria o navegador sin soporte para ejecutar los detectores**: la foto no se
   sube; la app lo explica y la guarda como pendiente.
@@ -168,7 +168,7 @@ en cuarentena.
 - **FR-001**: Antes de cualquier envío, el teléfono MUST detectar caras y placas de vehículos en
   la foto, incluidas las pequeñas y lejanas.
 - **FR-002**: Cada zona detectada MUST cubrirse con pixelado grueso más desenfoque, sobre un área
-  un 25% mayor que la zona detectada, de forma que no se pueda revertir a partir del archivo
+  mayor que la zona detectada en `difuminado.margen_pct`, de forma que no se pueda revertir a partir del archivo
   enviado.
 - **FR-003**: Para encontrar caras y placas lejanas, el análisis MUST revisar la foto por partes
   que se superponen, además de la foto completa.
@@ -178,12 +178,12 @@ en cuarentena.
   difuminarlas con el mismo tratamiento. Puede deshacer sus propias zonas, pero no las
   automáticas.
 - **FR-006**: El archivo enviado MUST generarse de nuevo a partir de la imagen protegida, sin
-  ningún metadato, con el lado mayor de 2048 píxeles como máximo y un peso de alrededor de
-  500 KB.
+  ningún metadato, con el lado mayor de `difuminado.lado_max_px` como máximo y un peso de
+  alrededor de `difuminado.peso_objetivo_kb`.
 - **FR-007**: Si los detectores no se descargan, no pasan la verificación de integridad o fallan
   al ejecutarse, la foto MUST NOT enviarse. Queda guardada como pendiente en el espacio privado
   de la app (nunca en la galería del teléfono) y la app reintenta el difuminado cuando sea
-  posible. Si a las 24 horas de la captura sigue sin difuminar, se borra sola y el vecino ve un
+  posible. Si al cumplir `difuminado.pendiente_max_horas` desde la captura sigue sin difuminar, se borra sola y el vecino ve un
   aviso.
 - **FR-008**: Los detectores MUST descargarse solo desde el dominio propio del servicio, y el
   teléfono MUST verificar su integridad contra una huella publicada antes de usarlos.
@@ -191,7 +191,7 @@ en cuarentena.
   la moderación hasta que pase la revisión del servidor y la aprobación humana.
 - **FR-010**: El servidor MUST volver a revisar cada foto con los mismos detectores antes de
   guardarla. Si encuentra una cara o una placa sin cubrir, la difumina con el mismo tratamiento
-  (pixelado, desenfoque y 25% de margen), guarda solo la versión corregida y la marca como
+  (pixelado, desenfoque y margen de `difuminado.margen_pct`), guarda solo la versión corregida y la marca como
   "corregida en servidor" para que la moderación la revise con más cuidado. La versión recibida
   sin corregir se descarta y no se guarda en ningún lugar.
 - **FR-011**: El servidor MUST eliminar cualquier metadato que llegue en una foto antes de
@@ -209,7 +209,7 @@ en cuarentena.
   en el servidor, y cuántas zonas se cubrieron (automáticas y agregadas por el vecino), sin
   guardar imágenes de esas zonas.
 - **FR-017**: La detección MUST hacerse sobre la foto completa que entrega la cámara; la
-  reducción a 2048 píxeles se hace después de difuminar, para no perder caras ni placas lejanas.
+  reducción a `difuminado.lado_max_px` se hace después de difuminar, para no perder caras ni placas lejanas.
 - **FR-018**: Si ningún detector de placas con licencia compatible alcanza SC-002 en el conjunto
   de evaluación, el sistema MUST usar el mejor de ellos aunque esté por debajo de la meta, y la
   pantalla MUST decirlo antes de capturar y en la revisión de la foto ("Esta versión puede no detectar todas las placas. Toca las que veas para cubrirlas."). Cada foto MUST
@@ -224,7 +224,7 @@ en cuarentena.
   una huella de integridad y un estado (vigente o retirado).
 - **Foto pendiente**: foto capturada que todavía no se pudo difuminar o enviar. Vive solo en el
   espacio privado de la app en el teléfono, con su punto, el momento de la captura y el número de
-  intentos. Se borra sola a las 24 horas de la captura.
+  intentos. Se borra sola al cumplir `difuminado.pendiente_max_horas` desde la captura.
 - **Foto en cuarentena**: foto recibida por el servidor, ya sin metadatos y ya corregida si hizo
   falta, con el resultado de la revisión del servidor (incluida la marca "corregida en
   servidor"), las versiones de los detectores y el conteo de zonas. Pasa a moderación (004).
@@ -252,6 +252,10 @@ en cuarentena.
 
 ## Assumptions
 
+- Los números de comportamiento se citan por su clave del catálogo de parámetros (principio
+  XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
+  inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
+  defecto.
 - Las metas de detección se miden contra caras y placas marcadas a mano en el conjunto de
   evaluación. Una placa "legible" es una que una persona puede leer en la foto original.
 - El conjunto de evaluación usa solo fotos de demostración con permiso de uso, sin personas
@@ -261,7 +265,7 @@ en cuarentena.
 - Antes del conjunto de 200 fotos se mide LPD-YuNet con una muestra de 20 a 30 fotos de
   evaluación con placas peruanas, para saber pronto dónde estamos.
 - La espera por falta de conexión después de difuminar es parte de la especificación 001
-  (FR-018: hasta 24 horas).
+  (FR-018: hasta `captura.envio_pendiente_max_horas`).
 - La moderación humana, la aprobación y el rechazo son parte de la especificación 004.
 - No se entrena un detector de placas antes del hackathon. Entrenar uno para placas peruanas
   queda para el piloto si los detectores publicados no alcanzan la meta.

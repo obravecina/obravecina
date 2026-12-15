@@ -222,7 +222,7 @@ desaparece del sistema.
 - El vecino cierra la app en la pantalla de opinión: no se registra nada y la foto ya enviada no
   se afecta.
 - Sin conexión al enviar la opinión: se guarda en el teléfono junto con la captura pendiente y se
-  envía cuando vuelva la conexión, con la misma ventana de 24 horas de la especificación 001.
+  envía cuando vuelva la conexión, con el mismo plazo `captura.envio_pendiente_max_horas` de la especificación 001.
 - La semana cambia entre la captura y el envío de la opinión: cuenta la semana del momento de la
   captura.
 - El vecino borra los datos de la app y vuelve a opinar: el sistema lo trata como un teléfono
@@ -234,13 +234,14 @@ desaparece del sistema.
   dato original.
 - Una municipalidad cambia su lista de temas: las opiniones antiguas conservan sus temas; un tema
   retirado deja de ofrecerse pero se sigue contando en el histórico.
-- Un punto baja de 10 opiniones en las últimas 4 semanas por opiniones separadas como coordinadas: vuelve a
+- Un punto baja de `opinion.minimo_publicar` opiniones en la ventana por opiniones separadas como
+  coordinadas: vuelve a
   mostrar "Todavía hay pocas opiniones".
 - Muchos vecinos opinan desde una red compartida (datos móviles con la misma salida, el WiFi de un
   colegio o de una reunión): el sistema cuenta los teléfonos distintos detrás de esa red y solo
   advierte si las opiniones son iguales y vienen de pocos teléfonos.
 - Una opinión llega sin huella de red (por ejemplo, enviada después de estar sin conexión y
-  pasadas las 48 horas de la clave del día): se cuenta normal y no participa en la detección.
+  pasado `opinion.huella_red_horas` de la clave del día): se cuenta normal y no participa en la detección.
 - El correo de adopción no se confirma en 7 días: se borra solo (piloto).
 
 ## Requirements *(mandatory)*
@@ -250,12 +251,12 @@ desaparece del sistema.
 - **FR-001**: Después de un envío correcto de captura, la app MUST ofrecer la pantalla de opinión
   para el mismo punto. Una opinión solo puede existir asociada a una captura enviada.
 - **FR-002**: La opinión MUST tener una calificación obligatoria de 1 a 5 sobre la obra, entre 0 y
-  3 temas elegidos de la lista de la municipalidad y un comentario opcional de hasta 280
-  caracteres. Junto al campo de comentario MUST decirse que solo lo lee la municipalidad.
+  `opinion.temas_max_por_opinion` temas elegidos de la lista de la municipalidad y un comentario
+  opcional de hasta `opinion.comentario_max_caracteres` caracteres. Junto al campo de comentario MUST decirse que solo lo lee la municipalidad.
 - **FR-003**: Con solo la calificación elegida, el vecino MUST poder enviar con un toque más. La
   pantalla MUST poder completarse en 10 segundos o menos.
 - **FR-004**: El vecino MUST poder saltar la opinión sin afectar la captura.
-- **FR-005**: Cada municipalidad MUST poder configurar su lista de temas (hasta 8 activos), cada
+- **FR-005**: Cada municipalidad MUST poder configurar su lista de temas (hasta `opinion.temas_max_activos` activos), cada
   uno con su texto en español y en inglés. Sin configuración, se usa una lista base de
   demostración.
 - **FR-006**: El sistema MUST aceptar una sola opinión por teléfono, punto y semana. El control
@@ -272,12 +273,13 @@ desaparece del sistema.
   municipalidad dueña de la obra y MUST NOT publicarse en la página pública ni en la interfaz de
   datos.
 - **FR-010**: Los resultados de un punto (promedio, distribución de 1 a 5 y temas más marcados)
-  MUST calcularse sobre las opiniones válidas de las últimas 4 semanas, en ventana móvil, y MUST
-  publicarse solo si son 10 o más. Junto a cada cifra MUST mostrarse su base ("N opiniones en las
-  últimas 4 semanas").
+  MUST calcularse sobre las opiniones válidas de las últimas `opinion.ventana_semanas` semanas, en
+  ventana móvil, y MUST publicarse solo si son `opinion.minimo_publicar` o más. Junto a cada cifra
+  MUST mostrarse su base ("N opiniones en las últimas 4 semanas", con los valores vigentes).
 - **FR-011**: El sistema MUST detectar, por punto y por día, grupos de opiniones iguales (misma
   calificación y mismos temas) que vienen de pocas redes de conexión y de pocos teléfonos
-  distintos, MUST dejarlas fuera del resultado público y MUST mostrar una advertencia en el panel
+  distintos (`opinion.coordinadas_min_iguales`, `opinion.coordinadas_max_redes` y
+  `opinion.coordinadas_max_telefonos`), MUST dejarlas fuera del resultado público y MUST mostrar una advertencia en el panel
   municipal. La detección MUST NOT bloquear, rechazar ni borrar opiniones, ni cambiar lo que ve
   el vecino.
 - **FR-012**: Un funcionario MUST poder reintegrar un grupo separado al resultado o mantenerlo
@@ -299,20 +301,20 @@ desaparece del sistema.
 - **FR-018**: Las pruebas automáticas del límite de una opinión por semana y del filtro de datos
   personales MUST escribirse antes de implementarlos (principio VIII).
 - **FR-019**: Para la detección, el sistema MUST guardar solo una huella de la red de conexión
-  cifrada con una clave que cambia cada día. La huella MUST borrarse a las 48 horas y la clave del
-  día MUST descartarse al mismo tiempo. La dirección de red en claro MUST NOT guardarse ni
+  cifrada con una clave que cambia cada día. La huella MUST borrarse al cumplir
+  `opinion.huella_red_horas` y la clave del día MUST descartarse al mismo tiempo. La dirección de red en claro MUST NOT guardarse ni
   aparecer en ningún registro del servicio.
 - **FR-020**: La detección MUST combinar la huella de red con el identificador semanal para contar
   cuántos teléfonos distintos hay detrás de cada red, y su umbral MUST tolerar redes compartidas:
   muchos teléfonos distintos con opiniones variadas desde una misma red no generan advertencia.
 - **FR-021**: El aviso de privacidad (especificación 001, FR-019) MUST explicar, en español y en
   inglés, que se usa una huella temporal de la red para detectar opiniones coordinadas, que se
-  borra a las 48 horas y que nunca bloquea opiniones.
+  borra al cumplir `opinion.huella_red_horas` y que nunca bloquea opiniones.
 - **FR-022**: El resultado de una obra MUST sumar las opiniones válidas de todos sus puntos en la
-  misma ventana de 4 semanas y MUST publicarse si la suma llega a 10, aunque ningún punto llegue
-  a 10 por su cuenta.
+  misma ventana (`opinion.ventana_semanas`) y MUST publicarse si la suma llega a
+  `opinion.minimo_publicar`, aunque ningún punto llegue por su cuenta.
 - **FR-023**: La tendencia semanal (de un punto o de la obra) MUST mostrar cifra solo para las
-  semanas con 10 o más opiniones válidas; las demás aparecen marcadas como "pocas opiniones".
+  semanas con `opinion.minimo_publicar` o más opiniones válidas; las demás aparecen marcadas como "pocas opiniones".
 - **FR-024**: Al redactar una respuesta "nos dijeron, hicimos", un funcionario MUST poder citar un
   fragmento de un comentario aprobado. La cita publicada MUST NOT llevar hora, calificación,
   identificador ni ningún otro dato de la opinión de origen; solo el texto citado.
@@ -337,7 +339,8 @@ desaparece del sistema.
   redes y pocos teléfonos, con su conteo, su estado (separado, reintegrado o mantenido fuera) y
   quién lo decidió. Nunca implica borrar opiniones.
 - **Huella de red**: valor cifrado con la clave del día que solo permite saber si dos opiniones
-  del mismo día llegaron por la misma red. Vive 48 horas y no permite recuperar la dirección.
+  del mismo día llegaron por la misma red. Vive `opinion.huella_red_horas` y no permite
+  recuperar la dirección.
 - **Adopción** *(piloto)*: punto adoptado, correo cifrado, idioma, estado (por confirmar o
   activa) y fecha del próximo recordatorio. No se relaciona con ninguna opinión.
 
@@ -361,17 +364,22 @@ desaparece del sistema.
 - **SC-007**: En simulaciones de redes compartidas legítimas (reunión vecinal, colegio, datos
   móviles), menos del 5% de los días generan una advertencia falsa.
 - **SC-008**: Una auditoría de los datos y registros del servicio no encuentra ninguna dirección
-  de red en claro ni ninguna huella de red con más de 48 horas.
+  de red en claro ni ninguna huella de red más vieja que `opinion.huella_red_horas`.
 - **SC-009**: *(Piloto)* El 100% de las bajas de adopción borra el correo en menos de 1 minuto.
 
 ## Assumptions
 
+- Los números de comportamiento se citan por su clave del catálogo de parámetros (principio
+  XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
+  inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
+  defecto.
 - La semana va de lunes a domingo en la hora de Perú (UTC−5).
 - La lista base de temas de demostración es: polvo, ruido, tránsito, seguridad, limpieza, horario
   de trabajo, avance y accesibilidad.
-- Umbral por defecto de la detección: 20 o más opiniones iguales en un punto y un día, que llegan
-  desde 3 redes o menos y desde 5 teléfonos distintos o menos (contados por identificador
-  semanal). Los valores exactos se ajustan en el plan con datos de prueba que incluyan redes
+- Umbral de la detección: `opinion.coordinadas_min_iguales` o más opiniones iguales en un punto y
+  un día, que llegan desde `opinion.coordinadas_max_redes` redes o menos y desde
+  `opinion.coordinadas_max_telefonos` teléfonos distintos o menos (contados por identificador
+  semanal). Los valores por defecto se ajustan en el plan con datos de prueba que incluyan redes
   compartidas.
 - El filtro de datos personales no necesita ser perfecto: la moderación humana es la segunda
   barrera.

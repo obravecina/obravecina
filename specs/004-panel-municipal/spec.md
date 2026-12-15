@@ -283,14 +283,14 @@ datos; todos los intentos fallan.
 - **FR-003**: El segundo factor MUST ser un código de 6 dígitos de una aplicación de
   autenticación. El funcionario MAY registrar además una llave de acceso del teléfono (passkey)
   como alternativa.
-- **FR-004**: La sesión MUST cerrarse tras 30 minutos sin actividad y MUST durar como máximo 12
-  horas.
+- **FR-004**: La sesión MUST cerrarse tras `panel.sesion_inactividad_min` sin actividad y MUST
+  durar como máximo `panel.sesion_max_horas`.
 - **FR-005**: Para cada obra, el panel MUST mostrar: preocupaciones (promedio, distribución y
-  temas más marcados de las últimas 4 semanas), tendencia semanal, puntos sin fotos, y contadores
+  temas más marcados de las últimas `opinion.ventana_semanas` semanas), tendencia semanal, puntos sin fotos, y contadores
   de fotos y comentarios por moderar, preguntas y puntos propuestos por revisar. Las cifras de
-  opinión MUST seguir la regla de 10 opiniones de la especificación 003.
+  opinión MUST seguir la regla de `opinion.minimo_publicar` de la especificación 003.
 - **FR-006**: Un punto MUST figurar en "Puntos sin fotos" cuando no tenga capturas aprobadas en
-  los últimos 14 días, con la fecha de su última foto aprobada.
+  los últimos `panel.punto_sin_fotos_dias` días, con la fecha de su última foto aprobada.
 - **FR-007**: La cola de fotos MUST mostrar el punto, la fecha, las marcas de la captura
   ("captura manual", "ubicación imprecisa", "corregida en servidor") y MUST ordenar primero las
   "corregidas en servidor" y luego las más antiguas.
@@ -344,7 +344,7 @@ datos; todos los intentos fallan.
   respuestas y consultar la auditoría, pero MUST NOT invitar, dar de baja, cambiar roles ni
   enviar correos.
 - **FR-026**: Los datos de la municipalidad de demostración, incluida su auditoría, MUST volver a
-  su estado inicial cada 6 horas con la tarea programada, sin tocar ninguna otra municipalidad.
+  su estado inicial cada `demo.reinicio_horas` con la tarea programada, sin tocar ninguna otra municipalidad.
 - **FR-027**: Solo la persona que opera la instalación MUST poder marcar una municipalidad como
   demostración. Cualquier otra municipalidad MUST exigir doble factor sin excepción.
 - **FR-028**: Las respuestas "nos dijeron, hicimos" MUST escribirse en español. Cada
@@ -360,7 +360,7 @@ datos; todos los intentos fallan.
   Spanish". Si se edita el texto en español, la versión en inglés anterior MUST dejar de
   mostrarse hasta que se apruebe una nueva. Ambas etiquetas viven en el catálogo de mensajes.
 - **FR-031**: Cada entrada de auditoría MUST conservarse completa durante el plazo de su
-  municipalidad: 5 años desde la entrada por defecto, configurable por el rol de administración.
+  municipalidad (`auditoria.conservacion_anios`), configurable por el rol de administración.
   Un cambio de plazo MUST quedar en la auditoría y aplicarse solo a entradas que aún no
   vencieron.
 - **FR-032**: Al vencer el plazo, el sistema MUST quitar de la entrada el nombre y cualquier otro
@@ -411,6 +411,10 @@ datos; todos los intentos fallan.
 
 ## Assumptions
 
+- Los números de comportamiento se citan por su clave del catálogo de parámetros (principio
+  XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
+  inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
+  defecto.
 - El servicio de inicio de sesión se define en el plan.
 - La persona que opera la instalación crea cada municipalidad y su primera administradora.
 - Los motivos de rechazo de fotos son una lista fija con texto en español e inglés (por ejemplo:
@@ -418,7 +422,8 @@ datos; todos los intentos fallan.
 - La traducción la propone el proveedor de IA detrás de un puerto (principio VI); el plan elige
   el modelo.
 - Pendiente del piloto: el oficial de datos o el área legal de cada municipalidad confirma el
-  plazo de conservación de la auditoría; mientras tanto vale el valor por defecto de 5 años.
+  plazo de conservación de la auditoría; mientras tanto vale el valor por defecto de
+  `auditoria.conservacion_anios`.
 - Los datos del panel salen de las especificaciones 001 a 003, 005 y 006; la página pública es la
   especificación 007.
 - Solo se usan municipalidades, obras y funcionarios de demostración (principio X).
