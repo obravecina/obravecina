@@ -16,7 +16,7 @@ semanas.
 | 6 | Huellas que vencen (FR-019, SC-008) | `pnpm test:db --grep FR-019` | Después de 48 h (reloj adelantado), no quedan huellas ni claves del día. |
 | 7 | Comentarios privados (FR-009) | `pnpm test:db --grep FR-009` | `anon` no puede leer ningún comentario; un funcionario de otra municipalidad tampoco. |
 | 8 | Accesibilidad de la escala (FR-014) | `pnpm test:e2e --grep FR-014` | Cada valor tiene etiqueta; se usa con teclado y lector de pantalla; axe sin errores críticos. |
-| 9 | Adopción, opcional (FR-015 a FR-017) | `pnpm test --grep "FR-015\|FR-016\|FR-017"` con el `Notificador` de consola | Confirmación, recordatorio a los 14 días y baja que borra el correo; ninguna relación con `opiniones`. |
+| 9 | Adopción (FR-015 a FR-017) | Fuera del MVP: piloto | En el MVP no existen la tabla `adopciones` ni las rutas `/v1/adopciones*`, y ninguna pantalla pide un correo. |
 
 ## Comprobación final
 

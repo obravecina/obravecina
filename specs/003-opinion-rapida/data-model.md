@@ -73,7 +73,9 @@ Solo `service_role`; ninguna política para `anon` ni `authenticated`.
 | `v_resultado_obra` | igual, por `obra_id` | suma de todos los puntos (FR-022) |
 | `v_tendencia_semanal` | `obra_id`, `punto_id` nullable, `semana`, `base`, `pocas_opiniones`, `promedio` | cifra solo si `base ≥ 10` (FR-023) |
 
-## `adopciones` (opcional, D-48)
+## `adopciones` (piloto, fuera del MVP; D-48)
+
+No se crea en el MVP. Se deja el diseño para el piloto.
 
 | Campo | Tipo | Reglas |
 |---|---|---|

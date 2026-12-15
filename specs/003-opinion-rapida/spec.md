@@ -33,6 +33,9 @@
   opinión? → A: No. Vale la primera opinión de la semana. La foto nueva sí se acepta: solo se
   salta el paso de la opinión y la app muestra "Ya opinaste sobre este punto esta semana.
   ¡Gracias por la foto!".
+- Q: ¿La adopción de puntos por correo entra en el MVP? → A: No. El MVP no pide ni guarda
+  correos de vecinos. La adopción con recordatorios por correo queda para el piloto (historia 6,
+  FR-015 a FR-017 y SC-009).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -186,7 +189,7 @@ opiniones normales; el panel muestra la advertencia y el resultado público usa 
 
 ---
 
-### User Story 6 - Adoptar un punto y recibir recordatorios (Priority: P3, opcional en el MVP)
+### User Story 6 - Adoptar un punto y recibir recordatorios (Priority: P3, fuera del MVP: piloto)
 
 Al terminar la opinión, el vecino puede "adoptar" el punto: deja su correo y recibe un recordatorio
 cada dos semanas para volver a tomar una foto. El correo se guarda cifrado, separado de las
@@ -194,7 +197,7 @@ opiniones, y no se puede unir con ellas. Cada correo trae un enlace para dejar d
 y borrar el correo.
 
 **Why this priority**: Ayuda a que los puntos sigan teniendo fotos, pero el producto funciona sin
-esto. Se construye solo si alcanza el tiempo del MVP.
+esto. Queda para el piloto: el MVP no pide ni guarda correos de vecinos.
 
 **Independent Test**: Se adopta un punto con un correo de demostración, se avanza el reloj dos
 semanas y llega un recordatorio en el idioma elegido; al tocar el enlace de baja, el correo
@@ -238,7 +241,7 @@ desaparece del sistema.
   advierte si las opiniones son iguales y vienen de pocos teléfonos.
 - Una opinión llega sin huella de red (por ejemplo, enviada después de estar sin conexión y
   pasadas las 48 horas de la clave del día): se cuenta normal y no participa en la detección.
-- El correo de adopción no se confirma en 7 días: se borra solo.
+- El correo de adopción no se confirma en 7 días: se borra solo (piloto).
 
 ## Requirements *(mandatory)*
 
@@ -281,17 +284,17 @@ desaparece del sistema.
   fuera. En ambos casos las opiniones se conservan. Cada decisión MUST quedar en el registro de
   auditoría.
 - **FR-013**: Todos los textos que ve el vecino (pregunta, escala, temas, botones, avisos de límite
-  y de filtro, correos de adopción) MUST existir en español e inglés en el catálogo de mensajes
+  y de filtro) MUST existir en español e inglés en el catálogo de mensajes
   (principio IX). Los temas MUST mostrarse en el idioma activo.
 - **FR-014**: La escala de 1 a 5 MUST ser accesible: cada valor tiene una etiqueta de texto (por
   ejemplo, "1 · Muy mal" a "5 · Muy bien"), se puede usar con lector de pantalla y no depende solo
   del color.
-- **FR-015**: *(Opcional en el MVP)* El vecino MUST poder adoptar un punto con su correo, con
+- **FR-015**: *(Fuera del MVP: piloto)* El vecino MUST poder adoptar un punto con su correo, con
   confirmación por correo antes de activar los recordatorios.
-- **FR-016**: *(Opcional en el MVP)* Un punto adoptado MUST generar un recordatorio cada 14 días,
+- **FR-016**: *(Fuera del MVP: piloto)* Un punto adoptado MUST generar un recordatorio cada 14 días,
   en el idioma que el vecino usaba al adoptar, con un enlace para dejar de adoptar que borra el
   correo de inmediato.
-- **FR-017**: *(Opcional en el MVP)* El correo MUST guardarse cifrado, en un almacén separado de
+- **FR-017**: *(Fuera del MVP: piloto)* El correo MUST guardarse cifrado, en un almacén separado de
   las opiniones, sin ningún vínculo con la opinión o con el identificador semanal.
 - **FR-018**: Las pruebas automáticas del límite de una opinión por semana y del filtro de datos
   personales MUST escribirse antes de implementarlos (principio VIII).
@@ -335,7 +338,7 @@ desaparece del sistema.
   quién lo decidió. Nunca implica borrar opiniones.
 - **Huella de red**: valor cifrado con la clave del día que solo permite saber si dos opiniones
   del mismo día llegaron por la misma red. Vive 48 horas y no permite recuperar la dirección.
-- **Adopción** *(opcional)*: punto adoptado, correo cifrado, idioma, estado (por confirmar o
+- **Adopción** *(piloto)*: punto adoptado, correo cifrado, idioma, estado (por confirmar o
   activa) y fecha del próximo recordatorio. No se relaciona con ninguna opinión.
 
 ## Success Criteria *(mandatory)*
@@ -359,7 +362,7 @@ desaparece del sistema.
   móviles), menos del 5% de los días generan una advertencia falsa.
 - **SC-008**: Una auditoría de los datos y registros del servicio no encuentra ninguna dirección
   de red en claro ni ninguna huella de red con más de 48 horas.
-- **SC-009**: *(Opcional)* El 100% de las bajas de adopción borra el correo en menos de 1 minuto.
+- **SC-009**: *(Piloto)* El 100% de las bajas de adopción borra el correo en menos de 1 minuto.
 
 ## Assumptions
 
@@ -374,9 +377,9 @@ desaparece del sistema.
   barrera.
 - El registro de auditoría, la cola de moderación y el panel son parte de la especificación 004;
   la página pública es parte de la especificación 007.
-- La historia 6 (adopción) es opcional: si no alcanza el tiempo del MVP, queda para el piloto y
-  FR-015 a FR-017 y SC-009 no bloquean la entrega.
-- El envío de correos usa un servicio de correo del proveedor de nube detrás de un puerto, según
-  el principio VI.
+- La historia 6 (adopción) queda fuera del MVP, para el piloto: FR-015 a FR-017 y SC-009 no
+  bloquean la entrega. En el MVP no se pide ni se guarda ningún correo de vecinos.
+- En el piloto, el envío de correos usará un servicio de correo del proveedor de nube detrás de
+  un puerto, según el principio VI.
 - Detalles técnicos de la descripción (identificador derivado con una clave que rota cada semana,
   cifrado del correo) se tratan como restricciones de diseño para el plan.

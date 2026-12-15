@@ -27,10 +27,13 @@
   tiene el código del caso y, si el funcionario lo decide, también una sección pública "Preguntas
   frecuentes" de la obra, con la pregunta reescrita por él y sin datos de quien preguntó. Los
   casos sensibles y de emergencia nunca se publican. La pregunta frecuente es un registro aparte:
-  no guarda el código del caso ni un enlace a él, y sigue publicada aunque el caso se cierre y su
-  contacto se borre. Sigue la misma regla de idioma que "nos dijeron, hicimos" (especificación
+  no guarda el código del caso ni un enlace a él, y sigue publicada aunque el caso se cierre.
+  Sigue la misma regla de idioma que "nos dijeron, hicimos" (especificación
   004): si la municipalidad publica en inglés, la IA propone la traducción y el funcionario la
   aprueba; si no, la página en inglés la muestra en español con la nota "Published in Spanish".
+- Q: ¿El vecino puede dejar un correo o un celular para recibir avisos en el MVP? → A: No. En el
+  MVP el vecino sigue su caso solo con el código y no deja ningún contacto. Los avisos de
+  respuesta quedan para el piloto (historia 6).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -111,8 +114,8 @@ especificación 004.
    obra sin código de caso ni datos de quien preguntó.
 2. **Given** un caso marcado como sensible o de emergencia, **When** el funcionario lo abre,
    **Then** la opción "Publicar como pregunta frecuente" no existe.
-3. **Given** una pregunta frecuente publicada, **When** su caso se cierra y el contacto se borra,
-   **Then** la pregunta frecuente sigue publicada igual.
+3. **Given** una pregunta frecuente publicada, **When** su caso se cierra, **Then** la pregunta
+   frecuente sigue publicada igual.
 4. **Given** una municipalidad que publica en inglés, **When** el funcionario publica una pregunta
    frecuente, **Then** ve la traducción propuesta por la IA y la aprueba antes de que aparezca en
    la página en inglés con la etiqueta "Machine translation approved by the municipality".
@@ -184,25 +187,26 @@ IA.
 
 ---
 
-### User Story 6 - Contacto opcional que se borra al cerrar (Priority: P2)
+### User Story 6 - Seguir el caso solo con el código, sin dejar contacto (Priority: P2)
 
-Al preguntar, el vecino puede dejar un correo o un celular para recibir un aviso cuando haya
-respuesta. Es opcional: con el código basta. El contacto se guarda cifrado y se borra cuando el
-caso se cierra.
+En el MVP, el vecino no deja correo, celular ni ningún otro contacto. Sigue su caso con el código
+que recibió al preguntar. Los avisos de respuesta por correo o celular quedan para el piloto.
 
-**Why this priority**: Avisar aumenta las respuestas leídas, pero el contacto es un dato personal
-y solo debe vivir mientras sirve (principio I, Ley 29733).
+**Why this priority**: El contacto es un dato personal (principio I, Ley 29733). Sin contacto no
+hay nada que cifrar, borrar ni proteger, y el código basta para ver la respuesta.
 
-**Independent Test**: Se deja un correo de demostración, se aprueba una respuesta, se verifica que
-llega el aviso, se cierra el caso y se verifica que el correo ya no existe en el sistema.
+**Independent Test**: Se envía una pregunta de demostración, se revisa que el formulario no pide
+ningún contacto, que el pedido no acepta campos de contacto y que la base no guarda ninguno; con
+el código se ve la respuesta aprobada.
 
 **Acceptance Scenarios**:
 
-1. **Given** un vecino que deja su correo, **When** se aprueba la respuesta, **Then** recibe un
-   aviso con un enlace al caso, en el idioma de la pregunta, sin el texto de la respuesta.
-2. **Given** un caso que se cierra, **When** termina el cierre, **Then** el contacto se borra.
-3. **Given** el panel, **When** un funcionario abre un caso con contacto, **Then** no ve el
-   contacto en claro.
+1. **Given** el formulario de pregunta, **When** se abre, **Then** no pide correo, celular ni
+   ningún otro contacto, y explica que el caso se sigue con el código.
+2. **Given** un pedido que trae un campo de contacto, **When** llega al servidor, **Then** se
+   rechaza y no se guarda nada.
+3. **Given** un caso con respuesta aprobada, **When** el vecino abre el caso con su código,
+   **Then** ve la respuesta.
 
 ---
 
@@ -238,13 +242,12 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   "La ficha oficial no está disponible ahora" si no hay ninguna.
 - La IA no responde o falla: el caso llega al panel sin borrador y un funcionario responde a mano.
 - El vecino pierde su código y cambió de teléfono: no hay forma de recuperarlo; puede preguntar de
-  nuevo. Si dejó contacto, el aviso trae el enlace al caso.
+  nuevo.
 - La pregunta está en un idioma que no es español ni inglés: el borrador se prepara en español y
   el funcionario ve la marca "idioma no soportado".
 - Una pregunta que no es sobre la obra (por ejemplo, sobre la recolección de basura): el borrador
   sugiere el canal municipal general y el funcionario decide.
-- Un caso sin reacción del vecino 14 días después de la respuesta: se cierra solo y el contacto se
-  borra.
+- Un caso sin reacción del vecino 14 días después de la respuesta: se cierra solo.
 
 ## Requirements *(mandatory)*
 
@@ -275,9 +278,9 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   guardarse solo si el vecino decide seguir y enviarla, y en ese caso MUST ir a una persona.
 - **FR-010**: Si el vecino marca "No me sirvió", el caso MUST volver al panel como "Atención
   personal", y la nueva respuesta MUST escribirla una persona sin borrador de la IA.
-- **FR-011**: El vecino MAY dejar un correo o un celular para recibir avisos. El contacto MUST
-  guardarse cifrado, MUST NOT mostrarse en claro en el panel y MUST borrarse al cerrar el caso.
-  El aviso MUST NOT incluir el texto de la respuesta.
+- **FR-011**: En el MVP, el sistema MUST NOT pedir, aceptar ni guardar correo, celular ni ningún
+  otro contacto del vecino. El vecino sigue su caso solo con el código. Los avisos de respuesta
+  quedan para el piloto.
 - **FR-012**: Un caso MUST cerrarse cuando el vecino marca "Me sirvió" o 14 días después de la
   última respuesta sin reacción del vecino.
 - **FR-013**: La pregunta MUST pasar por el filtro de nombres, DNI y teléfonos de la
@@ -312,7 +315,7 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   Los casos sensibles y de emergencia MUST NOT poder publicarse así. La publicación queda en la
   auditoría.
 - **FR-024**: La pregunta frecuente MUST guardarse como un registro aparte, sin el código del caso
-  ni ningún enlace a él, y MUST seguir publicada aunque el caso se cierre y su contacto se borre.
+  ni ningún enlace a él, y MUST seguir publicada aunque el caso se cierre.
 - **FR-025**: La pregunta frecuente MUST seguir la regla de idioma de "nos dijeron, hicimos"
   (especificación 004, FR-028 a FR-030): si la municipalidad publica en inglés, la IA propone la
   traducción y un funcionario la aprueba antes de publicarla; si no, o sin traducción aprobada, la
@@ -327,7 +330,6 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   fuentes usadas. No se muestra al vecino.
 - **Respuesta aprobada**: texto final, quién lo aprobó, si partió de un borrador o lo escribió una
   persona.
-- **Contacto**: correo o celular cifrado, ligado a un solo caso, que se borra al cerrarlo.
 - **Canal oficial**: por municipalidad y tema sensible, con nombre, enlace o teléfono y texto en
   español e inglés. Incluye el canal de denuncias y los teléfonos de emergencia.
 - **Lista de palabras clave**: por municipalidad, en español y en inglés, con el tipo (sensible o
@@ -352,7 +354,8 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   llega a la IA.
 - **SC-004**: El 100% de los borradores está en el idioma de la pregunta, para preguntas en
   español y en inglés.
-- **SC-005**: Ningún contacto existe en el sistema después del cierre de su caso.
+- **SC-005**: El 100% de los casos se guarda sin ningún dato de contacto del vecino (verificado
+  con pruebas automáticas y una revisión de la base).
 - **SC-006**: En un millón de intentos al azar, ningún código de caso válido se adivina.
 - **SC-007**: La mediana del tiempo entre la pregunta y la respuesta aprobada es de 3 días hábiles
   o menos en el piloto de demostración.
@@ -368,8 +371,8 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   configura su canal oficial para cada tema.
 - Los teléfonos de emergencia por defecto son los nacionales de Perú: Policía 105, Bomberos 116 y
   SAMU 106. Cada municipalidad puede agregar los suyos (por ejemplo, serenazgo).
-- Los avisos de respuesta se envían por correo; el aviso por celular depende del plan y puede
-  quedar fuera del MVP.
+- Los avisos de respuesta por correo o celular quedan fuera del MVP, para el piloto. En el MVP el
+  vecino vuelve a su caso con el código.
 - La historia 7 (agrupar preguntas) es opcional: si no alcanza el tiempo del MVP, queda para el
   piloto y FR-015 no bloquea la entrega.
 - El proveedor de IA está detrás de un puerto (principio VI); el plan elige el modelo.

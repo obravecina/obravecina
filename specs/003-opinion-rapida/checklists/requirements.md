@@ -34,6 +34,7 @@
 - La descripción original nombra detalles técnicos (identificador que rota cada semana, correo
   cifrado). En los requisitos se expresan como comportamiento observable y quedan listados como
   restricciones para el plan en Assumptions.
-- La historia 6 (adoptar un punto) está marcada como opcional en el MVP, como pide la descripción.
+- La historia 6 (adoptar un punto) era opcional en la descripción; por decisión posterior queda
+  fuera del MVP, para el piloto.
 - Las decisiones abiertas (qué cuenta como "pocos orígenes", periodo de los resultados, edición
   de la opinión) las confirma `/speckit-clarify`.

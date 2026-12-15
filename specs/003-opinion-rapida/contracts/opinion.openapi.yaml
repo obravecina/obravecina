@@ -111,55 +111,6 @@ paths:
                             base: { type: integer }
                             pocasOpiniones: { type: boolean }
                             promedio: { type: [number, 'null'] }
-  /v1/adopciones:
-    post:
-      operationId: adoptarPunto
-      summary: (Opcional en el MVP) Pide adoptar un punto; envía un correo de confirmación (FR-015).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [puntoCodigo, correo, idioma]
-              additionalProperties: false
-              properties:
-                puntoCodigo: { type: string }
-                correo: { type: string, format: email, maxLength: 254 }
-                idioma: { type: string, enum: [es, en] }
-      responses:
-        '202':
-          description: Siempre la misma respuesta, exista o no la adopción (no revela correos).
-  /v1/adopciones/confirmar:
-    post:
-      operationId: confirmarAdopcion
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [token]
-              properties:
-                token: { type: string, minLength: 43, maxLength: 43 }
-      responses:
-        '204': { description: Adopción activa. }
-        '410': { description: Enlace vencido (7 días). }
-  /v1/adopciones/baja:
-    post:
-      operationId: bajaAdopcion
-      summary: Borra el correo al instante (FR-016).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [token]
-              properties:
-                token: { type: string, minLength: 43, maxLength: 43 }
-      responses:
-        '204': { description: Correo borrado. }
 components:
   schemas:
     PedidoOpinion:

@@ -8,7 +8,7 @@
 
 Varias especificaciones necesitan trabajo periódico: reiniciar la municipalidad de demostración
 cada 6 horas (004), detectar puntos sin fotos y enviar `punto.sin_fotos` y `resumen.semanal`
-(008), cerrar casos sin reacción y borrar contactos (006), borrar fotos pendientes vencidas y
+(008), cerrar casos sin reacción (006), borrar fotos pendientes vencidas y
 huellas de red de más de 48 horas (002 y 003), y actualizar la ficha oficial (007). Amplify no
 tiene tareas programadas. La constitución decía que GitHub Actions se usa solo para el CI.
 

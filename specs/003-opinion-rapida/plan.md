@@ -12,7 +12,7 @@ una captura real sin guardar la unión con ella y aplica una opinión por teléf
 con un identificador que rota. Filtra nombres, DNI y teléfonos del comentario y lo deja solo para
 la moderación municipal. Los resultados se calculan en vistas que imponen la regla de 10
 opiniones en las últimas 4 semanas. Una huella de red temporal (48 h) separa los grupos
-coordinados sin bloquear a nadie. La adopción de puntos por correo cifrado es opcional.
+coordinados sin bloquear a nadie. La adopción de puntos por correo queda para el piloto (fuera del MVP).
 
 Base común: [001/plan.md](../001-captura-guiada/plan.md) y
 [001/research.md](../001-captura-guiada/research.md) (D-01 a D-16). Decisiones propias:
@@ -22,11 +22,10 @@ Base común: [001/plan.md](../001-captura-guiada/plan.md) y
 
 **Language/Version**: TypeScript ~6.0 sobre Node.js 24.
 
-**Primary Dependencies**: Las de la 001, más la criptografía de Node (`node:crypto`: HMAC y
-AES-256-GCM) y el puerto `Notificador` para la adopción (D-12).
+**Primary Dependencies**: Las de la 001, más la criptografía de Node (`node:crypto`: HMAC). La
+adopción, con AES-256-GCM y el puerto `Notificador`, queda para el piloto (D-48).
 
-**Storage**: Las tablas `temas`, `opiniones`, `huellas_opinion`, `grupos_sospechosos` y
-`adopciones`, y las vistas de resultados ([data-model.md](./data-model.md)).
+**Storage**: Las tablas `temas`, `opiniones`, `huellas_opinion`, `grupos_sospechosos`, y las vistas de resultados ([data-model.md](./data-model.md)).
 
 **Testing**:
 
@@ -59,12 +58,12 @@ municipalidad.
 
 | Principio | Cómo lo cumple | Estado |
 |---|---|---|
-| I. Privacidad primero | Identificador semanal con clave que se borra; sin unión con la captura; IP solo como huella de 48 h; comentario filtrado sin original; correo cifrado y separado. | ✅ |
-| II. Vecinos sin cuenta | Opinión y adopción sin cuenta. | ✅ |
+| I. Privacidad primero | Identificador semanal con clave que se borra; sin unión con la captura; IP solo como huella de 48 h; comentario filtrado sin original; el MVP no guarda correos. | ✅ |
+| II. Vecinos sin cuenta | Opinión sin cuenta y sin contacto. | ✅ |
 | III. Seguridad verificable | RLS con comentarios solo para la municipalidad; `anon` solo lee vistas; límites de envío. | ✅ |
 | IV. La IA ayuda, no decide | No hay IA en esta especificación; el filtro es determinista. | ✅ n/a |
 | V. Sentimiento sobre la obra | La escala pregunta por la obra; las metas y los resultados son agregados, nunca sobre personas. | ✅ |
-| VI. Abierto y portable | Reglas en el dominio; vistas SQL estándar; `Notificador` como puerto. | ✅ |
+| VI. Abierto y portable | Reglas en el dominio; vistas SQL estándar; sin SDK de nube en el núcleo. | ✅ |
 | VII. Costo controlado | Detección por consulta acotada a un punto y un día; sin IA. | ✅ |
 | VIII. Pruebas primero | Los límites de envío (FR-006) y el filtro (FR-008) se prueban antes (FR-018). | ✅ |
 | IX. Bilingüe, claro y accesible | Temas con texto es/en; escala con etiquetas y teclado (FR-014). | ✅ |
@@ -96,15 +95,13 @@ packages/domain/src/
 ├── grupos-coordinados.ts        # D-44
 └── resultados.ts                # regla de 10, ventana de 4 semanas
 packages/ports/src/index.ts      # RepositorioOpiniones (actualizado), RepositorioTemas,
-                                 # RepositorioAdopciones, Notificador, CifradorCorreos
 server/src/
 ├── rutas/v1/opiniones.ts
 ├── rutas/v1/resultados.ts
-├── rutas/v1/adopciones.ts       # opcional
 ├── middleware/sin-ip-en-registros.ts
-└── cron/                        # huellas vencidas, recordatorios de adopción
+└── cron/                        # huellas vencidas
 apps/web/src/opinion/            # pantalla de 10 s, escala, temas, comentario
-migrations/                      # temas, opiniones, huellas, grupos, adopciones, vistas
+migrations/                      # temas, opiniones, huellas, grupos, vistas
 tools/evaluacion/comentarios.json
 ```
 
@@ -113,9 +110,8 @@ lo comparten 003, 005 y 006.
 
 ## Prerrequisitos fuera del código (los hace Marco)
 
-- Crear los secretos `CLAVE_CORREOS` y `CLAVE_HASH_CORREOS` del entorno, solo si entra la
-  adopción.
-- Configurar el proveedor de correo (D-12), solo si entra la adopción.
+- Ninguno propio de la 003 en el MVP. La adopción por correo (D-48), con sus secretos y el
+  proveedor de correo, queda para el piloto.
 
 ## Complexity Tracking
 

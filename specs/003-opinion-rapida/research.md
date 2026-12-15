@@ -105,15 +105,15 @@ Aquí van las propias de la opinión (D-40 en adelante).
   semillas. Las opiniones guardan los ids de los temas, así que un tema retirado sigue en el
   histórico.
 
-## D-48. Adopción de puntos (opcional en el MVP)
+## D-48. Adopción de puntos (fuera del MVP: piloto)
 
 - **Decision**: La tabla `adopciones` no tiene ninguna relación con `opiniones`. Guarda el correo
   **cifrado en la app** con AES-256-GCM: clave en el secreto `CLAVE_CORREOS` del entorno, un
   nonce por registro y la versión de la clave para rotarla. También guarda un `hash_correo`
   (HMAC con otra clave), solo para evitar duplicados. Confirmación por enlace (7 días); el cron
   envía un recordatorio cada 14 días por el puerto `Notificador` (D-12) y borra al instante con
-  el enlace de baja. Sin el adaptador de correo, la historia 6 queda fuera del MVP sin afectar el
-  resto.
+  el enlace de baja. Es el diseño para el piloto: en el MVP no se crea la tabla, no hay rutas de
+  adopción y no se guarda ningún correo de vecinos.
 - **Rationale**: El cifrado en la app mantiene la clave fuera de la base; si la base se filtra,
   los correos no se leen.
 - **Alternatives considered**: `pgcrypto` con la clave en la consulta (la clave pasa por la base y

@@ -15,12 +15,12 @@ description: "Lista de tareas de la opinión de 10 segundos"
 FR-018): sus pruebas van primero y deben fallar. Cada FR-### tiene al menos una prueba con su ID.
 
 **Organization**: Por historia, en orden de prioridad: US1, US2 y US3 (P1); US4 y US5 (P2); US6
-(P3, opcional en el MVP).
+(P3) queda fuera del MVP, para el piloto.
 
 ## Format: `[ID] [P?] [Story] Descripción`
 
 - **[P]**: puede correr en paralelo (archivos distintos, sin dependencias pendientes).
-- **[Story]**: historia de la especificación (US1 a US6).
+- **[Story]**: historia de la especificación (US1 a US5 en el MVP; US6 es del piloto).
 
 ## Reglas para quien implemente
 
@@ -42,7 +42,7 @@ usa IA (research.md D-42).
 **⚠️ CRITICAL**: Bloquea todas las historias de la 003.
 
 - [ ] T003 Migración `migrations/0008_temas.sql`: tabla de data-model.md `temas` (`municipalidad_id`, `texto_es`, `texto_en`, `orden`, `estado`) con 8 activos como máximo por municipalidad (disparador de validación sin `SECURITY DEFINER`), lectura pública de los activos y escritura solo para el rol de administración (la tabla de roles llega con 004: dejar la política escrita contra `roles_funcionario` y crear ahora una tabla mínima si aún no existe), más las semillas de temas base de demostración (research.md D-47).
-- [ ] T004 Actualizar `packages/ports/src/index.ts`: `Opinion` y `RepositorioOpiniones` según data-model.md `opiniones`, más `RepositorioTemas`, `RepositorioHuellas`, `RepositorioGrupos`, `RepositorioAdopciones` y `CifradorCorreos`; extender la batería `tests/contrato/puertos.ts` y los adaptadores en memoria de `packages/adapters-local/src/memoria.ts`.
+- [ ] T004 Actualizar `packages/ports/src/index.ts`: `Opinion` y `RepositorioOpiniones` según data-model.md `opiniones`, más `RepositorioTemas`, `RepositorioHuellas`, y `RepositorioGrupos`; extender la batería `tests/contrato/puertos.ts` y los adaptadores en memoria de `packages/adapters-local/src/memoria.ts`.
 
 ---
 
@@ -157,30 +157,18 @@ la soportan.
 
 ---
 
-## Phase 8: User Story 6 - Adoptar un punto y recibir recordatorios (Priority: P3, opcional)
+## Fuera del MVP: User Story 6 - Adoptar un punto y recibir recordatorios (piloto)
 
-**Goal**: El vecino adopta un punto con su correo cifrado y aparte, confirma, recibe un
-recordatorio cada 14 días y puede darse de baja al instante.
-
-**Independent Test**: quickstart.md, escenario 9, con el `Notificador` de consola.
-
-### Tests for User Story 6 ⚠️
-
-- [ ] T037 [P] [US6] Pruebas en `server/src/rutas/v1/adopciones.test.ts` con los nombres `FR-015` y `FR-016` y SC-009: la adopción queda `por_confirmar` hasta el enlace; el recordatorio sale a los 14 días en el idioma elegido; la baja borra el correo de inmediato; sin confirmar a los 7 días se borra; la respuesta a `POST /v1/adopciones` es siempre igual.
-- [ ] T038 [P] [US6] Prueba pgTAP en `tests/db/adopciones.test.sql` con el nombre `FR-017`: `adopciones` no tiene relación con `opiniones`; solo `service_role` la lee; `correo_cifrado` nunca contiene texto plano.
-
-### Implementation for User Story 6
-
-- [ ] T039 [US6] Migración `migrations/0012_adopciones.sql`: tabla de data-model.md `adopciones` (`punto_id`, `correo_cifrado`, `version_clave`, `hash_correo`, `idioma`, `estado`, `token_confirmacion_hash`, `token_baja_hash`, `proximo_recordatorio`, `creada_en`), hasta que pase T038.
-- [ ] T040 [US6] Implementar `CifradorCorreos` con AES-256-GCM de `node:crypto` en `server/src/cifrado/correos.ts` (claves de `CLAVE_CORREOS` y `CLAVE_HASH_CORREOS`, versión de clave), `server/src/rutas/v1/adopciones.ts` y el recordatorio en `server/src/rutas/cron.ts`, con el `Notificador` de consola en local, hasta que pase T037.
-- [ ] T041 [US6] Agregar la opción "Adoptar este punto" al final de `apps/web/src/opinion/` y las páginas de confirmación y baja, con sus textos y las plantillas de correo en el catálogo es/en.
+La adopción por correo queda para el piloto (spec.md, historia 6; research.md D-48). En el MVP no
+hay tareas para ella: no se crea la tabla `adopciones`, no hay rutas `/v1/adopciones*` y ninguna
+pantalla pide un correo.
 
 ---
 
-## Phase 9: Polish & Cross-Cutting Concerns
+## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T042 [P] Prueba de carga en `tests/carga/opiniones.test.ts`: 1000 opiniones en una semana de demostración, con registro más detección en menos de 300 ms en el percentil 95 (plan.md, Performance Goals).
-- [ ] T043 Correr la guía de [quickstart.md](./quickstart.md), anotar el resultado en `docs/build-log.md` y revisar que FR-001 a FR-025 tengan su prueba (FR-024 se cubre en las tareas de 004).
+- [ ] T037 [P] Prueba de carga en `tests/carga/opiniones.test.ts`: 1000 opiniones en una semana de demostración, con registro más detección en menos de 300 ms en el percentil 95 (plan.md, Performance Goals).
+- [ ] T038 Correr la guía de [quickstart.md](./quickstart.md), anotar el resultado en `docs/build-log.md` y revisar que FR-001 a FR-025 tengan su prueba (FR-024 se cubre en las tareas de 004).
 
 ---
 
@@ -190,8 +178,7 @@ recordatorio cada 14 días y puede darse de baja al instante.
 - **US1**: depende de la fase 2 y de la ruta de capturas de la 001 (T046 de la 001).
 - **US2 y US3**: dependen de T009 y T010 (US1). Pueden ir en paralelo entre sí.
 - **US4**: depende de T009. **US5**: depende de T010.
-- **US6**: independiente de US2 a US5; necesita el proveedor de correo solo para enviar de
-  verdad (prerrequisito de Marco).
+- **US6**: fuera del MVP (piloto).
 - FR-012 (pantalla) y FR-024 (citas) se terminan en la 004.
 
 ### Parallel Opportunities
@@ -214,7 +201,7 @@ Task: "T020 tests/db/comentarios.test.sql"
 1. Fases 1 y 2.
 2. US1, US2 y US3 (las tres P1): **parar y validar** con quickstart.md, escenarios 1, 2, 3, 7 y 8.
 3. US4 y US5 (P2).
-4. US6 solo si alcanza el tiempo del MVP; si no, queda para el piloto sin bloquear la entrega.
+4. US6 queda para el piloto.
 5. Cada paso, un PR con el CI en verde.
 
 ## Cobertura de requisitos
@@ -235,9 +222,9 @@ Task: "T020 tests/db/comentarios.test.sql"
 | FR-012 | T030 (la pantalla, en 004) |
 | FR-013 | T007 |
 | FR-014 | T008 |
-| FR-015 | T037 |
-| FR-016 | T037 |
-| FR-017 | T038 |
+| FR-015 | Piloto (fuera del MVP) |
+| FR-016 | Piloto (fuera del MVP) |
+| FR-017 | Piloto (fuera del MVP) |
 | FR-018 | Todas las de límites y filtro, escritas antes |
 | FR-019 | T028, T029 |
 | FR-020 | T027 |
