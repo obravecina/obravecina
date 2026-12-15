@@ -8,10 +8,52 @@
       "Bash(aws amplifygen3 rollback *)",
       "Bash(aws amplifygen3 branch delete *)",
       "Bash(aws iam *)",
-      "Bash(git push origin main *)",
       "Bash(rm -rf *)",
       "Bash(sudo *)",
-      "Bash(brew *)"
+      "Bash(brew *)",
+
+      "Bash(gh pr merge)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api)",
+      "Bash(gh api *)",
+      "Bash(gh repo delete)",
+      "Bash(gh repo delete *)",
+
+      "Bash(git push origin main)",
+      "Bash(git push origin main *)",
+      "Bash(git push * origin main)",
+      "Bash(git push * origin main *)",
+      "Bash(git push *:main)",
+      "Bash(git push *:main *)",
+      "Bash(git push *:refs/heads/main)",
+      "Bash(git push *:refs/heads/main *)",
+
+      "Bash(git push --force)",
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f)",
+      "Bash(git push -f *)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)",
+
+      "Bash(git push --delete*)",
+      "Bash(git push * --delete*)",
+      "Bash(git push -d *)",
+      "Bash(git push * -d *)",
+      "Bash(git push * :*)",
+
+      "Bash(git branch -d*)",
+      "Bash(git branch -D*)",
+      "Bash(git branch --delete*)",
+      "Bash(git branch * -d*)",
+      "Bash(git branch * -D*)",
+      "Bash(git branch * --delete*)",
+
+      "Bash(git reset --hard)",
+      "Bash(git reset --hard *)",
+      "Bash(git reset * --hard)",
+      "Bash(git reset * --hard *)"
     ]
   }
 }
