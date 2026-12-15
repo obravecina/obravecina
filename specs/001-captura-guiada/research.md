@@ -2,7 +2,7 @@
 
 **Feature**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Fecha**: 2026-12-14
 
-Este documento resuelve las incógnitas del contexto técnico. Las decisiones **D-01 a D-16** son
+Este documento resuelve las incógnitas del contexto técnico. Las decisiones **D-01 a D-19** son
 comunes a todo el proyecto: los planes de las especificaciones 002 a 008 las citan en lugar de
 repetirlas. Las **D-20 en adelante** son propias de la captura guiada.
 
@@ -72,20 +72,52 @@ leyeron de la copia local del skill.
 - **Alternatives considered**: Dar `INSERT` al rol `anon` con políticas (lo prohíbe el principio
   III).
 
-### D-05. Arquitectura de puertos y adaptadores
+### D-05. Arquitectura de puertos y adaptadores, elegidos por puerto
 
 - **Decision**: `packages/domain` (reglas puras) y `packages/ports` (interfaces) no importan
-  ningún SDK de nube; ESLint (`no-restricted-imports`) ya lo bloquea. Adaptadores:
-  - `packages/adapters-aws`: backend de Amplify (datos y usuarios), S3 (fotos) y Bedrock (IA);
-  - `packages/adapters-gcp`: Cloud Run, Cloud SQL, Cloud Storage y Vertex AI;
-  - `packages/adapters-local`: Docker con PostgreSQL, PostgREST y MinIO, más adaptadores en
-    memoria para las pruebas.
+  ningún SDK de nube ni de proveedor de IA. ESLint (`no-restricted-imports`) ya lo bloquea para
+  los SDK de nube, y T072 suma `ai`, `@ai-sdk/*` y `better-auth`. Paquetes de adaptadores:
+  - `packages/adapters-aws`: backend de Amplify (datos e identidad), S3 (fotos) y Bedrock (IA);
+  - `packages/adapters-gcp`: Cloud SQL, Cloud Storage y Vertex AI;
+  - `packages/adapters-local`: PostgreSQL, PostgREST, MinIO y Better Auth propio en Docker, más
+    adaptadores en memoria y una IA de respuestas fijas para las pruebas.
 
-  `server/src/contenedor.ts` elige los adaptadores por la variable `OBRAVECINA_NUBE`
-  (`aws | gcp | local`).
-- **Rationale**: Principio VI. La Data API del backend de Amplify (`/rest/<tabla>`) y PostgREST
-  hablan el mismo estilo REST, así que el adaptador local se parece mucho al de AWS.
-- **Alternatives considered**: Un ORM único para las tres nubes (ata el dominio a una librería).
+  `server/src/contenedor.ts` elige un adaptador **por puerto**. `OBRAVECINA_NUBE`
+  (`aws | gcp | local`) da el valor por defecto de todos, y cada puerto puede elegir el suyo con
+  su propia variable:
+
+  | Puerto | Variable | Con `aws` | Con `gcp` | Con `local` | Otros valores |
+  |---|---|---|---|---|---|
+  | Repositorios (datos) | `OBRAVECINA_DATOS` | `amplify` | `postgrest` | `postgrest` | |
+  | `AlmacenFotos` | `OBRAVECINA_ARCHIVOS` | `s3` | `gcs` | `minio` | |
+  | `LlmProvider` (D-10) | `OBRAVECINA_IA` | `bedrock` | `vertex` | `fija` | `xai` |
+  | `IdentidadFuncionarios` (D-18) | `OBRAVECINA_IDENTIDAD` | `amplify` | `better-auth` | `better-auth` | |
+  | `Notificador` (D-12) | `OBRAVECINA_CORREO` | `nulo` | `nulo` | `consola` | `ses` (piloto) |
+
+  Reglas del contenedor:
+  - Al arrancar valida la combinación. Falla con un mensaje claro, sin mostrar secretos, si un
+    valor no existe, si falta una variable que el adaptador necesita o si la identidad y los
+    datos no comparten `auth.uid()`: `amplify` va con `amplify` y `better-auth` con `postgrest`
+    (D-18).
+  - Se pueden mezclar nubes: por ejemplo, `OBRAVECINA_NUBE=aws` con `OBRAVECINA_IA=vertex` deja
+    datos, fotos e identidad en AWS y la IA en Vertex. Elegir un proveedor de IA de otra nube lo
+    decide quien opera la instalación; ese proveedor recibe solo lo que el núcleo le manda (D-10).
+  - Los puertos atados al alojamiento (la IP del cliente de la 003 y el `Reloj`) siguen solo a
+    `OBRAVECINA_NUBE`.
+  - El modelo de cada proveedor de IA es un parámetro de instalación del catálogo (D-10, D-17,
+    principio XIII). Las credenciales (claves de API, cuentas de servicio) siguen como secretos
+    del entorno: nunca en el catálogo, en el repositorio ni en el código.
+
+  Cómo agregar un adaptador, paso a paso: [docs/adaptadores.md](../../docs/adaptadores.md).
+- **Alcance del MVP (hasta el 20 de diciembre de 2026)**: local y AWS completos. De GCP, solo el
+  `LlmProvider` de Vertex, con su prueba de contrato, que corre a mano cuando haya un proyecto de
+  GCP. `postgrest` sobre Cloud SQL, `gcs`, Better Auth en Cloud Run y la infraestructura de GCP
+  (D-19) quedan para después.
+- **Rationale**: Principio VI. Elegir por puerto deja mezclar nubes sin tocar el núcleo. La Data
+  API del backend de Amplify (`/rest/<tabla>`) y PostgREST hablan el mismo estilo REST, así que
+  el adaptador local se parece mucho al de AWS.
+- **Alternatives considered**: Una sola variable para todo (no deja mezclar nubes); un ORM único
+  para las tres nubes (ata el dominio a una librería).
 
 ### D-06. Geometría en el dominio, sin PostGIS
 
@@ -149,25 +181,72 @@ leyeron de la copia local del skill.
   obligación la impone la app. Lo detalla el plan de la especificación 004.
 - **Alternatives considered**: Cognito (no es el servicio de inicio de sesión del backend de
   Amplify Gen 3).
+- **Puerto**: el inicio de sesión va detrás de `IdentidadFuncionarios`, con un adaptador
+  para GCP y Docker (D-18).
 
-### D-10. IA detrás del puerto `LlmProvider`
+### D-10. IA: el núcleo decide y el adaptador solo transporta
 
-- **Decision**: El puerto `ProveedorIA` actual pasa a llamarse `LlmProvider`, con operaciones
-  concretas (`redactarBorrador`, `traducir`, `agrupar`). Adaptadores:
-  - `adapters-aws`: integración `bedrock` fijada al perfil de inferencia geográfico de EE. UU.
-    `us.amazon.nova-2-lite-v1:0` (por `--arn`, en `us-east-2`), con el Vercel AI SDK (`ai`,
-    `@ai-sdk/amazon-bedrock`). El adaptador rechaza al arrancar cualquier modelo `global.*`;
-  - un adaptador xAI (Grok), opcional y apagado por defecto, con su clave como secreto del
-    entorno;
-  - `adapters-gcp`: Vertex AI;
-  - `adapters-local`: un modelo de respuestas fijas para las pruebas.
+- **Decision**: El puerto `ProveedorIA` actual pasa a llamarse `LlmProvider`, y solo transporta
+  un pedido y su respuesta:
 
-  Los textos de los vecinos van como datos, nunca como instrucciones (principio IV). Cada
-  municipalidad tiene un tope mensual de gasto en IA (principio VII).
+  ```ts
+  interface LlmProvider {
+    completar(pedido: PedidoLlm): Promise<RespuestaLlm>;
+  }
+  // PedidoLlm: modelo, instrucciones, datos (los textos de los vecinos, aparte de las
+  //   instrucciones), esquemaJson opcional, maxTokensSalida y limiteMs.
+  // RespuestaLlm: texto, tokensEntrada, tokensSalida y modelo.
+  // Errores: ErrorLlm con tipo 'tiempo' | 'cuota' | 'rechazo' | 'proveedor'.
+  ```
+
+  El adaptador no guarda ni registra el contenido del pedido ni de la respuesta.
+
+  Lo demás vive en el núcleo, en `packages/domain/src/ia/`, sin SDK:
+  - **Prompts**: versionados, uno por operación (`redactarBorrador`, `traducir`, `agrupar`). Los
+    textos de los vecinos van como datos delimitados, nunca dentro de las instrucciones
+    (principio IV).
+  - **Validación**: cada operación declara el esquema de su respuesta, y el núcleo la valida. Si
+    no cumple, reintenta una vez; si vuelve a fallar, no hay borrador y la persona escribe sola.
+    Nada se publica sin aprobación humana (principio IV).
+  - **Gasto por municipalidad**: una tabla de precios por modelo (USD por millón de tokens de
+    entrada y de salida) en `packages/domain/src/ia/precios.ts`, que cambia por pull request.
+    Antes de llamar, el núcleo estima el costo máximo y lo compara con lo que queda de
+    `ia.tope_mensual_usd`; después registra el costo real con los tokens de la respuesta. Si no
+    alcanza, no llama y la persona escribe sin borrador (principio VII). Un modelo sin precio en
+    la tabla no se puede elegir.
+  - **Tiempo**: `ia.tiempo_max_s` (se pasa como `limiteMs`).
+
+  El núcleo de IA lo implementan las especificaciones que usan IA (004 y 006). La 001 deja el
+  puerto, su batería de contrato y los adaptadores.
+
+  Modelos, como parámetros de instalación del catálogo (inventario de la especificación 009):
+  - `ia.modelo_bedrock`: `us.amazon.nova-2-lite-v1:0`. Solo perfiles `us.*` con precio en la
+    tabla; el catálogo y el adaptador rechazan `global.*` (ADR 0010).
+  - `ia.modelo_vertex`: `gemini-3.1-flash-lite`, que se confirma contra la lista de modelos
+    vigentes de Vertex AI antes de usarlo.
+  - xAI (Grok) es opcional y está apagado: su clave `ia.modelo_xai` y su precio entran con su
+    adaptador, después del 20 de diciembre.
+
+  Adaptadores, con el Vercel AI SDK (`ai`):
+  - `bedrock` en `adapters-aws`: `@ai-sdk/amazon-bedrock`, con la integración `bedrock` fijada por
+    `--arn` en `us-east-2`;
+  - `vertex` en `adapters-gcp`: `@ai-sdk/google-vertex`. El proyecto y la ubicación vienen de
+    `GOOGLE_VERTEX_PROJECT` y `GOOGLE_VERTEX_LOCATION`, y la credencial de la cuenta de servicio
+    es un secreto del entorno;
+  - `xai` en `packages/adapters-xai`: `@ai-sdk/xai`, con `XAI_API_KEY` como secreto del entorno
+    (después del 20 de diciembre);
+  - `fija` en `adapters-local`: respuestas fijas por operación, para las pruebas y el desarrollo
+    sin nube.
 - **Región (ADR 0010)**: en `us-east-2`, Nova 2 Lite solo se ofrece por inferencia entre
   regiones. Se permite el perfil geográfico de EE. UU. (la llamada sale de `us-east-2` y se
   procesa dentro de EE. UU.) y se prohíben los perfiles `global.*`. Antes de conectar se confirma
   que el perfil existe (`aws bedrock list-inference-profiles --region us-east-2`).
+- **Rationale**: Con los prompts, la validación y el gasto en el núcleo, cambiar de proveedor no
+  cambia lo que la IA puede hacer ni cuánto gasta, y los principios IV y VII se prueban una sola
+  vez, con el adaptador `fija`.
+- **Alternatives considered**: Prompts en cada adaptador (copias que se desalinean); validar con
+  el esquema dentro del adaptador (la regla quedaría en cada nube); precios como parámetros del
+  catálogo (cambian con el proveedor, no con la municipalidad).
 
 ### D-11. Tareas programadas: `/api/cron` llamado por GitHub Actions
 
@@ -197,13 +276,24 @@ leyeron de la copia local del skill.
   - **Vitest**: unidades y componentes, con happy-dom.
   - **fast-check**: propiedades del dominio (geometría, identificadores, límites, reglas de
     publicación).
-  - **pgTAP**: RLS y grants. Corre en el PostgreSQL de Docker (`adapters-local`) con las mismas
-    migraciones y un esquema `auth` de prueba que imita `auth.uid()`. El backend de Amplify no
-    permite la extensión `pgtap`.
+  - **pgTAP**: RLS y grants. Corre en el PostgreSQL de Docker con las mismas migraciones y el
+    esquema `auth` de `platform/docker/auth.sql`, cuyo `auth.uid()` lee `request.jwt.claims`
+    como en Docker y GCP (D-18). El backend de Amplify no permite la extensión `pgtap`.
   - **Playwright**: flujos completos, con geolocalización emulada, orientación simulada y cámara
     falsa de Chromium.
-  - **Contrato**: una sola batería de pruebas por puerto que corre contra cada adaptador (memoria,
-    Docker y, a mano, AWS en `preview`).
+  - **Contrato**: una batería por puerto en `tests/contrato/`, que recibe una fábrica de
+    adaptador y corre igual contra cada uno:
+    - en el CI: memoria, `fija` y Docker (PostgREST, MinIO y Better Auth propio);
+    - a mano: AWS en `preview` (`pnpm test:contrato:aws`) y Vertex (`pnpm test:contrato:vertex`).
+      Se saltan solas si faltan sus variables de entorno, y nunca corren en el CI ni con
+      credenciales del repositorio.
+
+    La batería de `LlmProvider` verifica que devuelve texto y tokens, que respeta `limiteMs`, que
+    los errores llegan como `ErrorLlm` con su tipo y que no registra el contenido. La de
+    `IdentidadFuncionarios` (D-18) verifica que sin segundo factor no hay sesión de panel, que la
+    baja cierra las sesiones y que el `auth.uid()` que ve la base es el del funcionario.
+  - **Núcleo de IA**: prompts, esquemas y gasto se prueban con el adaptador `fija`, sin red.
+  - **Contenedor**: las combinaciones por puerto válidas e inválidas (D-05).
 
   Cada FR-### tiene al menos una prueba con su ID en el nombre (principio VIII).
 
@@ -242,6 +332,49 @@ leyeron de la copia local del skill.
   primer día evita reescribir reglas cuando llegue la 009.
 - **Alternatives considered**: Constantes en el dominio y migrar en la 009 (doble trabajo y
   números repartidos); leer la configuración en cada adaptador (rompe el principio VI).
+
+### D-18. Puerto de identidad de funcionarios (para la 004)
+
+- **Decision**: El inicio de sesión de los funcionarios (D-09) va detrás del puerto
+  `IdentidadFuncionarios`. La 004 lo usa y su plan lo detalla:
+  - `sesion(pedido)`: el funcionario, si completó el segundo factor y cuándo vence la sesión;
+  - `invitar(correo, municipalidad, rol)`;
+  - `reiniciarSegundoFactor(funcionario)` (004 FR-023 y 009 FR-004);
+  - `darDeBaja(funcionario)`: sus sesiones se cierran en la siguiente acción.
+
+  Los roles siguen en la tabla `roles_funcionario`, no en el token (004). Adaptadores:
+  - `amplify` (`adapters-aws`): el Better Auth gestionado del backend de Amplify (`backend.auth`
+    en `amplify.jsonc`, `@aws-amplifygen3/auth-js`). El backend emite el token y su Data API
+    llena `auth.uid()`.
+  - `better-auth` (`adapters-local`, y en GCP después del 20 de diciembre): Better Auth propio
+    sobre el mismo PostgreSQL, con correo y contraseña sin registro abierto y los plugins
+    `twoFactor`, `passkey` y `jwt`. Sus tablas van en el esquema `identidad`, que crea
+    `platform/docker/identidad.sql`. PostgREST valida el JWT con las claves públicas (JWKS) del
+    plugin `jwt` y deja los datos del token en `request.jwt.claims`; `auth.uid()` lee de ahí el
+    `sub`. Ese `auth.uid()` lo crea `platform/docker/auth.sql`, el mismo que usan las pruebas
+    pgTAP. Ninguno de los dos archivos va en `migrations/`, porque en Amplify los esquemas de
+    identidad son de la plataforma.
+
+  Los dos adaptadores llenan `auth.uid()` con el id del funcionario. Así, las mismas migraciones
+  y las mismas políticas con `(select auth.uid())` sirven en todas las plataformas. Por eso la
+  identidad y los datos van en pareja (D-05).
+- **Rationale**: Principios II, III y VI. El servidor sigue exigiendo el segundo factor en cada
+  sesión (D-09), sea cual sea el adaptador.
+- **Alternatives considered**: Cognito (no es el inicio de sesión del backend de Amplify Gen 3);
+  un servicio de identidad aparte, como Keycloak (otro servicio que operar); Better Auth propio
+  también en AWS (dejaría de usar el gestionado de Amplify, contra el principio XI).
+
+### D-19. Infraestructura como código por plataforma
+
+- **Decision**: Según el ADR 0012:
+  - **AWS**: `amplify.jsonc` y el CLI `aws amplifygen3` (principio XI). Sin Terraform por ahora.
+  - **Google Cloud**: HCL compatible con Terraform y OpenTofu en `platform/gcp`, para Cloud Run,
+    Cloud SQL, Cloud Storage, Vertex AI y Secret Manager. El HCL llega después del 20 de
+    diciembre.
+  - **Docker**: `docker compose` en `platform/docker` (T006).
+
+  Ningún agente aplica ni destruye infraestructura: `terraform apply`, `terraform destroy`,
+  `tofu apply` y `tofu destroy` están bloqueados en `.claude/settings.json` (principio XII).
 
 ## Decisiones propias de la captura guiada
 

@@ -28,8 +28,12 @@ D-16), que reutilizan los planes de 002 a 008.
 - **API**: Hono 5 con `@hono/node-server`, servida por `@aws-amplifygen3/adapter-nodejs` en
   `/api`.
 - **Adaptadores AWS**: `@aws-amplifygen3/backend-client-js`, `@aws-amplifygen3/auth-js`,
-  `@aws-sdk/client-s3` y `@aws-sdk/s3-presigned-post`, y el Vercel AI SDK con
+  `@aws-sdk/client-s3` y `@aws-sdk/s3-presigned-post`, y el Vercel AI SDK (`ai`) con
   `@ai-sdk/amazon-bedrock`.
+- **Adaptadores GCP** (hasta el 20 de diciembre, solo la IA): `ai` con
+  `@ai-sdk/google-vertex` (D-10).
+- **Adaptadores locales**: PostgREST, MinIO y `better-auth` sobre PostgreSQL en Docker (D-18).
+- **Elección de adaptadores**: por puerto, con `OBRAVECINA_NUBE` como valor por defecto (D-05).
 
 **Storage**:
 
@@ -79,7 +83,7 @@ Constitución 3.3.0.
 | III. Seguridad verificable | RLS y grants en cada tabla, `anon` sin escritura, validación en el servidor y bucket privado con TLS; pgTAP lo prueba. | ✅ |
 | IV. La IA ayuda, no decide | Esta especificación no usa IA. | ✅ n/a |
 | V. Sentimiento sobre la obra | Esta especificación no tiene opiniones. | ✅ n/a |
-| VI. Abierto y portable | Dominio y puertos sin SDK de nube; adaptadores AWS, GCP y local (D-05); geometría en el dominio (D-06). | ✅ |
+| VI. Abierto y portable | Dominio y puertos sin SDK de nube ni de IA; adaptador elegido por puerto (D-05); prompts, validación y gasto de la IA en el núcleo (D-10); identidad detrás de un puerto que llena `auth.uid()` en todas las plataformas (D-18); infraestructura por plataforma (D-19, ADR 0012); geometría en el dominio (D-06). | ✅ |
 | VII. Costo controlado | Plan gratuito, subida directa a S3, mapas sin teselas de pago (D-15, D-23). | ✅ |
 | VIII. Pruebas primero | Límites (FR-017), ubicación descartada (FR-004) y permisos RLS con pruebas escritas antes; cada FR con su prueba. | ✅ |
 | IX. Bilingüe, claro y accesible | Catálogos es/en, regla de lint, axe en Playwright y guía con dos canales (FR-015). | ✅ |
@@ -98,7 +102,7 @@ Constitución 3.3.0.
 ```text
 specs/001-captura-guiada/
 ├── plan.md
-├── research.md          # decisiones comunes D-01 a D-16 y propias D-20 a D-26
+├── research.md          # decisiones comunes D-01 a D-19 y propias D-20 a D-26
 ├── data-model.md
 ├── quickstart.md
 ├── contracts/
@@ -111,6 +115,10 @@ specs/001-captura-guiada/
 
 ```text
 amplify.jsonc                      # app, build con adapter-nodejs, spa_fallback, backend.auth
+platform/                          # infraestructura por plataforma (D-19, ADR 0012)
+├── aws/README.md                  # apunta a amplify.jsonc
+├── gcp/                           # HCL para Terraform u OpenTofu (después del 20)
+└── docker/                        # compose.yaml, auth.sql, identidad.sql, postgrest/
 migrations/                        # SQL con grants, RLS y políticas
 .github/workflows/
 ├── ci.yml
@@ -126,7 +134,7 @@ apps/web/src/
 └── mapa/                          # P3
 server/src/
 ├── app.ts                         # Hono con basePath /api, cabeceras de seguridad
-├── contenedor.ts                  # elige adaptadores por OBRAVECINA_NUBE
+├── contenedor.ts                  # un adaptador por puerto; OBRAVECINA_NUBE por defecto (D-05)
 ├── middleware/sin-registro-de-cuerpo.ts
 ├── rutas/v1/puntos.ts
 ├── rutas/v1/capturas.ts
@@ -135,16 +143,17 @@ packages/domain/src/
 ├── geo.ts                         # haversine, radio con margen, rumbo, ángulos
 ├── identificador-rotativo.ts
 ├── captura.ts                     # tolerancias y plazos del catálogo (D-17), modo de guía
+├── ia/                            # prompts, esquemas, precios y gasto (D-10; lo llenan 004 y 006)
 └── opiniones.ts                   # existe
 packages/ports/src/index.ts        # RepositorioPuntos, RepositorioCapturas, AlmacenFotos,
                                    # ProveedorClaves, LlmProvider, Notificador, Reloj
-packages/adapters-aws/src/         # backend de Amplify, S3, Bedrock
-packages/adapters-gcp/src/         # Cloud SQL, Cloud Storage, Vertex AI
-packages/adapters-local/src/       # memoria, PostgreSQL, PostgREST y MinIO en Docker
+packages/adapters-aws/src/         # backend de Amplify (datos e identidad), S3, Bedrock
+packages/adapters-gcp/src/         # Vertex AI; Cloud SQL y Cloud Storage después del 20
+packages/adapters-local/src/       # memoria, IA fija, PostgREST, MinIO y Better Auth en Docker
 tests/
 ├── e2e/                           # Playwright
 ├── db/                            # pgTAP
-└── contrato/                      # una batería por puerto, contra cada adaptador
+└── contrato/                      # una batería por puerto, contra cada adaptador (D-14)
 ```
 
 **Structure Decision**: Se mantiene el monorepo actual (`apps/web`, `server`, `packages/*`). Se
@@ -159,6 +168,9 @@ pruebas que cruzan paquetes. Las pruebas unitarias viven junto a su código (`*.
 3. Confirmar que el perfil `us.amazon.nova-2-lite-v1:0` existe en `us-east-2` antes de conectar
    `bedrock` (D-10, ADR 0010).
 4. Cargar `CRON_SECRET` en GitHub Secrets y como secreto del entorno (D-11).
+5. Solo para correr a mano la prueba de contrato de Vertex AI: un proyecto de GCP con Vertex AI
+   activado y una cuenta de servicio con permiso para invocar modelos, cuya credencial queda
+   como secreto del entorno, nunca en el repositorio (D-10, docs/adaptadores.md).
 
 Ningún agente hace estos pasos (principio XII).
 

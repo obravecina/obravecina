@@ -25,3 +25,15 @@ de IA también debe poder cambiarse.
 - Las pruebas del núcleo usan adaptadores en memoria y no necesitan nube ni credenciales.
 - Agregar una nube nueva es agregar un paquete de adaptadores, sin tocar el núcleo.
 - Hay más interfaces que mantener; cada puerto nuevo se justifica en una spec.
+
+## Actualización 2026-12-14
+
+Sin cambiar esta decisión, 001/research.md la precisa:
+
+- `server` elige un adaptador por puerto. `OBRAVECINA_NUBE` da el valor por defecto y cada
+  puerto puede elegir el suyo, por ejemplo datos en AWS e IA en Vertex (D-05).
+- `ProveedorIA` pasa a llamarse `LlmProvider` y solo transporta. Los prompts, la validación
+  de las respuestas y el gasto viven en el núcleo (D-10).
+- El inicio de sesión de los funcionarios va detrás del puerto `IdentidadFuncionarios` (D-18).
+- La infraestructura de cada plataforma se describe según el ADR 0012.
+- Cómo agregar un adaptador: [docs/adaptadores.md](../adaptadores.md).
