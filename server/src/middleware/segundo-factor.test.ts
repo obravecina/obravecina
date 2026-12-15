@@ -1,0 +1,93 @@
+import { Hono } from 'hono';
+import { describe, expect, it } from 'vitest';
+import type { IdentidadFuncionarios, Reloj, SesionFuncionario } from '@obravecina/ports';
+import { exigirSegundoFactor, type VariablesPanel } from './segundo-factor.js';
+
+/**
+ * El panel exige el segundo factor en cada sesión de funcionario (004 FR-001; constitución,
+ * principio II; 001/research.md D-09). La única excepción es la cuenta de demostración de la
+ * municipalidad marcada (004 FR-024; ADR 0008), y la decide la base, no la sesión.
+ */
+
+const ahora = new Date('2026-12-15T15:00:00Z');
+const reloj: Reloj = { ahora: () => new Date(ahora) };
+const CUENTA_DEMO = 'funcionario-demo';
+
+function sesion(cambios: Partial<SesionFuncionario> = {}): SesionFuncionario {
+  return {
+    funcionarioId: 'funcionario-1',
+    segundoFactor: true,
+    demostracion: false,
+    venceEn: new Date(ahora.getTime() + 60_000),
+    ...cambios,
+  };
+}
+
+function app(s: SesionFuncionario | null) {
+  const identidad: IdentidadFuncionarios = { sesion: async () => s };
+  const consultas: string[] = [];
+  const a = new Hono<VariablesPanel>();
+  a.use(
+    '/panel/*',
+    exigirSegundoFactor({
+      identidad,
+      reloj,
+      esCuentaDeDemostracion: async (id) => {
+        consultas.push(id);
+        return id === CUENTA_DEMO;
+      },
+    }),
+  );
+  a.get('/panel/datos', (c) => c.json({ funcionario: c.get('sesion').funcionarioId }));
+  return { a, consultas };
+}
+
+async function pedir(s: SesionFuncionario | null) {
+  const r = await app(s).a.request('/panel/datos');
+  return { estado: r.status, cuerpo: await r.json() };
+}
+
+describe('exigirSegundoFactor', () => {
+  it('004 FR-001: sin sesión responde 401 y no muestra ningún dato', async () => {
+    const r = await pedir(null);
+    expect(r.estado).toBe(401);
+    expect(r.cuerpo).toMatchObject({ codigo: 'sin_sesion', status: 401 });
+    expect(r.cuerpo).not.toHaveProperty('funcionario');
+  });
+
+  it('004 FR-001: con contraseña pero sin el segundo paso responde 403', async () => {
+    const r = await pedir(sesion({ segundoFactor: false }));
+    expect(r.estado).toBe(403);
+    expect(r.cuerpo).toMatchObject({ codigo: 'segundo_factor_requerido', status: 403 });
+    expect(r.cuerpo).not.toHaveProperty('funcionario');
+  });
+
+  it('004 FR-001: con el segundo paso completo deja pasar y entrega la sesión', async () => {
+    const r = await pedir(sesion());
+    expect(r.estado).toBe(200);
+    expect(r.cuerpo).toEqual({ funcionario: 'funcionario-1' });
+  });
+
+  it('004 FR-004: una sesión vencida responde 401 aunque tenga el segundo paso', async () => {
+    const r = await pedir(sesion({ venceEn: new Date(ahora.getTime() - 1) }));
+    expect(r.estado).toBe(401);
+  });
+
+  it('004 FR-024: la cuenta de demostración entra sin segundo paso', async () => {
+    const r = await pedir(
+      sesion({ funcionarioId: CUENTA_DEMO, segundoFactor: false, demostracion: true }),
+    );
+    expect(r.estado).toBe(200);
+  });
+
+  it('004 FR-024: la marca de demostración de la sesión no basta si la base no la confirma', async () => {
+    const r = await pedir(sesion({ segundoFactor: false, demostracion: true }));
+    expect(r.estado).toBe(403);
+  });
+
+  it('principio II: una cuenta real sin marca de demostración nunca se salta el paso', async () => {
+    const { a, consultas } = app(sesion({ funcionarioId: CUENTA_DEMO, segundoFactor: false }));
+    expect((await a.request('/panel/datos')).status).toBe(403);
+    expect(consultas).toEqual([]);
+  });
+});

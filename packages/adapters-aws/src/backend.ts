@@ -1,0 +1,260 @@
+import { createClient, type AwsCredentialsProvider } from '@aws-amplifygen3/backend-client-js';
+import { fromNodeProviderChain } from '@aws-sdk/credential-providers';
+import type {
+  AmbitoClave,
+  Captura,
+  EstadoCaptura,
+  ModoGuia,
+  NuevaCaptura,
+  ProveedorClaves,
+  PuntoFoto,
+  RepositorioCapturas,
+  RepositorioPuntos,
+  ResultadoReserva,
+} from '@obravecina/ports';
+
+/**
+ * Repositorios sobre el backend de Amplify Gen 3 (001/research.md D-03 y D-04; T028). Escriben
+ * como `service_role`: cada pedido va firmado con SigV4 y la firma salta la RLS, así que este
+ * cliente vive solo en el servidor, nunca en el navegador ni en variables `VITE_*`.
+ *
+ * Desplegado, firma con el rol del entorno (`amplifygen3:Connect` en el modo `scoped`) y para la
+ * región de `AWS_REGION`. Contra el stack local firma con credenciales de relleno.
+ */
+
+export interface OpcionesBackendAmplify {
+  /** `AMPLIFY_BACKEND_URL`, tal cual, sin ruta. */
+  readonly urlBackend: string;
+  /** Por defecto, la cadena de credenciales de Node (el rol del entorno al desplegar). */
+  readonly credenciales?: AwsCredentialsProvider;
+  /** Para las pruebas: reemplaza el `fetch` después de firmar. */
+  readonly fetch?: typeof fetch;
+}
+
+/** Lee las opciones del entorno. Si falta una variable, el error la nombra sin mostrar valores. */
+export function opcionesBackendDesdeEntorno(
+  entorno: Readonly<Record<string, string | undefined>> = process.env,
+): OpcionesBackendAmplify {
+  const urlBackend = entorno['AMPLIFY_BACKEND_URL'];
+  if (!urlBackend) throw new Error('Falta la variable AMPLIFY_BACKEND_URL');
+  return { urlBackend };
+}
+
+type ClienteServicio = ReturnType<typeof crearClienteServicio>;
+
+function crearClienteServicio(opciones: OpcionesBackendAmplify) {
+  return createClient(opciones.urlBackend, {
+    awsCredentialsProvider: opciones.credenciales ?? fromNodeProviderChain(),
+    ...(opciones.fetch && { global: { fetch: opciones.fetch } }),
+  });
+}
+
+/** Falla de la Data API. Solo lleva el código y el estado, nunca los datos de la fila. */
+export class ErrorDatos extends Error {
+  override readonly name = 'ErrorDatos';
+  readonly codigo: string;
+  constructor(operacion: string, codigo: string | undefined) {
+    super(`La Data API rechazó ${operacion} (${codigo ?? 'sin código'})`);
+    this.codigo = codigo ?? '';
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// ---------------------------------------------------------------------------------------------
+
+const COLUMNAS_PUNTO =
+  'id, obra_id, codigo, nombre_publico, lat, lng, radio_m, rumbo_ref, inclinacion_ref, estado, foto_referencia_id';
+
+interface FilaPunto {
+  id: string;
+  obra_id: string;
+  codigo: string;
+  nombre_publico: string;
+  lat: number | string;
+  lng: number | string;
+  radio_m: number;
+  rumbo_ref: number;
+  inclinacion_ref: number;
+  estado: PuntoFoto['estado'];
+  foto_referencia_id: string | null;
+}
+
+function aPunto(f: FilaPunto): PuntoFoto {
+  return {
+    id: f.id,
+    obraId: f.obra_id,
+    codigo: f.codigo,
+    nombrePublico: f.nombre_publico,
+    lat: Number(f.lat),
+    lng: Number(f.lng),
+    radioM: f.radio_m,
+    rumboRef: f.rumbo_ref,
+    inclinacionRef: f.inclinacion_ref,
+    estado: f.estado,
+    fotoReferenciaId: f.foto_referencia_id,
+  };
+}
+
+export class RepositorioPuntosAmplify implements RepositorioPuntos {
+  readonly #cliente: ClienteServicio;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async porCodigo(codigo: string): Promise<PuntoFoto | undefined> {
+    const { data, error } = await this.#cliente
+      .from('puntos_foto')
+      .select(COLUMNAS_PUNTO)
+      .eq('codigo', codigo)
+      .maybeSingle<FilaPunto>();
+    if (error) throw new ErrorDatos('la lectura del punto', error.code);
+    return data ? aPunto(data) : undefined;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+
+const COLUMNAS_CAPTURA =
+  'id, punto_id, capturada_en, modo_guia, captura_manual, ubicacion_imprecisa, id_anonimo_dia, estado, objeto';
+
+interface FilaCaptura {
+  id: string;
+  punto_id: string;
+  capturada_en: string;
+  modo_guia: ModoGuia;
+  captura_manual: boolean;
+  ubicacion_imprecisa: boolean;
+  id_anonimo_dia: string;
+  estado: EstadoCaptura;
+  objeto: string;
+}
+
+function aCaptura(f: FilaCaptura): Captura {
+  return {
+    id: f.id,
+    puntoId: f.punto_id,
+    capturadaEn: new Date(f.capturada_en),
+    modoGuia: f.modo_guia,
+    capturaManual: f.captura_manual,
+    ubicacionImprecisa: f.ubicacion_imprecisa,
+    idAnonimoDia: f.id_anonimo_dia,
+    estado: f.estado,
+    objeto: f.objeto,
+  };
+}
+
+/** Violación de unicidad de PostgreSQL; `service_role` recibe el código de la causa. */
+const UNICIDAD = '23505';
+
+export class RepositorioCapturasAmplify implements RepositorioCapturas {
+  readonly #cliente: ClienteServicio;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async reservar(c: NuevaCaptura): Promise<ResultadoReserva> {
+    const { data, error } = await this.#cliente
+      .from('capturas')
+      .insert({
+        punto_id: c.puntoId,
+        capturada_en: c.capturadaEn.toISOString(),
+        modo_guia: c.modoGuia,
+        captura_manual: c.capturaManual,
+        ubicacion_imprecisa: c.ubicacionImprecisa,
+        id_anonimo_dia: c.idAnonimoDia,
+        estado: 'reservada',
+        objeto: c.objeto,
+      })
+      .select(COLUMNAS_CAPTURA)
+      .single<FilaCaptura>();
+    if (error?.code === UNICIDAD) return { ok: false, motivo: 'ya_capturado_hoy' };
+    if (error || !data) throw new ErrorDatos('la reserva de la captura', error?.code);
+    return { ok: true, captura: aCaptura(data) };
+  }
+
+  async obtener(id: string): Promise<Captura | undefined> {
+    if (!UUID.test(id)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('capturas')
+      .select(COLUMNAS_CAPTURA)
+      .eq('id', id)
+      .maybeSingle<FilaCaptura>();
+    if (error) throw new ErrorDatos('la lectura de la captura', error.code);
+    return data ? aCaptura(data) : undefined;
+  }
+
+  async cambiarEstado(id: string, de: EstadoCaptura, a: EstadoCaptura): Promise<boolean> {
+    if (!UUID.test(id)) return false;
+    const { data, error } = await this.#cliente
+      .from('capturas')
+      .update({ estado: a })
+      .eq('id', id)
+      .eq('estado', de)
+      .select('id');
+    if (error) throw new ErrorDatos('el cambio de estado de la captura', error.code);
+    return (data ?? []).length === 1;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+
+function aHexBytea(b: Uint8Array): string {
+  return `\\x${Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function deHexBytea(texto: string): Uint8Array {
+  const hex = texto.startsWith('\\x') ? texto.slice(2) : texto;
+  if (!/^(?:[0-9a-f]{2})*$/i.test(hex)) throw new ErrorDatos('la lectura de la clave', 'bytea');
+  const b = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < b.length; i++) b[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return b;
+}
+
+/** Tabla `claves_rotativas` (D-07): solo `service_role` la lee. */
+export class ProveedorClavesAmplify implements ProveedorClaves {
+  readonly #cliente: ClienteServicio;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async claveDelPeriodo(
+    ambito: AmbitoClave,
+    periodo: string,
+    borrarDespuesDe: Date,
+  ): Promise<Uint8Array> {
+    // Si dos pedidos llegan a la vez, el segundo no pisa la clave del primero.
+    const nueva = crypto.getRandomValues(new Uint8Array(32));
+    const { error: errorAlta } = await this.#cliente.from('claves_rotativas').upsert(
+      {
+        ambito,
+        periodo,
+        clave: aHexBytea(nueva),
+        borrar_despues_de: borrarDespuesDe.toISOString(),
+      },
+      { onConflict: 'ambito,periodo', ignoreDuplicates: true },
+    );
+    if (errorAlta) throw new ErrorDatos('el alta de la clave', errorAlta.code);
+
+    const { data, error } = await this.#cliente
+      .from('claves_rotativas')
+      .select('clave')
+      .eq('ambito', ambito)
+      .eq('periodo', periodo)
+      .single<{ clave: string }>();
+    if (error || !data) throw new ErrorDatos('la lectura de la clave', error?.code);
+    return deHexBytea(data.clave);
+  }
+
+  async borrarVencidas(ahora: Date): Promise<number> {
+    const { count, error } = await this.#cliente
+      .from('claves_rotativas')
+      .delete({ count: 'exact' })
+      .lt('borrar_despues_de', ahora.toISOString());
+    if (error) throw new ErrorDatos('el borrado de claves vencidas', error.code);
+    return count ?? 0;
+  }
+}

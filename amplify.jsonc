@@ -16,14 +16,24 @@
   },
   "spa_fallback": "/index.html",
   "backend": {
-    // Solo los funcionarios inician sesión (principio II): sin registro abierto. El doble factor
-    // y las passkeys llegan con la 004 (001/research.md D-09).
+    // Solo los funcionarios inician sesión (principio II): sin registro abierto. El backend ofrece
+    // el doble factor (código TOTP y códigos de respaldo) y las passkeys, pero lo deja como opción
+    // de cada usuario: la obligación la pone el servidor, que rechaza la sesión sin el segundo
+    // paso (001/research.md D-09; 004 FR-001 y FR-003). Lo prueba tests/despliegue/auth.test.ts.
     "auth": {
       "appName": "ObraVecina",
       "emailAndPassword": {
         "enabled": true,
         "disableSignUp": true,
         "minPasswordLength": 12
+      },
+      "plugins": {
+        "twoFactor": {
+          "enabled": true
+        },
+        "passkey": {
+          "enabled": true
+        }
       }
     }
   }

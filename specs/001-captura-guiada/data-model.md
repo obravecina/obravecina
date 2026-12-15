@@ -57,7 +57,9 @@ tabla. Las escrituras de vecinos entran por el servidor como `service_role` (D-0
 | `objeto` | `text` | clave en el bucket; nunca el nombre original del archivo |
 
 - **Unicidad**: `unique (punto_id, id_anonimo_dia, (capturada_en at time zone 'America/Lima')::date)`
-  aplica una captura por teléfono, punto y día (FR-017).
+  aplica una captura por teléfono, punto y día (FR-017). Por eso
+  `captura.fotos_por_telefono_punto_dia` es solo código y vale 1: cambiarlo exige cambiar esta
+  restricción en una migración nueva.
 - **Sin ubicación**: la tabla no tiene ninguna columna de ubicación del vecino (FR-004, SC-006).
   Una prueba pgTAP falla si aparece alguna columna con nombre de coordenada.
 - **Transiciones de estado**:

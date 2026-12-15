@@ -1,24 +1,229 @@
 /**
- * Puertos de ObraVecina (principio VI). El núcleo solo conoce estas interfaces;
- * cada nube las implementa en su paquete packages/adapters-*.
+ * Puertos de ObraVecina (principio VI; 001/research.md D-05). El núcleo solo conoce estas
+ * interfaces; cada plataforma las implementa en su paquete packages/adapters-*. Aquí no entra
+ * ningún SDK de nube ni de proveedor de IA, ni ningún número de comportamiento (principio XIII):
+ * los límites llegan como argumentos, leídos del catálogo de parámetros.
  */
 
-export interface FotoParaGuardar {
-  /** Bytes de la imagen ya difuminada y sin metadatos EXIF. */
-  readonly contenido: Uint8Array;
-  readonly tipoMime: 'image/jpeg' | 'image/webp';
+// ---------------------------------------------------------------------------------------------
+// Puntos y capturas (001/data-model.md)
+
+export type EstadoPunto = 'activo' | 'inactivo';
+
+/** Fila de data-model.md `puntos_foto`. */
+export interface PuntoFoto {
+  readonly id: string;
+  readonly obraId: string;
+  readonly codigo: string;
+  readonly nombrePublico: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly radioM: number;
+  readonly rumboRef: number;
+  readonly inclinacionRef: number;
+  readonly estado: EstadoPunto;
+  readonly fotoReferenciaId: string | null;
+}
+
+export interface RepositorioPuntos {
+  /** El punto con ese código, activo o no; `undefined` si no existe. */
+  porCodigo(codigo: string): Promise<PuntoFoto | undefined>;
+}
+
+export type ModoGuia = 'completa' | 'solo_silueta' | 'sin_silueta' | 'manual';
+export type EstadoCaptura = 'reservada' | 'en_cuarentena' | 'aprobada' | 'rechazada' | 'vencida';
+
+/** Lo que el servidor reserva antes de entregar el POST firmado (data-model.md `capturas`). */
+export interface NuevaCaptura {
   readonly puntoId: string;
+  readonly capturadaEn: Date;
+  readonly modoGuia: ModoGuia;
+  readonly capturaManual: boolean;
+  readonly ubicacionImprecisa: boolean;
+  /** HMAC con la clave del día (D-07). Nunca el token del teléfono. */
+  readonly idAnonimoDia: string;
+  /** Clave del objeto en el almacén de fotos; nunca el nombre original del archivo. */
+  readonly objeto: string;
+}
+
+export interface Captura extends NuevaCaptura {
+  readonly id: string;
+  readonly estado: EstadoCaptura;
+}
+
+export type ResultadoReserva =
+  | { readonly ok: true; readonly captura: Captura }
+  | { readonly ok: false; readonly motivo: 'ya_capturado_hoy' };
+
+export interface RepositorioCapturas {
+  /**
+   * Guarda la captura en estado `reservada`. Si ya hay una del mismo punto con el mismo
+   * `idAnonimoDia`, no guarda nada y responde `ya_capturado_hoy` (FR-017). La regla la aplica el
+   * almacén, no quien llama, para que dos pedidos a la vez no pasen los dos.
+   */
+  reservar(captura: NuevaCaptura): Promise<ResultadoReserva>;
+  obtener(id: string): Promise<Captura | undefined>;
+  /**
+   * Cambia el estado solo si el actual es `de` (data-model.md, transiciones). Devuelve `false` si
+   * la captura no existe o ya tenía otro estado.
+   */
+  cambiarEstado(id: string, de: EstadoCaptura, a: EstadoCaptura): Promise<boolean>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fotos (001/research.md D-08)
+
+/** Prefijos del bucket privado. Cada uno tiene su plazo de borrado (D-08). */
+export const PREFIJOS_FOTOS = ['cuarentena', 'revisadas', 'aprobadas', 'reducidas'] as const;
+export type PrefijoFotos = (typeof PREFIJOS_FOTOS)[number];
+export type TipoFoto = 'image/jpeg' | 'image/webp';
+
+const NOMBRE_OBJETO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+/** `true` si la clave es `<prefijo>/<nombre>`, con un prefijo de D-08 y sin rutas relativas. */
+export function esObjetoFotoValido(objeto: string): boolean {
+  const barra = objeto.indexOf('/');
+  if (barra < 0) return false;
+  const prefijo = objeto.slice(0, barra);
+  const nombre = objeto.slice(barra + 1);
+  return (
+    (PREFIJOS_FOTOS as readonly string[]).includes(prefijo) &&
+    NOMBRE_OBJETO.test(nombre) &&
+    !nombre.includes('..')
+  );
+}
+
+export interface PedidoSubida {
+  /** `<prefijo>/<nombre>` (ver `esObjetoFotoValido`). */
+  readonly objeto: string;
+  /** El único tipo que se acepta: el teléfono lo dice al reservar. */
+  readonly tipo: TipoFoto;
+  /** Tamaño máximo aceptado, en bytes. */
+  readonly maxBytes: number;
+  /** Vigencia del permiso de subida, en segundos. */
+  readonly vigenciaS: number;
+}
+
+/** POST firmado: el teléfono manda `campos` y el archivo (el último) a `url` (contracts/). */
+export interface SubidaFirmada {
+  readonly url: string;
+  readonly campos: Readonly<Record<string, string>>;
+  readonly expiraEn: Date;
 }
 
 export interface AlmacenFotos {
-  guardarPendiente(foto: FotoParaGuardar): Promise<{ id: string }>;
-  obtener(id: string): Promise<Uint8Array | undefined>;
+  /** Firma una subida directa al almacén. Rechaza una clave que no cumple D-08. */
+  prepararSubida(pedido: PedidoSubida): Promise<SubidaFirmada>;
+  existe(objeto: string): Promise<boolean>;
+  /** Bytes del objeto, o `undefined` si no existe. */
+  leer(objeto: string): Promise<Uint8Array | undefined>;
 }
 
-/** Principio IV: la IA resume y propone; nunca publica. Los comentarios son datos. */
-export interface ProveedorIA {
-  resumirComentarios(comentarios: readonly string[]): Promise<{ borrador: string }>;
+// ---------------------------------------------------------------------------------------------
+// Claves que rotan (001/research.md D-07)
+
+export type AmbitoClave = 'captura_dia' | 'opinion_semana' | 'propuesta_semana' | 'huella_red_dia';
+
+export interface ProveedorClaves {
+  /**
+   * La clave de 32 bytes del ámbito y periodo. La crea al azar la primera vez; las siguientes
+   * llamadas devuelven la misma, también si dos llegan a la vez. `borrarDespuesDe` solo se usa al
+   * crearla.
+   */
+  claveDelPeriodo(ambito: AmbitoClave, periodo: string, borrarDespuesDe: Date): Promise<Uint8Array>;
+  /** Borra las claves con `borrarDespuesDe` anterior a `ahora` y dice cuántas borró. */
+  borrarVencidas(ahora: Date): Promise<number>;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Reloj y correo (D-05 y D-12)
+
+export interface Reloj {
+  ahora(): Date;
+}
+
+export interface MensajeCorreo {
+  readonly para: string;
+  readonly asunto: string;
+  readonly texto: string;
+}
+
+/** Correos de la app (D-12). El MVP no envía ninguno: en la nube el adaptador es el nulo. */
+export interface Notificador {
+  enviar(mensaje: MensajeCorreo): Promise<void>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// IA (001/research.md D-10): el núcleo decide y el adaptador solo transporta
+
+export interface PedidoLlm {
+  /** Id del modelo, del catálogo (`ia.modelo_bedrock`, `ia.modelo_vertex`). */
+  readonly modelo: string;
+  readonly instrucciones: string;
+  /** Textos de los vecinos, siempre aparte de las instrucciones (principio IV). */
+  readonly datos: readonly string[];
+  /** Esquema JSON de la respuesta. El núcleo valida; el adaptador solo lo pasa. */
+  readonly esquemaJson?: Readonly<Record<string, unknown>>;
+  readonly maxTokensSalida: number;
+  /** Tiempo máximo de la llamada (`ia.tiempo_max_s` en milisegundos). */
+  readonly limiteMs: number;
+}
+
+export interface RespuestaLlm {
+  readonly texto: string;
+  readonly tokensEntrada: number;
+  readonly tokensSalida: number;
+  readonly modelo: string;
+}
+
+/**
+ * - `tiempo`: pasó `limiteMs`;
+ * - `cuota`: el proveedor limitó el uso (429 o equivalente);
+ * - `rechazo`: el proveedor no aceptó el pedido (permiso, modelo o contenido);
+ * - `proveedor`: cualquier otra falla del proveedor o de la red.
+ */
+export type TipoErrorLlm = 'tiempo' | 'cuota' | 'rechazo' | 'proveedor';
+
+/** Error del puerto. Su mensaje nunca lleva el contenido del pedido ni de la respuesta. */
+export class ErrorLlm extends Error {
+  override readonly name = 'ErrorLlm';
+  readonly tipo: TipoErrorLlm;
+  constructor(tipo: TipoErrorLlm, mensaje: string) {
+    super(mensaje);
+    this.tipo = tipo;
+  }
+}
+
+export interface LlmProvider {
+  /** No guarda ni registra el contenido del pedido ni de la respuesta. Falla con `ErrorLlm`. */
+  completar(pedido: PedidoLlm): Promise<RespuestaLlm>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Identidad de los funcionarios (001/research.md D-09 y D-18; la detalla la 004)
+
+export interface SesionFuncionario {
+  /** El id que la base ve en `auth.uid()`. */
+  readonly funcionarioId: string;
+  /** Completó el segundo paso en esta sesión. */
+  readonly segundoFactor: boolean;
+  /** Sesión del botón "Entrar como funcionario de demostración" (ADR 0008). */
+  readonly demostracion: boolean;
+  readonly venceEn: Date;
+}
+
+/** Lo mínimo de las cabeceras de un pedido HTTP, sin atarse a una plataforma. */
+export interface CabecerasPedido {
+  get(nombre: string): string | null;
+}
+
+export interface IdentidadFuncionarios {
+  /** La sesión que traen las cabeceras del pedido, o `null` si no hay ninguna válida. */
+  sesion(cabeceras: CabecerasPedido): Promise<SesionFuncionario | null>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Opiniones (la 003 los amplía con su T004)
 
 export interface Opinion {
   readonly puntoId: string;
