@@ -6,12 +6,13 @@
 
 ## Summary
 
-Después de enviar la foto, el vecino da una calificación de 1 a 5, marca hasta 3 temas de su
-municipalidad y, si quiere, deja un comentario, todo en 10 segundos. El servidor valida que hubo
+Después de enviar la foto, el vecino da una calificación de 1 a 5, marca hasta `opinion.temas_max_por_opinion`
+temas de su municipalidad y, si quiere, deja un comentario, todo en 10 segundos. El servidor valida que hubo
 una captura real sin guardar la unión con ella y aplica una opinión por teléfono, punto y semana
 con un identificador que rota. Filtra nombres, DNI y teléfonos del comentario y lo deja solo para
-la moderación municipal. Los resultados se calculan en vistas que imponen la regla de 10
-opiniones en las últimas 4 semanas. Una huella de red temporal (48 h) separa los grupos
+la moderación municipal. Los resultados se calculan en vistas que imponen la regla de `opinion.minimo_publicar`
+opiniones en las últimas `opinion.ventana_semanas` semanas. Una huella de red temporal
+(`opinion.huella_red_horas`) separa los grupos
 coordinados sin bloquear a nadie. La adopción de puntos por correo queda para el piloto (fuera del MVP).
 
 Base común: [001/plan.md](../001-captura-guiada/plan.md) y
@@ -46,7 +47,7 @@ detectar grupos tarda menos de 300 ms en el servidor.
 - Ningún dato que identifique al teléfono de forma permanente (FR-007).
 - La IP nunca se guarda ni se registra (FR-019).
 - El comentario nunca es público (FR-009).
-- Regla de 10 opiniones en la base (D-45).
+- Regla de `opinion.minimo_publicar` en la base (D-45).
 - El filtro de datos personales no usa IA (D-42).
 
 **Scale/Scope**: Hasta unas 1000 opiniones por semana en el piloto; hasta 8 temas por
@@ -58,7 +59,7 @@ municipalidad.
 
 | Principio | Cómo lo cumple | Estado |
 |---|---|---|
-| I. Privacidad primero | Identificador semanal con clave que se borra; sin unión con la captura; IP solo como huella de 48 h; comentario filtrado sin original; el MVP no guarda correos. | ✅ |
+| I. Privacidad primero | Identificador semanal con clave que se borra; sin unión con la captura; IP solo como huella de `opinion.huella_red_horas`; comentario filtrado sin original; el MVP no guarda correos. | ✅ |
 | II. Vecinos sin cuenta | Opinión sin cuenta y sin contacto. | ✅ |
 | III. Seguridad verificable | RLS con comentarios solo para la municipalidad; `anon` solo lee vistas; límites de envío. | ✅ |
 | IV. La IA ayuda, no decide | No hay IA en esta especificación; el filtro es determinista. | ✅ n/a |
@@ -68,6 +69,7 @@ municipalidad.
 | VIII. Pruebas primero | Los límites de envío (FR-006) y el filtro (FR-008) se prueban antes (FR-018). | ✅ |
 | IX. Bilingüe, claro y accesible | Temas con texto es/en; escala con etiquetas y teclado (FR-014). | ✅ |
 | X a XII | Semillas de demostración; migraciones con RLS; nada se despliega. | ✅ |
+| XIII. Configurable con valores seguros | Cada número de comportamiento se lee del catálogo de parámetros (001/research.md D-17) por su clave; las pruebas usan los valores por defecto del catálogo, no literales. | ✅ |
 
 **Resultado**: pasa. Re-evaluado después de la fase 1: sin cambios.
 
@@ -93,7 +95,7 @@ packages/domain/src/
 ├── semana-lima.ts
 ├── filtro-datos-personales.ts   # D-42; lo reutilizan 005 y 006
 ├── grupos-coordinados.ts        # D-44
-└── resultados.ts                # regla de 10, ventana de 4 semanas
+└── resultados.ts                # opinion.minimo_publicar y opinion.ventana_semanas
 packages/ports/src/index.ts      # RepositorioOpiniones (actualizado), RepositorioTemas,
 server/src/
 ├── rutas/v1/opiniones.ts

@@ -57,7 +57,7 @@ por adaptador (D-14).
 **Constraints**:
 
 - La ubicación nunca se guarda (FR-004).
-- Funciona sin conexión hasta 24 h (FR-018).
+- Funciona sin conexión hasta `captura.envio_pendiente_max_horas` (FR-018).
 - Sin realidad aumentada (FR-011).
 - Cuerpo de cada pedido a la API: 6 MB como máximo; la foto va directo a S3.
 - Sin PostGIS (D-06); sin cron en Amplify (D-11).
@@ -70,7 +70,7 @@ puntos por obra y cientos de capturas por semana. Siete pantallas para el vecino
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Constitución 3.2.0.
+Constitución 3.3.0.
 
 | Principio | Cómo lo cumple este plan | Estado |
 |---|---|---|
@@ -86,6 +86,7 @@ Constitución 3.2.0.
 | X. Solo datos de demostración | Semillas de demostración (D-16). | ✅ |
 | XI. Amplify como lo indican AWS y su skill | Gen 3 según el skill `aws-amplify`; migraciones con `(select auth.uid())`; `db lint` en el CI; `preview` antes de producción. | ✅ |
 | XII. Agentes con límites | El plan no despliega; crear el bucket, conectar integraciones y desplegar quedan para Marco. | ✅ |
+| XIII. Configurable con valores seguros | Cada número de comportamiento se lee del catálogo de parámetros (001/research.md D-17) por su clave; las pruebas usan los valores por defecto del catálogo, no literales. | ✅ |
 | Flujo de desarrollo | Solo el workflow de cron del ADR 0009 se suma al CI. | ✅ |
 
 **Resultado**: pasa sin excepciones. Re-evaluado después de la fase 1: sin cambios.
@@ -133,7 +134,7 @@ server/src/
 packages/domain/src/
 ├── geo.ts                         # haversine, radio con margen, rumbo, ángulos
 ├── identificador-rotativo.ts
-├── captura.ts                     # tolerancias, modo de guía, reglas de 24 h y de un día
+├── captura.ts                     # tolerancias y plazos del catálogo (D-17), modo de guía
 └── opiniones.ts                   # existe
 packages/ports/src/index.ts        # RepositorioPuntos, RepositorioCapturas, AlmacenFotos,
                                    # ProveedorClaves, LlmProvider, Notificador, Reloj

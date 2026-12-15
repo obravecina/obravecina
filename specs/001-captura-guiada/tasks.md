@@ -28,6 +28,9 @@ su implementación y deben **fallar** antes de implementar.
   "Prerrequisitos fuera del código").
 - Ningún texto fijo en `apps/web`: todo va a `apps/web/src/i18n/es.ts` y `en.ts` (principio IX).
 - Ningún SDK de nube fuera de `packages/adapters-*` (principio VI).
+- Ningún número de comportamiento fijo en el código: se lee del catálogo de parámetros por su
+  clave (principio XIII, research.md D-17). Las pruebas usan los valores por defecto del
+  catálogo, no literales.
 - Antes de cada PR: `pnpm lint`, `pnpm typecheck` y `pnpm test`.
 
 ---
@@ -58,6 +61,7 @@ su implementación y deben **fallar** antes de implementar.
 - [ ] T011 [P] Pruebas en `packages/domain/src/identificador-rotativo.test.ts` con el nombre `FR-017`: el mismo token, ámbito y periodo dan el mismo id; periodos distintos dan ids sin relación; el id nunca contiene el token (research.md D-07).
 - [ ] T012 [P] Prueba pgTAP en `tests/db/claves_rotativas.test.sql`: `anon` y `authenticated` no pueden leer `claves_rotativas` (data-model.md `claves_rotativas`).
 - [ ] T013 [P] Prueba de Hono en `server/src/middleware/sin-registro-de-cuerpo.test.ts` con el nombre `FR-004`: el cuerpo de las rutas marcadas nunca llega al registrador.
+- [ ] T068 [P] Pruebas del catálogo de parámetros (principio XIII, research.md D-17) en `packages/domain/src/configuracion/catalogo.test.ts` y `tests/db/parametros.test.sql`: cada clave de 001 a 003 tiene tipo, unidad, defecto dentro de su rango, nivel, sentido de privacidad y textos es/en, igual que el inventario de la especificación 009; `valorVigente` devuelve el defecto si no hay otros niveles; un valor fuera de rango o en contra del sentido de privacidad se rechaza; `parametro_vigente` en SQL devuelve lo mismo que `valorVigente`.
 - [ ] T014 [P] Prueba de Hono en `server/src/rutas/cron.test.ts`: sin `X-Cron-Secret`, o con uno incorrecto, responde 401; dos llamadas en la misma ventana no repiten trabajo; existe un límite de uso (ADR 0009, research.md D-11).
 
 ### Implementación
@@ -73,6 +77,7 @@ su implementación y deben **fallar** antes de implementar.
 - [ ] T023 Migración de semillas `migrations/0004_semillas_demostracion.sql`: una municipalidad de demostración, una obra y tres puntos (con foto de referencia, sin foto y uno inactivo) para quickstart.md, solo con datos inventados (principio X).
 - [ ] T024 Rehacer `server/src/app.ts` con `basePath('/api')`, cabeceras de seguridad (CSP con `connect-src` del backend, HSTS, X-Frame-Options), respuestas de error en formato `Problema` (RFC 9457) y la ruta `/api/salud`; actualizar `server/src/app.test.ts`.
 - [ ] T025 Crear `server/src/contenedor.ts`, que elige los adaptadores por `OBRAVECINA_NUBE` (`aws | gcp | local`), con `local` como valor por defecto en desarrollo (research.md D-05).
+- [ ] T069 Implementar `packages/domain/src/configuracion/` (catálogo con las claves de 001 a 003 según el inventario de la especificación 009, `valorVigente`), el generador `tools/parametros/generar-migracion.ts` y la migración `migrations/0000_parametros.sql` (`parametros_defecto` y la función `parametro_vigente`, de solo lectura y sin `SECURITY DEFINER`), hasta que pase T068. Las tareas siguientes leen sus números de aquí.
 - [ ] T026 Implementar `server/src/middleware/sin-registro-de-cuerpo.ts` hasta que pase T013.
 - [ ] T027 Implementar `server/src/rutas/cron.ts` con el secreto comparado en tiempo constante, idempotencia por ventana y límite de uso, con una primera tarea que borra `claves_rotativas` vencidas, hasta que pase T014.
 - [ ] T028 [P] Implementar en `packages/adapters-aws/src/backend.ts` los repositorios de T017 con `@aws-amplifygen3/backend-client-js` como `service_role` (`awsCredentialsProvider`), y en `packages/adapters-aws/src/fotos.ts` el `AlmacenFotos` con `@aws-sdk/s3-presigned-post`, usando `BUCKET_NAME` y `BUCKET_REGION` (research.md D-04 y D-08). Sin conectarlos a ninguna cuenta.
@@ -111,7 +116,7 @@ sigue la guía y se obtiene una foto alineada sin iniciar sesión (quickstart.md
 ### Implementation for User Story 1
 
 - [ ] T043 [US1] Migración `migrations/0005_capturas.sql`: tabla de data-model.md `capturas` (`punto_id`, `capturada_en`, `modo_guia`, `captura_manual`, `ubicacion_imprecisa`, `id_anonimo_dia`, `estado`, `objeto`) con la unicidad y las transiciones de estado de data-model.md, grants, RLS y ninguna escritura de `anon`, hasta que pase T033.
-- [ ] T044 [P] [US1] Implementar `packages/domain/src/captura.ts` (tolerancias de research.md D-21, modo de guía, reglas de 24 h y de un día en Lima) hasta que pase T035.
+- [ ] T044 [P] [US1] Implementar `packages/domain/src/captura.ts` (tolerancias y plazos leídos del catálogo de T069 según research.md D-17 y D-21, modo de guía, regla de `captura.fotos_por_telefono_punto_dia` por día en la zona horaria del país) hasta que pase T035.
 - [ ] T045 [US1] Implementar `server/src/rutas/v1/puntos.ts` (`GET /v1/puntos/{codigo}` desde `v_puntos_publicos`, con `siluetaUrl` firmada o nula).
 - [ ] T046 [US1] Implementar `server/src/rutas/v1/capturas.ts`: `disponibilidad`, `POST /v1/capturas` (revalida el radio con `domain/geo`, calcula `id_anonimo_dia` con D-07, reserva y entrega el POST firmado de D-08) y `confirmar` (pasa a `en_cuarentena`; la revisión del servidor llega con 002), con el middleware de T026, hasta que pasen T032 y T034.
 - [ ] T047 [US1] Agregar a `server/src/rutas/cron.ts` la tarea que marca `vencida` cada reserva sin objeto a los 15 min (data-model.md, transiciones de `capturas`).
@@ -120,7 +125,7 @@ sigue la guía y se obtiene una foto alineada sin iniciar sesión (quickstart.md
 - [ ] T050 [P] [US1] Implementar `apps/web/src/privacidad/` (aviso versionado con el hash del texto del catálogo, aceptación en IndexedDB y la página `/privacidad`) según research.md D-26.
 - [ ] T051 [US1] Implementar `apps/web/src/punto/` (`/p/:codigo` y `/p/:codigo/llegada`, con distancia y dirección hasta el punto y el aviso de punto inactivo) según contracts/pantallas.md.
 - [ ] T052 [US1] Implementar `apps/web/src/captura/` (`/p/:codigo/captura`: explicaciones de permisos, aviso "No ingreses a la obra" fijo, silueta superpuesta, estados de la guía de contracts/pantallas.md con texto más vibración o sonido, disparo automático y botón manual a los 20 s) hasta que pasen T038, T040 y T041.
-- [ ] T053 [US1] Implementar `apps/web/src/cola/` (almacén `cola_envio` de data-model.md, teléfono; reintentos con `online`, al abrir la app y con Background Sync; vencimiento a las 24 h; pantalla `/pendientes`) hasta que pasen T037 y T042.
+- [ ] T053 [US1] Implementar `apps/web/src/cola/` (almacén `cola_envio` de data-model.md, teléfono; reintentos con `online`, al abrir la app y con Background Sync; vencimiento al cumplir `captura.envio_pendiente_max_horas`, que llega en `parametros` de la ficha del punto; pantalla `/pendientes`) hasta que pasen T037 y T042.
 - [ ] T054 [US1] Conectar la captura con el paso siguiente: entregar la foto al punto de entrada de 002 (`@obravecina/edge-blur`), con un difuminado falso detrás de una bandera solo en pruebas, hasta que 002 exista; la foto sin difuminar nunca va a `cola_envio` (FR-012).
 - [ ] T055 [US1] Agregar a `apps/web/src/i18n/es.ts` y `en.ts` todas las claves de la captura (aviso de seguridad, privacidad, permisos, guía, errores `errores.captura.<codigo>` del contrato y pendientes), y comprobar `pnpm test --grep "catalogos|sin-textos-fijos"` (FR-014).
 

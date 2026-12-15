@@ -61,7 +61,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problema' }
         '422':
-          description: Captura inexistente, de otro teléfono, de otro punto o de hace más de 24 h; temas inválidos.
+          description: Captura inexistente, de otro teléfono, de otro punto o más vieja que captura.envio_pendiente_max_horas; temas inválidos.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problema' }
@@ -70,7 +70,7 @@ paths:
   /v1/puntos/{codigo}/resultado:
     get:
       operationId: resultadoPunto
-      summary: Resultado de las últimas 4 semanas con la regla de 10 (FR-010).
+      summary: Resultado de las últimas opinion.ventana_semanas semanas con la regla de opinion.minimo_publicar (FR-010).
       parameters:
         - name: codigo
           in: path

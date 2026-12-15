@@ -8,7 +8,7 @@ Aquí van las propias de la opinión (D-40 en adelante).
 ## D-40. La opinión se valida contra la captura, sin quedar unida a ella
 
 - **Decision**: `POST /api/v1/opiniones` recibe el `capturaId` y el `tokenDispositivo`. El
-  servidor comprueba que la captura existe, es de ese punto, tiene menos de 24 h y que su
+  servidor comprueba que la captura existe, es de ese punto, tiene menos de `captura.envio_pendiente_max_horas` y que su
   `id_anonimo_dia` coincide con el que da ese token (D-07). Después guarda la opinión **sin el
   `capturaId`** (FR-001, FR-007).
 - **Rationale**: Exige una captura real sin dejar en la base una unión entre el identificador
@@ -54,8 +54,8 @@ Aquí van las propias de la opinión (D-40 en adelante).
   - **Cálculo**: `huella_red = HMAC(clave huella_red_dia, dirección IP del cliente)`. La IP sale
     del encabezado que pone el borde de Amplify; el adaptador de cada nube sabe cuál es.
   - **Dónde se guarda**: en la tabla `huellas_opinion`, separada, con `opinion_id`,
-    `huella_red`, `id_anonimo_semana` y `borrar_despues_de = creada + 48 h`.
-  - **Borrado**: el cron borra las huellas vencidas y las claves del día a las 48 h (FR-019).
+    `huella_red`, `id_anonimo_semana` y `borrar_despues_de = creada + opinion.huella_red_horas`.
+  - **Borrado**: el cron borra las huellas vencidas y las claves del día al cumplir `opinion.huella_red_horas` (FR-019).
   - **Registros**: un middleware quita la IP de todos los registros de la app. Los registros de
     acceso de la plataforma no se activan para estas rutas o se configuran sin IP (D-01,
     `logs-config`).
@@ -81,10 +81,12 @@ Aquí van las propias de la opinión (D-40 en adelante).
 
 - **Decision**: Funciones SQL de solo lectura, sin `SECURITY DEFINER`, expuestas en vistas
   públicas:
-  - `v_resultado_punto` y `v_resultado_obra`: últimas 4 semanas en ventana móvil;
+  - `v_resultado_punto` y `v_resultado_obra`: últimas `opinion.ventana_semanas` semanas en
+    ventana móvil;
   - `v_tendencia_semanal`: por semana.
 
-  Solo cuentan las opiniones `valida` y los grupos reintegrados. Cuando la base es menor que 10,
+  Solo cuentan las opiniones `valida` y los grupos reintegrados. Cuando la base es menor que `opinion.minimo_publicar` (leído con
+  `parametro_vigente`, 001/research.md D-17),
   las vistas devuelven `pocas_opiniones = true` y las cifras en nulo, así que la regla vale en
   la base, la API y la página (FR-010, FR-022, FR-023, SC-005). El dominio
   (`puedePublicarResultado`, que ya existe) se prueba igual.

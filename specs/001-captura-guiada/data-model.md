@@ -36,7 +36,7 @@ tabla. Las escrituras de vecinos entran por el servidor como `service_role` (D-0
 | `codigo` | `text` | único, 8 caracteres de un alfabeto sin ambigüedades (D-25) |
 | `nombre_publico` | `text` | hasta 60 caracteres (005, FR-018) |
 | `lat`, `lng` | `numeric(9,6)` | rangos geográficos válidos |
-| `radio_m` | `smallint` | 20 a 30 (FR-003) |
+| `radio_m` | `smallint` | dentro del rango de `captura.radio_validacion_m` (FR-003) |
 | `rumbo_ref` | `smallint` | 0 a 359 |
 | `inclinacion_ref` | `smallint` | −90 a 90 |
 | `estado` | `text` | `activo` \| `inactivo` |
@@ -48,7 +48,7 @@ tabla. Las escrituras de vecinos entran por el servidor como `service_role` (D-0
 |---|---|---|
 | `id` | `uuid` PK | |
 | `punto_id` | `uuid` FK → `puntos_foto` | obligatorio |
-| `capturada_en` | `timestamptz` | momento de la captura en el teléfono; no puede estar en el futuro ni tener más de 24 h al recibirse (FR-018) |
+| `capturada_en` | `timestamptz` | momento de la captura en el teléfono; no puede estar en el futuro ni tener más de `captura.envio_pendiente_max_horas` al recibirse (FR-018) |
 | `modo_guia` | `text` | `completa` \| `solo_silueta` \| `sin_silueta` \| `manual` (FR-016) |
 | `captura_manual` | `boolean` | FR-009 |
 | `ubicacion_imprecisa` | `boolean` | FR-003 |
@@ -89,7 +89,7 @@ Solo `service_role` la lee. No tiene políticas para `anon` ni para `authenticat
 |---|---|---|
 | `dispositivo` | `tokenDispositivo` (256 bits aleatorios) | permanente; se borra con los datos de la app |
 | `preferencias` | idioma, versión del aviso de privacidad aceptada (D-26) | permanente |
-| `cola_envio` | foto **difuminada**, `punto_codigo`, `capturada_en`, `modo_guia`, marcas, intentos | hasta 24 h desde la captura (FR-018) |
+| `cola_envio` | foto **difuminada**, `punto_codigo`, `capturada_en`, `modo_guia`, marcas, intentos | hasta `captura.envio_pendiente_max_horas` desde la captura (FR-018) |
 | `cache_puntos` | ficha del punto y silueta (también en la caché de Workbox) | hasta que cambie el punto |
 
 La foto sin difuminar no se guarda aquí: la regla es de la especificación 002, que solo permite

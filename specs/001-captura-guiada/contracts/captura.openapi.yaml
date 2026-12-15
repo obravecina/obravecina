@@ -97,7 +97,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problema' }
         '422':
-          description: Fuera del radio, punto inactivo o captura de hace más de 24 horas.
+          description: Fuera del radio, punto inactivo o captura más vieja que captura.envio_pendiente_max_horas.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problema' }
@@ -144,17 +144,27 @@ components:
       pattern: '^[A-Za-z0-9_-]{43}$'
     PuntoPublico:
       type: object
-      required: [codigo, nombrePublico, lat, lng, radioM, estado, obra]
+      required: [codigo, nombrePublico, lat, lng, radioM, estado, obra, parametros]
       properties:
         codigo: { $ref: '#/components/schemas/CodigoPunto' }
         nombrePublico: { type: string, maxLength: 60 }
         lat: { type: number, minimum: -90, maximum: 90 }
         lng: { type: number, minimum: -180, maximum: 180 }
-        radioM: { type: integer, minimum: 20, maximum: 30 }
+        radioM: { type: integer, description: Valor vigente de captura.radio_validacion_m para el punto. }
         rumboRef: { type: integer, minimum: 0, maximum: 359 }
         inclinacionRef: { type: integer, minimum: -90, maximum: 90 }
         estado: { type: string, enum: [activo, inactivo] }
         siluetaUrl: { type: [string, 'null'], format: uri, description: Nula si no hay foto aprobada (FR-010). }
+        parametros:
+          type: object
+          description: Valores vigentes del catálogo para este punto (001/research.md D-17).
+          required: [esperaGpsS, disparoManualTrasS, toleranciaRumboGrados, toleranciaInclinacionGrados, envioPendienteMaxHoras]
+          properties:
+            esperaGpsS: { type: integer, description: captura.espera_gps_s }
+            disparoManualTrasS: { type: integer, description: captura.disparo_manual_tras_s }
+            toleranciaRumboGrados: { type: integer, description: captura.tolerancia_rumbo_grados }
+            toleranciaInclinacionGrados: { type: integer, description: captura.tolerancia_inclinacion_grados }
+            envioPendienteMaxHoras: { type: integer, description: captura.envio_pendiente_max_horas }
         obra:
           type: object
           required: [nombre, estado]

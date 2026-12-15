@@ -4,6 +4,10 @@ Requisitos y preparación iguales a los de [001/quickstart.md](../001-captura-gu
 Además, los modelos de la versión vigente en `apps/web/public/modelos/` (se descargan con
 `pnpm modelos:obtener`, que verifica su SHA-256).
 
+
+Los escenarios usan los valores por defecto del catálogo de parámetros (especificación 009,
+principio XIII). Una prueba que cambia un valor lo dice de forma explícita.
+
 ## Escenarios
 
 | # | Qué probar | Cómo | Resultado esperado |

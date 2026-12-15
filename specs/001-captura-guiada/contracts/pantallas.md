@@ -15,7 +15,7 @@ Rutas de la PWA y lo que cada pantalla garantiza. Todos los textos salen del cat
 ## Estados de la guía (anunciados también por lector de pantalla)
 
 `buscando_ubicacion` → `fuera_del_radio` | `ubicacion_imprecisa` → `alineando` → `alineado`
-(500 ms estable) → `disparada`; en cualquier estado activo, a los 20 s aparece `manual_disponible`.
+(500 ms estable) → `disparada`; en cualquier estado activo, al cumplir `captura.disparo_manual_tras_s` aparece `manual_disponible`.
 
 ## Códigos de error que la pantalla traduce
 

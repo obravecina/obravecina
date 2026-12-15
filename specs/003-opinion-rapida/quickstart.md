@@ -4,6 +4,10 @@ Requisitos y preparación iguales a los de [001/quickstart.md](../001-captura-gu
 Las semillas de demostración traen temas base y un punto con 9 opiniones en las últimas 4
 semanas.
 
+
+Los escenarios usan los valores por defecto del catálogo de parámetros (especificación 009,
+principio XIII). Una prueba que cambia un valor lo dice de forma explícita.
+
 ## Escenarios
 
 | # | Qué probar | Cómo | Resultado esperado |
