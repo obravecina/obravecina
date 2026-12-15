@@ -24,6 +24,9 @@ Plug-in abierto (Apache-2.0) de participación ciudadana para obras públicas en
   te las pidan.
 - Esta preferencia va fuera del bloque de reglas de AWS para que una actualización del Toolkit
   no la borre.
+- **Bedrock, única excepción a "nada entre regiones":** se permite el perfil de inferencia
+  geográfico de EE. UU. `us.amazon.nova-2-lite-v1:0`, llamado siempre desde `us-east-2`. Están
+  prohibidos los perfiles `global.*` y crear recursos de Bedrock en otra región (ADR 0010).
 
 <!-- BEGIN AWS Agent Toolkit rules -->
 # AWS Guidance for the new AWS experience

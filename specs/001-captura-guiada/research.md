@@ -154,8 +154,9 @@ leyeron de la copia local del skill.
 
 - **Decision**: El puerto `ProveedorIA` actual pasa a llamarse `LlmProvider`, con operaciones
   concretas (`redactarBorrador`, `traducir`, `agrupar`). Adaptadores:
-  - `adapters-aws`: integración `bedrock` fijada a un modelo Amazon Nova (por `--arn`), con el
-    Vercel AI SDK (`ai`, `@ai-sdk/amazon-bedrock`);
+  - `adapters-aws`: integración `bedrock` fijada al perfil de inferencia geográfico de EE. UU.
+    `us.amazon.nova-2-lite-v1:0` (por `--arn`, en `us-east-2`), con el Vercel AI SDK (`ai`,
+    `@ai-sdk/amazon-bedrock`). El adaptador rechaza al arrancar cualquier modelo `global.*`;
   - un adaptador xAI (Grok), opcional y apagado por defecto, con su clave como secreto del
     entorno;
   - `adapters-gcp`: Vertex AI;
@@ -163,11 +164,10 @@ leyeron de la copia local del skill.
 
   Los textos de los vecinos van como datos, nunca como instrucciones (principio IV). Cada
   municipalidad tiene un tope mensual de gasto en IA (principio VII).
-- **Verificación pendiente antes de conectar Bedrock**: confirmar qué modelo Nova tiene acceso
-  bajo demanda en `us-east-2` (`aws bedrock list-foundation-models --region us-east-2`). Los
-  perfiles de inferencia `us.amazon.nova-*` pueden enrutar a otras regiones, y las reglas del
-  proyecto no permiten acciones entre regiones. Si solo existe por perfil, se decide con Marco
-  antes de conectar.
+- **Región (ADR 0010)**: en `us-east-2`, Nova 2 Lite solo se ofrece por inferencia entre
+  regiones. Se permite el perfil geográfico de EE. UU. (la llamada sale de `us-east-2` y se
+  procesa dentro de EE. UU.) y se prohíben los perfiles `global.*`. Antes de conectar se confirma
+  que el perfil existe (`aws bedrock list-inference-profiles --region us-east-2`).
 
 ### D-11. Tareas programadas: `/api/cron` llamado por GitHub Actions
 
@@ -179,10 +179,11 @@ leyeron de la copia local del skill.
 
 ### D-12. Correo saliente detrás del puerto `Notificador`
 
-- **Decision**: El backend de Amplify solo envía los correos de inicio de sesión. Los correos de
-  la app (adopción de puntos en 003, avisos de casos en 006) van por el puerto `Notificador`.
-  Habrá un adaptador de Amazon SES (configuración aparte, que hace Marco), uno de consola para lo
-  local y uno nulo. Ninguna especificación P1 depende de él.
+- **Decision**: El backend de Amplify solo envía los correos de inicio de sesión de los
+  funcionarios. El MVP no envía correos de la app: la adopción de puntos (003) y los avisos de
+  casos (006) quedan para el piloto, y los vecinos no dejan ningún contacto. En el piloto, esos
+  correos irán por el puerto `Notificador`, con un adaptador de Amazon SES (configuración aparte,
+  que hace Marco), uno de consola para lo local y uno nulo.
 
 ### D-13. PWA, idioma y accesibilidad
 

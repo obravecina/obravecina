@@ -155,7 +155,8 @@ pruebas que cruzan paquetes. Las pruebas unitarias viven junto a su código (`*.
 1. Crear la app con `aws amplifygen3 create --name obravecina` en `us-east-2`.
 2. Crear el bucket privado, con su cifrado, la política de TLS y el ciclo de vida de
    `cuarentena/`, y conectarlo con `integration connect s3` (D-08).
-3. Confirmar el modelo Nova disponible en `us-east-2` antes de conectar `bedrock` (D-10).
+3. Confirmar que el perfil `us.amazon.nova-2-lite-v1:0` existe en `us-east-2` antes de conectar
+   `bedrock` (D-10, ADR 0010).
 4. Cargar `CRON_SECRET` en GitHub Secrets y como secreto del entorno (D-11).
 
 Ningún agente hace estos pasos (principio XII).
