@@ -8,6 +8,27 @@
 
 **Input**: User description: "009 · Configuración y operación de la instalación. Rol "operación de la instalación" (super admin), fuera de las municipalidades, con doble factor obligatorio y sin excepción de demostración. Crea municipalidades y su primera administradora, marca la demostración, reinicia el doble factor de la última administradora y administra los valores de la instalación. No ve opiniones, comentarios ni preguntas de vecinos. El primer operador se crea con un comando de instalación, no desde la web. Perfiles de país como archivos versionados (config/paises/pe.json): ley de datos y enlace a la política, emergencias, identificador oficial de obra, zona horaria, idioma principal, detector de placas vigente. Otros países se suman por PR. Pantalla de configuración en el panel: cada nivel ve y cambia lo suyo dentro del rango, ve de dónde viene cada valor y puede volver al valor por defecto. Catálogo en packages/domain (sin nube). Valores en una tabla con RLS. Inventario: recorre 001 a 008 y pasa al catálogo cada número fijo (24 h, 2048 px, 500 KB, 14 días, 48 h, 6 h, 300 m, 12 puntos, umbral de 20, ±10°, ±5°, 20 s, 5 años, etc.) con su nivel y su rango. Nuevo: plazo de conservación de fotos (en cuarentena sin moderar, y aprobadas después del cierre de la obra). Propón valores por defecto en la clarificación. Sigue el principio XIII de la constitución 3.3.0 (ADR 0011)."
 
+## Clarifications
+
+### Session 2026-12-14
+
+- Q: ¿Cuánto tiempo se guardan las fotos en cuarentena sin moderar y las aprobadas después del
+  cierre de la obra? → A: 14 días en cuarentena sin moderar y 5 años desde el cierre de la obra
+  para las aprobadas. Las sin moderar son las de más riesgo, porque nadie revisó aún sus placas;
+  el panel avisa cuando una foto está por vencer. Los dos plazos quedan pendientes de
+  confirmación legal en el piloto, como la auditoría.
+- Q: ¿Un nivel puede estrechar el rango que les queda a los niveles de abajo? → A: Sí. Cada nivel
+  fija su valor dentro del rango que recibe y puede estrecharlo para los de abajo.
+- Q: ¿Qué rol municipal puede cambiar los valores de una obra o un punto? → A: Solo la
+  administración, para los parámetros del catálogo. Los datos propios del punto que la moderación
+  ajusta al aprobar una propuesta (especificación 005: ubicación, rumbo, nombre público) no son
+  parámetros y siguen igual.
+- Q: ¿Qué auditoría puede ver el operador? → A: La de la instalación y, en las auditorías de las
+  municipalidades, solo las entradas de sus propias acciones.
+- Q: ¿Cómo se agrega un segundo operador? → A: Un operador lo invita desde la web, con doble
+  factor obligatorio y registro en la auditoría. Los demás operadores ven un aviso del alta en su
+  siguiente ingreso, y nadie puede dar de baja al último operador.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Instalar ObraVecina y crear el primer operador (Priority: P1)
@@ -33,8 +54,13 @@ operación, y que la web no ofrece ninguna forma de crear operadores sin sesión
 3. **Given** cualquier visitante sin sesión, **When** busca una forma de crear un operador desde la
    web, **Then** no existe.
 4. **Given** una instalación que ya tiene un operador, **When** se corre otra vez el comando de
-   instalación, **Then** no crea nada y lo explica, salvo que se le pida de forma explícita
-   agregar otro operador.
+   instalación, **Then** no crea nada y explica que los operadores nuevos se invitan desde el
+   panel de operación.
+5. **Given** un operador con sesión, **When** invita a otro operador, **Then** el invitado debe
+   configurar su doble factor al entrar, el alta queda en la auditoría y los demás operadores ven
+   un aviso del alta en su siguiente ingreso.
+6. **Given** una instalación con un solo operador activo, **When** alguien intenta darlo de baja,
+   **Then** el sistema lo rechaza.
 
 ---
 
@@ -83,6 +109,8 @@ se rechaza.
    casos o fotos sin aprobar, **Then** el sistema lo rechaza y lo registra.
 2. **Given** un operador con sesión, **When** abre una municipalidad, **Then** ve solo sus datos
    de alta, sus administradoras (sin sus datos de acceso) y sus valores de configuración.
+3. **Given** un operador con sesión, **When** consulta la auditoría de una municipalidad,
+   **Then** ve solo las entradas de sus propias acciones.
 
 ---
 
@@ -172,7 +200,7 @@ identificador de obra.
 ### User Story 7 - Plazos de conservación de fotos (Priority: P2)
 
 Las fotos no se guardan para siempre. Una foto en cuarentena que nadie moderó se borra al cumplir
-su plazo. Una foto aprobada se conserva mientras la obra está activa y se borra al cumplir el
+su plazo, y antes el panel avisa que está por vencer. Una foto aprobada se conserva mientras la obra está activa y se borra al cumplir el
 plazo contado desde el cierre de la obra. Las fotos rechazadas se borran al rechazarlas.
 
 **Why this priority**: Es el principio I y la Ley 29733: no guardar datos más tiempo del que
@@ -190,6 +218,9 @@ pública deja de mostrarla y el borrado queda en la auditoría.
    `fotos.aprobadas_tras_cierre_dias` desde el cierre, **Then** las fotos se borran, el
    time-lapse lo indica y el borrado queda en la auditoría.
 3. **Given** una foto rechazada, **When** se rechaza, **Then** se borra de inmediato.
+4. **Given** una foto en cuarentena a `fotos.aviso_por_vencer_dias` o menos de su plazo,
+   **When** una funcionaria abre la cola de moderación, **Then** la foto aparece primero, marcada
+   "Por vencer", con la fecha en que se borrará.
 
 ---
 
@@ -225,7 +256,7 @@ pública deja de mostrarla y el borrado queda en la auditoría.
   II) MUST NOT aplicarse a este rol.
 - **FR-002**: El primer operador MUST crearse con un comando de instalación que requiere acceso a
   la infraestructura. La web MUST NOT ofrecer ninguna forma de crear operadores sin una sesión de
-  operador.
+  operador. Los operadores siguientes se invitan desde la web (FR-023).
 - **FR-003**: Un operador MUST poder crear municipalidades, invitar a su primera administradora,
   marcar como máximo una municipalidad de demostración por instalación y administrar los valores
   del nivel "instalación".
@@ -236,7 +267,9 @@ pública deja de mostrarla y el borrado queda en la auditoría.
   de la IA ni fotos sin aprobar de ninguna municipalidad. La separación MUST garantizarse en la
   base de datos (row-level security), no solo en la pantalla.
 - **FR-006**: Cada acción del operador MUST quedar en una auditoría de la instalación y, si toca a
-  una municipalidad, también en la auditoría de esa municipalidad.
+  una municipalidad, también en la auditoría de esa municipalidad. El operador MUST poder leer la
+  auditoría de la instalación y, en las auditorías de las municipalidades, solo las entradas de
+  sus propias acciones.
 - **FR-007**: Todo parámetro de comportamiento MUST vivir en un catálogo único con: clave, tipo,
   unidad, valor por defecto, rango permitido, nivel más bajo que lo puede cambiar, sentido de
   privacidad (si lo tiene) y explicación en español e inglés (principios IX y XIII).
@@ -244,7 +277,9 @@ pública deja de mostrarla y el borrado queda en la auditoría.
   → país → instalación → municipalidad → obra o punto. Rige el valor del nivel más bajo que lo
   fijó.
 - **FR-009**: Cada nivel MUST poder fijar un valor solo dentro del rango que recibe del nivel de
-  arriba, y MAY estrechar ese rango para los niveles de abajo.
+  arriba, y MUST poder estrechar ese rango para los niveles de abajo. Si un rango estrechado deja
+  fuera un valor de abajo, ese valor pasa al límite más cercano, con aviso y entrada de
+  auditoría.
 - **FR-010**: Los parámetros con sentido de privacidad MUST moverse solo hacia más privacidad
   respecto del valor vigente del nivel de arriba. Ningún parámetro MUST poder debilitar los
   principios I a V; los que los fijan del todo (por ejemplo, una opinión por persona, punto y
@@ -255,7 +290,9 @@ pública deja de mostrarla y el borrado queda en la auditoría.
   origen, el rango permitido para ese nivel y su explicación, y MUST permitir volver al valor
   heredado.
 - **FR-013**: Solo el operador (nivel instalación) y el rol de administración de la municipalidad
-  (niveles municipalidad, obra y punto) MUST poder cambiar valores. Los demás roles MAY verlos.
+  (niveles municipalidad, obra y punto) MUST poder cambiar valores del catálogo. Los demás roles
+  MAY verlos. Los datos propios de un punto que la moderación ajusta al aprobar una propuesta
+  (especificación 005: ubicación, rumbo, nombre público) no son parámetros y no cambian.
 - **FR-014**: Los valores de los niveles instalación, municipalidad, obra y punto MUST guardarse
   con row-level security: cada municipalidad lee y cambia solo los suyos; la sesión de
   demostración solo los de la municipalidad de demostración.
@@ -274,13 +311,20 @@ pública deja de mostrarla y el borrado queda en la auditoría.
 - **FR-019**: Una foto en cuarentena sin moderar MUST borrarse al cumplir
   `fotos.cuarentena_max_dias`. Una foto rechazada MUST borrarse al rechazarla. Una foto aprobada
   MUST borrarse al cumplir `fotos.aprobadas_tras_cierre_dias` desde el cierre de la obra; si la
-  obra se reabre, el plazo se suspende.
+  obra se reabre, el plazo se suspende. La cola de moderación (especificación 004) MUST mostrar
+  primero, marcadas "Por vencer" y con su fecha de borrado, las fotos a
+  `fotos.aviso_por_vencer_dias` o menos de su plazo.
 - **FR-020**: Cada borrado por plazo MUST quedar en la auditoría (cuántas fotos, de qué obra y
   por qué plazo), sin guardar las fotos.
 - **FR-021**: Todos los textos de la pantalla de configuración, del panel de operación y de las
   explicaciones de cada parámetro MUST existir en español e inglés (principio IX).
 - **FR-022**: Las pruebas automáticas de la herencia, los rangos, el sentido de privacidad y los
   permisos del operador MUST escribirse antes de implementarlos (principio VIII).
+- **FR-023**: Un operador MUST poder invitar a otro operador desde el panel de operación. El
+  invitado MUST configurar su doble factor antes de ver el panel, el alta MUST quedar en la
+  auditoría de la instalación y los demás operadores MUST ver un aviso del alta en su siguiente
+  ingreso.
+- **FR-024**: El sistema MUST rechazar la baja del último operador activo de la instalación.
 
 ### Inventario de parámetros
 
@@ -338,10 +382,11 @@ columna "Cambia desde" dice el nivel más bajo que puede fijar el valor. "Privac
 | `api.limite_sin_clave_por_min` | 60 | 10–300 | I | | 008 FR-007 |
 | `api.limite_con_clave_por_min` | 600 | 60–3000 | M | | 008 FR-007 |
 | `cron.intervalo_horas` | 6 h | 6 h | Solo código | | ADR 0009 |
-| `fotos.cuarentena_max_dias` | 30 días | 7–30 días | M | ↓ | Nuevo (FR-019) |
+| `fotos.cuarentena_max_dias` | 14 días | 7–14 días | M | ↓ | Nuevo (FR-019) |
 | `fotos.aprobadas_tras_cierre_dias` | 1825 días (5 años) | 365–1825 días | M | ↓ | Nuevo (FR-019) |
+| `fotos.aviso_por_vencer_dias` | 3 días | 1–7 días | M | | Nuevo (FR-019) |
 
-Los valores de `fotos.*` son una propuesta pendiente de aclaración.
+Los plazos de `fotos.*` quedan pendientes de confirmación legal en el piloto.
 
 ### Key Entities
 
@@ -353,7 +398,8 @@ Los valores de `fotos.*` son una propuesta pendiente de aclaración.
   identificador oficial de obra, zona horaria, idioma principal, detector de placas vigente y
   valores de parámetros del país.
 - **Operador de la instalación**: persona con el rol de operación, fuera de toda municipalidad,
-  con doble factor obligatorio y códigos de recuperación guardados solo como hash.
+  con doble factor obligatorio, códigos de recuperación guardados solo como hash, estado (invitado,
+  activo o de baja) y quién lo invitó.
 - **Municipalidad**: nombre, país, marca de demostración y administradoras (amplía la 004).
 - **Entrada de auditoría de la instalación**: operador, acción, objetivo, motivo y fecha.
 
@@ -375,6 +421,8 @@ Los valores de `fotos.*` son una propuesta pendiente de aclaración.
   el código (verificado con un perfil de demostración).
 - **SC-007**: En pruebas con el reloj adelantado, el 100% de las fotos se borra a tiempo según
   su plazo, y ninguna foto de una obra activa se borra por el plazo posterior al cierre.
+- **SC-008**: El 100% de los intentos de dar de baja al último operador activo falla, y el 100%
+  de las altas de operadores aparece como aviso a los demás operadores en su siguiente ingreso.
 
 ## Assumptions
 
@@ -389,3 +437,10 @@ Los valores de `fotos.*` son una propuesta pendiente de aclaración.
   plataforma (por ejemplo, `ia.tiempo_max_s` queda por debajo del tiempo máximo de una función).
 - La semana va de lunes a domingo en la zona horaria del perfil de país.
 - Los textos del catálogo de parámetros viven en el catálogo de mensajes es/en.
+- Pendiente del piloto: el oficial de datos o el área legal de cada municipalidad confirma los
+  plazos de conservación de fotos (`fotos.cuarentena_max_dias` y
+  `fotos.aprobadas_tras_cierre_dias`), como el de la auditoría (especificación 004); mientras
+  tanto valen los valores por defecto.
+- Los detalles internos de los algoritmos que no cambian lo que se promete (tamaños de
+  procesamiento, umbral de IoU, calidad de codificación, tiempos de estabilidad) no son
+  parámetros: quedan en el código con nombre y prueba (001/research.md D-17).

@@ -37,5 +37,5 @@
   repositorio. La ubicación exacta queda para el plan.
 - El inventario de parámetros usa claves con nombre técnico porque son el vocabulario común entre
   las especificaciones 001 a 008 y la pantalla de configuración.
-- Los plazos de conservación de fotos (`fotos.*`) son una propuesta que confirma
-  `/speckit-clarify`.
+- Los plazos de conservación de fotos (`fotos.*`) los confirmó `/speckit-clarify` (14 días y
+  5 años), pendientes de confirmación legal en el piloto.
