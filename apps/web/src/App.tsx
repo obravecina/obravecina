@@ -6,6 +6,7 @@ import { Pendientes } from './cola/Pendientes.js';
 import { Enlace, useRuta } from './componentes/Enlace.js';
 import { SelectorIdioma } from './componentes/SelectorIdioma.js';
 import { tokenDispositivo } from './dispositivo/token.js';
+import { Mapa } from './mapa/Mapa.js';
 import { PaginaPrivacidad } from './privacidad/AvisoPrivacidad.js';
 import { PantallaPunto } from './punto/PantallaPunto.js';
 
@@ -33,6 +34,7 @@ export function App() {
     <>
       <header>
         <SelectorIdioma />
+        <Enlace href="/mapa">{t('mapa.enlace')}</Enlace>{' '}
         <Enlace href="/pendientes">{t('pendientes.enlace')}</Enlace>
       </header>
       {vencidas > 0 && <p role="alert">{t('pendientes.vencidas', { n: vencidas })}</p>}
@@ -42,6 +44,8 @@ export function App() {
         <PaginaPrivacidad />
       ) : ruta === '/pendientes' ? (
         <Pendientes />
+      ) : ruta === '/mapa' || ruta === '/mapa/' ? (
+        <Mapa />
       ) : (
         <main>
           <h1>{t('app.nombre')}</h1>

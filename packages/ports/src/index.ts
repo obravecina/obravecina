@@ -43,11 +43,24 @@ export interface FichaPunto {
   readonly siluetaObjeto: string | null;
 }
 
+/** Rectángulo del mapa, en grados decimales: oeste, sur, este, norte. */
+export interface RectanguloMapa {
+  readonly oeste: number;
+  readonly sur: number;
+  readonly este: number;
+  readonly norte: number;
+}
+
 export interface RepositorioPuntos {
   /** El punto con ese código, activo o no; `undefined` si no existe. */
   porCodigo(codigo: string): Promise<PuntoFoto | undefined>;
   /** La ficha pública; `undefined` si no existe o su obra no es visible. */
   fichaPublica(codigo: string): Promise<FichaPunto | undefined>;
+  /**
+   * Fichas de puntos activos dentro del rectángulo, ordenadas por código y como mucho `limite`
+   * (GET /v1/mapa/puntos). No recibe la ubicación del vecino.
+   */
+  listarFichasEnBbox(rectangulo: RectanguloMapa, limite: number): Promise<readonly FichaPunto[]>;
 }
 
 export type ModoGuia = 'completa' | 'solo_silueta' | 'sin_silueta' | 'manual';

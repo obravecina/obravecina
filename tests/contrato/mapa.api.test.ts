@@ -132,7 +132,9 @@ describe('contrato de GET /v1/mapa/puntos (T059)', () => {
       let resto = n;
       let texto = '';
       for (let i = 0; i < 8; i++) {
-        texto = alfabeto[resto % alfabeto.length]! + texto;
+        const letra = alfabeto[resto % alfabeto.length];
+        if (!letra) throw new Error('alfabeto del código vacío');
+        texto = letra + texto;
         resto = Math.floor(resto / alfabeto.length);
       }
       return texto;

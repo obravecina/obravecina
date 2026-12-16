@@ -168,13 +168,13 @@ completa la captura.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T059 [P] [US3] Prueba de contrato de `GET /v1/mapa/puntos` (bbox válido e inválido, 500 puntos como máximo) en `tests/contrato/mapa.api.test.ts`.
-- [ ] T060 [P] [US3] Prueba e2e en `tests/e2e/mapa.spec.ts` con el nombre `FR-001`: desde el mapa se abre la llegada del punto con la distancia; dentro del radio se ofrece la cámara.
+- [x] T059 [P] [US3] Prueba de contrato de `GET /v1/mapa/puntos` (bbox válido e inválido, 500 puntos como máximo) en `tests/contrato/mapa.api.test.ts`.
+- [x] T060 [P] [US3] Prueba e2e en `tests/e2e/mapa.spec.ts` con el nombre `FR-001`: desde el mapa se abre la llegada del punto con la distancia; dentro del radio se ofrece la cámara.
 
 ### Implementation for User Story 3
 
-- [ ] T061 [US3] Implementar `GET /v1/mapa/puntos` en `server/src/rutas/v1/puntos.ts` hasta que pase T059.
-- [ ] T062 [US3] Implementar `apps/web/src/mapa/` con MapLibre GL y el PMTiles de la zona de demostración servido desde `apps/web/public/mapas/`, sin teselas de terceros (research.md D-23), hasta que pase T060.
+- [x] T061 [US3] Implementar `GET /v1/mapa/puntos` en `server/src/rutas/v1/puntos.ts` hasta que pase T059.
+- [x] T062 [US3] Implementar `apps/web/src/mapa/` con MapLibre GL y el PMTiles de la zona de demostración servido desde `apps/web/public/mapas/`, sin teselas de terceros (research.md D-23), hasta que pase T060.
 
 **Checkpoint**: Las tres historias funcionan por separado.
 

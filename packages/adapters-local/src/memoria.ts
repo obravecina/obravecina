@@ -16,6 +16,7 @@ import {
   type Reloj,
   type RepositorioCapturas,
   type RepositorioOpiniones,
+  type RectanguloMapa,
   type RepositorioPuntos,
   type ResultadoReserva,
   type SubidaFirmada,
@@ -56,6 +57,28 @@ export class RepositorioPuntosEnMemoria implements RepositorioPuntos {
         siluetaObjeto: p.fotoReferenciaId ? `reducidas/${p.fotoReferenciaId}-silueta.webp` : null,
       }
     );
+  }
+
+  async listarFichasEnBbox(
+    rectangulo: RectanguloMapa,
+    limite: number,
+  ): Promise<readonly FichaPunto[]> {
+    const fichas: FichaPunto[] = [];
+    for (const codigo of [...this.#porCodigo.keys()].sort()) {
+      const ficha = await this.fichaPublica(codigo);
+      if (!ficha || ficha.estado !== 'activo') continue;
+      if (
+        ficha.lng < rectangulo.oeste ||
+        ficha.lng > rectangulo.este ||
+        ficha.lat < rectangulo.sur ||
+        ficha.lat > rectangulo.norte
+      ) {
+        continue;
+      }
+      fichas.push(ficha);
+      if (fichas.length === limite) break;
+    }
+    return fichas;
   }
 }
 

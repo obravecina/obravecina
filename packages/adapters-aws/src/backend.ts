@@ -11,6 +11,7 @@ import type {
   PuntoFoto,
   RegistroCron,
   RepositorioCapturas,
+  RectanguloMapa,
   RepositorioPuntos,
   ResultadoReserva,
 } from '@obravecina/ports';
@@ -156,6 +157,24 @@ export class RepositorioPuntosAmplify implements RepositorioPuntos {
       .maybeSingle<FilaFicha>();
     if (error) throw new ErrorDatos('la lectura de la ficha del punto', error.code);
     return data ? aFicha(data) : undefined;
+  }
+
+  async listarFichasEnBbox(
+    rectangulo: RectanguloMapa,
+    limite: number,
+  ): Promise<readonly FichaPunto[]> {
+    const { data, error } = await this.#cliente
+      .from('v_puntos_publicos')
+      .select(COLUMNAS_FICHA)
+      .eq('estado', 'activo')
+      .gte('lng', rectangulo.oeste)
+      .lte('lng', rectangulo.este)
+      .gte('lat', rectangulo.sur)
+      .lte('lat', rectangulo.norte)
+      .order('codigo', { ascending: true })
+      .limit(limite);
+    if (error) throw new ErrorDatos('la lista de puntos del mapa', error.code);
+    return ((data ?? []) as FilaFicha[]).map(aFicha);
   }
 }
 

@@ -3,3 +3,4 @@ export * from './configuracion/index.js';
 export * from './geo.js';
 export * from './identificador-rotativo.js';
 export * from './captura.js';
+export * from './mapa.js';
