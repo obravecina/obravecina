@@ -108,6 +108,27 @@ describe('validarEntorno (D-05)', () => {
       validarEntorno({ OBRAVECINA_NUBE: 'aws', ...VARIABLES_AWS, BUCKET_REGION: '' }),
     ).toThrow(/BUCKET_REGION/);
   });
+
+  it('OBRAVECINA_IA=vertex sin GOOGLE_VERTEX_PROJECT no arranca, y el error no muestra valores', () => {
+    const entorno = {
+      OBRAVECINA_NUBE: 'aws',
+      ...VARIABLES_AWS,
+      OBRAVECINA_IA: 'vertex',
+      GOOGLE_VERTEX_LOCATION: 'us-central1',
+    };
+    let error: unknown;
+    try {
+      validarEntorno(entorno);
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(ErrorConfiguracion);
+    const mensaje = (error as Error).message;
+    expect(mensaje).toContain('GOOGLE_VERTEX_PROJECT');
+    for (const valor of Object.values(entorno)) {
+      if (valor) expect(mensaje).not.toContain(valor);
+    }
+  });
 });
 
 describe('crearContenedor (D-05)', () => {
@@ -121,14 +142,37 @@ describe('crearContenedor (D-05)', () => {
     expect(contenedor.notificador()).toBeDefined();
   });
 
-  it('un adaptador que todavía no existe falla al pedirlo, con un mensaje claro', () => {
+  it('con OBRAVECINA_IA=vertex y sus variables, crea el proveedor de Vertex', () => {
     const contenedor = crearContenedor({
       OBRAVECINA_NUBE: 'aws',
       ...VARIABLES_AWS,
       OBRAVECINA_IA: 'vertex',
       GOOGLE_VERTEX_PROJECT: 'proyecto-de-prueba',
-      GOOGLE_VERTEX_LOCATION: 'us-east5',
+      GOOGLE_VERTEX_LOCATION: 'us-central1',
     });
-    expect(() => contenedor.llm()).toThrow(/vertex/);
+    expect(contenedor.eleccion.ia).toBe('vertex');
+    expect(contenedor.llm()).toBeDefined();
+  });
+
+  it('la IA fija se crea sin variables de nube', () => {
+    const contenedor = crearContenedor({
+      OBRAVECINA_NUBE: 'local',
+      OBRAVECINA_S3_ENDPOINT: 'http://localhost:8333',
+      OBRAVECINA_S3_BUCKET: 'fotos-de-prueba',
+      OBRAVECINA_S3_ACCESS_KEY: 'clave-de-prueba',
+      OBRAVECINA_S3_SECRET_KEY: 'secreto-de-prueba',
+    });
+    expect(contenedor.eleccion.ia).toBe('fija');
+    expect(contenedor.llm()).toBeDefined();
+  });
+
+  it('un adaptador que todavía no existe falla al pedirlo, con un mensaje claro', () => {
+    const contenedor = crearContenedor({
+      OBRAVECINA_NUBE: 'aws',
+      ...VARIABLES_AWS,
+      OBRAVECINA_IA: 'xai',
+      XAI_API_KEY: 'clave-de-prueba',
+    });
+    expect(() => contenedor.llm()).toThrow(/xai/);
   });
 });

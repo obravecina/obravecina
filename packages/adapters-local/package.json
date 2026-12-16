@@ -17,6 +17,7 @@
     "@obravecina/ports": "workspace:*"
   },
   "devDependencies": {
+    "@obravecina/domain": "workspace:*",
     "@types/node": "^26.6.12",
     "typescript": "catalog:"
   }

@@ -367,6 +367,12 @@ importers:
 
   packages/adapters-gcp:
     devDependencies:
+      '@obravecina/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -383,6 +389,9 @@ importers:
         specifier: workspace:*
         version: link:../ports
     devDependencies:
+      '@obravecina/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
