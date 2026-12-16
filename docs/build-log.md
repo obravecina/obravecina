@@ -987,6 +987,10 @@ creó ningún recurso de AWS.
     registros del servidor no guardan el cuerpo del pedido de captura.
   - Escenario 9: `pnpm test --grep "catalogos|sin-textos-fijos"` tampoco corre por `--grep`.
     `pnpm test catalogos sin-textos-fijos` pasó 11 pruebas. `pnpm test:e2e --grep a11y` pasó 3.
+  - Gitleaks marcó el valor falso `PGRST_JWT_SECRET` de `server/src/contenedor.test.ts`
+    (`generic-api-key`, commit `abbd003`). No es una credencial. La prueba pasó a un texto de
+    menor entropía y la huella de ese commit quedó en `.gitleaksignore`, porque el escaneo
+    recorre todo el historial.
   - Comprobación final: `pnpm lint`, `pnpm typecheck`, `pnpm test` (506 pasan, 62 omitidas),
     `pnpm test:db`, `pnpm test:e2e` (19 pasan). También pasaron el build del servidor y el build
     de la web con `VITE_DIFUMINADO_FALSO=1`; `tests/despliegue/sin-difuminado-falso.sh` confirmó

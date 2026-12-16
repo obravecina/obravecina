@@ -158,7 +158,7 @@ describe('crearContenedor (D-05)', () => {
     const contenedor = crearContenedor({
       OBRAVECINA_NUBE: 'local',
       OBRAVECINA_POSTGREST_URL: 'http://localhost:3009',
-      PGRST_JWT_SECRET: 'secreto-jwt-de-prueba-de-32b',
+      PGRST_JWT_SECRET: 'secreto-de-prueba',
       OBRAVECINA_S3_ENDPOINT: 'http://localhost:8333',
       OBRAVECINA_S3_BUCKET: 'fotos-de-prueba',
       OBRAVECINA_S3_ACCESS_KEY: 'clave-de-prueba',
