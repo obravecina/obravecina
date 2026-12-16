@@ -9,7 +9,7 @@ import {
 } from '@obravecina/domain';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { encolar } from '../cola/cola.js';
+import { encolar, pedirEnvioEnSegundoPlano } from '../cola/cola.js';
 import { enviarEntrada } from '../cola/envio.js';
 import { ExplicacionPermisos } from '../componentes/ExplicacionPermisos.js';
 import { tokenDispositivo } from '../dispositivo/token.js';
@@ -98,6 +98,7 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
       : 'reintentar';
     if (r === 'reintentar') {
       await encolar({ ...entrada, difuminada: true }, punto.parametros.envioPendienteMaxHoras);
+      pedirEnvioEnSegundoPlano();
     }
     const claves = {
       enviada: 'captura.enviada',

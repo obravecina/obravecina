@@ -828,6 +828,29 @@ Rama `feat/001-historia-1-pantallas`. Pruebas primero en cada tarea.
   `sin_silueta`, con la orientación emulada. Playwright 1.66 no corre en macOS 12: los e2e se
   corrieron en la imagen `mcr.microsoft.com/playwright:v1.66.0-noble`. El CI todavía no los corre.
 
+## 2026-12-15: pendientes de la revisión del PR #15, `/pendientes` y Background Sync
+
+Rama `feat/001-pendientes-revision-pr15`. Pruebas primero.
+
+- **Difuminado falso fuera del build:** el CI construye la web con `VITE_DIFUMINADO_FALSO=1` (el
+  peor caso) y `tests/despliegue/sin-difuminado-falso.sh` falla si la variable o el resultado fijo
+  del difuminado falso aparecen en `apps/web/dist`.
+- **Ubicación:** una prueba revisa toda la base del teléfono, Web Storage y la consola después de
+  `encolar` y de un reintento: la ubicación solo está en `ubicacion` de su entrada de `cola_envio`.
+- **Aviso de privacidad (D-26):** la versión cubre todas las claves `privacidad` (título y puntos
+  del aviso, y la página) en es y en. Una prueba cambia cada texto en inglés y ve cambiar la versión.
+- **Reenvío desde la cola:** `tests/contrato/cola-reenvio.test.ts` une la cola de la web con el
+  servidor en memoria. Si el teléfono se cae después de confirmar, el reenvío recibe 409 y la cola
+  la borra; si se cae antes de confirmar, retoma la misma reserva. El servidor queda con una sola
+  captura en los dos casos.
+- **CORS del bucket:** `cors.json` permite GET (siluetas) y POST (subida) solo desde el origen del
+  entorno; `crear-bucket.sh` verifica los dos métodos. Marco lo aplica a `preview`.
+- **E2E en el CI:** un job `e2e` en Ubuntu instala Chromium y corre `pnpm test:e2e` en cada PR.
+- **T053:** pantalla `/pendientes` (lista sin la ubicación, con su vencimiento, y botón para
+  borrar). El service worker pasa a `injectManifest` (`apps/web/src/sw.ts`) con la misma caché de
+  D-24 y un manejador de Background Sync que envía la cola con la app cerrada. Si algo venció, no
+  hace nada: la app lo borra al abrirse y avisa (FR-018), cosa que el service worker no puede.
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de
@@ -862,7 +885,8 @@ Rama `feat/001-historia-1-pantallas`. Pruebas primero en cada tarea.
 - Para `preview`, Marco define `OBRAVECINA_NUBE=aws` y el secreto `CRON_SECRET` en el entorno y en
   GitHub Secrets (pasos en `platform/aws/README.md`), despliega y recién después define
   `OBRAVECINA_URL`.
-- Historia 1 de la 001, parte web: T036, T038 a T042, T048 a T052, T054, la pantalla
-  `/pendientes` y Background Sync de T053, y el resto de las claves de T055.
+- Historia 1 de la 001, parte web: T036, T038 a T042, T048 a T052, T054 y el resto de las claves
+  de T055.
+- Aplicar el CORS nuevo (GET y POST) al bucket de `preview` con `crear-bucket.sh`.
 - Una reserva `vencida` bloquea ese punto el resto del día para ese teléfono. Si en el campo
   molesta, habría que permitir `vencida → reservada` (cambio de data-model.md).

@@ -83,6 +83,11 @@ export const en: Catalogo = {
     },
   },
   pendientes: {
+    enlace: 'Pending',
+    titulo: 'Photos waiting to be sent',
+    vacia: 'You have no pending photos. Photos you take without signal will appear here.',
+    foto: 'Point {{codigo}}, taken on {{tomada}}. Deleted if not sent before {{vence}}.',
+    borrar: 'Delete the photo of point {{codigo}}',
     vencidas: '{{n}} pending photos were deleted because they could not be sent in time.',
   },
   parametros: {

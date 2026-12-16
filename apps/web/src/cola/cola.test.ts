@@ -4,6 +4,7 @@ import { abrirBd } from '../dispositivo/token.js';
 import {
   borrar,
   encolar,
+  enviarEnSegundoPlano,
   enviarPendientes,
   ErrorCola,
   listar,
@@ -167,6 +168,44 @@ describe('cola_envio', () => {
     expect((await listar(fabrica))[0]?.intentos).toBe(1);
   });
 
+  it('principio I: encolar y sumar un intento no copian la ubicación fuera de su entrada', async () => {
+    const fabrica = new IDBFactory();
+    const consola = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation(() => {}),
+    );
+    // Las pruebas corren en Node, sin Web Storage: lo simulamos para ver si alguien escribe.
+    const guardado: Record<string, string> = {};
+    const almacen = { setItem: (k: string, v: string) => (guardado[k] = v), getItem: () => null };
+    vi.stubGlobal('localStorage', almacen);
+    vi.stubGlobal('sessionStorage', almacen);
+    try {
+      const id = await encolar(nueva(), MAX_HORAS, fabrica);
+      await enviarPendientes(async () => 'reintentar', new Date(CAPTURA.getTime() + HORA), fabrica);
+
+      // Una sola base en el teléfono, y en ella la ubicación solo está en `ubicacion` de la entrada.
+      expect((await fabrica.databases()).map((d) => d.name)).toEqual(['obravecina']);
+      const almacenes = JSON.parse(await volcado(fabrica)) as {
+        nombre: string;
+        filas: { id?: string; ubicacion?: unknown }[];
+      }[];
+      for (const { nombre, filas } of almacenes) {
+        if (nombre !== 'cola_envio') {
+          sinUbicacion(JSON.stringify(filas));
+          continue;
+        }
+        expect(filas.map((f) => f.id)).toEqual([id]);
+        const [{ ubicacion, ...resto }] = filas as [{ ubicacion: unknown }];
+        expect(ubicacion).toEqual(UBICACION);
+        sinUbicacion(JSON.stringify(resto));
+      }
+      sinUbicacion(JSON.stringify(guardado));
+      sinUbicacion(JSON.stringify(consola.flatMap((s) => s.mock.calls)));
+    } finally {
+      consola.forEach((s) => s.mockRestore());
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('FR-018: antes de enviar, borra lo vencido sin mandarlo', async () => {
     const fabrica = new IDBFactory();
     await encolar(nueva(), MAX_HORAS, fabrica);
@@ -198,5 +237,25 @@ describe('cola_envio', () => {
     await llamado;
     await vi.waitFor(async () => expect(await listar(fabrica)).toEqual([]));
     soltar();
+  });
+
+  it('FR-018: Background Sync envía lo pendiente y lanza si queda algo, para reintentar', async () => {
+    const fabrica = new IDBFactory();
+    await encolar(nueva(), MAX_HORAS, fabrica);
+    const despues = new Date(CAPTURA.getTime() + HORA);
+    await expect(enviarEnSegundoPlano(async () => 'reintentar', despues, fabrica)).rejects.toThrow(
+      ErrorCola,
+    );
+    await enviarEnSegundoPlano(async () => 'enviada', despues, fabrica);
+    expect(await listar(fabrica)).toEqual([]);
+  });
+
+  it('FR-018: Background Sync no toca lo vencido: lo borra la app, que avisa', async () => {
+    const fabrica = new IDBFactory();
+    await encolar(nueva(), MAX_HORAS, fabrica);
+    const enviar = vi.fn(async () => 'enviada' as const);
+    await enviarEnSegundoPlano(enviar, new Date(CAPTURA.getTime() + 25 * HORA), fabrica);
+    expect(enviar).not.toHaveBeenCalled();
+    expect(await listar(fabrica)).toHaveLength(1);
   });
 });

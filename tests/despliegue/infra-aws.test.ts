@@ -151,9 +151,11 @@ describe('plantillas de platform/aws/politicas', () => {
     expect(regla.Resource).toEqual(['arn:aws:s3:::__BUCKET__', 'arn:aws:s3:::__BUCKET__/*']);
   });
 
-  it('cors solo permite POST desde el origen del entorno', () => {
-    const regla = JSON.parse(readFileSync(new URL('cors.json', carpeta), 'utf8')).CORSRules[0];
-    expect(regla.AllowedMethods).toEqual(['POST']);
+  it('cors solo permite GET (siluetas) y POST (subida) desde el origen del entorno', () => {
+    const reglas = JSON.parse(readFileSync(new URL('cors.json', carpeta), 'utf8')).CORSRules;
+    expect(reglas).toHaveLength(1);
+    const regla = reglas[0];
+    expect(regla.AllowedMethods).toEqual(['GET', 'POST']);
     expect(regla.AllowedOrigins).toEqual(['__ORIGEN__']);
   });
 
