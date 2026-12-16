@@ -63,6 +63,8 @@ export const en: Catalogo = {
     guia: {
       buscando_ubicacion: 'Finding your location…',
       fuera_del_radio: 'You are outside the point. Get closer.',
+      ubicacion_imprecisa:
+        'Imprecise location. The photo will be marked so it can be reviewed more carefully.',
       alineando: 'Aim like the earlier photo.',
       alineado: 'Hold still, almost there.',
       disparada: 'Photo taken.',
@@ -77,9 +79,16 @@ export const en: Catalogo = {
   },
   errores: {
     captura: {
+      punto_no_encontrado: 'We could not find this point. Check the QR code.',
+      punto_inactivo: 'This point no longer takes photos.',
+      fuera_del_radio: 'You are outside the point. Get closer to take the photo.',
       ya_capturado_hoy:
         'You already took a photo of this point today. Come back tomorrow or photograph another point.',
-      punto_inactivo: 'This point no longer takes photos.',
+      captura_vencida:
+        'This photo waited too long on the phone and can no longer be sent. Take it again.',
+      pedido_invalido: 'We could not send the photo. Try again.',
+      captura_no_encontrada: 'We could not find this photo to send it. Take it again.',
+      archivo_no_recibido: 'The photo has not arrived yet. It will be sent again.',
     },
   },
   pendientes: {
