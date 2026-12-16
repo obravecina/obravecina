@@ -85,7 +85,7 @@ su implementación y deben **fallar** antes de implementar.
 - [x] T028 [P] Implementar en `packages/adapters-aws/src/backend.ts` los repositorios de T017 con `@aws-amplifygen3/backend-client-js` como `service_role` (`awsCredentialsProvider`), y en `packages/adapters-aws/src/fotos.ts` el `AlmacenFotos` con `@aws-sdk/s3-presigned-post`, usando `BUCKET_NAME` y `BUCKET_REGION` (research.md D-04 y D-08). Sin conectarlos a ninguna cuenta.
 - [x] T029 [P] Implementar `AlmacenFotos` en `packages/adapters-local/src/seaweedfs.ts` contra el compose de T006 y correr su batería de T018 en `packages/adapters-local/src/docker.test.ts`, con `pnpm test:docker` en el CI (research.md D-05).
 - [x] T078 Montar `POST /api/cron` en `server/src/main.ts` con el contenedor de T025 (`registroCron`, `proveedorClaves` y `reloj`) y `CRON_SECRET`, con la tarea `claves_vencidas` de T027. Sin `CRON_SECRET` la ruta no se monta y el servidor lo avisa al arrancar, sin mostrar valores. Va **antes de definir la variable `OBRAVECINA_URL` del repositorio**: si el workflow llama sin la ruta montada, cada corrida falla con 404. Agregar la prueba en `server/src/app.test.ts` y los pasos para Marco en `platform/aws/README.md`: guardar el secreto del cron en el entorno y en GitHub Secrets, y elegir la nube `aws` con la variable `OBRAVECINA_NUBE`. La lógica vive en `server/src/arranque.ts`: si falta una variable de la nube, avisa con su nombre y no monta `/api/v1` ni `/api/cron`, pero el servidor sigue sirviendo la PWA y `/api/salud`.
-- [ ] T077 Implementar los repositorios y `ProveedorClaves` en `packages/adapters-local/src/postgrest.ts` contra el PostgREST de T006 y sumar sus baterías de T018 a `packages/adapters-local/src/docker.test.ts`. Va después de T043 (la batería de capturas necesita la tabla) y no bloquea la historia 1.
+- [x] T077 Implementar los repositorios y `ProveedorClaves` en `packages/adapters-local/src/postgrest.ts` contra el PostgREST de T006 y sumar sus baterías de T018 a `packages/adapters-local/src/docker.test.ts`. Va después de T043 (la batería de capturas necesita la tabla) y no bloquea la historia 1.
 - [x] T030 [P] Crear `apps/web/src/dispositivo/token.ts`: genera una vez el `tokenDispositivo` de 256 bits en base64url y lo guarda en IndexedDB (data-model.md, teléfono, almacén `dispositivo`), con su prueba en `apps/web/src/dispositivo/token.test.ts`.
 - [x] T031 [P] Configurar `apps/web/vite.config.ts` (vite-plugin-pwa) con precarga del armazón, `StaleWhileRevalidate` para `/api/v1/puntos/*` y siluetas, y el registro del service worker (research.md D-24).
 
@@ -199,11 +199,11 @@ mano.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T063 [P] Prueba e2e de accesibilidad en `tests/e2e/a11y-captura.spec.ts` con los nombres `FR-014` y `FR-015`: axe sin errores críticos en es y en en para todas las rutas de contracts/pantallas.md; los estados de la guía se anuncian por lector de pantalla y tienen un segundo canal.
-- [ ] T064 [P] Prueba de rendimiento en `tests/e2e/rendimiento-punto.spec.ts` para SC-005: con red 4G simulada y CPU limitada, `/p/:codigo` con su silueta queda lista en menos de 5 s.
-- [ ] T065 [P] Revisión de privacidad SC-006 en `tests/db/auditoria-ubicacion.test.sql`: ninguna columna de ninguna tabla guarda coordenadas del vecino (solo `puntos_foto.lat` y `puntos_foto.lng`, que son del punto).
-- [ ] T066 Correr la guía de [quickstart.md](./quickstart.md) completa y registrar el resultado en `docs/build-log.md`.
-- [ ] T067 Revisar que cada FR-001 a FR-019 tenga al menos una prueba con su ID (`git grep -n "FR-0"` en pruebas) y anotar las faltantes como tareas nuevas.
+- [x] T063 [P] Prueba e2e de accesibilidad en `tests/e2e/a11y-captura.spec.ts` con los nombres `FR-014` y `FR-015`: axe sin errores críticos en es y en en para todas las rutas de contracts/pantallas.md; los estados de la guía se anuncian por lector de pantalla y tienen un segundo canal.
+- [x] T064 [P] Prueba de rendimiento en `tests/e2e/rendimiento-punto.spec.ts` para SC-005: con red 4G simulada y CPU limitada, `/p/:codigo` con su silueta queda lista en menos de 5 s.
+- [x] T065 [P] Revisión de privacidad SC-006 en `tests/db/auditoria-ubicacion.test.sql`: ninguna columna de ninguna tabla guarda coordenadas del vecino (solo `puntos_foto.lat` y `puntos_foto.lng`, que son del punto).
+- [x] T066 Correr la guía de [quickstart.md](./quickstart.md) completa y registrar el resultado en `docs/build-log.md`.
+- [x] T067 Revisar que cada FR-001 a FR-019 tenga al menos una prueba con su ID (`git grep -n "FR-0"` en pruebas) y anotar las faltantes como tareas nuevas.
 
 ---
 

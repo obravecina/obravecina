@@ -42,6 +42,9 @@ function Ficha({ punto }: { punto: PuntoPublico }) {
   const { t } = useTranslation();
   return (
     <>
+      {punto.siluetaUrl && (
+        <img src={punto.siluetaUrl} alt={t('captura.silueta')} style={{ width: '100%' }} />
+      )}
       <ExplicacionPermisos />
       <p>
         <Enlace href={`/p/${encodeURIComponent(punto.codigo)}/llegada`}>

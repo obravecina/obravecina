@@ -157,6 +157,8 @@ describe('crearContenedor (D-05)', () => {
   it('la IA fija se crea sin variables de nube', () => {
     const contenedor = crearContenedor({
       OBRAVECINA_NUBE: 'local',
+      OBRAVECINA_POSTGREST_URL: 'http://localhost:3009',
+      PGRST_JWT_SECRET: 'secreto-jwt-de-prueba-de-32b',
       OBRAVECINA_S3_ENDPOINT: 'http://localhost:8333',
       OBRAVECINA_S3_BUCKET: 'fotos-de-prueba',
       OBRAVECINA_S3_ACCESS_KEY: 'clave-de-prueba',
@@ -164,6 +166,29 @@ describe('crearContenedor (D-05)', () => {
     });
     expect(contenedor.eleccion.ia).toBe('fija');
     expect(contenedor.llm()).toBeDefined();
+    expect(contenedor.repositorioPuntos()).toBeDefined();
+    expect(contenedor.proveedorClaves()).toBeDefined();
+  });
+
+  it('OBRAVECINA_DATOS=postgrest sin PGRST_JWT_SECRET no arranca, y el error no muestra valores', () => {
+    const entorno = {
+      OBRAVECINA_NUBE: 'local',
+      OBRAVECINA_POSTGREST_URL: 'http://postgrest-secreto.example',
+      OBRAVECINA_S3_ENDPOINT: 'http://localhost:8333',
+      OBRAVECINA_S3_BUCKET: 'fotos-de-prueba',
+      OBRAVECINA_S3_ACCESS_KEY: 'clave-de-prueba',
+      OBRAVECINA_S3_SECRET_KEY: 'secreto-de-prueba',
+    };
+    let error: unknown;
+    try {
+      validarEntorno(entorno);
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(ErrorConfiguracion);
+    const mensaje = (error as Error).message;
+    expect(mensaje).toContain('PGRST_JWT_SECRET');
+    for (const valor of Object.values(entorno)) expect(mensaje).not.toContain(valor);
   });
 
   it('un adaptador que todavía no existe falla al pedirlo, con un mensaje claro', () => {

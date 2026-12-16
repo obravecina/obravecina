@@ -931,6 +931,68 @@ Rama `feat/001-fase-6`. Ejecutado por Grok Build. Pruebas primero. T071 y T074 y
   `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (15 pasan).
   `pnpm test:contrato:vertex` se omitió porque no hay proyecto de GCP en esta máquina.
 
+## 2026-12-16: cierre de la 001, auditoría final (T077, T063 a T067)
+
+Rama `feat/001-cierre-auditoria-final`. Ejecutado por Grok Build. No se desplegó nada y no se
+creó ningún recurso de AWS.
+
+- **T077:** `packages/adapters-local/src/postgrest.ts` implementa los repositorios de puntos y
+  capturas, `ProveedorClaves` y el registro del cron contra el PostgREST del compose. La llamada
+  usa un JWT HS256 de `service_role` firmado con `PGRST_JWT_SECRET`. Las variables son
+  `OBRAVECINA_POSTGREST_URL` y `PGRST_JWT_SECRET`; si falta una, el error nombra la variable y no
+  muestra valores. `server/src/contenedor.ts` usa esos adaptadores cuando los datos locales son
+  PostgREST. `platform/docker/auth.sql` concede `anon`, `authenticated` y `service_role` a
+  `postgres`, para que PostgREST pueda cambiar de rol. `pnpm test:docker` levanta la base,
+  PostgREST y SeaweedFS, y las baterías de T018 pasaron: 27 pruebas.
+- **T063:** `tests/e2e/a11y-captura.spec.ts` corre axe en `es` y en `en` sobre `/p/:codigo`,
+  `/p/:codigo/llegada`, `/p/:codigo/captura` (aviso, permisos y cámara), `/mapa`, `/pendientes` y
+  `/privacidad`, sin errores críticos (FR-014). Los estados de la llegada y de la guía se ven y
+  se anuncian con `role="status"` o `aria-live` (FR-015). Las tres pruebas pasaron.
+- **T064:** `tests/e2e/rendimiento-punto.spec.ts` mide SC-005 contra la vista previa de la web
+  construida, con 4G (150 ms, 1,6 Mbps de bajada y 750 kbps de subida) y CPU a un cuarto. La
+  ficha `/p/K7MPQ2RX` muestra el nombre y la silueta decodificada en menos de 5 s. En la suite
+  completa esa prueba terminó en 4,1 s. El grafo de módulos de Vite en desarrollo no llega a
+  `domcontentloaded` con esa red, por eso la medición usa el paquete de producción. La ficha
+  muestra la silueta cuando el punto trae `siluetaUrl`, con el texto `captura.silueta`.
+- **T065:** `tests/db/auditoria-ubicacion.test.sql` revisa las columnas del esquema de
+  aplicación. Las únicas coordenadas permitidas son `puntos_foto.lat` y `puntos_foto.lng`.
+  `pnpm test:db` pasó: 8 archivos y 144 pruebas, incluida esta auditoría.
+- **T067:** `git grep -n "FR-0"` en `tests/` y `packages/` cubre FR-001 a FR-019. A las pruebas
+  que ya existían se les agregó el ID cuando faltaba: FR-006 y FR-016 en
+  `packages/domain/src/captura.test.ts`, y FR-012 en `tests/e2e/captura-qr.spec.ts`. FR-014 y
+  FR-015 quedaron en la prueba de T063. No hizo falta crear una tarea nueva.
+- **T066, recorrido de `specs/001-captura-guiada/quickstart.md`:**
+  - Requisitos: Node v24.24.0, pnpm 12.29.0, Docker y AWS CLI 2.44.2. `pnpm install
+--frozen-lockfile` ya estaba hecho al empezar.
+  - `aws amplifygen3 local run` aplicó las 11 migraciones. El backend quedó en
+    `http://localhost:3001`, la consola en 54323, Mailpit en 8025 y PostgreSQL en 5432. El
+    comando arrancó `pnpm dev` con `PORT=3000`: Vite en `http://localhost:3000` y la API en 8787. No se volvieron a lanzar `pnpm --filter @obravecina/server dev` ni
+    `pnpm --filter @obravecina/web dev`, porque esos puertos ya estaban ocupados por `local run`.
+  - `GET /api/salud` en 8787 y a través de Vite respondió 200 `{"estado":"ok"}`.
+    `http://localhost:3000/` respondió 200. Sin `OBRAVECINA_NUBE`, el servidor solo sirve salud:
+    `GET /api/v1/puntos/K7MPQ2RX` por Vite respondió 404. Las semillas de demostración sí
+    quedaron aplicadas en la base local.
+  - `aws amplifygen3 local db lint --level warning` avisó `no_api_grant` en `capturas`,
+    `claves_rotativas`, `cron_llamadas` y `cron_tareas`. Es lo esperado: esas tablas no se
+    exponen a `anon` ni a `authenticated`.
+  - Escenario 1, `pnpm test:e2e --grep "FR-001|FR-005|FR-007"`: 3 pasan.
+  - Escenario 2, `pnpm test:e2e --grep FR-019`: 1 pasa.
+  - Escenario 3, `pnpm test:e2e --grep FR-003`: 2 pasan.
+  - Escenario 4, `pnpm test:e2e --grep FR-008`: 1 pasa.
+  - Escenario 5, `pnpm test:e2e --grep FR-009`: 1 pasa.
+  - Escenario 6: `pnpm test --grep FR-017` no corre, porque Vitest 5 no tiene `--grep`.
+    `pnpm exec vitest run -t FR-017` pasó 22 pruebas. `pnpm test:e2e --grep FR-017` pasó 1.
+  - Escenario 7, `pnpm test:e2e --grep FR-018`: 3 pasan.
+  - Escenario 8: `pnpm test:db` pasó, y `pnpm exec vitest run -t FR-004` pasó 14 pruebas. Los
+    registros del servidor no guardan el cuerpo del pedido de captura.
+  - Escenario 9: `pnpm test --grep "catalogos|sin-textos-fijos"` tampoco corre por `--grep`.
+    `pnpm test catalogos sin-textos-fijos` pasó 11 pruebas. `pnpm test:e2e --grep a11y` pasó 3.
+  - Comprobación final: `pnpm lint`, `pnpm typecheck`, `pnpm test` (506 pasan, 62 omitidas),
+    `pnpm test:db`, `pnpm test:e2e` (19 pasan). También pasaron el build del servidor y el build
+    de la web con `VITE_DIFUMINADO_FALSO=1`; `tests/despliegue/sin-difuminado-falso.sh` confirmó
+    que el dist no lleva ese difuminado. `aws amplifygen3 local stop` detuvo el stack y conservó
+    los datos. No se usó `local reset` ni `local destroy`.
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de
@@ -957,8 +1019,7 @@ Rama `feat/001-fase-6`. Ejecutado por Grok Build. Pruebas primero. T071 y T074 y
 - Iconos de la PWA (el manifiesto tiene `icons: []`). El manifiesto y el `<title>` inicial de
   `index.html` están solo en español.
 - Los mensajes de la API para personas deberán pasar por el catálogo cuando existan.
-- Implementar los adaptadores de PostgREST para Docker (T077). El `LlmProvider` de Vertex quedó en la fase 6 de la 001.
-- Probar `scripts/agentes.sh` con una tarea real.
+- El `LlmProvider` de Vertex quedó en la fase 6 de la 001.- Probar `scripts/agentes.sh` con una tarea real.
 - Reiniciar las sesiones de Claude Code y Gemini para que carguen el MCP `aws-mcp`. Las
   credenciales de AWS duran 12 horas y se renuevan sin navegador durante 90 días; después hay
   que volver a correr `aws login --profile obravecina`.

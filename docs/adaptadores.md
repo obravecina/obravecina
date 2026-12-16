@@ -150,9 +150,9 @@ Las baterías están en `tests/contrato/puertos.ts` (`probarRepositorioPuntos`,
 datos de prueba únicos por corrida, así que se puede repetir sobre el mismo entorno.
 
 - Los adaptadores en memoria, `fija` y Docker corren su batería en el CI. Los de Docker, con
-  `pnpm test:docker`: levanta los servicios con credenciales de un solo uso, corre
-  `packages/adapters-local/src/docker.test.ts` y los borra al terminar. Hoy cubre el almacén de
-  fotos (SeaweedFS); PostgREST se suma con T077.
+  `pnpm test:docker`: levanta PostgreSQL, PostgREST y SeaweedFS con credenciales de un solo uso,
+  corre `packages/adapters-local/src/docker.test.ts` y los borra al terminar. Cubre el almacén de
+  fotos, los repositorios, `ProveedorClaves` y `RegistroCron` sobre PostgREST.
 - Los que llaman a una nube (AWS en `preview` y Vertex) corren a mano, con
   `pnpm test:contrato:aws` o `pnpm test:contrato:vertex`. Se saltan solos si faltan sus
   variables, y nunca corren en el CI ni con credenciales del repositorio.
