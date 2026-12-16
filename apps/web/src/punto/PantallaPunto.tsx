@@ -15,7 +15,9 @@ export function PantallaPunto({ codigo, paso }: { codigo: string; paso: string |
     const clave =
       carga.estado === 'cargando'
         ? 'punto.cargando'
-        : (`punto.${carga.estado === 'no_encontrado' ? 'noEncontrado' : 'error'}` as const);
+        : carga.estado === 'no_encontrado'
+          ? 'errores.captura.punto_no_encontrado'
+          : 'punto.error';
     return <p role="status">{t(clave)}</p>;
   }
   const { punto } = carga;

@@ -19,13 +19,31 @@ import type { PuntoPublico } from '../punto/punto.js';
 import { pedirPermisoOrientacion, useSensores } from '../sensores/sensores.js';
 import { difuminar } from './difuminado.js';
 
+const CODIGOS_CAPTURA = [
+  'punto_no_encontrado',
+  'punto_inactivo',
+  'fuera_del_radio',
+  'ya_capturado_hoy',
+  'captura_vencida',
+  'pedido_invalido',
+  'captura_no_encontrada',
+  'archivo_no_recibido',
+] as const;
+
+type CodigoCaptura = (typeof CODIGOS_CAPTURA)[number];
+
+function esCodigoCaptura(valor: unknown): valor is CodigoCaptura {
+  return typeof valor === 'string' && (CODIGOS_CAPTURA as readonly string[]).includes(valor);
+}
+
 type Resultado =
   | 'captura.enviando'
   | 'captura.enviada'
   | 'captura.pendiente'
   | 'captura.rechazada'
   | 'captura.sinDifuminado'
-  | 'captura.camaraNoDisponible';
+  | 'captura.camaraNoDisponible'
+  | `errores.captura.${CodigoCaptura}`;
 
 type Paso =
   | { readonly tipo: 'cargando' | 'privacidad' | 'permisos' | 'camara' }
@@ -89,11 +107,26 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
       return;
     }
     const entrada = { ...toma, puntoCodigo: punto.codigo, foto };
+    let codigo: CodigoCaptura | undefined;
     const r = navigator.onLine
       ? await enviarEntrada(
           { ...entrada, capturadaEn: toma.capturadaEn.toISOString() },
           await tokenDispositivo(),
-          { desdeCola: false },
+          {
+            desdeCola: false,
+            fetch: async (url, init) => {
+              const respuesta = await fetch(url, init);
+              if (!respuesta.ok) {
+                try {
+                  const cuerpo = (await respuesta.clone().json()) as { codigo?: unknown };
+                  if (esCodigoCaptura(cuerpo.codigo)) codigo = cuerpo.codigo;
+                } catch {
+                  // Sin cuerpo de problema: se muestra el aviso genérico.
+                }
+              }
+              return respuesta;
+            },
+          },
         )
       : 'reintentar';
     if (r === 'reintentar') {
@@ -102,7 +135,7 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
     }
     const claves = {
       enviada: 'captura.enviada',
-      rechazada: 'captura.rechazada',
+      rechazada: codigo ? (`errores.captura.${codigo}` as const) : 'captura.rechazada',
       reintentar: 'captura.pendiente',
     } as const;
     setPaso({ tipo: 'resultado', clave: claves[r] });
@@ -305,7 +338,12 @@ function Camara({
           />
         )}
       </div>
-      <p role="status">{t(`captura.guia.${estado}`)}</p>
+      <p role="status">
+        {t(`captura.guia.${estado}`)}
+        {radio === 'impreciso' && estado !== 'disparada'
+          ? ` ${t('captura.guia.ubicacion_imprecisa')}`
+          : ''}
+      </p>
       {manual && !disparada && (
         <button type="button" onClick={() => void disparar(true)}>
           {t('captura.disparar')}

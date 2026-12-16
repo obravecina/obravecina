@@ -42,4 +42,49 @@ describe('catálogos de mensajes (principio IX)', () => {
     expect(es.privacidad.aviso.cola).toContain('{{horas}}');
     expect(en.privacidad.aviso.cola).toContain('{{horas}}');
   });
+
+  it('FR-014: la captura tiene aviso, privacidad, permisos, guía, errores del contrato y pendientes', () => {
+    const obligatorias = [
+      'captura.noIngreses',
+      'privacidad.aviso.titulo',
+      'privacidad.aviso.ubicacion',
+      'privacidad.aviso.cola',
+      'privacidad.aviso.difuminado',
+      'privacidad.aviso.identificador',
+      'privacidad.aviso.politica',
+      'privacidad.aviso.aceptar',
+      'privacidad.pagina.titulo',
+      'privacidad.pagina.intro',
+      'permisos.titulo',
+      'permisos.camara',
+      'permisos.ubicacion',
+      'permisos.orientacion',
+      'permisos.continuar',
+      'captura.guia.buscando_ubicacion',
+      'captura.guia.fuera_del_radio',
+      'captura.guia.ubicacion_imprecisa',
+      'captura.guia.alineando',
+      'captura.guia.alineado',
+      'captura.guia.disparada',
+      'captura.guia.manual_disponible',
+      'pendientes.enlace',
+      'pendientes.titulo',
+      'pendientes.vacia',
+      'pendientes.foto',
+      'pendientes.borrar',
+      'pendientes.vencidas',
+      ...[
+        'punto_no_encontrado',
+        'punto_inactivo',
+        'fuera_del_radio',
+        'ya_capturado_hoy',
+        'captura_vencida',
+        'pedido_invalido',
+        'captura_no_encontrada',
+        'archivo_no_recibido',
+      ].map((codigo) => `errores.captura.${codigo}`),
+    ];
+    const presentes = new Set(claves(es));
+    for (const clave of obligatorias) expect(presentes.has(clave), clave).toBe(true);
+  });
 });

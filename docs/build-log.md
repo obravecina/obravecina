@@ -851,6 +851,23 @@ Rama `feat/001-pendientes-revision-pr15`. Pruebas primero.
   D-24 y un manejador de Background Sync que envía la cola con la app cerrada. Si algo venció, no
   hace nada: la app lo borra al abrirse y avisa (FR-018), cosa que el service worker no puede.
 
+## 2026-12-16: catálogo de la captura guiada (T055)
+
+Rama `feat/001-t055-i18n-captura`. Ejecutado por Grok Build.
+
+- **Claves:** se completó el catálogo es/en de la captura. Ya estaban el aviso "No ingreses a la
+  obra", la privacidad, los permisos, los estados de la guía que la pantalla usaba y los textos de
+  pendientes. Faltaban el estado `ubicacion_imprecisa` y los códigos del contrato
+  `punto_no_encontrado`, `fuera_del_radio`, `captura_vencida`, `pedido_invalido`,
+  `captura_no_encontrada` y `archivo_no_recibido` (`ya_capturado_hoy` y `punto_inactivo` ya
+  estaban).
+- **Pantallas:** un punto que no existe usa `errores.captura.punto_no_encontrado`. Si el envío
+  recibe un `codigo` del contrato, la captura muestra su texto. Con ubicación imprecisa, la guía
+  anuncia también ese estado.
+- **Pruebas:** `catalogos.test.ts` exige esas claves (FR-014). El comando pedido
+  `pnpm test --grep "catalogos|sin-textos-fijos"` no corre en Vitest 5, que no tiene `--grep`.
+  Las mismas pruebas pasan con `pnpm test catalogos sin-textos-fijos`.
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de
@@ -885,8 +902,8 @@ Rama `feat/001-pendientes-revision-pr15`. Pruebas primero.
 - Para `preview`, Marco define `OBRAVECINA_NUBE=aws` y el secreto `CRON_SECRET` en el entorno y en
   GitHub Secrets (pasos en `platform/aws/README.md`), despliega y recién después define
   `OBRAVECINA_URL`.
-- Historia 1 de la 001, parte web: T036, T038 a T042, T048 a T052, T054 y el resto de las claves
-  de T055.
+- Historia 1 de la 001, parte web: T036, T038 a T042, T048 a T052 y T054. T055 quedó hecha el
+  2026-12-16.
 - Aplicar el CORS nuevo (GET y POST) al bucket de `preview` con `crear-bucket.sh`.
 - Una reserva `vencida` bloquea ese punto el resto del día para ese teléfono. Si en el campo
   molesta, habría que permitir `vencida → reservada` (cambio de data-model.md).

@@ -66,6 +66,8 @@ export const es = {
     guia: {
       buscando_ubicacion: 'Buscando tu ubicación…',
       fuera_del_radio: 'Estás fuera del punto. Acércate.',
+      ubicacion_imprecisa:
+        'Ubicación imprecisa. La foto se marcará así para que la revisen con más cuidado.',
       alineando: 'Apunta igual que en la foto anterior.',
       alineado: 'Quieto, ya casi.',
       disparada: 'Foto tomada.',
@@ -80,9 +82,16 @@ export const es = {
   },
   errores: {
     captura: {
+      punto_no_encontrado: 'No encontramos este punto. Revisa el código QR.',
+      punto_inactivo: 'Este punto ya no recibe fotos.',
+      fuera_del_radio: 'Estás fuera del punto. Acércate para tomar la foto.',
       ya_capturado_hoy:
         'Ya tomaste una foto de este punto hoy. Vuelve mañana o fotografía otro punto.',
-      punto_inactivo: 'Este punto ya no recibe fotos.',
+      captura_vencida:
+        'Esta foto esperó demasiado en el teléfono y ya no se puede enviar. Tómala de nuevo.',
+      pedido_invalido: 'No pudimos enviar la foto. Inténtalo de nuevo.',
+      captura_no_encontrada: 'No encontramos esta foto para enviarla. Tómala de nuevo.',
+      archivo_no_recibido: 'La foto todavía no llegó. Se intentará enviar de nuevo.',
     },
   },
   pendientes: {
