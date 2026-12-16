@@ -6,5 +6,5 @@
 - **Arquitectura (Principio VI):** SDKs de nube (`@aws-amplify/*`, `@aws-sdk/*`, `@google-cloud/*`, `ai`, `@ai-sdk/*`, `better-auth`) solo van en `packages/adapters-*`.
 - **Sin textos fijos (Principio IX):** Todo texto visible en `apps/web` pasa por `apps/web/src/i18n/es.ts` y `en.ts`.
 - **Solo datos de demostración (Principio X):** No menciones municipalidades reales ni postulaciones a fondos. Ningún secreto en el- **Solo datos de demostración (Principio X):** No menciones municipalidades rea-2`.
-- **Solo datos de dem Lee- **Solo datosspec.md`, `plan.md` y `tasks.md`. Implementa una tarea `- [ ]` a la vez, márcala `- [x]`, haz commit/push por tarea y abre un Draft PR. Si te detienes, escribe `## Notas de relevo` al final de `tasks.md`.
+- **Solo datos de dem Lee- **Solo datosspec.md`, `plan.md`y`tasks.md`. Implementa una tarea `- [ ]`a la vez, márcala`- [x]`, haz commit/push por tarea y abre un Draft PR. Si te detienes, escribe `## Notas de relevo`al final de`tasks.md`.
 - **Antes de marcar el PR listo (`gh pr ready`):** Pasa `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm --filter @obravecina/server build` y registra tu avance en `docs/build-log.md`.
