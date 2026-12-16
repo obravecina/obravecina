@@ -10,4 +10,5 @@
 - **Antes de marcar el PR listo (`gh pr ready`):** Pasa `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm --filter @obravecina/server build` y registra tu avance en `docs/build-log.md`.
 
 ## Identidad Git en ejecutores en la nube
+
 - Antes del primer commit en cualquier sesión o contenedor en la nube (Grok Build, Claude Code, Codex, Gemini CLI), configura siempre la identidad del mantenedor: `git config user.name "mbejar" && git config user.email "marco.bejar@hotmail.ca"`.
