@@ -8,3 +8,7 @@
 - **Solo datos de demostración (Principio X):** No menciones municipalidades reales ni postulaciones a fondos. Ningún secreto en el- **Solo datos de demostración (Principio X):** No menciones municipalidades rea-2`.
 - **Solo datos de dem Lee- **Solo datosspec.md`, `plan.md`y`tasks.md`. Implementa una tarea `- [ ]`a la vez, márcala`- [x]`, haz commit/push por tarea y abre un Draft PR. Si te detienes, escribe `## Notas de relevo`al final de`tasks.md`.
 - **Antes de marcar el PR listo (`gh pr ready`):** Pasa `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm --filter @obravecina/server build` y registra tu avance en `docs/build-log.md`.
+
+## Identidad Git en ejecutores en la nube
+
+- Antes del primer commit en cualquier sesión o contenedor en la nube (Grok Build, Claude Code, Codex, Gemini CLI), configura siempre la identidad del mantenedor: `git config user.name "mbejar" && git config user.email "marco.bejar@hotmail.ca"`.
