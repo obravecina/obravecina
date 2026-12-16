@@ -868,6 +868,27 @@ Rama `feat/001-t055-i18n-captura`. Ejecutado por Grok Build.
   `pnpm test --grep "catalogos|sin-textos-fijos"` no corre en Vitest 5, que no tiene `--grep`.
   Las mismas pruebas pasan con `pnpm test catalogos sin-textos-fijos`.
 
+## 2026-12-16: historia 2 de la 001, solo silueta y sin silueta (T056 a T058)
+
+Rama `feat/001-us2-modos-guia`. Ejecutado por Grok Build. Pruebas primero.
+
+- **T056 y T057:** `tests/e2e/solo-silueta.spec.ts` (FR-008) y `tests/e2e/sin-silueta.spec.ts`
+  (FR-010). El video falso `punto-demo.y4m` pasó de un gris uniforme a un recuadro con bordes, y
+  `silueta-punto-demo.png` es el mapa de esos bordes. Sin bordes, la coincidencia con la silueta
+  no puede superar el umbral.
+- **T058:** si el permiso de orientación se deniega, la captura lo explica, no vuelve a pedirlo
+  en esa visita y no usa la brújula. Con silueta, el modo es `solo_silueta` y el disparo sigue
+  siendo automático. Sin foto de referencia, la guía usa el rumbo y la inclinación del punto
+  (`sin_silueta`). Sin brújula y sin silueta, ofrece el disparo manual al abrir la cámara y
+  mantiene el aviso «No ingreses a la obra». Los textos nuevos están en `es.ts` y `en.ts`.
+- **Permiso en Chromium:** `requestPermission` puede responder `prompt` y la brújula sigue
+  disponible; solo `denied` apaga la brújula. En Playwright, conceder cámara y ubicación hace
+  que Chromium niegue la orientación: las e2e conceden el permiso salvo cuando la prueba lo
+  niega.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (461 pasan, 40 omitidas),
+  build del servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
+  `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (14 pasan).
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de

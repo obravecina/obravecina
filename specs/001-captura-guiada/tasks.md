@@ -147,12 +147,12 @@ solo con la silueta (quickstart.md, escenario 4).
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T056 [P] [US2] Prueba e2e en `tests/e2e/solo-silueta.spec.ts` con el nombre `FR-008`: con la orientación denegada, la app lo explica, no vuelve a pedir el permiso y dispara sola por la silueta.
-- [ ] T057 [P] [US2] Prueba e2e en `tests/e2e/sin-silueta.spec.ts` con el nombre `FR-010`: en el punto sin foto aprobada, la guía usa el rumbo y la inclinación de referencia; sin brújula y sin silueta, ofrece el disparo manual con el aviso.
+- [x] T056 [P] [US2] Prueba e2e en `tests/e2e/solo-silueta.spec.ts` con el nombre `FR-008`: con la orientación denegada, la app lo explica, no vuelve a pedir el permiso y dispara sola por la silueta.
+- [x] T057 [P] [US2] Prueba e2e en `tests/e2e/sin-silueta.spec.ts` con el nombre `FR-010`: en el punto sin foto aprobada, la guía usa el rumbo y la inclinación de referencia; sin brújula y sin silueta, ofrece el disparo manual con el aviso.
 
 ### Implementation for User Story 2
 
-- [ ] T058 [US2] Completar en `apps/web/src/sensores/` y `apps/web/src/captura/` el modo `solo_silueta` y el modo `sin_silueta` (FR-008, FR-010), con los textos explicativos en el catálogo, hasta que pasen T056 y T057.
+- [x] T058 [US2] Completar en `apps/web/src/sensores/` y `apps/web/src/captura/` el modo `solo_silueta` y el modo `sin_silueta` (FR-008, FR-010), con los textos explicativos en el catálogo, hasta que pasen T056 y T057.
 
 **Checkpoint**: Las historias 1 y 2 funcionan por separado.
 

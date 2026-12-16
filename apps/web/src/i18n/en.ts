@@ -69,6 +69,11 @@ export const en: Catalogo = {
       alineado: 'Hold still, almost there.',
       disparada: 'Photo taken.',
       manual_disponible: 'If you cannot line up the image, take the photo with the button.',
+      orientacionDenegada: 'You did not allow orientation. The guide will use only the outline.',
+      sinSilueta:
+        'This point does not have a reference photo yet. The guide uses the compass and the tilt.',
+      sinBrujulaNiSilueta:
+        'There is no compass and no outline to line up. You can take the photo with the button.',
     },
     disparar: 'Take the photo',
     enviando: 'Sending the photo…',
