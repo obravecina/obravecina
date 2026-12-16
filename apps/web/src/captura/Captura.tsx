@@ -16,7 +16,11 @@ import { tokenDispositivo } from '../dispositivo/token.js';
 import { AvisoPrivacidad } from '../privacidad/AvisoPrivacidad.js';
 import { aceptarAviso, avisoAceptado } from '../privacidad/privacidad.js';
 import type { PuntoPublico } from '../punto/punto.js';
-import { pedirPermisoOrientacion, useSensores } from '../sensores/sensores.js';
+import {
+  pedirPermisoOrientacion,
+  useSensores,
+  type PermisoOrientacion,
+} from '../sensores/sensores.js';
 import { difuminar } from './difuminado.js';
 
 const CODIGOS_CAPTURA = [
@@ -66,6 +70,8 @@ interface Toma {
 export function Captura({ punto }: { punto: PuntoPublico }) {
   const { t } = useTranslation();
   const [paso, setPaso] = useState<Paso>({ tipo: 'cargando' });
+  const [permisoOrientacion, setPermisoOrientacion] = useState<PermisoOrientacion>('no_requerido');
+  const permisoPedido = useRef(false);
 
   async function verificar() {
     try {
@@ -164,8 +170,16 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
             type="button"
             onClick={() => {
               // iOS solo concede la orientación dentro del gesto del vecino.
-              void pedirPermisoOrientacion();
-              setPaso({ tipo: 'camara' });
+              // FR-008: en esta captura no se vuelve a pedir el permiso.
+              if (permisoPedido.current) {
+                setPaso({ tipo: 'camara' });
+                return;
+              }
+              permisoPedido.current = true;
+              void pedirPermisoOrientacion().then((permiso) => {
+                setPermisoOrientacion(permiso);
+                setPaso({ tipo: 'camara' });
+              });
             }}
           >
             {t('permisos.continuar')}
@@ -175,6 +189,7 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
       {paso.tipo === 'camara' && (
         <Camara
           punto={punto}
+          permisoOrientacion={permisoOrientacion}
           onTomada={(toma) => void tomada(toma)}
           onError={() => setPaso({ tipo: 'resultado', clave: 'captura.camaraNoDisponible' })}
         />
@@ -187,10 +202,12 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
 /** Cámara guiada: estados de contracts/pantallas.md, disparo automático (FR-007) y manual (FR-009). */
 function Camara({
   punto,
+  permisoOrientacion,
   onTomada,
   onError,
 }: {
   punto: PuntoPublico;
+  permisoOrientacion: PermisoOrientacion;
   onTomada: (toma: Toma) => void;
   onError: () => void;
 }) {
@@ -201,8 +218,12 @@ function Camara({
   const [desde, setDesde] = useState<number>();
   const [ahora, setAhora] = useState(() => Date.now());
   const [disparada, setDisparada] = useState(false);
-  const sensores = useSensores(Boolean(punto.siluetaUrl));
+  const brujulaPermitida = permisoOrientacion !== 'denegado';
+  const haySilueta = Boolean(punto.siluetaUrl);
+  const sensores = useSensores(haySilueta, brujulaPermitida);
   const { posicion, modo } = sensores;
+  // Sin brújula y sin silueta no hay alineación automática (FR-010).
+  const sinAlineacionAutomatica = !brujulaPermitida && !haySilueta;
 
   useEffect(() => {
     let vigente = true;
@@ -281,7 +302,10 @@ function Camara({
         inclinacionGrados: punto.parametros.toleranciaInclinacionGrados,
       },
     );
-  const manual = enElPunto && manualDisponible(desde, ahora, punto.parametros.disparoManualTrasS);
+  const manual =
+    enElPunto &&
+    (sinAlineacionAutomatica ||
+      manualDisponible(desde, ahora, punto.parametros.disparoManualTrasS));
   const estado = disparada
     ? 'disparada'
     : !posicion
@@ -338,6 +362,11 @@ function Camara({
           />
         )}
       </div>
+      {!brujulaPermitida && haySilueta && (
+        <p role="status">{t('captura.guia.orientacionDenegada')}</p>
+      )}
+      {!haySilueta && brujulaPermitida && <p role="status">{t('captura.guia.sinSilueta')}</p>}
+      {sinAlineacionAutomatica && <p role="status">{t('captura.guia.sinBrujulaNiSilueta')}</p>}
       <p role="status">
         {t(`captura.guia.${estado}`)}
         {radio === 'impreciso' && estado !== 'disparada'

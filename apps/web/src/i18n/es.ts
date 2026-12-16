@@ -72,6 +72,11 @@ export const es = {
       alineado: 'Quieto, ya casi.',
       disparada: 'Foto tomada.',
       manual_disponible: 'Si no logras alinear la imagen, toma la foto con el botón.',
+      orientacionDenegada: 'No diste permiso para la orientación. La guía usará solo la silueta.',
+      sinSilueta:
+        'Este punto todavía no tiene foto de referencia. La guía usa la brújula y la inclinación.',
+      sinBrujulaNiSilueta:
+        'No hay brújula ni silueta para alinear. Puedes tomar la foto con el botón.',
     },
     disparar: 'Tomar la foto',
     enviando: 'Enviando la foto…',

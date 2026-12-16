@@ -10,8 +10,8 @@ import {
 test('FR-008: con la orientación denegada, la app lo explica, no vuelve a pedir el permiso y dispara sola por la silueta', async ({
   page,
 }) => {
-  await denegarOrientacion(page);
   const api = await prepararApi(page, { siluetaUrl: SILUETA_URL });
+  await denegarOrientacion(page);
   await abrirCamara(page);
 
   await expect(

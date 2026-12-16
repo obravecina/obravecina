@@ -25,12 +25,24 @@ export function inclinacionDe(e: LecturaOrientacion): number | undefined {
   return typeof e.beta === 'number' ? e.beta - 90 : undefined;
 }
 
+/** Resultado del permiso de orientación. `no_requerido` si el navegador no lo pide. */
+export type PermisoOrientacion = 'concedido' | 'denegado' | 'no_requerido';
+
 /** iOS pide permiso para la orientación, y solo dentro de un gesto del vecino. */
-export async function pedirPermisoOrientacion(): Promise<void> {
+export async function pedirPermisoOrientacion(): Promise<PermisoOrientacion> {
   const pedir = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })
     .requestPermission;
-  // Sin permiso, la guía sigue con lo que haya (FR-008).
-  await pedir?.().catch(() => undefined);
+  if (typeof pedir !== 'function') return 'no_requerido';
+  try {
+    // Sin permiso, la guía sigue con lo que haya (FR-008).
+    // Chromium puede responder `prompt` y aun así entregar la brújula: solo `denied` la apaga.
+    const r = await pedir();
+    if (r === 'granted') return 'concedido';
+    if (r === 'denied') return 'denegado';
+    return 'no_requerido';
+  } catch {
+    return 'denegado';
+  }
 }
 
 export interface EstadoSensores {
@@ -42,7 +54,7 @@ export interface EstadoSensores {
 }
 
 /** Estado único de los sensores y el modo de guía (FR-016) según lo disponible. */
-export function useSensores(silueta: boolean): EstadoSensores {
+export function useSensores(silueta: boolean, brujulaPermitida = true): EstadoSensores {
   const [posicion, setPosicion] = useState<PosicionMedida>();
   const [ubicacionDenegada, setDenegada] = useState(false);
   const [rumbo, setRumbo] = useState<number>();
@@ -63,8 +75,11 @@ export function useSensores(silueta: boolean): EstadoSensores {
     );
     const alOrientar = (e: Event) => {
       const lectura = e as DeviceOrientationEvent & LecturaOrientacion;
-      const r = rumboDe(lectura);
-      if (r !== undefined) setRumbo(r);
+      // FR-008: sin permiso no se usa la brújula; la inclinación sí, si llega.
+      if (brujulaPermitida) {
+        const r = rumboDe(lectura);
+        if (r !== undefined) setRumbo(r);
+      }
       const i = inclinacionDe(lectura);
       if (i !== undefined) setInclinacion(i);
     };
@@ -75,10 +90,10 @@ export function useSensores(silueta: boolean): EstadoSensores {
       window.removeEventListener('deviceorientationabsolute', alOrientar);
       window.removeEventListener('deviceorientation', alOrientar);
     };
-  }, []);
+  }, [brujulaPermitida]);
 
   const modo = modoDeGuia({
-    brujula: rumbo !== undefined,
+    brujula: brujulaPermitida && rumbo !== undefined,
     inclinacion: inclinacion !== undefined,
     silueta,
   });

@@ -33,8 +33,8 @@ test('FR-010: sin foto aprobada, la guía usa el rumbo y la inclinación de refe
 test('FR-010: sin brújula y sin silueta, ofrece el disparo manual y mantiene el aviso', async ({
   page,
 }) => {
-  await denegarOrientacion(page);
   const api = await prepararApi(page);
+  await denegarOrientacion(page);
   await abrirCamara(page);
 
   const aviso = page.getByText('No ingreses a la obra', { exact: false });

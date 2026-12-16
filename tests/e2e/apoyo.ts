@@ -36,6 +36,23 @@ export async function prepararApi(
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'xr', { value: undefined });
   });
+  // Playwright, con cámara y ubicación concedidas, hace que Chromium niegue la orientación.
+  // Las pruebas que necesitan brújula la conceden aquí; `denegarOrientacion` la niega.
+  await page.addInitScript(() => {
+    const w = window as unknown as {
+      denegarOrientacion?: boolean;
+      permisoOrientacion?: { pedidos: number };
+    };
+    const estado = w.permisoOrientacion ?? { pedidos: 0 };
+    w.permisoOrientacion = estado;
+    Object.defineProperty(DeviceOrientationEvent, 'requestPermission', {
+      configurable: true,
+      value: async () => {
+        estado.pedidos += 1;
+        return w.denegarOrientacion ? 'denied' : 'granted';
+      },
+    });
+  });
   if (siluetaUrl) {
     await page.route(`**${siluetaUrl}`, (r) =>
       r.fulfill({ status: 200, contentType: 'image/png', body: SILUETA }),
@@ -93,15 +110,7 @@ export async function prepararApi(
  */
 export async function denegarOrientacion(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const estado = { pedidos: 0 };
-    (window as unknown as { permisoOrientacion: { pedidos: number } }).permisoOrientacion = estado;
-    Object.defineProperty(DeviceOrientationEvent, 'requestPermission', {
-      configurable: true,
-      value: async () => {
-        estado.pedidos += 1;
-        return 'denied';
-      },
-    });
+    (window as unknown as { denegarOrientacion: boolean }).denegarOrientacion = true;
   });
 }
 
