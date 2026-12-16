@@ -1,0 +1,315 @@
+import {
+  DisparadorEstable,
+  alineado,
+  dentroDelRadio,
+  manualDisponible,
+  type LecturaGuia,
+  type ModoGuia,
+  type PosicionMedida,
+} from '@obravecina/domain';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { encolar } from '../cola/cola.js';
+import { enviarEntrada } from '../cola/envio.js';
+import { ExplicacionPermisos } from '../componentes/ExplicacionPermisos.js';
+import { tokenDispositivo } from '../dispositivo/token.js';
+import { AvisoPrivacidad } from '../privacidad/AvisoPrivacidad.js';
+import { aceptarAviso, avisoAceptado } from '../privacidad/privacidad.js';
+import type { PuntoPublico } from '../punto/punto.js';
+import { pedirPermisoOrientacion, useSensores } from '../sensores/sensores.js';
+import { difuminar } from './difuminado.js';
+
+type Resultado =
+  | 'captura.enviando'
+  | 'captura.enviada'
+  | 'captura.pendiente'
+  | 'captura.rechazada'
+  | 'captura.sinDifuminado'
+  | 'captura.camaraNoDisponible';
+
+type Paso =
+  | { readonly tipo: 'cargando' | 'privacidad' | 'permisos' | 'camara' }
+  | { readonly tipo: 'no_disponible'; readonly motivo: 'ya_capturado_hoy' | 'punto_inactivo' }
+  | { readonly tipo: 'resultado'; readonly clave: Resultado };
+
+interface Toma {
+  readonly foto: Blob;
+  readonly capturaManual: boolean;
+  readonly modoGuia: ModoGuia;
+  readonly ubicacion: PosicionMedida;
+  readonly capturadaEn: Date;
+}
+
+/**
+ * `/p/:codigo/captura` (contracts/pantallas.md): aviso de privacidad (FR-019), límite diario
+ * antes de la cámara (FR-017), explicación de permisos (FR-013) y aviso fijo de no ingresar a la
+ * obra (FR-005). La foto pasa por el difuminado y, sin red, va a la cola (FR-012, FR-018).
+ */
+export function Captura({ punto }: { punto: PuntoPublico }) {
+  const { t } = useTranslation();
+  const [paso, setPaso] = useState<Paso>({ tipo: 'cargando' });
+
+  async function verificar() {
+    try {
+      const r = await fetch('/api/v1/capturas/disponibilidad', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          puntoCodigo: punto.codigo,
+          tokenDispositivo: await tokenDispositivo(),
+        }),
+      });
+      if (r.ok) {
+        const d = (await r.json()) as {
+          disponible: boolean;
+          motivo?: 'ya_capturado_hoy' | 'punto_inactivo';
+        };
+        if (!d.disponible) {
+          setPaso({ tipo: 'no_disponible', motivo: d.motivo ?? 'ya_capturado_hoy' });
+          return;
+        }
+      }
+    } catch {
+      // Sin red se sigue: el servidor vuelve a aplicar el límite al recibir la foto.
+    }
+    setPaso({ tipo: 'permisos' });
+  }
+
+  useEffect(() => {
+    void avisoAceptado()
+      .catch(() => false)
+      .then((ok) => (ok ? verificar() : setPaso({ tipo: 'privacidad' })));
+  }, []);
+
+  async function tomada(toma: Toma) {
+    setPaso({ tipo: 'resultado', clave: 'captura.enviando' });
+    const foto = await difuminar(toma.foto);
+    if (!foto) {
+      setPaso({ tipo: 'resultado', clave: 'captura.sinDifuminado' });
+      return;
+    }
+    const entrada = { ...toma, puntoCodigo: punto.codigo, foto };
+    const r = navigator.onLine
+      ? await enviarEntrada(
+          { ...entrada, capturadaEn: toma.capturadaEn.toISOString() },
+          await tokenDispositivo(),
+          { desdeCola: false },
+        )
+      : 'reintentar';
+    if (r === 'reintentar') {
+      await encolar({ ...entrada, difuminada: true }, punto.parametros.envioPendienteMaxHoras);
+    }
+    const claves = {
+      enviada: 'captura.enviada',
+      rechazada: 'captura.rechazada',
+      reintentar: 'captura.pendiente',
+    } as const;
+    setPaso({ tipo: 'resultado', clave: claves[r] });
+  }
+
+  const conAvisoObra =
+    paso.tipo === 'permisos' || paso.tipo === 'camara' || paso.tipo === 'resultado';
+  return (
+    <>
+      {conAvisoObra && (
+        <p role="note">
+          <strong>{t('captura.noIngreses')}</strong>
+        </p>
+      )}
+      {paso.tipo === 'privacidad' && (
+        <AvisoPrivacidad
+          horas={punto.parametros.envioPendienteMaxHoras}
+          onAceptar={() => void aceptarAviso().then(verificar)}
+        />
+      )}
+      {paso.tipo === 'no_disponible' && <p role="alert">{t(`errores.captura.${paso.motivo}`)}</p>}
+      {paso.tipo === 'permisos' && (
+        <>
+          <ExplicacionPermisos />
+          <button
+            type="button"
+            onClick={() => {
+              // iOS solo concede la orientación dentro del gesto del vecino.
+              void pedirPermisoOrientacion();
+              setPaso({ tipo: 'camara' });
+            }}
+          >
+            {t('permisos.continuar')}
+          </button>
+        </>
+      )}
+      {paso.tipo === 'camara' && (
+        <Camara
+          punto={punto}
+          onTomada={(toma) => void tomada(toma)}
+          onError={() => setPaso({ tipo: 'resultado', clave: 'captura.camaraNoDisponible' })}
+        />
+      )}
+      {paso.tipo === 'resultado' && <p role="status">{t(paso.clave)}</p>}
+    </>
+  );
+}
+
+/** Cámara guiada: estados de contracts/pantallas.md, disparo automático (FR-007) y manual (FR-009). */
+function Camara({
+  punto,
+  onTomada,
+  onError,
+}: {
+  punto: PuntoPublico;
+  onTomada: (toma: Toma) => void;
+  onError: () => void;
+}) {
+  const { t } = useTranslation();
+  const video = useRef<HTMLVideoElement>(null);
+  const coincidencia = useRef<number | undefined>(undefined);
+  const disparador = useRef(new DisparadorEstable());
+  const [desde, setDesde] = useState<number>();
+  const [ahora, setAhora] = useState(() => Date.now());
+  const [disparada, setDisparada] = useState(false);
+  const sensores = useSensores(Boolean(punto.siluetaUrl));
+  const { posicion, modo } = sensores;
+
+  useEffect(() => {
+    let vigente = true;
+    let flujo: MediaStream | undefined;
+    navigator.mediaDevices
+      .getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .then(async (f) => {
+        flujo = f;
+        if (!vigente) return f.getTracks().forEach((p) => p.stop());
+        setDesde(Date.now());
+        if (video.current) {
+          video.current.srcObject = f;
+          await video.current.play().catch(() => undefined);
+        }
+      })
+      .catch(onError);
+    return () => {
+      vigente = false;
+      flujo?.getTracks().forEach((p) => p.stop());
+    };
+  }, []);
+
+  useEffect(() => {
+    const url = punto.siluetaUrl;
+    const worker = url
+      ? new Worker(new URL('../workers/alineacion.worker.ts', import.meta.url), { type: 'module' })
+      : undefined;
+    if (worker && url) {
+      worker.onmessage = (e: MessageEvent<{ coincidencia: number }>) => {
+        coincidencia.current = e.data.coincidencia;
+      };
+      // shortcut: si la silueta no se puede leer (sin CORS o sin red), solo queda el disparo manual.
+      void fetch(url)
+        .then((r) => r.blob())
+        .then((b) => createImageBitmap(b))
+        .then((imagen) => worker.postMessage({ tipo: 'silueta', imagen }, [imagen]))
+        .catch(() => undefined);
+    }
+    // Unas 8 veces por segundo (research.md D-21).
+    const id = window.setInterval(() => {
+      setAhora(Date.now());
+      const v = video.current;
+      if (worker && v && v.readyState >= 2) {
+        void createImageBitmap(v)
+          .then((imagen) => worker.postMessage({ tipo: 'cuadro', imagen }, [imagen]))
+          .catch(() => undefined);
+      }
+    }, 125);
+    return () => {
+      window.clearInterval(id);
+      worker?.terminate();
+    };
+  }, [punto.siluetaUrl]);
+
+  const radio = posicion && dentroDelRadio(posicion, punto, punto.radioM);
+  const enElPunto = radio !== undefined && radio !== 'fuera';
+  // Sin referencia del punto no hay contra qué comparar el sensor.
+  const lectura: LecturaGuia = {
+    ...(punto.rumboRef !== undefined && sensores.rumbo !== undefined
+      ? { rumbo: sensores.rumbo }
+      : {}),
+    ...(punto.inclinacionRef !== undefined && sensores.inclinacion !== undefined
+      ? { inclinacion: sensores.inclinacion }
+      : {}),
+    ...(coincidencia.current !== undefined ? { coincidencia: coincidencia.current } : {}),
+  };
+  const estaAlineado =
+    desde !== undefined &&
+    enElPunto &&
+    alineado(
+      modo,
+      lectura,
+      { rumbo: punto.rumboRef ?? 0, inclinacion: punto.inclinacionRef ?? 0 },
+      {
+        rumboGrados: punto.parametros.toleranciaRumboGrados,
+        inclinacionGrados: punto.parametros.toleranciaInclinacionGrados,
+      },
+    );
+  const manual = enElPunto && manualDisponible(desde, ahora, punto.parametros.disparoManualTrasS);
+  const estado = disparada
+    ? 'disparada'
+    : !posicion
+      ? 'buscando_ubicacion'
+      : !enElPunto
+        ? 'fuera_del_radio'
+        : estaAlineado
+          ? 'alineado'
+          : manual
+            ? 'manual_disponible'
+            : 'alineando';
+
+  async function disparar(capturaManual: boolean) {
+    const v = video.current;
+    if (disparada || !v || !posicion) return;
+    setDisparada(true);
+    const capturadaEn = new Date();
+    const lienzo = document.createElement('canvas');
+    lienzo.width = v.videoWidth;
+    lienzo.height = v.videoHeight;
+    lienzo.getContext('2d')?.drawImage(v, 0, 0);
+    const foto = await new Promise<Blob | null>((r) => lienzo.toBlob(r, 'image/jpeg', 0.9));
+    (v.srcObject as MediaStream | null)?.getTracks().forEach((p) => p.stop());
+    if (!foto) return onError();
+    onTomada({ foto, capturaManual, modoGuia: modo, ubicacion: posicion, capturadaEn });
+  }
+
+  useEffect(() => {
+    if (!disparada && disparador.current.actualizar(ahora, estaAlineado)) void disparar(false);
+  }, [ahora]);
+
+  // FR-015: además del texto, vibración al alinear y al disparar, si el teléfono la tiene.
+  useEffect(() => {
+    if (estado === 'alineado') navigator.vibrate?.(50);
+    if (estado === 'disparada') navigator.vibrate?.([100, 50, 100]);
+  }, [estado]);
+
+  return (
+    <>
+      <div style={{ position: 'relative' }}>
+        <video ref={video} playsInline muted autoPlay style={{ width: '100%' }} />
+        {punto.siluetaUrl && (
+          <img
+            src={punto.siluetaUrl}
+            alt={t('captura.silueta')}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              opacity: 0.6,
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+      </div>
+      <p role="status">{t(`captura.guia.${estado}`)}</p>
+      {manual && !disparada && (
+        <button type="button" onClick={() => void disparar(true)}>
+          {t('captura.disparar')}
+        </button>
+      )}
+    </>
+  );
+}

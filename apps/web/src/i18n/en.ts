@@ -25,6 +25,65 @@ export const en: Catalogo = {
       politica: 'Read the full privacy policy (Law 29733).',
       aceptar: 'I accept',
     },
+    pagina: {
+      titulo: 'Privacy policy',
+      intro:
+        'This is how we protect your data when you take a photo with ObraVecina, under Peru’s personal data protection law (Law 29733).',
+    },
+  },
+  punto: {
+    cargando: 'Loading the point…',
+    noEncontrado: 'We could not find this point. Check the QR code.',
+    error: 'We could not load the point. Check your connection and try again.',
+    obra: 'Work: {{nombre}}',
+    inactivo: 'This point no longer takes photos.',
+    irAlPunto: 'Go to the point',
+  },
+  llegada: {
+    distancia: 'You are {{metros}} m from the point. Walk towards {{grados}}° (0° is north).',
+    buscando: 'Finding your location…',
+    sinUbicacion:
+      'Without your location we cannot check that you are at the point. Turn it on to continue.',
+    fuera: 'Get closer to the point to take the photo.',
+    esperandoGps: 'Waiting for a more precise location. If you can, move to an open spot.',
+    imprecisa: 'Imprecise location',
+    abrirCamara: 'Open the camera',
+  },
+  permisos: {
+    titulo: 'Why we ask for permissions',
+    camara: 'The camera takes the photo of the point.',
+    ubicacion: 'Your location checks that you are at the point.',
+    orientacion: 'The orientation helps you aim like the earlier photos.',
+    continuar: 'Continue',
+  },
+  captura: {
+    noIngreses: 'Do not enter the work site: take the photo from outside, in a safe spot.',
+    camaraNoDisponible: 'We could not open the camera. Check the permission and try again.',
+    silueta: 'Outline of the earlier photo',
+    guia: {
+      buscando_ubicacion: 'Finding your location…',
+      fuera_del_radio: 'You are outside the point. Get closer.',
+      alineando: 'Aim like the earlier photo.',
+      alineado: 'Hold still, almost there.',
+      disparada: 'Photo taken.',
+      manual_disponible: 'If you cannot line up the image, take the photo with the button.',
+    },
+    disparar: 'Take the photo',
+    enviando: 'Sending the photo…',
+    enviada: 'Photo sent. Thank you for your contribution.',
+    pendiente: 'No connection: the photo is in Pending and will be sent when the signal is back.',
+    rechazada: 'The photo could not be accepted. Try another day or another point.',
+    sinDifuminado: 'We could not blur the photo, so it was not sent.',
+  },
+  errores: {
+    captura: {
+      ya_capturado_hoy:
+        'You already took a photo of this point today. Come back tomorrow or photograph another point.',
+      punto_inactivo: 'This point no longer takes photos.',
+    },
+  },
+  pendientes: {
+    vencidas: '{{n}} pending photos were deleted because they could not be sent in time.',
   },
   parametros: {
     captura: {

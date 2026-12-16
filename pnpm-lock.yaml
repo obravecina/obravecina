@@ -251,6 +251,9 @@ importers:
       '@obravecina/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@obravecina/edge-blur':
+        specifier: workspace:*
+        version: link:../../packages/edge-blur
       i18next:
         specifier: ^27.2.12
         version: 27.2.12(typescript@6.0.3)
