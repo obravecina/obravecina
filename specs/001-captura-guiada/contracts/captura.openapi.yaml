@@ -41,13 +41,18 @@ paths:
           schema: { type: string, pattern: '^-?\d+(\.\d+)?(,-?\d+(\.\d+)?){3}$' }
       responses:
         '200':
-          description: Lista de puntos.
+          description: Lista de puntos activos, 500 como máximo.
           content:
             application/json:
               schema:
                 type: array
                 maxItems: 500
                 items: { $ref: '#/components/schemas/PuntoPublico' }
+        '400':
+          description: bbox ausente o inválido (`pedido_invalido`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
   /v1/capturas/disponibilidad:
     post:
       operationId: verificarDisponibilidad
