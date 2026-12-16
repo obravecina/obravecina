@@ -99,6 +99,18 @@ export const es = {
       archivo_no_recibido: 'La foto todavía no llegó. Se intentará enviar de nuevo.',
     },
   },
+  mapa: {
+    enlace: 'Mapa',
+    titulo: 'Mapa de obras y puntos',
+    lienzo: 'Mapa de la zona de demostración',
+    indicacion: 'Elige un punto. El mapa te muestra la obra, la distancia y hacia dónde caminar.',
+    cargando: 'Cargando los puntos del mapa…',
+    error: 'No pudimos cargar el mapa. Revisa tu conexión e inténtalo de nuevo.',
+    vacio: 'No hay puntos activos en esta parte del mapa.',
+    obra: 'Obra: {{nombre}}',
+    distancia: 'Estás a {{metros}} m. Camina hacia los {{grados}}° (0° es el norte).',
+    ir: 'Ir al punto',
+  },
   pendientes: {
     enlace: 'Pendientes',
     titulo: 'Fotos pendientes de envío',

@@ -109,6 +109,40 @@ describe('RepositorioPuntosAmplify', () => {
     const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
     expect(await new RepositorioPuntosAmplify(opciones).porCodigo('NOEXISTE')).toBeUndefined();
   });
+
+  it('lista puntos activos del rectángulo, con tope y sin ubicación del vecino', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [
+        {
+          codigo: 'DEMO2345',
+          nombre_publico: 'Entrada de prueba',
+          lat: -12.1,
+          lng: -77.03,
+          radio_m: 25,
+          rumbo_ref: 45,
+          inclinacion_ref: 0,
+          estado: 'activo',
+          obra_nombre: 'Obra de demostración',
+          obra_estado: 'activa',
+          silueta_objeto: null,
+        },
+      ],
+    }));
+    const fichas = await new RepositorioPuntosAmplify(opciones).listarFichasEnBbox(
+      { oeste: -77.04, sur: -12.11, este: -77.02, norte: -12.09 },
+      500,
+    );
+    expect(fichas).toHaveLength(1);
+    expect(fichas[0]?.codigo).toBe('DEMO2345');
+    const consulta = pedidos[0]?.url.searchParams;
+    expect(pedidos[0]?.url.pathname).toBe('/rest/v_puntos_publicos');
+    expect(consulta?.get('estado')).toBe('eq.activo');
+    expect(consulta?.getAll('lng')).toEqual(['gte.-77.04', 'lte.-77.02']);
+    expect(consulta?.getAll('lat')).toEqual(['gte.-12.11', 'lte.-12.09']);
+    expect(consulta?.get('limit')).toBe('500');
+    expect(consulta?.get('order')).toBe('codigo.asc');
+  });
 });
 
 describe('RepositorioCapturasAmplify', () => {

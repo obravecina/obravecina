@@ -1,0 +1,15 @@
+.mapa-lienzo {
+  width: 100%;
+  height: 16rem;
+  margin: 0.75rem 0;
+  border: 1px solid #0b5d3b;
+}
+
+.mapa-lista {
+  list-style: none;
+  padding: 0;
+}
+
+.mapa-lista li {
+  margin: 0.75rem 0;
+}

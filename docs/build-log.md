@@ -889,6 +889,26 @@ Rama `feat/001-us2-modos-guia`. Ejecutado por Grok Build. Pruebas primero.
   build del servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
   `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (14 pasan).
 
+## 2026-12-16: historia 3 de la 001, llegar al punto desde el mapa (T059 a T062)
+
+Rama `feat/001-us3-cola-sin-senal`. Ejecutado por Grok Build. Pruebas primero.
+
+- **T059 y T060:** `tests/contrato/mapa.api.test.ts` cubre bbox válido e inválido y el tope de 500.
+  `tests/e2e/mapa.spec.ts` (FR-001) abre `/mapa`, elige el punto, ve la distancia en la llegada y,
+  dentro del radio, el botón de la cámara. El contrato declara 400 `pedido_invalido` para un bbox
+  ausente o inválido.
+- **T061:** `GET /api/v1/mapa/puntos` devuelve solo puntos activos del rectángulo, como mucho 500,
+  con la misma ficha pública que el QR. El rectángulo es el del mapa, no la ubicación del vecino.
+  El dominio lee el bbox (`packages/domain/src/mapa.ts`). Memoria y el adaptador de Amplify listan
+  por ese rectángulo.
+- **T062:** `/mapa` usa MapLibre GL y `apps/web/public/mapas/demostracion.pmtiles`, generado por
+  `tools/mapas/generar-pmtiles-demo.ts`, sin teselas de terceros (D-23). El worker de MapLibre se
+  sirve con la URL que Vite emite. La lista del punto muestra la obra y, si hay ubicación, la
+  distancia y el rumbo, y abre la llegada. Los textos están en `es.ts` y `en.ts`.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (476 pasan, 40 omitidas), build del
+  servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
+  `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (15 pasan).
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de

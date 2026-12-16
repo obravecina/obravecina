@@ -96,6 +96,18 @@ export const en: Catalogo = {
       archivo_no_recibido: 'The photo has not arrived yet. It will be sent again.',
     },
   },
+  mapa: {
+    enlace: 'Map',
+    titulo: 'Map of works and points',
+    lienzo: 'Map of the demonstration area',
+    indicacion: 'Choose a point. The map shows the work, the distance and which way to walk.',
+    cargando: 'Loading the points on the map…',
+    error: 'We could not load the map. Check your connection and try again.',
+    vacio: 'There are no active points in this part of the map.',
+    obra: 'Work: {{nombre}}',
+    distancia: 'You are {{metros}} m away. Walk towards {{grados}}° (0° is north).',
+    ir: 'Go to the point',
+  },
   pendientes: {
     enlace: 'Pending',
     titulo: 'Photos waiting to be sent',

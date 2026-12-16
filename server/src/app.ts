@@ -5,7 +5,7 @@ import { registrarPedidos, type Registrador } from './middleware/sin-registro-de
 import { crearRutaCron, type OpcionesCron } from './rutas/cron.js';
 import { crearRutasCapturas } from './rutas/v1/capturas.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
-import { crearRutasPuntos } from './rutas/v1/puntos.js';
+import { crearRutasMapa, crearRutasPuntos } from './rutas/v1/puntos.js';
 
 /**
  * API de ObraVecina (001/research.md D-01 y D-02). Vive bajo /api: el adaptador de Node.js de
@@ -52,6 +52,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
   if (opciones.cron) app.route('/cron', crearRutaCron(opciones.cron));
   if (opciones.v1) {
     app.route('/v1/puntos', crearRutasPuntos(opciones.v1));
+    app.route('/v1/mapa', crearRutasMapa(opciones.v1));
     app.route('/v1/capturas', crearRutasCapturas(opciones.v1));
   }
 
