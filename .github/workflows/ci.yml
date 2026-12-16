@@ -31,7 +31,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - name: Pruebas de la base (pgTAP en Docker)
-        run: pnpm test:db
+        run: |
+          docker logout || true
+          pnpm test:db
       - name: Contrato de los adaptadores de Docker (SeaweedFS)
         run: pnpm test:docker
       - name: Build del servidor
