@@ -18,3 +18,7 @@ dev-dist/
 
 # Nombres de los recursos de AWS de esta máquina (platform/aws/, docs/despliegue-aws.md)
 /.aws-local.env
+
+# Resultados de Playwright
+test-results/
+playwright-report/

@@ -802,6 +802,32 @@ Rama `feat/001-historia-1`. Pruebas primero en cada tarea.
   HEAD real a un bucket de relleno con credenciales falsas: falló por autenticación y no tuvo
   efecto. Las pruebas de humo futuras deben usar SeaweedFS para las fotos.
 
+## 2026-12-15: historia 1 de la 001, pantallas y e2e
+
+Rama `feat/001-historia-1-pantallas`. Pruebas primero en cada tarea.
+
+- **Pantallas (T051, T052):** `/p/:codigo`, `/p/:codigo/llegada`, `/p/:codigo/captura` y
+  `/privacidad`, con un enrutado mínimo sobre `history` (sin dependencia nueva). La llegada
+  habilita la cámara dentro del radio y, con GPS impreciso, espera `esperaGpsS` antes de seguir
+  con la marca "ubicación imprecisa". La captura muestra el aviso de privacidad, consulta la
+  disponibilidad del día antes de la cámara, explica los permisos y deja fijo el aviso "No
+  ingreses a la obra".
+- **Sensores (T048) y Worker (T049):** un estado único con ubicación, rumbo (absoluto o
+  `webkitCompassHeading`) e inclinación, y el modo de guía de `domain`. El Worker calcula bordes
+  Sobel a 160 px y la distancia de chaflán contra la silueta.
+- **Privacidad (T050):** la versión del aviso es el SHA-256 del texto es y en del catálogo,
+  calculada en el teléfono. La aceptación se guarda en el almacén `dispositivo` que ya existía,
+  así que la base del teléfono no cambia de versión.
+- **Difuminado (T054):** la foto pasa por `@obravecina/edge-blur`. Hasta que exista 002, el
+  difuminado falso solo funciona en desarrollo con `VITE_DIFUMINADO_FALSO=1`. Sin él, la foto no
+  se envía ni se encola.
+- **Cola:** el envío directo al terminar la captura manda `desdeCola: false`. Al abrir la app se
+  envía lo pendiente y se avisa de lo vencido. Faltan `/pendientes` y Background Sync (T053).
+- **E2E (T038 a T042):** usan una API falsa con `page.route`, según el contrato. La cámara
+  falsa muestra un cuadro gris sin bordes, así que el disparo automático se prueba en el modo
+  `sin_silueta`, con la orientación emulada. Playwright 1.66 no corre en macOS 12: los e2e se
+  corrieron en la imagen `mcr.microsoft.com/playwright:v1.66.0-noble`. El CI todavía no los corre.
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de

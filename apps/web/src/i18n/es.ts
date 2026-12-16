@@ -28,6 +28,65 @@ export const es = {
       politica: 'Lee la política de privacidad completa (Ley 29733).',
       aceptar: 'Acepto',
     },
+    pagina: {
+      titulo: 'Política de privacidad',
+      intro:
+        'Así cuidamos tus datos cuando tomas una foto con ObraVecina, según la Ley 29733 de protección de datos personales.',
+    },
+  },
+  punto: {
+    cargando: 'Cargando el punto…',
+    noEncontrado: 'No encontramos este punto. Revisa el código QR.',
+    error: 'No pudimos cargar el punto. Revisa tu conexión e inténtalo de nuevo.',
+    obra: 'Obra: {{nombre}}',
+    inactivo: 'Este punto ya no recibe fotos.',
+    irAlPunto: 'Ir al punto',
+  },
+  llegada: {
+    distancia: 'Estás a {{metros}} m del punto. Camina hacia los {{grados}}° (0° es el norte).',
+    buscando: 'Buscando tu ubicación…',
+    sinUbicacion:
+      'Sin tu ubicación no podemos comprobar que estás en el punto. Actívala para seguir.',
+    fuera: 'Acércate al punto para tomar la foto.',
+    esperandoGps: 'Esperando una ubicación más precisa. Si puedes, ve a un lugar despejado.',
+    imprecisa: 'Ubicación imprecisa',
+    abrirCamara: 'Abrir la cámara',
+  },
+  permisos: {
+    titulo: 'Para qué pedimos permisos',
+    camara: 'La cámara toma la foto del punto.',
+    ubicacion: 'La ubicación comprueba que estás en el punto.',
+    orientacion: 'La orientación ayuda a apuntar igual que en las fotos anteriores.',
+    continuar: 'Continuar',
+  },
+  captura: {
+    noIngreses: 'No ingreses a la obra: toma la foto desde afuera, en un lugar seguro.',
+    camaraNoDisponible: 'No pudimos abrir la cámara. Revisa el permiso e inténtalo de nuevo.',
+    silueta: 'Silueta de la foto anterior',
+    guia: {
+      buscando_ubicacion: 'Buscando tu ubicación…',
+      fuera_del_radio: 'Estás fuera del punto. Acércate.',
+      alineando: 'Apunta igual que en la foto anterior.',
+      alineado: 'Quieto, ya casi.',
+      disparada: 'Foto tomada.',
+      manual_disponible: 'Si no logras alinear la imagen, toma la foto con el botón.',
+    },
+    disparar: 'Tomar la foto',
+    enviando: 'Enviando la foto…',
+    enviada: 'Foto enviada. Gracias por tu aporte.',
+    pendiente: 'Sin conexión: la foto quedó en Pendientes y se enviará sola al volver la señal.',
+    rechazada: 'No se pudo aceptar la foto. Inténtalo otro día o en otro punto.',
+    sinDifuminado: 'No pudimos difuminar la foto, así que no se envió.',
+  },
+  errores: {
+    captura: {
+      ya_capturado_hoy:
+        'Ya tomaste una foto de este punto hoy. Vuelve mañana o fotografía otro punto.',
+      punto_inactivo: 'Este punto ya no recibe fotos.',
+    },
+  },
+  pendientes: {
+    vencidas: 'Se borraron {{n}} fotos pendientes que no se enviaron a tiempo.',
   },
   parametros: {
     captura: {

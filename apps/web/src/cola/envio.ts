@@ -13,6 +13,8 @@ export interface OpcionesEnvio {
   readonly fetch?: typeof fetch;
   /** Prefijo de la API. */
   readonly base?: string;
+  /** `false` en el envío directo al terminar la captura, sin pasar por la cola (FR-018). */
+  readonly desdeCola?: boolean;
 }
 
 interface Reservada {
@@ -29,9 +31,12 @@ const pedidoJson = (cuerpo: unknown): RequestInit => ({
 });
 
 export async function enviarEntrada(
-  entrada: EntradaCola,
+  entrada: Pick<
+    EntradaCola,
+    'puntoCodigo' | 'ubicacion' | 'capturadaEn' | 'modoGuia' | 'capturaManual' | 'foto'
+  >,
   tokenDispositivo: string,
-  { fetch: f = fetch, base = '/api' }: OpcionesEnvio = {},
+  { fetch: f = fetch, base = '/api', desdeCola = true }: OpcionesEnvio = {},
 ): Promise<ResultadoEnvio> {
   try {
     const reserva = await f(
@@ -43,7 +48,7 @@ export async function enviarEntrada(
         capturadaEn: entrada.capturadaEn,
         modoGuia: entrada.modoGuia,
         capturaManual: entrada.capturaManual,
-        desdeCola: true,
+        desdeCola,
         tipoMime: entrada.foto.type,
         bytes: entrada.foto.size,
       }),
