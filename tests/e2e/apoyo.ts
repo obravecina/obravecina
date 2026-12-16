@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 
 /**
@@ -7,6 +10,11 @@ import type { Page } from '@playwright/test';
 export const CODIGO = 'K7MPQ2RX';
 export const PUNTO = { lat: -12.0464, lng: -77.0428 };
 export const RUMBO_REF = 90;
+/** Silueta de los bordes de `punto-demo.y4m`, para el disparo solo con silueta (FR-008). */
+export const SILUETA_URL = '/siluetas/punto-demo.png';
+const SILUETA = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), 'recursos/silueta-punto-demo.png'),
+);
 
 export interface Api {
   /** Cuerpos de `POST /v1/capturas` recibidos. */
@@ -17,13 +25,22 @@ export interface Api {
 
 export async function prepararApi(
   page: Page,
-  { disponible = true, parametros = {} }: { disponible?: boolean; parametros?: object } = {},
+  {
+    disponible = true,
+    parametros = {},
+    siluetaUrl = null,
+  }: { disponible?: boolean; parametros?: object; siluetaUrl?: string | null } = {},
 ): Promise<Api> {
   const api: Api = { capturas: [], sinRed: false };
   // FR-011: la captura no depende de WebXR.
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'xr', { value: undefined });
   });
+  if (siluetaUrl) {
+    await page.route(`**${siluetaUrl}`, (r) =>
+      r.fulfill({ status: 200, contentType: 'image/png', body: SILUETA }),
+    );
+  }
   await page.route('**/api/v1/puntos/*', (r) =>
     r.fulfill({
       json: {
@@ -34,7 +51,7 @@ export async function prepararApi(
         rumboRef: RUMBO_REF,
         inclinacionRef: 0,
         estado: 'activo',
-        siluetaUrl: null,
+        siluetaUrl,
         obra: { nombre: 'Obra de demostración', estado: 'activa' },
         parametros: {
           esperaGpsS: 30,
@@ -68,6 +85,33 @@ export async function prepararApi(
     r.fulfill({ status: 202, json: { estado: 'en_cuarentena' } }),
   );
   return api;
+}
+
+/**
+ * iOS pide `DeviceOrientationEvent.requestPermission`. Denegarlo deja la guía sin brújula (FR-008).
+ * Hay que llamarlo antes de abrir la página.
+ */
+export async function denegarOrientacion(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const estado = { pedidos: 0 };
+    (window as unknown as { permisoOrientacion: { pedidos: number } }).permisoOrientacion = estado;
+    Object.defineProperty(DeviceOrientationEvent, 'requestPermission', {
+      configurable: true,
+      value: async () => {
+        estado.pedidos += 1;
+        return 'denied';
+      },
+    });
+  });
+}
+
+/** Cuántas veces se pidió el permiso de orientación en esta página. */
+export async function pedidosOrientacion(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      (window as unknown as { permisoOrientacion?: { pedidos: number } }).permisoOrientacion
+        ?.pedidos ?? 0,
+  );
 }
 
 /** Emula la brújula y la inclinación del teléfono (0 es vertical). */
