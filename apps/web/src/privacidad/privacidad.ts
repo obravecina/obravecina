@@ -3,8 +3,8 @@ import { en } from '../i18n/en.js';
 import { es } from '../i18n/es.js';
 
 /**
- * Aviso de privacidad versionado (research.md D-26, FR-019): la versión es el hash del texto del
- * aviso en es y en; la aceptación se guarda solo en el teléfono. Si el texto cambia, cambia la
+ * Aviso de privacidad versionado (research.md D-26, FR-019): la versión es el SHA-256 de todas las
+ * claves `privacidad` (título y puntos del aviso, y la página) en es y en, calculado en el teléfono; la aceptación se guarda solo en el teléfono. Si el texto cambia, cambia la
  * versión y el aviso vuelve a mostrarse.
  */
 export const CLAVE_ACEPTACION = 'privacidadAceptada';
@@ -13,10 +13,7 @@ let version: Promise<string> | undefined;
 
 export function versionAviso(): Promise<string> {
   version ??= crypto.subtle
-    .digest(
-      'SHA-256',
-      new TextEncoder().encode(JSON.stringify([es.privacidad.aviso, en.privacidad.aviso])),
-    )
+    .digest('SHA-256', new TextEncoder().encode(JSON.stringify([es.privacidad, en.privacidad])))
     .then((h) => Array.from(new Uint8Array(h), (b) => b.toString(16).padStart(2, '0')).join(''));
   return version;
 }

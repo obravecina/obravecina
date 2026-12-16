@@ -1,0 +1,75 @@
+/// <reference lib="webworker" />
+import { CacheableResponsePlugin } from 'workbox-cacheable-response';
+import { clientsClaim, type WorkboxPlugin } from 'workbox-core';
+import { ExpirationPlugin } from 'workbox-expiration';
+import {
+  cleanupOutdatedCaches,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+} from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { StaleWhileRevalidate } from 'workbox-strategies';
+import { enviarEnSegundoPlano, ETIQUETA_SYNC } from './cola/cola.js';
+import { enviarEntrada } from './cola/envio.js';
+import { tokenDispositivo } from './dispositivo/token.js';
+
+/**
+ * Service worker de la PWA. Sin conexión (research.md D-24): Workbox precarga el armazón, y las
+ * fichas de punto y las siluetas se sirven de la caché mientras se actualizan. Los límites de
+ * entradas son técnicos (cuánto ocupa la caché en el teléfono), no de comportamiento (principio
+ * XIII). Con Background Sync, donde exista, envía la cola aunque la app esté cerrada (T053).
+ */
+declare let self: ServiceWorkerGlobalScope;
+
+// Los tipos de los plugins de Workbox no admiten exactOptionalPropertyTypes.
+const plugins = (...p: object[]) => p as WorkboxPlugin[];
+
+// registerType 'autoUpdate': la versión nueva toma el control sin esperar.
+void self.skipWaiting();
+clientsClaim();
+
+precacheAndRoute(self.__WB_MANIFEST);
+cleanupOutdatedCaches();
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/api\//] }),
+);
+
+// Solo la ficha GET /api/v1/puntos/{codigo}; la disponibilidad y las capturas nunca.
+registerRoute(
+  ({ url, sameOrigin }) => sameOrigin && /^\/api\/v1\/puntos\/[^/]+$/.test(url.pathname),
+  new StaleWhileRevalidate({
+    cacheName: 'puntos',
+    plugins: plugins(
+      new ExpirationPlugin({ maxEntries: 100 }),
+      new CacheableResponsePlugin({ statuses: [200] }),
+    ),
+  }),
+  'GET',
+);
+
+// La silueta llega con una URL firmada que cambia en cada ficha: se busca sin la consulta, para
+// que la firma nueva no deje la copia guardada sin usar.
+registerRoute(
+  ({ url }) => url.pathname.endsWith('-silueta.webp'),
+  new StaleWhileRevalidate({
+    cacheName: 'siluetas',
+    matchOptions: { ignoreSearch: true },
+    plugins: plugins(
+      new ExpirationPlugin({ maxEntries: 60 }),
+      new CacheableResponsePlugin({ statuses: [0, 200] }),
+    ),
+  }),
+  'GET',
+);
+
+// TypeScript no trae el tipo de Background Sync.
+self.addEventListener('sync' as keyof ServiceWorkerGlobalScopeEventMap, (evento) => {
+  const e = evento as ExtendableEvent & { tag?: string };
+  if (e.tag !== ETIQUETA_SYNC) return;
+  e.waitUntil(
+    enviarEnSegundoPlano(
+      async (entrada) => enviarEntrada(entrada, await tokenDispositivo()),
+      new Date(),
+    ),
+  );
+});

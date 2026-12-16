@@ -485,7 +485,8 @@ leyeron de la copia local del skill.
 
 ### D-26. Aviso de privacidad versionado
 
-- **Decision**: El texto del aviso vive en el catálogo es/en. Su versión es un hash del texto que
-  se calcula al construir la app. La aceptación se guarda solo en el teléfono (IndexedDB) con esa
-  versión; si la versión cambia, el aviso vuelve a mostrarse (FR-019). No se guarda nada en el
-  servidor.
+- **Decision**: El texto del aviso vive en el catálogo es/en. Su versión es el SHA-256 del texto
+  de todas las claves `privacidad` (título y puntos del aviso, y la página `/privacidad`) en es y
+  en, que el teléfono calcula con `crypto.subtle` al abrir la app. La aceptación se guarda solo
+  en el teléfono (IndexedDB) con esa versión; si la versión cambia, el aviso vuelve a mostrarse
+  (FR-019). No se guarda nada en el servidor.

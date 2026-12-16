@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { enviarPendientes, type EntradaCola } from './cola/cola.js';
 import { enviarEntrada } from './cola/envio.js';
-import { useRuta } from './componentes/Enlace.js';
+import { Pendientes } from './cola/Pendientes.js';
+import { Enlace, useRuta } from './componentes/Enlace.js';
 import { SelectorIdioma } from './componentes/SelectorIdioma.js';
 import { tokenDispositivo } from './dispositivo/token.js';
 import { PaginaPrivacidad } from './privacidad/AvisoPrivacidad.js';
@@ -32,12 +33,15 @@ export function App() {
     <>
       <header>
         <SelectorIdioma />
+        <Enlace href="/pendientes">{t('pendientes.enlace')}</Enlace>
       </header>
       {vencidas > 0 && <p role="alert">{t('pendientes.vencidas', { n: vencidas })}</p>}
       {punto?.[1] ? (
         <PantallaPunto codigo={decodeURIComponent(punto[1])} paso={punto[2]} />
       ) : ruta === '/privacidad' ? (
         <PaginaPrivacidad />
+      ) : ruta === '/pendientes' ? (
+        <Pendientes />
       ) : (
         <main>
           <h1>{t('app.nombre')}</h1>

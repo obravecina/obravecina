@@ -86,6 +86,11 @@ export const es = {
     },
   },
   pendientes: {
+    enlace: 'Pendientes',
+    titulo: 'Fotos pendientes de envío',
+    vacia: 'No tienes fotos pendientes. Las que tomes sin señal aparecerán aquí.',
+    foto: 'Punto {{codigo}}, tomada el {{tomada}}. Se borra si no se envía antes del {{vence}}.',
+    borrar: 'Borrar la foto del punto {{codigo}}',
     vencidas: 'Se borraron {{n}} fotos pendientes que no se enviaron a tiempo.',
   },
   parametros: {

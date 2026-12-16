@@ -144,11 +144,12 @@ else
 fi
 
 if [ -n "$ORIGEN" ]; then
-  if aws s3api get-bucket-cors --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
-    --query 'CORSRules[0].AllowedOrigins[0]' --output text 2>/dev/null | grep -qx "$ORIGEN"; then
-    ok "CORS: POST desde $ORIGEN"
+  if [ "$(aws s3api get-bucket-cors --bucket "$BUCKET" --profile "$PERFIL" --region "$REGION" \
+    --query 'CORSRules[0].[AllowedOrigins[0],join(`,`,AllowedMethods)]' --output text 2>/dev/null |
+    tr -s '[:space:]' ' ' | sed 's/ $//')" = "$ORIGEN GET,POST" ]; then
+    ok "CORS: GET y POST desde $ORIGEN"
   else
-    problema "El CORS no tiene el origen $ORIGEN."
+    problema "El CORS no permite GET y POST desde $ORIGEN."
   fi
 fi
 

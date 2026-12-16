@@ -38,3 +38,23 @@ test('FR-018: a las 24 h la foto pendiente se borra con aviso', async ({ page, c
   await expect(page.getByText(/no se enviaron a tiempo/)).toBeVisible();
   expect(api.capturas).toHaveLength(0);
 });
+
+test('FR-018: la foto sin enviar aparece en Pendientes y el vecino puede borrarla', async ({
+  page,
+  context,
+}) => {
+  await page.clock.install();
+  const api = await prepararApi(page);
+  await capturarSinRed(page, context, api);
+
+  await page.getByRole('link', { name: 'Pendientes' }).click();
+  const borrar = page.getByRole('button', { name: /Borrar la foto del punto/ });
+  await expect(borrar).toHaveCount(1);
+  await borrar.click();
+  await expect(page.getByText(/No tienes fotos pendientes/)).toBeVisible();
+
+  api.sinRed = false;
+  await context.setOffline(false);
+  await page.clock.fastForward('00:05');
+  expect(api.capturas).toHaveLength(0);
+});

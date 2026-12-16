@@ -22,41 +22,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // El registro lo hace main.tsx con virtual:pwa-register (T031).
       injectRegister: false,
-      // Sin conexión (research.md D-24): Workbox precarga el armazón, y las fichas de punto y las
-      // siluetas se sirven de la caché mientras se actualizan. Los límites de entradas son
-      // técnicos (cuánto ocupa la caché en el teléfono), no de comportamiento (principio XIII).
-      workbox: {
+      // El service worker es src/sw.ts: la caché sin conexión (D-24) y Background Sync (T053).
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
-        cleanupOutdatedCaches: true,
-        runtimeCaching: [
-          {
-            // Solo la ficha GET /api/v1/puntos/{codigo}; la disponibilidad y las capturas nunca.
-            urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin && /^\/api\/v1\/puntos\/[^/]+$/.test(url.pathname),
-            handler: 'StaleWhileRevalidate',
-            method: 'GET',
-            options: {
-              cacheName: 'puntos',
-              expiration: { maxEntries: 100 },
-              cacheableResponse: { statuses: [200] },
-            },
-          },
-          {
-            // La silueta llega con una URL firmada que cambia en cada ficha: se busca sin la
-            // consulta, para que la firma nueva no deje la copia guardada sin usar.
-            urlPattern: ({ url }) => url.pathname.endsWith('-silueta.webp'),
-            handler: 'StaleWhileRevalidate',
-            method: 'GET',
-            options: {
-              cacheName: 'siluetas',
-              matchOptions: { ignoreSearch: true },
-              expiration: { maxEntries: 60 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
       },
       manifest: {
         name: 'ObraVecina',

@@ -230,3 +230,34 @@ export function reintentarAlVolverLaConexion(
   ventana.addEventListener('online', alVolver);
   return () => ventana.removeEventListener('online', alVolver);
 }
+
+/** Etiqueta de Background Sync de la cola (research.md D-24). */
+export const ETIQUETA_SYNC = 'cola-envio';
+
+/** Pide al navegador que envíe la cola cuando vuelva la señal, aunque la app esté cerrada. */
+export function pedirEnvioEnSegundoPlano(
+  sw: ServiceWorkerContainer | undefined = globalThis.navigator?.serviceWorker,
+): void {
+  // Safari no tiene Background Sync (D-24): ahí bastan `online` y abrir la app.
+  void sw?.ready
+    .then((r) =>
+      (r as { sync?: { register(etiqueta: string): Promise<void> } }).sync?.register(ETIQUETA_SYNC),
+    )
+    .catch(() => undefined);
+}
+
+/**
+ * Lo que corre el service worker con Background Sync. Si algo venció, no hace nada: la app lo
+ * borra al abrirse y avisa al vecino (FR-018), cosa que el service worker no puede. Lanza si queda
+ * algo por enviar, para que el navegador vuelva a intentarlo.
+ */
+export async function enviarEnSegundoPlano(
+  enviar: (entrada: EntradaCola) => Promise<ResultadoEnvio>,
+  ahora: Date,
+  fabrica: IDBFactory = indexedDB,
+): Promise<void> {
+  const entradas = await listar(fabrica);
+  if (entradas.some((e) => new Date(e.venceEn).getTime() <= ahora.getTime())) return;
+  const { pendientes } = await enviarPendientes(enviar, ahora, fabrica);
+  if (pendientes > 0) throw new ErrorCola(`Quedan ${pendientes} fotos por enviar`);
+}

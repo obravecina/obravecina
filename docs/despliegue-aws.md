@@ -135,7 +135,7 @@ El script:
   - las ACL desactivadas;
   - el cifrado AES256;
   - la política de solo TLS;
-  - el CORS que permite POST solo desde la URL del entorno;
+  - el CORS que permite GET (siluetas) y POST (subida de fotos) solo desde la URL del entorno;
 - aplica el ciclo de vida desde `platform/aws/s3-ciclo-de-vida.json`, la única fuente de esas
   reglas (D-08). Reemplaza todas las reglas del bucket por las del archivo:
   - `cuarentena/` (subida sin revisar): respaldo de 1 día;
