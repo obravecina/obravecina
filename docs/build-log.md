@@ -909,6 +909,28 @@ Rama `feat/001-us3-cola-sin-senal`. Ejecutado por Grok Build. Pruebas primero.
   servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
   `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (15 pasan).
 
+## 2026-12-16: fase 6 de la 001, puerto de IA y sus adaptadores (T073, T075, T076)
+
+Rama `feat/001-fase-6`. Ejecutado por Grok Build. Pruebas primero. T071 y T074 ya estaban hechas.
+
+- **T073:** `packages/adapters-local/src/ia-fija.ts` responde con un texto fijo según las
+  instrucciones de la operación. Acepta los modelos del catálogo (`ia.modelo_bedrock` e
+  `ia.modelo_vertex`) y falla con `rechazo` ante otro id. La batería de T071 corre en el CI
+  desde `ia-fija.test.ts`.
+- **T075:** `packages/adapters-gcp/src/ia-vertex.ts` usa `ai` y `@ai-sdk/google-vertex`. El
+  proyecto y la ubicación salen de `GOOGLE_VERTEX_PROJECT` y `GOOGLE_VERTEX_LOCATION`; el modelo
+  llega en el pedido. La credencial la toma el SDK del entorno. La batería contra Vertex corre
+  a mano con `pnpm test:contrato:vertex` y se salta sin `GOOGLE_VERTEX_PROJECT`. En el CI, la
+  misma batería y el mapeo de errores corren con un transporte falso, sin llamar a GCP. No se
+  creó ningún proyecto ni credencial.
+- **T076:** el contenedor crea `fija`, `bedrock` y `vertex`. `xai` sigue sin adaptador.
+  `OBRAVECINA_IA=vertex` sin `GOOGLE_VERTEX_PROJECT` no arranca, y el error nombra la variable
+  sin mostrar valores.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (498 pasan, 44 omitidas),
+  build del servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
+  `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (15 pasan).
+  `pnpm test:contrato:vertex` se omitió porque no hay proyecto de GCP en esta máquina.
+
 ## Pendiente
 
 - **Grafo de dependencias:** está apagado en la organización, y por eso la revisión de
@@ -935,7 +957,7 @@ Rama `feat/001-us3-cola-sin-senal`. Ejecutado por Grok Build. Pruebas primero.
 - Iconos de la PWA (el manifiesto tiene `icons: []`). El manifiesto y el `<title>` inicial de
   `index.html` están solo en español.
 - Los mensajes de la API para personas deberán pasar por el catálogo cuando existan.
-- Implementar los adaptadores de Google Cloud y los de PostgREST para Docker (T077).
+- Implementar los adaptadores de PostgREST para Docker (T077). El `LlmProvider` de Vertex quedó en la fase 6 de la 001.
 - Probar `scripts/agentes.sh` con una tarea real.
 - Reiniciar las sesiones de Claude Code y Gemini para que carguen el MCP `aws-mcp`. Las
   credenciales de AWS duran 12 horas y se renuevan sin navegador durante 90 días; después hay

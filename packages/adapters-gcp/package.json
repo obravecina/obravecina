@@ -12,6 +12,13 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
+    "@obravecina/domain": "workspace:*",
+    "@types/node": "^26.6.12",
     "typescript": "catalog:"
+  },
+  "dependencies": {
+    "@ai-sdk/google-vertex": "^5.0.162",
+    "@obravecina/ports": "workspace:*",
+    "ai": "^7.1.5"
   }
 }

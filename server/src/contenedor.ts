@@ -9,14 +9,16 @@ import {
   RepositorioCapturasAmplify,
   RepositorioPuntosAmplify,
 } from '@obravecina/adapters-aws';
+import { LlmVertex, opcionesVertexDesdeEntorno } from '@obravecina/adapters-gcp';
 import {
   crearAlmacenFotosSeaweedFs,
+  crearIaFija,
   NotificadorConsola,
   NotificadorNulo,
   opcionesSeaweedFsDesdeEntorno,
   RelojDelSistema,
 } from '@obravecina/adapters-local';
-import { valorVigente } from '@obravecina/domain';
+import { parametro, valorVigente } from '@obravecina/domain';
 import type {
   AlmacenFotos,
   LlmProvider,
@@ -182,6 +184,16 @@ function noExiste(variable: string, valor: string): never {
   throw new ErrorConfiguracion(`El adaptador ${valor} de ${variable} todavía no existe`);
 }
 
+/** Modelos del catálogo que la IA fija acepta en desarrollo. */
+function modelosIaPermitidos(): string[] {
+  const modelos: string[] = [];
+  for (const clave of ['ia.modelo_bedrock', 'ia.modelo_vertex'] as const) {
+    const p = parametro(clave);
+    if (p.tipo === 'texto') modelos.push(...p.permitidos);
+  }
+  return modelos;
+}
+
 /** Crea una sola vez cada adaptador, al pedirlo por primera vez. */
 function unaVez<T>(crear: () => T): () => T {
   let instancia: T | undefined;
@@ -213,9 +225,20 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
       }
     }),
     llm: unaVez((): LlmProvider => {
-      if (eleccion.ia !== 'bedrock') return noExiste('OBRAVECINA_IA', eleccion.ia);
-      const modelo = String(valorVigente('ia.modelo_bedrock'));
-      return new LlmBedrock(opcionesBedrockDesdeEntorno(modelo, entorno));
+      switch (eleccion.ia) {
+        case 'bedrock': {
+          const modelo = String(valorVigente('ia.modelo_bedrock'));
+          return new LlmBedrock(opcionesBedrockDesdeEntorno(modelo, entorno));
+        }
+        case 'vertex': {
+          const opciones = opcionesVertexDesdeEntorno(entorno);
+          return new LlmVertex(opciones);
+        }
+        case 'fija':
+          return crearIaFija({ modelosPermitidos: modelosIaPermitidos() });
+        default:
+          return noExiste('OBRAVECINA_IA', eleccion.ia);
+      }
     }),
     notificador: unaVez((): Notificador => {
       switch (eleccion.correo) {
