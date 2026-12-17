@@ -77,7 +77,7 @@ inactividad cierra antes.
 
 - [x] T010 [P] [US1] Pruebas de ruta en `server/src/rutas/v1/panel.sesion.test.ts` con los nombres `FR-001`, `FR-002`, `FR-003`, `FR-004`, `FR-022`, `FR-023`, `FR-034` y `SC-002`: sin el segundo factor no hay datos; el primer ingreso obliga a configurarlo; los códigos de recuperación se muestran una vez; el reinicio del segundo factor lo hace otra administración y queda auditado; ninguna sesión pasa de 12 horas ni se alarga por el uso.
 - [x] T011 [P] [US1] Ampliar `server/src/middleware/segundo-factor.test.ts` con los nombres `FR-001` y `FR-034`: una sesión vencida o inactiva responde 401, y la excepción de demostración no alcanza a una municipalidad sin la marca.
-- [ ] T012 [P] [US1] Prueba de purga en `packages/adapters-local/src/identidad-sesion.test.ts` con los nombres `FR-035` y `SC-010`: al cerrar o al correr la purga no quedan la IP ni el navegador, y no se copian a la auditoría.
+- [x] T012 [P] [US1] Prueba de purga en `packages/adapters-local/src/identidad-sesion.test.ts` con los nombres `FR-035` y `SC-010`: al cerrar o al correr la purga no quedan la IP ni el navegador, y no se copian a la auditoría.
 - [ ] T013 [P] [US1] Prueba e2e en `tests/e2e/panel-entrar.spec.ts` con los nombres `FR-019` y `FR-033`: el aviso de la sesión (IP y navegador, para qué, cuánto y que no van a la auditoría) está en español y en inglés antes del primer ingreso.
 
 ### Implementation for User Story 1

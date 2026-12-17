@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   AlmacenFotosEnMemoria,
+  IdentidadEnMemoria,
   NotificadorNulo,
   ProveedorClavesEnMemoria,
   RegistroCronEnMemoria,
@@ -180,6 +181,15 @@ describe('arranque del servidor (T078)', () => {
         identidad: 'amplify',
         correo: 'nulo',
       },
+      identidad: () =>
+        new IdentidadEnMemoria({ ahora: () => new Date(), duracionSesionSegundos: 43200 }),
+      repositorioPanel: () => ({
+        perfil: async () => null,
+        actividad: async () => null,
+        registrar: async () => {},
+        activar: async () => {},
+        auditar: async () => {},
+      }),
       repositorioPuntos: datosExiste ? () => new RepositorioPuntosEnMemoria() : sinDatos,
       repositorioCapturas: () => new RepositorioCapturasEnMemoria(),
       repositorioDetectores: () => new RepositorioDetectoresEnMemoria(),
@@ -229,7 +239,7 @@ describe('arranque del servidor (T078)', () => {
     expect(avisos).toEqual([expect.stringContaining('CRON_SECRET')]);
   });
 
-  it('con la nube y CRON_SECRET monta /api/cron con sus tareas', async () => {
+  it('FR-035: con la nube y CRON_SECRET monta /api/cron con sus tareas', async () => {
     const { a, avisos } = appDe({ OBRAVECINA_NUBE: 'aws', CRON_SECRET: SECRETO });
     expect(avisos).toEqual([]);
     expect((await a.request('/api/cron', { method: 'POST' })).status).toBe(401);
@@ -240,6 +250,7 @@ describe('arranque del servidor (T078)', () => {
     expect(res.status).toBe(200);
     const { tareas } = (await res.json()) as { tareas: { tarea: string; estado: string }[] };
     expect(tareas.map((t) => [t.tarea, t.estado])).toEqual([
+      ['sesiones_vencidas', 'hecha'],
       ['claves_vencidas', 'hecha'],
       ['huellas_vencidas', 'hecha'],
       ['reservas_vencidas', 'hecha'],
