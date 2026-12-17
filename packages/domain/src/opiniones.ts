@@ -2,12 +2,7 @@ import { parametro } from './configuracion/catalogo.js';
 import { identificadorRotativo } from './identificador-rotativo.js';
 import { lunesSemanaLima } from './semana-lima.js';
 
-/** Principio V: un resultado se publica solo con 10 o más opiniones. */
-export const MINIMO_OPINIONES_PARA_PUBLICAR = 10;
-
-export function puedePublicarResultado(totalOpiniones: number): boolean {
-  return Number.isInteger(totalOpiniones) && totalOpiniones >= MINIMO_OPINIONES_PARA_PUBLICAR;
-}
+export { MINIMO_OPINIONES_PARA_PUBLICAR, puedePublicarResultado } from './resultados.js';
 
 /** Lunes de la semana de Lima de la captura (D-41). El envío posterior no cambia la semana. */
 export function semanaDeCaptura(capturadaEn: Date): string {

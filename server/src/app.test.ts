@@ -9,6 +9,7 @@ import {
   RepositorioDetectoresEnMemoria,
   RepositorioOpinionesEnMemoria,
   RepositorioPuntosEnMemoria,
+  RepositorioResultadosEnMemoria,
   RepositorioTemasEnMemoria,
 } from '@obravecina/adapters-local';
 import { crearApp } from './app.js';
@@ -181,6 +182,13 @@ describe('arranque del servidor (T078)', () => {
       repositorioDetectores: () => new RepositorioDetectoresEnMemoria(),
       repositorioTemas: () => new RepositorioTemasEnMemoria(),
       repositorioOpiniones: () => new RepositorioOpinionesEnMemoria(),
+      repositorioResultados: () =>
+        new RepositorioResultadosEnMemoria(
+          new RepositorioOpinionesEnMemoria(),
+          [],
+          [],
+          new RelojFijo(new Date('2026-12-15T13:00:00Z')),
+        ),
       proveedorClaves: () => new ProveedorClavesEnMemoria(),
       registroCron: () => new RegistroCronEnMemoria(),
       almacenFotos: () => new AlmacenFotosEnMemoria(),

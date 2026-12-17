@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import {
   esTokenDispositivo,
+  filtrarComentario,
   finDeRetencionClaveDia,
   finDeRetencionClaveSemana,
   idAnonimoOpinion,
@@ -20,7 +21,7 @@ import { esUuid } from './validacion.js';
  * `POST /api/v1/opiniones` (T010, T018; FR-001, FR-002, FR-006, FR-007, FR-025; D-40, D-41).
  * Recibe el token y el id de la captura solo para validar. La fila guardada no lleva captura,
  * token, IP ni huella. El filtro de datos personales llega con T021; hasta entonces el comentario
- * se guarda tal como llega, dentro del tope del catálogo.
+ * El comentario se filtra antes de guardarlo (T022, FR-008, FR-009).
  */
 
 const ENVIADA: ReadonlySet<EstadoCaptura> = new Set([
@@ -170,15 +171,16 @@ export function crearRutasOpiniones(d: DependenciasV1) {
       captura.puntoId,
       semana,
     );
+    const filtrado = filtrarComentario(pedido.comentario, 'es');
     const guardada = await d.opiniones.registrar({
       puntoId: captura.puntoId,
       obraId: punto.obraId,
       semana,
       calificacion: pedido.calificacion,
       temas: pedido.temas,
-      comentario: pedido.comentario,
-      comentarioTuvoOcultamiento: false,
-      estadoComentario: pedido.comentario ? 'pendiente' : null,
+      comentario: filtrado.comentario,
+      comentarioTuvoOcultamiento: filtrado.tuvoOcultamiento,
+      estadoComentario: filtrado.comentario ? 'pendiente' : null,
       idAnonimoSemana,
       creadaEn: ahora,
     });

@@ -16,7 +16,11 @@ import type {
   RectanguloMapa,
   RepositorioOpiniones,
   RepositorioPuntos,
+  RepositorioResultados,
   RepositorioTemas,
+  ResultadoObra,
+  ResultadoPublico,
+  SemanaResultado,
   ResultadoOpinion,
   ResultadoReserva,
   RevisionCaptura,
@@ -680,5 +684,115 @@ export class RepositorioOpinionesAmplify implements RepositorioOpiniones {
       .maybeSingle<FilaOpinion>();
     if (error) throw new ErrorDatos('la búsqueda de la opinión semanal', error.code);
     return data ? aOpinion(data) : undefined;
+  }
+}
+
+interface FilaResultado {
+  base: number;
+  pocas_opiniones: boolean;
+  promedio: number | string | null;
+  distribucion: number[] | null;
+  temas_top: unknown;
+}
+
+interface FilaTendencia {
+  semana: string;
+  base: number;
+  pocas_opiniones: boolean;
+  promedio: number | string | null;
+}
+
+function numeroONulo(valor: number | string | null): number | null {
+  if (valor === null) return null;
+  const n = typeof valor === 'number' ? valor : Number(valor);
+  return Number.isFinite(n) ? n : null;
+}
+
+function temasTop(valor: unknown): ResultadoPublico['temasTop'] {
+  if (valor === null || valor === undefined) return null;
+  if (!Array.isArray(valor)) return [];
+  return valor.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const fila = item as { temaId?: unknown; cantidad?: unknown };
+    if (typeof fila.temaId !== 'string' || typeof fila.cantidad !== 'number') return [];
+    return [{ temaId: fila.temaId, cantidad: fila.cantidad }];
+  });
+}
+
+function aResultado(f: FilaResultado, ventana: string): ResultadoPublico {
+  return {
+    ventana,
+    base: f.base,
+    pocasOpiniones: f.pocas_opiniones,
+    promedio: numeroONulo(f.promedio),
+    distribucion: f.distribucion,
+    temasTop: f.pocas_opiniones ? null : temasTop(f.temas_top),
+  };
+}
+
+/** Lee las vistas públicas de resultados (D-45). */
+export class RepositorioResultadosAmplify implements RepositorioResultados {
+  readonly #cliente: ClienteServicio;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async #ventana(): Promise<string> {
+    const { data, error } = await this.#cliente
+      .from('parametros_defecto')
+      .select('valor')
+      .eq('clave', 'opinion.ventana_semanas')
+      .maybeSingle<{ valor: unknown }>();
+    if (error) throw new ErrorDatos('la ventana de resultados', error.code);
+    const semanas = typeof data?.valor === 'number' ? data.valor : 4;
+    return `ultimas_${semanas}_semanas`;
+  }
+
+  async porPunto(puntoId: string): Promise<ResultadoPublico | undefined> {
+    if (!UUID.test(puntoId)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('v_resultado_punto')
+      .select('punto_id, base, pocas_opiniones, promedio, distribucion, temas_top')
+      .eq('punto_id', puntoId)
+      .maybeSingle<FilaResultado>();
+    if (error) throw new ErrorDatos('el resultado del punto', error.code);
+    return data ? aResultado(data, await this.#ventana()) : undefined;
+  }
+
+  async porObra(obraId: string): Promise<ResultadoObra | undefined> {
+    if (!UUID.test(obraId)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('v_resultado_obra')
+      .select('obra_id, base, pocas_opiniones, promedio, distribucion, temas_top')
+      .eq('obra_id', obraId)
+      .maybeSingle<FilaResultado>();
+    if (error) throw new ErrorDatos('el resultado de la obra', error.code);
+    if (!data) return undefined;
+    const tendencia = await this.#cliente
+      .from('v_tendencia_semanal')
+      .select('semana, base, pocas_opiniones, promedio')
+      .eq('obra_id', obraId)
+      .is('punto_id', null)
+      .order('semana', { ascending: true });
+    if (tendencia.error) throw new ErrorDatos('la tendencia de la obra', tendencia.error.code);
+    const filas = ((tendencia.data ?? []) as FilaTendencia[]).map((s): SemanaResultado => ({
+      semana: s.semana,
+      base: s.base,
+      pocasOpiniones: s.pocas_opiniones,
+      promedio: numeroONulo(s.promedio),
+    }));
+    return { ...aResultado(data, await this.#ventana()), tendencia: filas };
+  }
+
+  async obraPorCui(cui: string): Promise<string | undefined> {
+    if (!/^\d{7}$/.test(cui)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('obras')
+      .select('id')
+      .eq('cui', cui)
+      .maybeSingle<{ id: string }>();
+    if (error) throw new ErrorDatos('la obra por CUI', error.code);
+    return data?.id;
   }
 }

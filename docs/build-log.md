@@ -1246,3 +1246,31 @@ El filtro de datos personales (T021) y las historias US3 a US5 siguen sin empeza
   `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
   (36 pasan). Unas corridas e2e fallaron solo en SC-003 del difuminado con la máquina cargada;
   la repetición de la suite pasó las 36.
+
+## 2026-12-17 — US3 y US4 de la 003 (T019 a T026)
+
+Rama `feat/003-us3-us4-filtro-resultados`. Ejecutado por Grok Build. Pruebas primero. No se
+desplegó nada. US5 sigue sin empezar.
+
+- **Pruebas primero:** `filtro-datos-personales.test.ts` (FR-008, fast-check), pgTAP de
+  comentarios (FR-009), pgTAP de resultados (FR-010, FR-022, FR-023, SC-005) y contrato de
+  `GET /v1/puntos/{codigo}/resultado` y `GET /v1/obras/{cui}/resultado`.
+- **T021:** `packages/domain/src/filtro-datos-personales.ts` oculta DNI, celulares, fijos y
+  nombres, sin IA. La lista está en `packages/domain/src/datos/nombres-frecuentes.json`, con
+  fuente Wikidata y licencia CC0. `pnpm evaluacion:comentarios` cumplió SC-004: DNI 60/60,
+  teléfonos 91/91 y nombres 70/70.
+- **T022:** `POST /v1/opiniones` guarda el comentario ya filtrado, con
+  `estado_comentario = 'pendiente'` y `comentario_tuvo_ocultamiento`, y responde
+  `comentarioTuvoOcultamiento`. El original no se guarda.
+- **T025:** migración `migrations/20261217160000_vistas_resultados.sql` (el nombre
+  `0010_vistas_resultados.sql` de tasks.md solo marca el orden). Crea `v_resultado_punto`,
+  `v_resultado_obra` y `v_tendencia_semanal`, con lectura para `anon` y sin `SECURITY DEFINER`.
+  Los mínimos salen de `parametro_vigente`. Las vistas no exponen el comentario.
+- **T026:** `GET /v1/puntos/{codigo}/resultado` y `GET /v1/obras/{cui}/resultado`.
+  `packages/domain/src/resultados.ts` concentra `puedePublicarResultado` y la misma regla de
+  ventana y mínimo que las vistas.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (597 pasan, 62 omitidas),
+  `pnpm test:db` (15 archivos, 245 pruebas), build del servidor, build de la web con
+  `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
+  (36 pasan). La primera corrida e2e falló en axe de la captura por una navegación en curso;
+  la repetición de la suite pasó las 36.

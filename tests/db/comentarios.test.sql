@@ -2,7 +2,7 @@
 -- anon no lee ningún comentario; un funcionario de otra municipalidad tampoco;
 -- ninguna vista pública tiene la columna. RLS con (select auth.uid()), sin SECURITY DEFINER.
 begin;
-select plan(12);
+select plan(11);
 
 select has_table('public', 'opiniones', 'existe opiniones');
 select has_column('public', 'opiniones', 'comentario', 'opiniones guarda el comentario filtrado');

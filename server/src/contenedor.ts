@@ -10,6 +10,7 @@ import {
   RepositorioDetectoresAmplify,
   RepositorioOpinionesAmplify,
   RepositorioPuntosAmplify,
+  RepositorioResultadosAmplify,
   RepositorioTemasAmplify,
 } from '@obravecina/adapters-aws';
 import { LlmVertex, opcionesVertexDesdeEntorno } from '@obravecina/adapters-gcp';
@@ -27,6 +28,7 @@ import {
   RepositorioDetectoresPostgrest,
   RepositorioOpinionesPostgrest,
   RepositorioPuntosPostgrest,
+  RepositorioResultadosPostgrest,
   RepositorioTemasPostgrest,
 } from '@obravecina/adapters-local';
 import { parametro, valorVigente } from '@obravecina/domain';
@@ -41,6 +43,7 @@ import type {
   RepositorioDetectores,
   RepositorioOpiniones,
   RepositorioPuntos,
+  RepositorioResultados,
   RepositorioTemas,
 } from '@obravecina/ports';
 
@@ -192,6 +195,7 @@ export interface Contenedor {
   repositorioDetectores(): RepositorioDetectores;
   repositorioTemas(): RepositorioTemas;
   repositorioOpiniones(): RepositorioOpiniones;
+  repositorioResultados(): RepositorioResultados;
   proveedorClaves(): ProveedorClaves;
   registroCron(): RegistroCron;
   almacenFotos(): AlmacenFotos;
@@ -258,6 +262,11 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
       eleccion.datos === 'postgrest'
         ? new RepositorioOpinionesPostgrest(postgrest())
         : new RepositorioOpinionesAmplify(backend()),
+    ),
+    repositorioResultados: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioResultadosPostgrest(postgrest())
+        : new RepositorioResultadosAmplify(backend()),
     ),
     proveedorClaves: unaVez(() =>
       eleccion.datos === 'postgrest'

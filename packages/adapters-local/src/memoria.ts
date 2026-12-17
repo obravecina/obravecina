@@ -26,13 +26,24 @@ import {
   type RepositorioTemas,
   type RectanguloMapa,
   type RepositorioPuntos,
+  type RepositorioResultados,
+  type ResultadoObra,
   type ResultadoOpinion,
+  type ResultadoPublico,
+  type SemanaResultado,
   type ResultadoReserva,
   type Tema,
   type RevisionCaptura,
   type SubidaFirmada,
   type TipoFoto,
 } from '@obravecina/ports';
+import {
+  agregarResultado,
+  numeroVigente,
+  semanasDeVentana,
+  tendenciaSemanal,
+  ventanaContrato,
+} from '@obravecina/domain';
 
 /**
  * Adaptadores en memoria de los puertos (T019), para pruebas y desarrollo sin nube. Siguen las
@@ -427,6 +438,15 @@ export class RepositorioOpinionesEnMemoria implements RepositorioOpiniones {
   ids(): string[] {
     return [...this.#porId.keys()];
   }
+
+  /** Todas las opiniones guardadas. La usa el cálculo en memoria de resultados. */
+  todas(): Opinion[] {
+    return [...this.#porId.values()].map((o) => ({
+      ...o,
+      temas: [...o.temas],
+      creadaEn: new Date(o.creadaEn),
+    }));
+  }
 }
 
 export class RepositorioHuellasEnMemoria implements RepositorioHuellas {
@@ -489,5 +509,58 @@ export class RepositorioGruposEnMemoria implements RepositorioGrupos {
     if (!g) return false;
     this.#porId.set(id, { ...g, estado, decididoPor, decididoEn: new Date(decididoEn) });
     return true;
+  }
+}
+
+export interface ObraMemoria {
+  readonly id: string;
+  readonly cui: string;
+}
+
+/** Resultados en memoria con la misma regla que las vistas (D-45). */
+export class RepositorioResultadosEnMemoria implements RepositorioResultados {
+  readonly #opiniones: RepositorioOpinionesEnMemoria;
+  readonly #puntos: readonly { readonly id: string; readonly obraId: string }[];
+  readonly #obras: readonly ObraMemoria[];
+  readonly #reloj: Reloj;
+
+  constructor(
+    opiniones: RepositorioOpinionesEnMemoria,
+    puntos: readonly { readonly id: string; readonly obraId: string }[],
+    obras: readonly ObraMemoria[],
+    reloj: Reloj,
+  ) {
+    this.#opiniones = opiniones;
+    this.#puntos = puntos;
+    this.#obras = obras;
+    this.#reloj = reloj;
+  }
+
+  async porPunto(puntoId: string): Promise<ResultadoPublico | undefined> {
+    if (!this.#puntos.some((p) => p.id === puntoId)) return undefined;
+    const semanas = semanasDeVentana(this.#reloj.ahora());
+    const cifras = agregarResultado(
+      this.#opiniones.todas().filter((o) => o.puntoId === puntoId),
+      semanas,
+      numeroVigente('opinion.minimo_publicar'),
+    );
+    return { ventana: ventanaContrato(), ...cifras };
+  }
+
+  async porObra(obraId: string): Promise<ResultadoObra | undefined> {
+    if (!this.#obras.some((o) => o.id === obraId)) return undefined;
+    const semanas = semanasDeVentana(this.#reloj.ahora());
+    const deLaObra = this.#opiniones.todas().filter((o) => o.obraId === obraId);
+    const cifras = agregarResultado(deLaObra, semanas, numeroVigente('opinion.minimo_publicar'));
+    const tendencia: SemanaResultado[] = tendenciaSemanal(
+      deLaObra,
+      semanas,
+      numeroVigente('opinion.minimo_publicar'),
+    ).map((s) => ({ ...s }));
+    return { ventana: ventanaContrato(), ...cifras, tendencia };
+  }
+
+  async obraPorCui(cui: string): Promise<string | undefined> {
+    return this.#obras.find((o) => o.cui === cui)?.id;
   }
 }

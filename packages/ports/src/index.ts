@@ -449,6 +449,35 @@ export interface GrupoSospechoso {
   readonly decididoEn: Date | null;
 }
 
+/** Resultado público de un punto o de una obra (D-45). Nunca incluye comentarios. */
+export interface ResultadoPublico {
+  readonly ventana: string;
+  readonly base: number;
+  readonly pocasOpiniones: boolean;
+  readonly promedio: number | null;
+  readonly distribucion: readonly number[] | null;
+  readonly temasTop: readonly { readonly temaId: string; readonly cantidad: number }[] | null;
+}
+
+export interface SemanaResultado {
+  readonly semana: string;
+  readonly base: number;
+  readonly pocasOpiniones: boolean;
+  readonly promedio: number | null;
+}
+
+export interface ResultadoObra extends ResultadoPublico {
+  readonly tendencia: readonly SemanaResultado[];
+}
+
+/** Lectura de las vistas `v_resultado_*` y `v_tendencia_semanal` (T026). */
+export interface RepositorioResultados {
+  porPunto(puntoId: string): Promise<ResultadoPublico | undefined>;
+  porObra(obraId: string): Promise<ResultadoObra | undefined>;
+  /** Id de la obra con ese CUI, si existe y es visible. */
+  obraPorCui(cui: string): Promise<string | undefined>;
+}
+
 export interface RepositorioGrupos {
   guardar(grupo: GrupoSospechoso): Promise<GrupoSospechoso>;
   delPunto(puntoId: string): Promise<readonly GrupoSospechoso[]>;

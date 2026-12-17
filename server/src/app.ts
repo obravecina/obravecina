@@ -7,6 +7,7 @@ import { crearRutasCapturas } from './rutas/v1/capturas.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
 import { crearRutasDetectores } from './rutas/v1/detectores.js';
 import { crearRutasOpiniones } from './rutas/v1/opiniones.js';
+import { crearRutasResultadoObra, crearRutasResultadoPunto } from './rutas/v1/resultados.js';
 import { crearRutasTemas } from './rutas/v1/temas.js';
 import { crearRutasMapa, crearRutasPuntos } from './rutas/v1/puntos.js';
 
@@ -58,7 +59,9 @@ export function crearApp(opciones: OpcionesApp = {}) {
   app.get('/salud', (c) => c.json({ estado: 'ok' }));
   if (opciones.cron) app.route('/cron', crearRutaCron(opciones.cron));
   if (opciones.v1) {
+    app.route('/v1/puntos', crearRutasResultadoPunto(opciones.v1));
     app.route('/v1/puntos', crearRutasPuntos(opciones.v1));
+    app.route('/v1/obras', crearRutasResultadoObra(opciones.v1));
     app.route('/v1/mapa', crearRutasMapa(opciones.v1));
     app.route('/v1/capturas', crearRutasCapturas(opciones.v1));
     app.route('/v1/detectores', crearRutasDetectores(opciones.v1));

@@ -1,4 +1,6 @@
 export * from './opiniones.js';
+export * from './filtro-datos-personales.js';
+export * from './resultados.js';
 export * from './configuracion/index.js';
 export * from './geo.js';
 export * from './identificador-rotativo.js';

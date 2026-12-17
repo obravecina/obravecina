@@ -4,7 +4,7 @@
 -- Cada semana con menos de 10 sale sin cifra. Las opiniones separada no cuentan.
 -- Lectura para anon, sin SECURITY DEFINER. Los números salen de parametro_vigente.
 begin;
-select plan(22);
+select plan(25);
 
 select has_view('public', 'v_resultado_punto', 'existe v_resultado_punto');
 select has_view('public', 'v_resultado_obra', 'existe v_resultado_obra');
