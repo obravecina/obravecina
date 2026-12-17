@@ -1,0 +1,2273 @@
+{
+  "version": 1,
+  "total": 200,
+  "ocultoEs": "[dato oculto]",
+  "ocultoEn": "[hidden]",
+  "nota": "Comentarios de demostración con DNI, teléfonos y nombres inventados (principio X, D-42, SC-004).",
+  "comentarios": [
+    {
+      "id": "c001",
+      "texto": "Llamen al 987654321, el ingeniero Juan Pérez no responde",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "987654321"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Juan Pérez"
+        }
+      ],
+      "esperado": "Llamen al [dato oculto], el ingeniero [dato oculto] no responde"
+    },
+    {
+      "id": "c002",
+      "texto": "El vecino con 10023757 pide que arreglen el polvo de la obra de demostración 1.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10023757"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 1."
+    },
+    {
+      "id": "c003",
+      "texto": "El vecino con 10.031.676 pide que arreglen el polvo de la obra de demostración 2.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10.031.676"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 2."
+    },
+    {
+      "id": "c004",
+      "texto": "El vecino con 1003-9595 pide que arreglen el polvo de la obra de demostración 3.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "1003-9595"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 3."
+    },
+    {
+      "id": "c005",
+      "texto": "El vecino con DNI 10047514 pide que arreglen el polvo de la obra de demostración 4.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10047514"
+        }
+      ],
+      "esperado": "El vecino con DNI [dato oculto] pide que arreglen el polvo de la obra de demostración 4."
+    },
+    {
+      "id": "c006",
+      "texto": "El vecino con D.N.I. 10 055 433 pide que arreglen el polvo de la obra de demostración 5.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10 055 433"
+        }
+      ],
+      "esperado": "El vecino con D.N.I. [dato oculto] pide que arreglen el polvo de la obra de demostración 5."
+    },
+    {
+      "id": "c007",
+      "texto": "El vecino con 10063352 pide que arreglen el polvo de la obra de demostración 6.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10063352"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 6."
+    },
+    {
+      "id": "c008",
+      "texto": "El vecino con 10.071.271 pide que arreglen el polvo de la obra de demostración 7.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10.071.271"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 7."
+    },
+    {
+      "id": "c009",
+      "texto": "El vecino con 1007-9190 pide que arreglen el polvo de la obra de demostración 8.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "1007-9190"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 8."
+    },
+    {
+      "id": "c010",
+      "texto": "El vecino con DNI 10087109 pide que arreglen el polvo de la obra de demostración 9.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10087109"
+        }
+      ],
+      "esperado": "El vecino con DNI [dato oculto] pide que arreglen el polvo de la obra de demostración 9."
+    },
+    {
+      "id": "c011",
+      "texto": "El vecino con D.N.I. 10 095 028 pide que arreglen el polvo de la obra de demostración 10.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10 095 028"
+        }
+      ],
+      "esperado": "El vecino con D.N.I. [dato oculto] pide que arreglen el polvo de la obra de demostración 10."
+    },
+    {
+      "id": "c012",
+      "texto": "El vecino con 10102947 pide que arreglen el polvo de la obra de demostración 11.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10102947"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 11."
+    },
+    {
+      "id": "c013",
+      "texto": "El vecino con 10.110.866 pide que arreglen el polvo de la obra de demostración 12.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10.110.866"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 12."
+    },
+    {
+      "id": "c014",
+      "texto": "El vecino con 1011-8785 pide que arreglen el polvo de la obra de demostración 13.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "1011-8785"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 13."
+    },
+    {
+      "id": "c015",
+      "texto": "El vecino con DNI 10126704 pide que arreglen el polvo de la obra de demostración 14.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10126704"
+        }
+      ],
+      "esperado": "El vecino con DNI [dato oculto] pide que arreglen el polvo de la obra de demostración 14."
+    },
+    {
+      "id": "c016",
+      "texto": "El vecino con D.N.I. 10 134 623 pide que arreglen el polvo de la obra de demostración 15.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10 134 623"
+        }
+      ],
+      "esperado": "El vecino con D.N.I. [dato oculto] pide que arreglen el polvo de la obra de demostración 15."
+    },
+    {
+      "id": "c017",
+      "texto": "El vecino con 10142542 pide que arreglen el polvo de la obra de demostración 16.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10142542"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 16."
+    },
+    {
+      "id": "c018",
+      "texto": "El vecino con 10.150.461 pide que arreglen el polvo de la obra de demostración 17.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10.150.461"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 17."
+    },
+    {
+      "id": "c019",
+      "texto": "El vecino con 1015-8380 pide que arreglen el polvo de la obra de demostración 18.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "1015-8380"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 18."
+    },
+    {
+      "id": "c020",
+      "texto": "El vecino con DNI 10166299 pide que arreglen el polvo de la obra de demostración 19.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10166299"
+        }
+      ],
+      "esperado": "El vecino con DNI [dato oculto] pide que arreglen el polvo de la obra de demostración 19."
+    },
+    {
+      "id": "c021",
+      "texto": "El vecino con D.N.I. 10 174 218 pide que arreglen el polvo de la obra de demostración 20.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10 174 218"
+        }
+      ],
+      "esperado": "El vecino con D.N.I. [dato oculto] pide que arreglen el polvo de la obra de demostración 20."
+    },
+    {
+      "id": "c022",
+      "texto": "El vecino con 10182137 pide que arreglen el polvo de la obra de demostración 21.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10182137"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 21."
+    },
+    {
+      "id": "c023",
+      "texto": "El vecino con 10.190.056 pide que arreglen el polvo de la obra de demostración 22.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10.190.056"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 22."
+    },
+    {
+      "id": "c024",
+      "texto": "El vecino con 1019-7975 pide que arreglen el polvo de la obra de demostración 23.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "1019-7975"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 23."
+    },
+    {
+      "id": "c025",
+      "texto": "El vecino con DNI 10205894 pide que arreglen el polvo de la obra de demostración 24.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10205894"
+        }
+      ],
+      "esperado": "El vecino con DNI [dato oculto] pide que arreglen el polvo de la obra de demostración 24."
+    },
+    {
+      "id": "c026",
+      "texto": "El vecino con D.N.I. 10 213 813 pide que arreglen el polvo de la obra de demostración 25.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10 213 813"
+        }
+      ],
+      "esperado": "El vecino con D.N.I. [dato oculto] pide que arreglen el polvo de la obra de demostración 25."
+    },
+    {
+      "id": "c027",
+      "texto": "El vecino con 10221732 pide que arreglen el polvo de la obra de demostración 26.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10221732"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 26."
+    },
+    {
+      "id": "c028",
+      "texto": "El vecino con 10.229.651 pide que arreglen el polvo de la obra de demostración 27.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10.229.651"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 27."
+    },
+    {
+      "id": "c029",
+      "texto": "El vecino con 1023-7570 pide que arreglen el polvo de la obra de demostración 28.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "1023-7570"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 28."
+    },
+    {
+      "id": "c030",
+      "texto": "El vecino con DNI 10245489 pide que arreglen el polvo de la obra de demostración 29.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10245489"
+        }
+      ],
+      "esperado": "El vecino con DNI [dato oculto] pide que arreglen el polvo de la obra de demostración 29."
+    },
+    {
+      "id": "c031",
+      "texto": "El vecino con D.N.I. 10 253 408 pide que arreglen el polvo de la obra de demostración 30.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10 253 408"
+        }
+      ],
+      "esperado": "El vecino con D.N.I. [dato oculto] pide que arreglen el polvo de la obra de demostración 30."
+    },
+    {
+      "id": "c032",
+      "texto": "El vecino con 10261327 pide que arreglen el polvo de la obra de demostración 31.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10261327"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 31."
+    },
+    {
+      "id": "c033",
+      "texto": "El vecino con 10.269.246 pide que arreglen el polvo de la obra de demostración 32.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10.269.246"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 32."
+    },
+    {
+      "id": "c034",
+      "texto": "El vecino con 1027-7165 pide que arreglen el polvo de la obra de demostración 33.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "1027-7165"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 33."
+    },
+    {
+      "id": "c035",
+      "texto": "El vecino con DNI 10285084 pide que arreglen el polvo de la obra de demostración 34.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10285084"
+        }
+      ],
+      "esperado": "El vecino con DNI [dato oculto] pide que arreglen el polvo de la obra de demostración 34."
+    },
+    {
+      "id": "c036",
+      "texto": "El vecino con D.N.I. 10 293 003 pide que arreglen el polvo de la obra de demostración 35.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10 293 003"
+        }
+      ],
+      "esperado": "El vecino con D.N.I. [dato oculto] pide que arreglen el polvo de la obra de demostración 35."
+    },
+    {
+      "id": "c037",
+      "texto": "El vecino con 10300922 pide que arreglen el polvo de la obra de demostración 36.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10300922"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 36."
+    },
+    {
+      "id": "c038",
+      "texto": "El vecino con 10.308.841 pide que arreglen el polvo de la obra de demostración 37.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10.308.841"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 37."
+    },
+    {
+      "id": "c039",
+      "texto": "El vecino con 1031-6760 pide que arreglen el polvo de la obra de demostración 38.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "1031-6760"
+        }
+      ],
+      "esperado": "El vecino con [dato oculto] pide que arreglen el polvo de la obra de demostración 38."
+    },
+    {
+      "id": "c040",
+      "texto": "El vecino con DNI 10324679 pide que arreglen el polvo de la obra de demostración 39.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10324679"
+        }
+      ],
+      "esperado": "El vecino con DNI [dato oculto] pide que arreglen el polvo de la obra de demostración 39."
+    },
+    {
+      "id": "c041",
+      "texto": "El vecino con D.N.I. 10 332 598 pide que arreglen el polvo de la obra de demostración 40.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10 332 598"
+        }
+      ],
+      "esperado": "El vecino con D.N.I. [dato oculto] pide que arreglen el polvo de la obra de demostración 40."
+    },
+    {
+      "id": "c042",
+      "texto": "Si hay ruido de noche, avisen al 910032139 del encargado de demostración 1.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910032139"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 1."
+    },
+    {
+      "id": "c043",
+      "texto": "Si hay ruido de noche, avisen al +51 910035710 del encargado de demostración 2.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51 910035710"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 2."
+    },
+    {
+      "id": "c044",
+      "texto": "Si hay ruido de noche, avisen al 910 039 281 del encargado de demostración 3.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910 039 281"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 3."
+    },
+    {
+      "id": "c045",
+      "texto": "Si hay ruido de noche, avisen al +51910042852 del encargado de demostración 4.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51910042852"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 4."
+    },
+    {
+      "id": "c046",
+      "texto": "Si hay ruido de noche, avisen al 910-046-423 del encargado de demostración 5.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910-046-423"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 5."
+    },
+    {
+      "id": "c047",
+      "texto": "Si hay ruido de noche, avisen al 910049994 del encargado de demostración 6.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910049994"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 6."
+    },
+    {
+      "id": "c048",
+      "texto": "Si hay ruido de noche, avisen al +51 910053565 del encargado de demostración 7.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51 910053565"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 7."
+    },
+    {
+      "id": "c049",
+      "texto": "Si hay ruido de noche, avisen al 910 057 136 del encargado de demostración 8.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910 057 136"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 8."
+    },
+    {
+      "id": "c050",
+      "texto": "Si hay ruido de noche, avisen al +51910060707 del encargado de demostración 9.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51910060707"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 9."
+    },
+    {
+      "id": "c051",
+      "texto": "Si hay ruido de noche, avisen al 910-064-278 del encargado de demostración 10.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910-064-278"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 10."
+    },
+    {
+      "id": "c052",
+      "texto": "Si hay ruido de noche, avisen al 910067849 del encargado de demostración 11.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910067849"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 11."
+    },
+    {
+      "id": "c053",
+      "texto": "Si hay ruido de noche, avisen al +51 910071420 del encargado de demostración 12.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51 910071420"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 12."
+    },
+    {
+      "id": "c054",
+      "texto": "Si hay ruido de noche, avisen al 910 074 991 del encargado de demostración 13.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910 074 991"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 13."
+    },
+    {
+      "id": "c055",
+      "texto": "Si hay ruido de noche, avisen al +51910078562 del encargado de demostración 14.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51910078562"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 14."
+    },
+    {
+      "id": "c056",
+      "texto": "Si hay ruido de noche, avisen al 910-082-133 del encargado de demostración 15.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910-082-133"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 15."
+    },
+    {
+      "id": "c057",
+      "texto": "Si hay ruido de noche, avisen al 910085704 del encargado de demostración 16.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910085704"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 16."
+    },
+    {
+      "id": "c058",
+      "texto": "Si hay ruido de noche, avisen al +51 910089275 del encargado de demostración 17.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51 910089275"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 17."
+    },
+    {
+      "id": "c059",
+      "texto": "Si hay ruido de noche, avisen al 910 092 846 del encargado de demostración 18.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910 092 846"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 18."
+    },
+    {
+      "id": "c060",
+      "texto": "Si hay ruido de noche, avisen al +51910096417 del encargado de demostración 19.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51910096417"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 19."
+    },
+    {
+      "id": "c061",
+      "texto": "Si hay ruido de noche, avisen al 910-099-988 del encargado de demostración 20.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910-099-988"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 20."
+    },
+    {
+      "id": "c062",
+      "texto": "Si hay ruido de noche, avisen al 910103559 del encargado de demostración 21.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910103559"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 21."
+    },
+    {
+      "id": "c063",
+      "texto": "Si hay ruido de noche, avisen al +51 910107130 del encargado de demostración 22.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51 910107130"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 22."
+    },
+    {
+      "id": "c064",
+      "texto": "Si hay ruido de noche, avisen al 910 110 701 del encargado de demostración 23.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910 110 701"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 23."
+    },
+    {
+      "id": "c065",
+      "texto": "Si hay ruido de noche, avisen al +51910114272 del encargado de demostración 24.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51910114272"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 24."
+    },
+    {
+      "id": "c066",
+      "texto": "Si hay ruido de noche, avisen al 910-117-843 del encargado de demostración 25.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910-117-843"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 25."
+    },
+    {
+      "id": "c067",
+      "texto": "Si hay ruido de noche, avisen al 910121414 del encargado de demostración 26.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910121414"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 26."
+    },
+    {
+      "id": "c068",
+      "texto": "Si hay ruido de noche, avisen al +51 910124985 del encargado de demostración 27.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51 910124985"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 27."
+    },
+    {
+      "id": "c069",
+      "texto": "Si hay ruido de noche, avisen al 910 128 556 del encargado de demostración 28.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910 128 556"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 28."
+    },
+    {
+      "id": "c070",
+      "texto": "Si hay ruido de noche, avisen al +51910132127 del encargado de demostración 29.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51910132127"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 29."
+    },
+    {
+      "id": "c071",
+      "texto": "Si hay ruido de noche, avisen al 910-135-698 del encargado de demostración 30.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910-135-698"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 30."
+    },
+    {
+      "id": "c072",
+      "texto": "Si hay ruido de noche, avisen al 910139269 del encargado de demostración 31.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910139269"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 31."
+    },
+    {
+      "id": "c073",
+      "texto": "Si hay ruido de noche, avisen al +51 910142840 del encargado de demostración 32.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51 910142840"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 32."
+    },
+    {
+      "id": "c074",
+      "texto": "Si hay ruido de noche, avisen al 910 146 411 del encargado de demostración 33.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910 146 411"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 33."
+    },
+    {
+      "id": "c075",
+      "texto": "Si hay ruido de noche, avisen al +51910149982 del encargado de demostración 34.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51910149982"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 34."
+    },
+    {
+      "id": "c076",
+      "texto": "Si hay ruido de noche, avisen al 910-153-553 del encargado de demostración 35.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910-153-553"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 35."
+    },
+    {
+      "id": "c077",
+      "texto": "Si hay ruido de noche, avisen al 910157124 del encargado de demostración 36.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910157124"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 36."
+    },
+    {
+      "id": "c078",
+      "texto": "Si hay ruido de noche, avisen al +51 910160695 del encargado de demostración 37.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51 910160695"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 37."
+    },
+    {
+      "id": "c079",
+      "texto": "Si hay ruido de noche, avisen al 910 164 266 del encargado de demostración 38.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910 164 266"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 38."
+    },
+    {
+      "id": "c080",
+      "texto": "Si hay ruido de noche, avisen al +51910167837 del encargado de demostración 39.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "+51910167837"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 39."
+    },
+    {
+      "id": "c081",
+      "texto": "Si hay ruido de noche, avisen al 910-171-408 del encargado de demostración 40.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "910-171-408"
+        }
+      ],
+      "esperado": "Si hay ruido de noche, avisen al [dato oculto] del encargado de demostración 40."
+    },
+    {
+      "id": "c082",
+      "texto": "La oficina de demostración atiende en el fijo 012000000 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "012000000"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c083",
+      "texto": "La oficina de demostración atiende en el fijo 01 2000137 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "01 2000137"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c084",
+      "texto": "La oficina de demostración atiende en el fijo 012000274 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "012000274"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c085",
+      "texto": "La oficina de demostración atiende en el fijo 01 2000411 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "01 2000411"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c086",
+      "texto": "La oficina de demostración atiende en el fijo 012000548 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "012000548"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c087",
+      "texto": "La oficina de demostración atiende en el fijo 01 2000685 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "01 2000685"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c088",
+      "texto": "La oficina de demostración atiende en el fijo 012000822 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "012000822"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c089",
+      "texto": "La oficina de demostración atiende en el fijo 01 2000959 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "01 2000959"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c090",
+      "texto": "La oficina de demostración atiende en el fijo 012001096 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "012001096"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c091",
+      "texto": "La oficina de demostración atiende en el fijo 01 2001233 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "01 2001233"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c092",
+      "texto": "La oficina de demostración atiende en el fijo 012001370 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "012001370"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c093",
+      "texto": "La oficina de demostración atiende en el fijo 01 2001507 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "01 2001507"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c094",
+      "texto": "La oficina de demostración atiende en el fijo 012001644 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "012001644"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c095",
+      "texto": "La oficina de demostración atiende en el fijo 01 2001781 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "01 2001781"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c096",
+      "texto": "La oficina de demostración atiende en el fijo 012001918 por el horario.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "012001918"
+        }
+      ],
+      "esperado": "La oficina de demostración atiende en el fijo [dato oculto] por el horario."
+    },
+    {
+      "id": "c097",
+      "texto": "Desde la provincia de demostración llaman al 054200000 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200000"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c098",
+      "texto": "Desde la provincia de demostración llaman al 054200091 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200091"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c099",
+      "texto": "Desde la provincia de demostración llaman al 054200182 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200182"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c100",
+      "texto": "Desde la provincia de demostración llaman al 054200273 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200273"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c101",
+      "texto": "Desde la provincia de demostración llaman al 054200364 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200364"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c102",
+      "texto": "Desde la provincia de demostración llaman al 054200455 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200455"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c103",
+      "texto": "Desde la provincia de demostración llaman al 054200546 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200546"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c104",
+      "texto": "Desde la provincia de demostración llaman al 054200637 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200637"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c105",
+      "texto": "Desde la provincia de demostración llaman al 054200728 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200728"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c106",
+      "texto": "Desde la provincia de demostración llaman al 054200819 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200819"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c107",
+      "texto": "Desde la provincia de demostración llaman al 054200910 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054200910"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c108",
+      "texto": "Desde la provincia de demostración llaman al 054201001 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054201001"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c109",
+      "texto": "Desde la provincia de demostración llaman al 054201092 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054201092"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c110",
+      "texto": "Desde la provincia de demostración llaman al 054201183 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054201183"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c111",
+      "texto": "Desde la provincia de demostración llaman al 054201274 por el tránsito.",
+      "marcas": [
+        {
+          "tipo": "telefono",
+          "texto": "054201274"
+        }
+      ],
+      "esperado": "Desde la provincia de demostración llaman al [dato oculto] por el tránsito."
+    },
+    {
+      "id": "c112",
+      "texto": "Pregunten por el ingeniero Ana Quispe: el acceso a la obra de demostración sigue cerrado (1).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Ana Quispe"
+        }
+      ],
+      "esperado": "Pregunten por el ingeniero [dato oculto]: el acceso a la obra de demostración sigue cerrado (1)."
+    },
+    {
+      "id": "c113",
+      "texto": "Pregunten por la ingeniera Luis Ramos: el acceso a la obra de demostración sigue cerrado (2).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Luis Ramos"
+        }
+      ],
+      "esperado": "Pregunten por la ingeniera [dato oculto]: el acceso a la obra de demostración sigue cerrado (2)."
+    },
+    {
+      "id": "c114",
+      "texto": "Pregunten por el señor Marta Solis: el acceso a la obra de demostración sigue cerrado (3).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Marta Solis"
+        }
+      ],
+      "esperado": "Pregunten por el señor [dato oculto]: el acceso a la obra de demostración sigue cerrado (3)."
+    },
+    {
+      "id": "c115",
+      "texto": "Pregunten por la señora Diego Paredes: el acceso a la obra de demostración sigue cerrado (4).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Diego Paredes"
+        }
+      ],
+      "esperado": "Pregunten por la señora [dato oculto]: el acceso a la obra de demostración sigue cerrado (4)."
+    },
+    {
+      "id": "c116",
+      "texto": "Pregunten por don Elena Vargas: el acceso a la obra de demostración sigue cerrado (5).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Elena Vargas"
+        }
+      ],
+      "esperado": "Pregunten por don [dato oculto]: el acceso a la obra de demostración sigue cerrado (5)."
+    },
+    {
+      "id": "c117",
+      "texto": "Pregunten por doña Carlos Medina: el acceso a la obra de demostración sigue cerrado (6).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Carlos Medina"
+        }
+      ],
+      "esperado": "Pregunten por doña [dato oculto]: el acceso a la obra de demostración sigue cerrado (6)."
+    },
+    {
+      "id": "c118",
+      "texto": "Pregunten por sr. Rosa Huaman: el acceso a la obra de demostración sigue cerrado (7).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Rosa Huaman"
+        }
+      ],
+      "esperado": "Pregunten por sr. [dato oculto]: el acceso a la obra de demostración sigue cerrado (7)."
+    },
+    {
+      "id": "c119",
+      "texto": "Pregunten por sra. Pedro Salas: el acceso a la obra de demostración sigue cerrado (8).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Pedro Salas"
+        }
+      ],
+      "esperado": "Pregunten por sra. [dato oculto]: el acceso a la obra de demostración sigue cerrado (8)."
+    },
+    {
+      "id": "c120",
+      "texto": "Pregunten por el ingeniero Lucia Torres: el acceso a la obra de demostración sigue cerrado (9).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Lucia Torres"
+        }
+      ],
+      "esperado": "Pregunten por el ingeniero [dato oculto]: el acceso a la obra de demostración sigue cerrado (9)."
+    },
+    {
+      "id": "c121",
+      "texto": "Pregunten por la ingeniera Jorge Campos: el acceso a la obra de demostración sigue cerrado (10).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Jorge Campos"
+        }
+      ],
+      "esperado": "Pregunten por la ingeniera [dato oculto]: el acceso a la obra de demostración sigue cerrado (10)."
+    },
+    {
+      "id": "c122",
+      "texto": "Pregunten por el señor Sofia Rios: el acceso a la obra de demostración sigue cerrado (11).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Sofia Rios"
+        }
+      ],
+      "esperado": "Pregunten por el señor [dato oculto]: el acceso a la obra de demostración sigue cerrado (11)."
+    },
+    {
+      "id": "c123",
+      "texto": "Pregunten por la señora Miguel Leon: el acceso a la obra de demostración sigue cerrado (12).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Miguel Leon"
+        }
+      ],
+      "esperado": "Pregunten por la señora [dato oculto]: el acceso a la obra de demostración sigue cerrado (12)."
+    },
+    {
+      "id": "c124",
+      "texto": "Pregunten por don Patricia Cruz: el acceso a la obra de demostración sigue cerrado (13).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Patricia Cruz"
+        }
+      ],
+      "esperado": "Pregunten por don [dato oculto]: el acceso a la obra de demostración sigue cerrado (13)."
+    },
+    {
+      "id": "c125",
+      "texto": "Pregunten por doña Andres Vega: el acceso a la obra de demostración sigue cerrado (14).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Andres Vega"
+        }
+      ],
+      "esperado": "Pregunten por doña [dato oculto]: el acceso a la obra de demostración sigue cerrado (14)."
+    },
+    {
+      "id": "c126",
+      "texto": "Pregunten por sr. Carmen Flores: el acceso a la obra de demostración sigue cerrado (15).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Carmen Flores"
+        }
+      ],
+      "esperado": "Pregunten por sr. [dato oculto]: el acceso a la obra de demostración sigue cerrado (15)."
+    },
+    {
+      "id": "c127",
+      "texto": "Pregunten por sra. Raul Mendoza: el acceso a la obra de demostración sigue cerrado (16).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Raul Mendoza"
+        }
+      ],
+      "esperado": "Pregunten por sra. [dato oculto]: el acceso a la obra de demostración sigue cerrado (16)."
+    },
+    {
+      "id": "c128",
+      "texto": "Pregunten por el ingeniero Teresa Aguilar: el acceso a la obra de demostración sigue cerrado (17).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Teresa Aguilar"
+        }
+      ],
+      "esperado": "Pregunten por el ingeniero [dato oculto]: el acceso a la obra de demostración sigue cerrado (17)."
+    },
+    {
+      "id": "c129",
+      "texto": "Pregunten por la ingeniera Hugo Salazar: el acceso a la obra de demostración sigue cerrado (18).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Hugo Salazar"
+        }
+      ],
+      "esperado": "Pregunten por la ingeniera [dato oculto]: el acceso a la obra de demostración sigue cerrado (18)."
+    },
+    {
+      "id": "c130",
+      "texto": "Pregunten por el señor Natalia Ponce: el acceso a la obra de demostración sigue cerrado (19).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Natalia Ponce"
+        }
+      ],
+      "esperado": "Pregunten por el señor [dato oculto]: el acceso a la obra de demostración sigue cerrado (19)."
+    },
+    {
+      "id": "c131",
+      "texto": "Pregunten por la señora Oscar Benites: el acceso a la obra de demostración sigue cerrado (20).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Oscar Benites"
+        }
+      ],
+      "esperado": "Pregunten por la señora [dato oculto]: el acceso a la obra de demostración sigue cerrado (20)."
+    },
+    {
+      "id": "c132",
+      "texto": "Pregunten por don Ana Quispe: el acceso a la obra de demostración sigue cerrado (21).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Ana Quispe"
+        }
+      ],
+      "esperado": "Pregunten por don [dato oculto]: el acceso a la obra de demostración sigue cerrado (21)."
+    },
+    {
+      "id": "c133",
+      "texto": "Pregunten por doña Luis Ramos: el acceso a la obra de demostración sigue cerrado (22).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Luis Ramos"
+        }
+      ],
+      "esperado": "Pregunten por doña [dato oculto]: el acceso a la obra de demostración sigue cerrado (22)."
+    },
+    {
+      "id": "c134",
+      "texto": "Pregunten por sr. Marta Solis: el acceso a la obra de demostración sigue cerrado (23).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Marta Solis"
+        }
+      ],
+      "esperado": "Pregunten por sr. [dato oculto]: el acceso a la obra de demostración sigue cerrado (23)."
+    },
+    {
+      "id": "c135",
+      "texto": "Pregunten por sra. Diego Paredes: el acceso a la obra de demostración sigue cerrado (24).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Diego Paredes"
+        }
+      ],
+      "esperado": "Pregunten por sra. [dato oculto]: el acceso a la obra de demostración sigue cerrado (24)."
+    },
+    {
+      "id": "c136",
+      "texto": "Pregunten por el ingeniero Elena Vargas: el acceso a la obra de demostración sigue cerrado (25).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Elena Vargas"
+        }
+      ],
+      "esperado": "Pregunten por el ingeniero [dato oculto]: el acceso a la obra de demostración sigue cerrado (25)."
+    },
+    {
+      "id": "c137",
+      "texto": "Pregunten por la ingeniera Carlos Medina: el acceso a la obra de demostración sigue cerrado (26).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Carlos Medina"
+        }
+      ],
+      "esperado": "Pregunten por la ingeniera [dato oculto]: el acceso a la obra de demostración sigue cerrado (26)."
+    },
+    {
+      "id": "c138",
+      "texto": "Pregunten por el señor Rosa Huaman: el acceso a la obra de demostración sigue cerrado (27).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Rosa Huaman"
+        }
+      ],
+      "esperado": "Pregunten por el señor [dato oculto]: el acceso a la obra de demostración sigue cerrado (27)."
+    },
+    {
+      "id": "c139",
+      "texto": "Pregunten por la señora Pedro Salas: el acceso a la obra de demostración sigue cerrado (28).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Pedro Salas"
+        }
+      ],
+      "esperado": "Pregunten por la señora [dato oculto]: el acceso a la obra de demostración sigue cerrado (28)."
+    },
+    {
+      "id": "c140",
+      "texto": "Pregunten por don Lucia Torres: el acceso a la obra de demostración sigue cerrado (29).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Lucia Torres"
+        }
+      ],
+      "esperado": "Pregunten por don [dato oculto]: el acceso a la obra de demostración sigue cerrado (29)."
+    },
+    {
+      "id": "c141",
+      "texto": "Pregunten por doña Jorge Campos: el acceso a la obra de demostración sigue cerrado (30).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Jorge Campos"
+        }
+      ],
+      "esperado": "Pregunten por doña [dato oculto]: el acceso a la obra de demostración sigue cerrado (30)."
+    },
+    {
+      "id": "c142",
+      "texto": "Pregunten por sr. Sofia Rios: el acceso a la obra de demostración sigue cerrado (31).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Sofia Rios"
+        }
+      ],
+      "esperado": "Pregunten por sr. [dato oculto]: el acceso a la obra de demostración sigue cerrado (31)."
+    },
+    {
+      "id": "c143",
+      "texto": "Pregunten por sra. Miguel Leon: el acceso a la obra de demostración sigue cerrado (32).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Miguel Leon"
+        }
+      ],
+      "esperado": "Pregunten por sra. [dato oculto]: el acceso a la obra de demostración sigue cerrado (32)."
+    },
+    {
+      "id": "c144",
+      "texto": "Pregunten por el ingeniero Patricia Cruz: el acceso a la obra de demostración sigue cerrado (33).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Patricia Cruz"
+        }
+      ],
+      "esperado": "Pregunten por el ingeniero [dato oculto]: el acceso a la obra de demostración sigue cerrado (33)."
+    },
+    {
+      "id": "c145",
+      "texto": "Pregunten por la ingeniera Andres Vega: el acceso a la obra de demostración sigue cerrado (34).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Andres Vega"
+        }
+      ],
+      "esperado": "Pregunten por la ingeniera [dato oculto]: el acceso a la obra de demostración sigue cerrado (34)."
+    },
+    {
+      "id": "c146",
+      "texto": "Pregunten por el señor Carmen Flores: el acceso a la obra de demostración sigue cerrado (35).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Carmen Flores"
+        }
+      ],
+      "esperado": "Pregunten por el señor [dato oculto]: el acceso a la obra de demostración sigue cerrado (35)."
+    },
+    {
+      "id": "c147",
+      "texto": "Pregunten por la señora Raul Mendoza: el acceso a la obra de demostración sigue cerrado (36).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Raul Mendoza"
+        }
+      ],
+      "esperado": "Pregunten por la señora [dato oculto]: el acceso a la obra de demostración sigue cerrado (36)."
+    },
+    {
+      "id": "c148",
+      "texto": "Pregunten por don Teresa Aguilar: el acceso a la obra de demostración sigue cerrado (37).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Teresa Aguilar"
+        }
+      ],
+      "esperado": "Pregunten por don [dato oculto]: el acceso a la obra de demostración sigue cerrado (37)."
+    },
+    {
+      "id": "c149",
+      "texto": "Pregunten por doña Hugo Salazar: el acceso a la obra de demostración sigue cerrado (38).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Hugo Salazar"
+        }
+      ],
+      "esperado": "Pregunten por doña [dato oculto]: el acceso a la obra de demostración sigue cerrado (38)."
+    },
+    {
+      "id": "c150",
+      "texto": "Pregunten por sr. Natalia Ponce: el acceso a la obra de demostración sigue cerrado (39).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Natalia Ponce"
+        }
+      ],
+      "esperado": "Pregunten por sr. [dato oculto]: el acceso a la obra de demostración sigue cerrado (39)."
+    },
+    {
+      "id": "c151",
+      "texto": "Pregunten por sra. Oscar Benites: el acceso a la obra de demostración sigue cerrado (40).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Oscar Benites"
+        }
+      ],
+      "esperado": "Pregunten por sra. [dato oculto]: el acceso a la obra de demostración sigue cerrado (40)."
+    },
+    {
+      "id": "c152",
+      "texto": "Pregunten por el ingeniero Ana Quispe: el acceso a la obra de demostración sigue cerrado (41).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Ana Quispe"
+        }
+      ],
+      "esperado": "Pregunten por el ingeniero [dato oculto]: el acceso a la obra de demostración sigue cerrado (41)."
+    },
+    {
+      "id": "c153",
+      "texto": "Pregunten por la ingeniera Luis Ramos: el acceso a la obra de demostración sigue cerrado (42).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Luis Ramos"
+        }
+      ],
+      "esperado": "Pregunten por la ingeniera [dato oculto]: el acceso a la obra de demostración sigue cerrado (42)."
+    },
+    {
+      "id": "c154",
+      "texto": "Pregunten por el señor Marta Solis: el acceso a la obra de demostración sigue cerrado (43).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Marta Solis"
+        }
+      ],
+      "esperado": "Pregunten por el señor [dato oculto]: el acceso a la obra de demostración sigue cerrado (43)."
+    },
+    {
+      "id": "c155",
+      "texto": "Pregunten por la señora Diego Paredes: el acceso a la obra de demostración sigue cerrado (44).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Diego Paredes"
+        }
+      ],
+      "esperado": "Pregunten por la señora [dato oculto]: el acceso a la obra de demostración sigue cerrado (44)."
+    },
+    {
+      "id": "c156",
+      "texto": "Pregunten por don Elena Vargas: el acceso a la obra de demostración sigue cerrado (45).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Elena Vargas"
+        }
+      ],
+      "esperado": "Pregunten por don [dato oculto]: el acceso a la obra de demostración sigue cerrado (45)."
+    },
+    {
+      "id": "c157",
+      "texto": "Pregunten por doña Carlos Medina: el acceso a la obra de demostración sigue cerrado (46).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Carlos Medina"
+        }
+      ],
+      "esperado": "Pregunten por doña [dato oculto]: el acceso a la obra de demostración sigue cerrado (46)."
+    },
+    {
+      "id": "c158",
+      "texto": "Pregunten por sr. Rosa Huaman: el acceso a la obra de demostración sigue cerrado (47).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Rosa Huaman"
+        }
+      ],
+      "esperado": "Pregunten por sr. [dato oculto]: el acceso a la obra de demostración sigue cerrado (47)."
+    },
+    {
+      "id": "c159",
+      "texto": "Pregunten por sra. Pedro Salas: el acceso a la obra de demostración sigue cerrado (48).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Pedro Salas"
+        }
+      ],
+      "esperado": "Pregunten por sra. [dato oculto]: el acceso a la obra de demostración sigue cerrado (48)."
+    },
+    {
+      "id": "c160",
+      "texto": "Pregunten por el ingeniero Lucia Torres: el acceso a la obra de demostración sigue cerrado (49).",
+      "marcas": [
+        {
+          "tipo": "nombre",
+          "texto": "Lucia Torres"
+        }
+      ],
+      "esperado": "Pregunten por el ingeniero [dato oculto]: el acceso a la obra de demostración sigue cerrado (49)."
+    },
+    {
+      "id": "c161",
+      "texto": "DNI 10633520, celular 910142840, hablar con Diego Paredes sobre la limpieza de demostración 1.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10633520"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910142840"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Diego Paredes"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 1."
+    },
+    {
+      "id": "c162",
+      "texto": "DNI 10641439, celular 910146411, hablar con Elena Vargas sobre la limpieza de demostración 2.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10641439"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910146411"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Elena Vargas"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 2."
+    },
+    {
+      "id": "c163",
+      "texto": "DNI 10649358, celular 910149982, hablar con Carlos Medina sobre la limpieza de demostración 3.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10649358"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910149982"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Carlos Medina"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 3."
+    },
+    {
+      "id": "c164",
+      "texto": "DNI 10657277, celular 910153553, hablar con Rosa Huaman sobre la limpieza de demostración 4.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10657277"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910153553"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Rosa Huaman"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 4."
+    },
+    {
+      "id": "c165",
+      "texto": "DNI 10665196, celular 910157124, hablar con Pedro Salas sobre la limpieza de demostración 5.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10665196"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910157124"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Pedro Salas"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 5."
+    },
+    {
+      "id": "c166",
+      "texto": "DNI 10673115, celular 910160695, hablar con Lucia Torres sobre la limpieza de demostración 6.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10673115"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910160695"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Lucia Torres"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 6."
+    },
+    {
+      "id": "c167",
+      "texto": "DNI 10681034, celular 910164266, hablar con Jorge Campos sobre la limpieza de demostración 7.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10681034"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910164266"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Jorge Campos"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 7."
+    },
+    {
+      "id": "c168",
+      "texto": "DNI 10688953, celular 910167837, hablar con Sofia Rios sobre la limpieza de demostración 8.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10688953"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910167837"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Sofia Rios"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 8."
+    },
+    {
+      "id": "c169",
+      "texto": "DNI 10696872, celular 910171408, hablar con Miguel Leon sobre la limpieza de demostración 9.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10696872"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910171408"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Miguel Leon"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 9."
+    },
+    {
+      "id": "c170",
+      "texto": "DNI 10704791, celular 910174979, hablar con Patricia Cruz sobre la limpieza de demostración 10.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10704791"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910174979"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Patricia Cruz"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 10."
+    },
+    {
+      "id": "c171",
+      "texto": "DNI 10712710, celular 910178550, hablar con Andres Vega sobre la limpieza de demostración 11.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10712710"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910178550"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Andres Vega"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 11."
+    },
+    {
+      "id": "c172",
+      "texto": "DNI 10720629, celular 910182121, hablar con Carmen Flores sobre la limpieza de demostración 12.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10720629"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910182121"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Carmen Flores"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 12."
+    },
+    {
+      "id": "c173",
+      "texto": "DNI 10728548, celular 910185692, hablar con Raul Mendoza sobre la limpieza de demostración 13.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10728548"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910185692"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Raul Mendoza"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 13."
+    },
+    {
+      "id": "c174",
+      "texto": "DNI 10736467, celular 910189263, hablar con Teresa Aguilar sobre la limpieza de demostración 14.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10736467"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910189263"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Teresa Aguilar"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 14."
+    },
+    {
+      "id": "c175",
+      "texto": "DNI 10744386, celular 910192834, hablar con Hugo Salazar sobre la limpieza de demostración 15.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10744386"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910192834"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Hugo Salazar"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 15."
+    },
+    {
+      "id": "c176",
+      "texto": "DNI 10752305, celular 910196405, hablar con Natalia Ponce sobre la limpieza de demostración 16.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10752305"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910196405"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Natalia Ponce"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 16."
+    },
+    {
+      "id": "c177",
+      "texto": "DNI 10760224, celular 910199976, hablar con Oscar Benites sobre la limpieza de demostración 17.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10760224"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910199976"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Oscar Benites"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 17."
+    },
+    {
+      "id": "c178",
+      "texto": "DNI 10768143, celular 910203547, hablar con Ana Quispe sobre la limpieza de demostración 18.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10768143"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910203547"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Ana Quispe"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 18."
+    },
+    {
+      "id": "c179",
+      "texto": "DNI 10776062, celular 910207118, hablar con Luis Ramos sobre la limpieza de demostración 19.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10776062"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910207118"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Luis Ramos"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 19."
+    },
+    {
+      "id": "c180",
+      "texto": "DNI 10783981, celular 910210689, hablar con Marta Solis sobre la limpieza de demostración 20.",
+      "marcas": [
+        {
+          "tipo": "dni",
+          "texto": "10783981"
+        },
+        {
+          "tipo": "telefono",
+          "texto": "910210689"
+        },
+        {
+          "tipo": "nombre",
+          "texto": "Marta Solis"
+        }
+      ],
+      "esperado": "DNI [dato oculto], celular [dato oculto], hablar con [dato oculto] sobre la limpieza de demostración 20."
+    },
+    {
+      "id": "c181",
+      "texto": "Hay mucho polvo en la entrada del parque de demostración.",
+      "marcas": [],
+      "esperado": "Hay mucho polvo en la entrada del parque de demostración."
+    },
+    {
+      "id": "c182",
+      "texto": "El ruido de la obra empieza muy temprano.",
+      "marcas": [],
+      "esperado": "El ruido de la obra empieza muy temprano."
+    },
+    {
+      "id": "c183",
+      "texto": "El tránsito de camiones complica cruzar la calle.",
+      "marcas": [],
+      "esperado": "El tránsito de camiones complica cruzar la calle."
+    },
+    {
+      "id": "c184",
+      "texto": "Falta señalización y la vereda queda insegura.",
+      "marcas": [],
+      "esperado": "Falta señalización y la vereda queda insegura."
+    },
+    {
+      "id": "c185",
+      "texto": "La limpieza del frente de obra podría mejorar.",
+      "marcas": [],
+      "esperado": "La limpieza del frente de obra podría mejorar."
+    },
+    {
+      "id": "c186",
+      "texto": "El horario de trabajo debería respetar el descanso.",
+      "marcas": [],
+      "esperado": "El horario de trabajo debería respetar el descanso."
+    },
+    {
+      "id": "c187",
+      "texto": "Se nota poco avance esta semana.",
+      "marcas": [],
+      "esperado": "Se nota poco avance esta semana."
+    },
+    {
+      "id": "c188",
+      "texto": "La rampa de acceso sigue bloqueada.",
+      "marcas": [],
+      "esperado": "La rampa de acceso sigue bloqueada."
+    },
+    {
+      "id": "c189",
+      "texto": "Los vecinos piden más orden en el cerco.",
+      "marcas": [],
+      "esperado": "Los vecinos piden más orden en el cerco."
+    },
+    {
+      "id": "c190",
+      "texto": "La vereda provisional está muy angosta.",
+      "marcas": [],
+      "esperado": "La vereda provisional está muy angosta."
+    },
+    {
+      "id": "c191",
+      "texto": "Conviene regar para bajar el polvo.",
+      "marcas": [],
+      "esperado": "Conviene regar para bajar el polvo."
+    },
+    {
+      "id": "c192",
+      "texto": "Las máquinas trabajan cerca de la zona de juegos.",
+      "marcas": [],
+      "esperado": "Las máquinas trabajan cerca de la zona de juegos."
+    },
+    {
+      "id": "c193",
+      "texto": "El desvío peatonal no está bien marcado.",
+      "marcas": [],
+      "esperado": "El desvío peatonal no está bien marcado."
+    },
+    {
+      "id": "c194",
+      "texto": "Quedaron escombros junto al vivero de demostración.",
+      "marcas": [],
+      "esperado": "Quedaron escombros junto al vivero de demostración."
+    },
+    {
+      "id": "c195",
+      "texto": "La iluminación nocturna del frente es insuficiente.",
+      "marcas": [],
+      "esperado": "La iluminación nocturna del frente es insuficiente."
+    },
+    {
+      "id": "c196",
+      "texto": "Hace falta un paso seguro para sillas de ruedas.",
+      "marcas": [],
+      "esperado": "Hace falta un paso seguro para sillas de ruedas."
+    },
+    {
+      "id": "c197",
+      "texto": "El material quedó demasiado cerca de las casas.",
+      "marcas": [],
+      "esperado": "El material quedó demasiado cerca de las casas."
+    },
+    {
+      "id": "c198",
+      "texto": "La obra avanza, pero el polvo sigue igual.",
+      "marcas": [],
+      "esperado": "La obra avanza, pero el polvo sigue igual."
+    },
+    {
+      "id": "c199",
+      "texto": "Los turnos de la tarde generan menos ruido.",
+      "marcas": [],
+      "esperado": "Los turnos de la tarde generan menos ruido."
+    },
+    {
+      "id": "c200",
+      "texto": "Sería útil avisar cuando cambie el acceso.",
+      "marcas": [],
+      "esperado": "Sería útil avisar cuando cambie el acceso."
+    }
+  ]
+}

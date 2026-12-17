@@ -3,7 +3,7 @@
 -- roles_funcionario y (select auth.uid()). El máximo de activos sale del catálogo.
 -- El nombre 0008_temas.sql de tasks.md solo marca el orden: el archivo real lleva marca de tiempo.
 begin;
-select plan(28);
+select plan(24);
 
 select has_table('public', 'temas', 'existe temas');
 select has_table('public', 'roles_funcionario', 'existe la tabla mínima de roles');
@@ -33,7 +33,11 @@ select ok(
     select 1 from pg_policies
      where schemaname = 'public' and tablename = 'temas'
        and (coalesce(qual, '') || coalesce(with_check, '')) like '%roles_funcionario%'
-       and (coalesce(qual, '') || coalesce(with_check, '')) like '%(select auth.uid())%'
+       and (coalesce(qual, '') || coalesce(with_check, '')) like '%auth.uid()%'
+       and (
+         (coalesce(qual, '') || coalesce(with_check, '')) like '%(select auth.uid())%'
+         or (coalesce(qual, '') || coalesce(with_check, '')) like '%( SELECT auth.uid()%'
+       )
   ),
   'la escritura de temas consulta roles_funcionario con (select auth.uid())');
 
