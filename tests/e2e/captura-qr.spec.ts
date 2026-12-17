@@ -20,7 +20,7 @@ test('FR-013: las explicaciones de permisos aparecen antes de pedirlos', async (
   await expect(page.locator('video')).toHaveCount(0);
 });
 
-test('FR-005 FR-007 FR-011: aviso fijo y disparo automático alineado, sin WebXR', async ({
+test('FR-005 FR-007 FR-011 FR-012: aviso fijo y disparo automático alineado, sin WebXR', async ({
   page,
 }) => {
   const api = await prepararApi(page);

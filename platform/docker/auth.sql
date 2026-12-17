@@ -29,3 +29,5 @@ $$;
 
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
+-- PostgREST se conecta como postgres en el stack local y cambia al rol del JWT (D-18).
+grant anon, authenticated, service_role to postgres;

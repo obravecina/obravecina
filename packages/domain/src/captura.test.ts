@@ -35,7 +35,7 @@ describe('modo de guía (FR-006, FR-008, FR-010, FR-016)', () => {
     [{ brujula: true, inclinacion: true, silueta: false }, 'sin_silueta'],
     [{ brujula: false, inclinacion: true, silueta: false }, 'manual'],
     [{ brujula: false, inclinacion: false, silueta: false }, 'manual'],
-  ] as const)('FR-016: %o da %s', (disponibles, modo) => {
+  ] as const)('FR-006 FR-016: %o da %s', (disponibles, modo) => {
     expect(modoDeGuia(disponibles)).toBe(modo);
   });
 });

@@ -16,8 +16,7 @@ export interface Arranque {
  *
  * - Sin `OBRAVECINA_NUBE` no hay adaptadores: la API solo sirve `/api/salud`. Así `pnpm dev`
  *   arranca sin nube.
- * - Con `OBRAVECINA_NUBE`, el contenedor valida las variables. Si falta alguna, o si el
- *   adaptador de datos todavía no existe (por ejemplo, PostgREST antes de T077), las rutas /v1 y
+ * - Con `OBRAVECINA_NUBE`, el contenedor valida las variables. Si falta alguna, las rutas /v1 y
  *   el cron no se montan y se avisa con los nombres de las variables. El servidor sigue arriba:
  *   también sirve la PWA, y una variable olvidada no debe tumbar el sitio entero.
  * - Sin `CRON_SECRET`, `POST /api/cron` no se monta y se avisa.

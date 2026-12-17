@@ -15,8 +15,13 @@ import {
   crearIaFija,
   NotificadorConsola,
   NotificadorNulo,
+  opcionesPostgrestDesdeEntorno,
   opcionesSeaweedFsDesdeEntorno,
+  ProveedorClavesPostgrest,
+  RegistroCronPostgrest,
   RelojDelSistema,
+  RepositorioCapturasPostgrest,
+  RepositorioPuntosPostgrest,
 } from '@obravecina/adapters-local';
 import { parametro, valorVigente } from '@obravecina/domain';
 import type {
@@ -74,11 +79,14 @@ const POR_NUBE: Record<Nube, { readonly [P in Puerto]: Eleccion[P] }> = {
 };
 
 /**
- * Las variables que exige cada adaptador. Los que todavía no existen (`postgrest`, `gcs`,
- * `better-auth` y `ses`) suman las suyas cuando se implementen.
+ * Las variables que exige cada adaptador. Los que todavía no existen (`gcs`, `better-auth` y
+ * `ses`) suman las suyas cuando se implementen.
  */
 const VARIABLES: { readonly [P in Puerto]: Partial<Record<Eleccion[P], readonly string[]>> } = {
-  datos: { amplify: ['AMPLIFY_BACKEND_URL'] },
+  datos: {
+    amplify: ['AMPLIFY_BACKEND_URL'],
+    postgrest: ['OBRAVECINA_POSTGREST_URL', 'PGRST_JWT_SECRET'],
+  },
   archivos: {
     s3: ['BUCKET_NAME', 'BUCKET_REGION'],
     seaweedfs: [
@@ -207,13 +215,33 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
     if (eleccion.datos !== 'amplify') noExiste('OBRAVECINA_DATOS', eleccion.datos);
     return opcionesBackendDesdeEntorno(entorno);
   });
+  const postgrest = unaVez(() => {
+    if (eleccion.datos !== 'postgrest') noExiste('OBRAVECINA_DATOS', eleccion.datos);
+    return opcionesPostgrestDesdeEntorno(entorno);
+  });
 
   return {
     eleccion,
-    repositorioPuntos: unaVez(() => new RepositorioPuntosAmplify(backend())),
-    repositorioCapturas: unaVez(() => new RepositorioCapturasAmplify(backend())),
-    proveedorClaves: unaVez(() => new ProveedorClavesAmplify(backend())),
-    registroCron: unaVez(() => new RegistroCronAmplify(backend())),
+    repositorioPuntos: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioPuntosPostgrest(postgrest())
+        : new RepositorioPuntosAmplify(backend()),
+    ),
+    repositorioCapturas: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioCapturasPostgrest(postgrest())
+        : new RepositorioCapturasAmplify(backend()),
+    ),
+    proveedorClaves: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new ProveedorClavesPostgrest(postgrest())
+        : new ProveedorClavesAmplify(backend()),
+    ),
+    registroCron: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RegistroCronPostgrest(postgrest())
+        : new RegistroCronAmplify(backend()),
+    ),
     almacenFotos: unaVez((): AlmacenFotos => {
       switch (eleccion.archivos) {
         case 's3':

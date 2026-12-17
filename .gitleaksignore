@@ -3,3 +3,7 @@
 
 # PR #12: texto de la tarea T078 en tasks.md (nombres de variables, sin ningún valor secreto).
 fd6a96fd67a22cf4ff5b2204db0ba38a8a320615:specs/001-captura-guiada/tasks.md:generic-api-key:87
+
+# PR #24: valor falso de PGRST_JWT_SECRET en una prueba del contenedor. No es una credencial.
+# El historial conserva el commit; la prueba ya usa un texto de menor entropía.
+abbd003b5620724a28617295eca643a8afcb3efe:server/src/contenedor.test.ts:generic-api-key:161
