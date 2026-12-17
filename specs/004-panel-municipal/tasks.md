@@ -312,5 +312,7 @@ parten antes de empezar.
 
 ## Notas de relevo
 
-Ninguna tarea está implementada. Este cambio solo deja el diseño. La siguiente sesión empieza
-por T001.
+T001–T017 y T049 están marcadas. El lote B termina en US1. La sesión se prueba en
+`/panel/entrar` con una cuenta invitada y su rol. En local, el panel usa `DATABASE_URL`
+y `BETTER_AUTH_SECRET` y las tablas de `platform/docker/identidad.sql`. El botón de
+demostración y las obras quedan para las siguientes historias.

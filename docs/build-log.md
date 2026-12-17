@@ -1349,3 +1349,30 @@ No se avanzó a T010.
   `packages/adapters-aws/src/identidad.test.ts` (`generic-api-key`, commit `c4db59b`). No son
   credenciales. La prueba ya no escribe ese literal junto a `password`, y las huellas de ese
   commit quedaron en `.gitleaksignore` porque el escaneo recorre el historial.
+
+## 2026-12-17 — Lote B de la 004 (T010 a T017, US1)
+
+Codex ejecutó el lote en `feat/004-lote-b-auth-mfa` para el [PR #36](https://github.com/obravecina/obravecina/pull/36).
+Las pruebas de rutas, middleware, purga, configuración y navegador se subieron antes de
+implementar. El PR se abrió en borrador. La siguiente historia queda pendiente.
+
+- El panel exige contraseña y TOTP de seis dígitos. El alta muestra los códigos de recuperación
+  una vez. Solo otra persona administradora de la misma municipalidad puede reiniciar el factor.
+  El servidor registra el reinicio en la auditoría.
+- Amplify Gen 3 y Better Auth local usan 43200 segundos para el vencimiento y la actualización.
+  El panel consulta el rol y los límites vigentes en cada petición. La fila de actividad por
+  funcionario vincula el inicio y el último uso a la sesión más reciente. El cron purga las
+  sesiones vencidas o inactivas por el puerto de identidad, incluida la IP y el navegador.
+- Tres migraciones nuevas incorporan parámetros, la vista de perfil con `security_invoker`
+  y los hashes de recuperación de Amplify. El servicio gestionado cifra su parte del código.
+  El adaptador añade una parte aleatoria y solo persiste el hash del código completo.
+- La pantalla `/panel/entrar` incluye el aviso de privacidad en español e inglés, alta,
+  recuperación y cierre. En macOS 12 la verificación local de Playwright usa el Chrome
+  instalado con una configuración temporal.
+- El [CI del código de US1](https://github.com/obravecina/obravecina/actions/runs/50119319215)
+  pasó lint, tipos, Vitest (679 pruebas pasaron y 69 se omitieron), pgTAP (325),
+  contratos Docker (27), build y arranque del servidor, build web con
+  `VITE_DIFUMINADO_FALSO=1`, control de ausencia de difuminado falso, Gitleaks y dependencias.
+  En Playwright pasaron 37 pruebas al primer intento y dos al repetirlas (accesibilidad de
+  captura en español y rendimiento del difuminado). Se probó Better Auth local y se simuló
+  Amplify. No se usaron credenciales de la nube ni se desplegó.
