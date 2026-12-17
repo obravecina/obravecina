@@ -1,3 +1,4 @@
+import sesionDocker from '../../../platform/docker/sesion.json' with { type: 'json' };
 import { randomBytes } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { memoryAdapter, type MemoryDB } from 'better-auth/adapters/memory';
@@ -112,6 +113,7 @@ class IdentidadBetterAuthLocal implements IdentidadBetterAuth {
         twoFactor: [],
       };
     }
+    const duracion = Math.min(opciones.duracionSesionSegundos, sesionDocker.expiresIn);
     this.#auth = betterAuth({
       baseURL: BASE,
       basePath: RUTA,
@@ -130,8 +132,8 @@ class IdentidadBetterAuthLocal implements IdentidadBetterAuth {
         },
       },
       session: {
-        expiresIn: opciones.duracionSesionSegundos,
-        updateAge: opciones.duracionSesionSegundos,
+        expiresIn: duracion,
+        updateAge: sesionDocker.updateAge,
         disableSessionRefresh: true,
       },
       plugins: [twoFactor(), admin()],
