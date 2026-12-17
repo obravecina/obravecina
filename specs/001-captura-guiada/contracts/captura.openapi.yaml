@@ -80,6 +80,7 @@ paths:
                 properties:
                   disponible: { type: boolean }
                   motivo: { type: string, enum: [ya_capturado_hoy, punto_inactivo] }
+                  yaOpino: { type: boolean, description: Verdadero si este teléfono ya opinó sobre el punto esta semana (003 FR-025). }
         '400':
           description: El pedido no cumple el esquema (`pedido_invalido`).
           content:
@@ -226,6 +227,7 @@ components:
             toleranciaRumboGrados: { type: integer, description: captura.tolerancia_rumbo_grados }
             toleranciaInclinacionGrados: { type: integer, description: captura.tolerancia_inclinacion_grados }
             envioPendienteMaxHoras: { type: integer, description: captura.envio_pendiente_max_horas }
+        municipalidadId: { type: string, format: uuid, description: Municipalidad de la obra, para pedir los temas de la opinión. }
         obra:
           type: object
           required: [nombre, estado]

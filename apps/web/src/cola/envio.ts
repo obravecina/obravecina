@@ -15,6 +15,10 @@ export interface OpcionesEnvio {
   readonly base?: string;
   /** `false` en el envío directo al terminar la captura, sin pasar por la cola (FR-018). */
   readonly desdeCola?: boolean;
+  /** La foto quedó confirmada y la opinión todavía no. El reintento no vuelve a reservar. */
+  readonly anotarCaptura?: (capturaId: string) => Promise<void>;
+  /** Recibe el id de la captura confirmada, para la pantalla de opinión. */
+  readonly onCapturaId?: (capturaId: string) => void;
 }
 
 interface Reservada {
@@ -30,6 +34,30 @@ const pedidoJson = (cuerpo: unknown): RequestInit => ({
   body: JSON.stringify(cuerpo),
 });
 
+async function enviarOpinion(
+  f: typeof fetch,
+  base: string,
+  capturaId: string,
+  tokenDispositivo: string,
+  opinion: NonNullable<EntradaCola['opinion']>,
+): Promise<ResultadoEnvio> {
+  const res = await f(
+    `${base}/v1/opiniones`,
+    pedidoJson({
+      capturaId,
+      tokenDispositivo,
+      calificacion: opinion.calificacion,
+      ...(opinion.temas.length > 0 && { temas: opinion.temas }),
+      ...(opinion.comentario && { comentario: opinion.comentario }),
+    }),
+  );
+  // La foto ya está: un rechazo de la opinión no la deshace. 409 es la opinión de la semana.
+  if (res.status === 201 || res.status === 409 || res.status === 400 || res.status === 422) {
+    return 'enviada';
+  }
+  return 'reintentar';
+}
+
 export async function enviarEntrada(
   entrada: Pick<
     EntradaCola,
@@ -43,11 +71,24 @@ export async function enviarEntrada(
     | 'zonasVecino'
     | 'versionDetectoresTel'
     | 'placasBajoMeta'
+    | 'opinion'
+    | 'capturaId'
   >,
   tokenDispositivo: string,
-  { fetch: f = fetch, base = '/api', desdeCola = true }: OpcionesEnvio = {},
+  {
+    fetch: f = fetch,
+    base = '/api',
+    desdeCola = true,
+    anotarCaptura,
+    onCapturaId,
+  }: OpcionesEnvio = {},
 ): Promise<ResultadoEnvio> {
   try {
+    if (entrada.capturaId) {
+      onCapturaId?.(entrada.capturaId);
+      if (!entrada.opinion) return 'enviada';
+      return await enviarOpinion(f, base, entrada.capturaId, tokenDispositivo, entrada.opinion);
+    }
     const reserva = await f(
       `${base}/v1/capturas`,
       pedidoJson({
@@ -82,7 +123,12 @@ export async function enviarEntrada(
       `${base}/v1/capturas/${encodeURIComponent(capturaId)}/confirmar`,
       pedidoJson({ tokenDispositivo }),
     );
-    return confirmacion.status === 202 ? 'enviada' : 'reintentar';
+    if (confirmacion.status !== 202) return 'reintentar';
+    onCapturaId?.(capturaId);
+    if (!entrada.opinion) return 'enviada';
+    const opinion = await enviarOpinion(f, base, capturaId, tokenDispositivo, entrada.opinion);
+    if (opinion === 'reintentar') await anotarCaptura?.(capturaId);
+    return opinion;
   } catch {
     return 'reintentar';
   }

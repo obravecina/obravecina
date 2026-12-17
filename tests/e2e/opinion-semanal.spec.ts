@@ -48,6 +48,7 @@ test('FR-025 SC-003: la segunda captura de la semana salta la opinión y agradec
   await expect(page.getByRole('heading', { name: es.opinion.pregunta })).toBeVisible();
   await page.getByRole('radio', { name: es.opinion.escala[2] }).click();
   await page.getByRole('button', { name: es.opinion.enviar }).click();
+  await expect(page.getByRole('heading', { name: es.app.nombre })).toBeVisible();
   expect(opiniones).toHaveLength(1);
   expect(api.capturas).toHaveLength(1);
 
@@ -58,7 +59,7 @@ test('FR-025 SC-003: la segunda captura de la semana salta la opinión y agradec
   expect(api.capturas).toHaveLength(2);
   expect(opiniones).toHaveLength(1);
 
-  await page.clock.fastForward('7:00:00:00');
+  await page.clock.fastForward(7 * 24 * 60 * 60 * 1000);
   yaOpino = false;
   await flujoHastaEnvio(page);
   await expect(page.getByRole('heading', { name: es.opinion.pregunta })).toBeVisible();

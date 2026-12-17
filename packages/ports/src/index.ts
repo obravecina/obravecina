@@ -23,6 +23,8 @@ export interface PuntoFoto {
   readonly inclinacionRef: number;
   readonly estado: EstadoPunto;
   readonly fotoReferenciaId: string | null;
+  /** Municipalidad de la obra. Hace falta para listar los temas de la opinión. */
+  readonly municipalidadId?: string;
 }
 
 export type EstadoObra = 'activa' | 'terminada' | 'inactiva';
@@ -41,6 +43,8 @@ export interface FichaPunto {
   readonly obraEstado: EstadoObra;
   /** Objeto de la silueta en el almacén de fotos, o `null` sin foto de referencia (FR-010). */
   readonly siluetaObjeto: string | null;
+  /** Municipalidad de la obra, para pedir los temas de la opinión. */
+  readonly municipalidadId?: string;
 }
 
 /** Rectángulo del mapa, en grados decimales: oeste, sur, este, norte. */
@@ -54,6 +58,8 @@ export interface RectanguloMapa {
 export interface RepositorioPuntos {
   /** El punto con ese código, activo o no; `undefined` si no existe. */
   porCodigo(codigo: string): Promise<PuntoFoto | undefined>;
+  /** El punto con ese id; `undefined` si no existe. La opinión lo usa sin guardar la captura. */
+  porId(id: string): Promise<PuntoFoto | undefined>;
   /** La ficha pública; `undefined` si no existe o su obra no es visible. */
   fichaPublica(codigo: string): Promise<FichaPunto | undefined>;
   /**
@@ -407,6 +413,8 @@ export interface RepositorioOpiniones {
   registrar(opinion: NuevaOpinion): Promise<ResultadoOpinion>;
   obtener(id: string): Promise<Opinion | undefined>;
   contarPorPunto(puntoId: string): Promise<number>;
+  /** La opinión de ese identificador semanal, si ya existe (FR-006, FR-025). */
+  porIdAnonimoSemana(idAnonimoSemana: string): Promise<Opinion | undefined>;
 }
 
 /** Fila de data-model.md `huellas_opinion`. Nunca la dirección de red en claro (FR-019). */

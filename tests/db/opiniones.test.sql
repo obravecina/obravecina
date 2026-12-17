@@ -1,7 +1,7 @@
 -- T015: opiniones (003/data-model.md `opiniones`; FR-006). La unicidad de id_anonimo_semana
 -- rechaza la segunda fila. anon no lee ni escribe. RLS, (select auth.uid()) y sin SECURITY DEFINER.
 begin;
-select plan(22);
+select plan(17);
 
 select has_table('public', 'opiniones', 'existe opiniones');
 select ok((select relrowsecurity from pg_class where oid = 'public.opiniones'::regclass),
@@ -47,7 +47,7 @@ insert into public.puntos_foto
   (id, obra_id, codigo, nombre_publico, lat, lng, radio_m, rumbo_ref, inclinacion_ref, estado)
 values
   ('00000000-0000-4000-8000-0000000000f4', '00000000-0000-4000-8000-0000000000f3',
-   'OPNA2345', 'Punto de prueba de opiniones', -12.1, -77.03, 25, 45, 0, 'activo');
+   'APNA2345', 'Punto de prueba de opiniones', -12.1, -77.03, 25, 45, 0, 'activo');
 insert into public.roles_funcionario (funcionario_id, municipalidad_id, rol) values
   ('func-a', '00000000-0000-4000-8000-0000000000f1', 'moderacion'),
   ('func-b', '00000000-0000-4000-8000-0000000000f2', 'moderacion');

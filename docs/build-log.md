@@ -1218,3 +1218,31 @@ US1 a US5 siguen sin empezar.
   `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
   (29 pasan). La primera corrida e2e falló una vez en axe por una navegación en curso; la
   repetición de la suite pasó las 29.
+
+## 2026-12-17 — US1 y US2 de la 003 (T005 a T018)
+
+Rama `feat/003-us1-us2-opinion`. Ejecutado por Grok Build. Pruebas primero. No se desplegó nada.
+El filtro de datos personales (T021) y las historias US3 a US5 siguen sin empezar.
+
+- **Pruebas primero:** contrato de temas y opiniones, rutas FR-001, FR-002 y FR-007, e2e de la
+  pantalla y de accesibilidad, identificador semanal, pgTAP de unicidad y e2e de la semana.
+- **T009:** migración `migrations/20261217153000_opiniones.sql` (el nombre `0009_opiniones.sql`
+  de tasks.md solo marca el orden). Tabla `opiniones` sin `captura_id`, grants, RLS con
+  `(select auth.uid())` y lectura del comentario solo para funcionarios de la municipalidad de
+  la obra. Sin `SECURITY DEFINER`. `v_puntos_publicos` gana `municipalidad_id` al final.
+- **T010 y T018:** `GET /v1/municipalidades/{id}/temas` y `POST /v1/opiniones`. La opinión exige
+  una captura enviada del mismo teléfono, dentro de `captura.envio_pendiente_max_horas`. La
+  segunda de la semana responde 409 `ya_opino_esta_semana`. `POST /v1/capturas/disponibilidad`
+  incluye `yaOpino`. El comentario se guarda sin el filtro de T021.
+- **T011 a T013:** después de enviar la foto, la pantalla pide la calificación, hasta 3 temas y
+  un comentario plegado. "Ahora no" no cambia la foto. Si `yaOpino`, se agradece y se salta el
+  paso. Los textos salen de `es.ts` y `en.ts`.
+- **T012:** `cola_envio` guarda la opinión opcional y, si la foto ya se confirmó, el `capturaId`
+  para no volver a reservar cuando solo falta la opinión.
+- **T017:** `semanaDeCaptura` e `idAnonimoOpinion` usan la semana de Lima de la captura y la
+  clave `opinion_semana`.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (586 pasan, 62 omitidas),
+  `pnpm test:db` (13 archivos, 209 pruebas), build del servidor, build de la web con
+  `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
+  (36 pasan). Unas corridas e2e fallaron solo en SC-003 del difuminado con la máquina cargada;
+  la repetición de la suite pasó las 36.

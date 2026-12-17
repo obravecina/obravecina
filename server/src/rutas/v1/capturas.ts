@@ -13,6 +13,7 @@ import type { Captura, SubidaFirmada } from '@obravecina/ports';
 import { revisarCaptura } from '../../difuminado/revision.js';
 import { sinRegistroDeCuerpo } from '../../middleware/sin-registro-de-cuerpo.js';
 import { problema } from '../../problema.js';
+import { yaOpinoEstaSemana } from './opiniones.js';
 import type { DependenciasV1 } from './dependencias.js';
 import { esUuid, leerConfirmacion, leerDisponibilidad, leerPedidoCaptura } from './validacion.js';
 
@@ -66,16 +67,24 @@ export function crearRutasCapturas(d: DependenciasV1) {
       if (!pedido) return invalido(c);
       const punto = await d.puntos.porCodigo(pedido.puntoCodigo);
       if (!punto) return sinPunto(c);
-      if (punto.estado !== 'activo') return c.json({ disponible: false, motivo: 'punto_inactivo' });
+      const yaOpino = await yaOpinoEstaSemana(
+        d,
+        pedido.tokenDispositivo,
+        punto.id,
+        d.reloj.ahora(),
+      );
+      if (punto.estado !== 'activo') {
+        return c.json({ disponible: false, motivo: 'punto_inactivo', yaOpino });
+      }
 
       const dia = periodoDia(d.reloj.ahora(), ZONA_HORARIA_PAIS);
       const id = await idAnonimoDelDia(d, pedido.tokenDispositivo, dia);
       const previa = await d.capturas.delIdAnonimo(punto.id, id);
       // Una reserva sin confirmar todavía se puede completar (el POST la vuelve a firmar).
       if (previa && previa.estado !== 'reservada') {
-        return c.json({ disponible: false, motivo: 'ya_capturado_hoy' });
+        return c.json({ disponible: false, motivo: 'ya_capturado_hoy', yaOpino });
       }
-      return c.json({ disponible: true });
+      return c.json({ disponible: true, yaOpino });
     })
 
     .post('/', sinRegistroDeCuerpo(), async (c) => {

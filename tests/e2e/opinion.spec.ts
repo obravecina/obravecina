@@ -14,7 +14,6 @@ import {
  * T007: pantalla de opinión de 10 segundos (FR-001, FR-003, FR-004, FR-013, SC-001).
  */
 
-const MUNICIPALIDAD = 'd0000000-0000-4000-8000-000000000001';
 const TEMAS = [
   { id: 'd0000000-0000-4000-8000-000000000041', textoEs: 'Polvo', textoEn: 'Dust' },
   { id: 'd0000000-0000-4000-8000-000000000042', textoEs: 'Ruido', textoEn: 'Noise' },

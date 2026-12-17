@@ -4,10 +4,12 @@ import {
   RelojFijo,
   RepositorioCapturasEnMemoria,
   RepositorioDetectoresEnMemoria,
+  RepositorioOpinionesEnMemoria,
   RepositorioPuntosEnMemoria,
+  RepositorioTemasEnMemoria,
 } from '@obravecina/adapters-local';
 import { desplazar, type PosicionMedida } from '@obravecina/domain';
-import type { PuntoFoto } from '@obravecina/ports';
+import type { PuntoFoto, Tema } from '@obravecina/ports';
 import { crearApp } from '../../app.js';
 import type { EntradaRegistro } from '../../middleware/sin-registro-de-cuerpo.js';
 
@@ -17,9 +19,21 @@ export const AHORA = new Date('2026-12-15T15:00:00Z');
 export const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 export const OTRO_TOKEN = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
 
+export const MUNICIPALIDAD_ID = '00000000-0000-4000-8000-000000000001';
+
+export const TEMA: Tema = {
+  id: '00000000-0000-4000-8000-000000000041',
+  municipalidadId: MUNICIPALIDAD_ID,
+  textoEs: 'Polvo',
+  textoEn: 'Dust',
+  orden: 1,
+  estado: 'activo',
+};
+
 export const PUNTO: PuntoFoto = {
   id: '00000000-0000-4000-8000-000000000101',
   obraId: '00000000-0000-4000-8000-000000000100',
+  municipalidadId: MUNICIPALIDAD_ID,
   codigo: 'K7MPQ2RX',
   nombrePublico: 'Entrada de prueba',
   lat: -12.1,
@@ -55,12 +69,15 @@ export function montar() {
   const puntos = new RepositorioPuntosEnMemoria([PUNTO, PUNTO_INACTIVO, PUNTO_CON_SILUETA]);
   const capturas = new RepositorioCapturasEnMemoria();
   const detectores = new RepositorioDetectoresEnMemoria();
+  const temas = new RepositorioTemasEnMemoria();
+  const opiniones = new RepositorioOpinionesEnMemoria();
+  void temas.guardar(TEMA);
   const claves = new ProveedorClavesEnMemoria();
   const almacen = new AlmacenFotosEnMemoria();
   const entradas: EntradaRegistro[] = [];
   const app = crearApp({
     registrador: (e) => entradas.push(e),
-    v1: { puntos, capturas, claves, almacen, reloj, detectores },
+    v1: { puntos, capturas, claves, almacen, reloj, detectores, temas, opiniones },
   });
   const post = (ruta: string, cuerpo: unknown) =>
     app.request(ruta, {
@@ -68,7 +85,19 @@ export function montar() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cuerpo),
     });
-  return { app, reloj, puntos, capturas, claves, almacen, entradas, post };
+  return {
+    app,
+    reloj,
+    puntos,
+    capturas,
+    claves,
+    almacen,
+    entradas,
+    post,
+    temas,
+    opiniones,
+    municipalidadId: MUNICIPALIDAD_ID,
+  };
 }
 
 export function pedidoCaptura(cambios: Record<string, unknown> = {}) {

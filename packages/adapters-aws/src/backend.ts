@@ -14,9 +14,19 @@ import type {
   RepositorioCapturas,
   RepositorioDetectores,
   RectanguloMapa,
+  RepositorioOpiniones,
   RepositorioPuntos,
+  RepositorioTemas,
+  ResultadoOpinion,
   ResultadoReserva,
   RevisionCaptura,
+  Calificacion,
+  EstadoComentario,
+  EstadoOpinion,
+  EstadoTema,
+  NuevaOpinion,
+  Opinion,
+  Tema,
 } from '@obravecina/ports';
 
 /**
@@ -84,6 +94,7 @@ interface FilaPunto {
   inclinacion_ref: number;
   estado: PuntoFoto['estado'];
   foto_referencia_id: string | null;
+  municipalidad_id?: string;
 }
 
 function aPunto(f: FilaPunto): PuntoFoto {
@@ -99,11 +110,12 @@ function aPunto(f: FilaPunto): PuntoFoto {
     inclinacionRef: f.inclinacion_ref,
     estado: f.estado,
     fotoReferenciaId: f.foto_referencia_id,
+    ...(f.municipalidad_id !== undefined && { municipalidadId: f.municipalidad_id }),
   };
 }
 
 const COLUMNAS_FICHA =
-  'codigo, nombre_publico, lat, lng, radio_m, rumbo_ref, inclinacion_ref, estado, obra_nombre, obra_estado, silueta_objeto';
+  'codigo, nombre_publico, lat, lng, radio_m, rumbo_ref, inclinacion_ref, estado, obra_nombre, obra_estado, silueta_objeto, municipalidad_id';
 
 interface FilaFicha {
   codigo: string;
@@ -117,6 +129,7 @@ interface FilaFicha {
   obra_nombre: string;
   obra_estado: FichaPunto['obraEstado'];
   silueta_objeto: string | null;
+  municipalidad_id?: string | null;
 }
 
 function aFicha(f: FilaFicha): FichaPunto {
@@ -132,6 +145,7 @@ function aFicha(f: FilaFicha): FichaPunto {
     obraNombre: f.obra_nombre,
     obraEstado: f.obra_estado,
     siluetaObjeto: f.silueta_objeto,
+    ...(f.municipalidad_id ? { municipalidadId: f.municipalidad_id } : {}),
   };
 }
 
@@ -149,7 +163,40 @@ export class RepositorioPuntosAmplify implements RepositorioPuntos {
       .eq('codigo', codigo)
       .maybeSingle<FilaPunto>();
     if (error) throw new ErrorDatos('la lectura del punto', error.code);
-    return data ? aPunto(data) : undefined;
+    if (!data) return undefined;
+    const punto = aPunto(data);
+    if (punto.municipalidadId) return punto;
+    const obra = await this.#cliente
+      .from('obras')
+      .select('municipalidad_id')
+      .eq('id', data.obra_id)
+      .maybeSingle<{ municipalidad_id: string }>();
+    if (obra.error) throw new ErrorDatos('la municipalidad de la obra', obra.error.code);
+    return obra.data?.municipalidad_id
+      ? { ...punto, municipalidadId: obra.data.municipalidad_id }
+      : punto;
+  }
+
+  async porId(id: string): Promise<PuntoFoto | undefined> {
+    if (!UUID.test(id)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('puntos_foto')
+      .select(COLUMNAS_PUNTO)
+      .eq('id', id)
+      .maybeSingle<FilaPunto>();
+    if (error) throw new ErrorDatos('la lectura del punto', error.code);
+    if (!data) return undefined;
+    const punto = aPunto(data);
+    if (punto.municipalidadId) return punto;
+    const obra = await this.#cliente
+      .from('obras')
+      .select('municipalidad_id')
+      .eq('id', data.obra_id)
+      .maybeSingle<{ municipalidad_id: string }>();
+    if (obra.error) throw new ErrorDatos('la municipalidad de la obra', obra.error.code);
+    return obra.data?.municipalidad_id
+      ? { ...punto, municipalidadId: obra.data.municipalidad_id }
+      : punto;
   }
 
   async fichaPublica(codigo: string): Promise<FichaPunto | undefined> {
@@ -486,5 +533,152 @@ export class RegistroCronAmplify implements RegistroCron {
         .lt('ventana', ventana.toISOString());
       if (error) throw new ErrorDatos(`el borrado de ${tabla} anteriores`, error.code);
     }
+  }
+}
+
+interface FilaTema {
+  id: string;
+  municipalidad_id: string;
+  texto_es: string;
+  texto_en: string;
+  orden: number;
+  estado: EstadoTema;
+}
+
+export class RepositorioTemasAmplify implements RepositorioTemas {
+  readonly #cliente: ClienteServicio;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async activosDe(municipalidadId: string): Promise<readonly Tema[]> {
+    if (!UUID.test(municipalidadId)) return [];
+    const { data, error } = await this.#cliente
+      .from('temas')
+      .select('id, municipalidad_id, texto_es, texto_en, orden, estado')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('estado', 'activo')
+      .order('orden', { ascending: true });
+    if (error) throw new ErrorDatos('la lectura de temas', error.code);
+    return ((data ?? []) as FilaTema[]).map((f) => ({
+      id: f.id,
+      municipalidadId: f.municipalidad_id,
+      textoEs: f.texto_es,
+      textoEn: f.texto_en,
+      orden: f.orden,
+      estado: f.estado,
+    }));
+  }
+
+  async guardar(tema: Tema): Promise<void> {
+    const { error } = await this.#cliente.from('temas').upsert({
+      id: tema.id,
+      municipalidad_id: tema.municipalidadId,
+      texto_es: tema.textoEs,
+      texto_en: tema.textoEn,
+      orden: tema.orden,
+      estado: tema.estado,
+    });
+    if (error) throw new ErrorDatos('el guardado del tema', error.code);
+  }
+}
+
+interface FilaOpinion {
+  id: string;
+  punto_id: string;
+  obra_id: string;
+  semana: string;
+  calificacion: Calificacion;
+  temas: string[] | null;
+  comentario: string | null;
+  comentario_tuvo_ocultamiento: boolean;
+  estado_comentario: EstadoComentario | null;
+  id_anonimo_semana: string;
+  estado: EstadoOpinion;
+  grupo_id: string | null;
+  creada_en: string;
+}
+
+const COLUMNAS_OPINION =
+  'id, punto_id, obra_id, semana, calificacion, temas, comentario, comentario_tuvo_ocultamiento, estado_comentario, id_anonimo_semana, estado, grupo_id, creada_en';
+
+function aOpinion(f: FilaOpinion): Opinion {
+  return {
+    id: f.id,
+    puntoId: f.punto_id,
+    obraId: f.obra_id,
+    semana: f.semana,
+    calificacion: f.calificacion,
+    temas: f.temas ?? [],
+    comentario: f.comentario,
+    comentarioTuvoOcultamiento: f.comentario_tuvo_ocultamiento,
+    estadoComentario: f.estado_comentario,
+    idAnonimoSemana: f.id_anonimo_semana,
+    estado: f.estado,
+    grupoId: f.grupo_id,
+    creadaEn: new Date(f.creada_en),
+  };
+}
+
+export class RepositorioOpinionesAmplify implements RepositorioOpiniones {
+  readonly #cliente: ClienteServicio;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async registrar(datos: NuevaOpinion): Promise<ResultadoOpinion> {
+    const { data, error } = await this.#cliente
+      .from('opiniones')
+      .insert({
+        punto_id: datos.puntoId,
+        obra_id: datos.obraId,
+        semana: datos.semana,
+        calificacion: datos.calificacion,
+        temas: [...datos.temas],
+        comentario: datos.comentario,
+        comentario_tuvo_ocultamiento: datos.comentarioTuvoOcultamiento,
+        estado_comentario: datos.estadoComentario,
+        id_anonimo_semana: datos.idAnonimoSemana,
+        estado: 'valida',
+        ...(datos.creadaEn && { creada_en: datos.creadaEn.toISOString() }),
+      })
+      .select(COLUMNAS_OPINION)
+      .single<FilaOpinion>();
+    if (error?.code === UNICIDAD) return { ok: false, motivo: 'ya_opino_esta_semana' };
+    if (error || !data) throw new ErrorDatos('el registro de la opinión', error?.code);
+    return { ok: true, opinion: aOpinion(data) };
+  }
+
+  async obtener(id: string): Promise<Opinion | undefined> {
+    if (!UUID.test(id)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('opiniones')
+      .select(COLUMNAS_OPINION)
+      .eq('id', id)
+      .maybeSingle<FilaOpinion>();
+    if (error) throw new ErrorDatos('la lectura de la opinión', error.code);
+    return data ? aOpinion(data) : undefined;
+  }
+
+  async contarPorPunto(puntoId: string): Promise<number> {
+    if (!UUID.test(puntoId)) return 0;
+    const { count, error } = await this.#cliente
+      .from('opiniones')
+      .select('id', { count: 'exact', head: true })
+      .eq('punto_id', puntoId);
+    if (error) throw new ErrorDatos('el conteo de opiniones', error.code);
+    return count ?? 0;
+  }
+
+  async porIdAnonimoSemana(idAnonimoSemana: string): Promise<Opinion | undefined> {
+    const { data, error } = await this.#cliente
+      .from('opiniones')
+      .select(COLUMNAS_OPINION)
+      .eq('id_anonimo_semana', idAnonimoSemana)
+      .maybeSingle<FilaOpinion>();
+    if (error) throw new ErrorDatos('la búsqueda de la opinión semanal', error.code);
+    return data ? aOpinion(data) : undefined;
   }
 }

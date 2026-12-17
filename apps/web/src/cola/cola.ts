@@ -21,6 +21,13 @@ export interface UbicacionCaptura {
   readonly precisionM: number;
 }
 
+/** Opinión guardada en el teléfono hasta que la captura se envía (003/data-model.md). */
+export interface OpinionPendiente {
+  readonly calificacion: 1 | 2 | 3 | 4 | 5;
+  readonly temas: readonly string[];
+  readonly comentario?: string;
+}
+
 export interface NuevaEntradaCola {
   readonly puntoCodigo: string;
   readonly capturadaEn: Date;
@@ -34,6 +41,9 @@ export interface NuevaEntradaCola {
   readonly zonasVecino?: number;
   readonly versionDetectoresTel?: string;
   readonly placasBajoMeta?: boolean;
+  readonly opinion?: OpinionPendiente;
+  /** Si la foto ya se confirmó y solo falta enviar la opinión. */
+  readonly capturaId?: string;
 }
 
 export interface EntradaCola {
@@ -53,6 +63,8 @@ export interface EntradaCola {
   readonly zonasVecino?: number;
   readonly versionDetectoresTel?: string;
   readonly placasBajoMeta?: boolean;
+  readonly opinion?: OpinionPendiente;
+  readonly capturaId?: string;
 }
 
 /** Lo que muestra `/pendientes`: todo menos la ubicación. */
@@ -128,6 +140,8 @@ export async function encolar(
       versionDetectoresTel: nueva.versionDetectoresTel,
     }),
     ...(nueva.placasBajoMeta !== undefined && { placasBajoMeta: nueva.placasBajoMeta }),
+    ...(nueva.opinion !== undefined && { opinion: nueva.opinion }),
+    ...(nueva.capturaId !== undefined && { capturaId: nueva.capturaId }),
   };
   await conAlmacen<undefined>(fabrica, 'readwrite', (almacen) => almacen.add(entrada));
   return entrada.id;
@@ -182,6 +196,38 @@ export async function vencer(ahora: Date, fabrica: IDBFactory = indexedDB): Prom
       c.continue();
     };
   });
+}
+
+async function actualizar(
+  id: string,
+  cambio: (entrada: EntradaCola) => EntradaCola,
+  fabrica: IDBFactory,
+): Promise<void> {
+  await conAlmacen<undefined>(fabrica, 'readwrite', (almacen) => {
+    const pedido = almacen.get(id);
+    pedido.onsuccess = () => {
+      const entrada = pedido.result as EntradaCola | undefined;
+      if (entrada) almacen.put(cambio(entrada));
+    };
+  });
+}
+
+/** Guarda la opinión en la foto pendiente para enviarla cuando vuelva la conexión. */
+export async function guardarOpinion(
+  id: string,
+  opinion: OpinionPendiente,
+  fabrica: IDBFactory = indexedDB,
+): Promise<void> {
+  await actualizar(id, (entrada) => ({ ...entrada, opinion }), fabrica);
+}
+
+/** La foto ya quedó confirmada: un reintento solo envía la opinión. */
+export async function anotarCaptura(
+  id: string,
+  capturaId: string,
+  fabrica: IDBFactory = indexedDB,
+): Promise<void> {
+  await actualizar(id, (entrada) => ({ ...entrada, capturaId }), fabrica);
 }
 
 async function sumarIntento(id: string, fabrica: IDBFactory): Promise<void> {
