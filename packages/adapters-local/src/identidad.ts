@@ -13,6 +13,7 @@ import type {
   IdentidadFuncionarios,
   InvitacionFuncionario,
   ResultadoInicioSesion,
+  SesionCaducada,
   SesionFuncionario,
 } from '@obravecina/ports';
 
@@ -132,6 +133,20 @@ class IdentidadBetterAuthLocal implements IdentidadBetterAuth {
         additionalFields: {
           demostracion: { type: 'boolean', defaultValue: false, input: false },
           deBaja: { type: 'boolean', defaultValue: false, input: false },
+        },
+      },
+      // Usa la misma lectura de reloj en las dos fechas de la fila, incluso
+      // cuando el SDK toma muestras a ambos lados de un cambio de milisegundo.
+      databaseHooks: {
+        session: {
+          create: {
+            before: async (sesion) => ({
+              data: {
+                ...sesion,
+                expiresAt: new Date(sesion.createdAt.getTime() + duracion * 1000),
+              },
+            }),
+          },
         },
       },
       session: {
@@ -330,23 +345,47 @@ class IdentidadBetterAuthLocal implements IdentidadBetterAuth {
     await this.#pedir('POST', '/sign-out', {}, cookie);
   }
 
-  async purgarSesionesVencidas(ahora: Date): Promise<number> {
+  async purgarSesionesVencidas(ahora: Date, caducada?: SesionCaducada): Promise<number> {
     if (this.#memoria) {
       const filas = this.#memoria['session'] ?? [];
-      const vigentes = filas.filter((fila) => {
-        const vence = fechaDe((fila as { expiresAt?: unknown }).expiresAt);
-        return vence !== undefined && vence.getTime() > ahora.getTime();
-      });
-      const borradas = filas.length - vigentes.length;
+      const vigentes = [];
+      for (const fila of filas) {
+        const vence = fechaDe(fila['expiresAt']);
+        const inicio = fechaDe(fila['createdAt']);
+        if (
+          vence &&
+          vence > ahora &&
+          !(inicio && inicio <= ahora && (await caducada?.(String(fila['userId']), inicio)))
+        )
+          vigentes.push(fila);
+      }
       this.#memoria['session'] = vigentes;
-      return borradas;
+      return filas.length - vigentes.length;
     }
     if (!this.#pool) return 0;
-    const resultado = await this.#pool.query(
+    const vencidas = await this.#pool.query(
       'delete from identidad."session" where "expiresAt" <= $1',
       [ahora],
     );
-    return resultado.rowCount ?? 0;
+    let total = vencidas.rowCount ?? 0;
+    if (caducada) {
+      const { rows } = await this.#pool.query<{ id: string; userId: string; createdAt: Date }>(
+        'select id, "userId", "createdAt" from identidad."session" where "createdAt" <= $1',
+        [ahora],
+      );
+      const ids: string[] = [];
+      for (const fila of rows) {
+        if (await caducada(fila.userId, fila.createdAt)) ids.push(fila.id);
+      }
+      if (ids.length) {
+        const inactivas = await this.#pool.query(
+          'delete from identidad."session" where id = any($1::text[])',
+          [ids],
+        );
+        total += inactivas.rowCount ?? 0;
+      }
+    }
+    return total;
   }
 
   async entrarComoDemostracion(): Promise<ResultadoInicioSesion> {

@@ -1,6 +1,7 @@
 import type { OpcionesApp } from './app.js';
 import { crearContenedor, ErrorConfiguracion, type Contenedor } from './contenedor.js';
 import {
+  tareaSesionesVencidas,
   tareaClavesVencidas,
   tareaHuellasVencidas,
   tareaReservasVencidas,
@@ -88,6 +89,7 @@ export function opcionesDeArranque(
         reloj: v1.reloj,
         registro: contenedor.registroCron(),
         tareas: [
+          ...(panel ? [tareaSesionesVencidas(panel.identidad, panel.datos)] : []),
           tareaClavesVencidas(v1.claves),
           ...(v1.huellas ? [tareaHuellasVencidas(v1.huellas, v1.claves)] : []),
           tareaReservasVencidas(v1.capturas),

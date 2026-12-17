@@ -1,7 +1,10 @@
+import { caducada } from '../middleware/segundo-factor.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { numeroVigente, RESERVA_VENCE_MS } from '@obravecina/domain';
 import type {
+  IdentidadFuncionarios,
+  RepositorioPanel,
   AlmacenFotos,
   ProveedorClaves,
   RegistroCron,
@@ -48,6 +51,23 @@ const HORA_MS = 3_600_000;
 
 function resumen(texto: string): Buffer {
   return createHash('sha256').update(texto, 'utf8').digest();
+}
+
+export function tareaSesionesVencidas(
+  identidad: IdentidadFuncionarios,
+  datos: RepositorioPanel,
+): TareaCron {
+  return {
+    nombre: 'sesiones_vencidas',
+    correr: (ahora) =>
+      identidad.purgarSesionesVencidas(ahora, async (id, inicio) => {
+        const perfil = await datos.perfil(id);
+        // La identidad también aloja cuentas ajenas al panel. Solo el servicio
+        // determina el vencimiento de las que no son de funcionarios.
+        if (!perfil) return false;
+        return caducada(datos, perfil, inicio, ahora);
+      }),
+  };
 }
 
 /** Borra las claves de los identificadores anónimos cuyo plazo pasó (D-07; FR-017). */

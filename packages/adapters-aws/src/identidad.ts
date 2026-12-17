@@ -9,6 +9,7 @@ import type {
   IdentidadFuncionarios,
   InvitacionFuncionario,
   ResultadoInicioSesion,
+  SesionCaducada,
   SesionFuncionario,
 } from '@obravecina/ports';
 
@@ -169,22 +170,31 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
     if (!respuesta.ok && respuesta.status !== 401) throw new Error('No se pudo cerrar la sesión');
   }
 
-  async purgarSesionesVencidas(ahora: Date): Promise<number> {
+  async purgarSesionesVencidas(ahora: Date, caducada?: SesionCaducada): Promise<number> {
     const admin = this.#admin();
     let borradas = 0;
     let offset = 0;
     for (;;) {
       const { data, error } = await admin.listSessions({ limit: 100, offset });
-      if (error || !data) break;
+      if (error || !data) throw new Error('Falló la consulta de sesiones');
+      if (!data.sessions.length) break;
+      const fin = offset + data.sessions.length >= data.total;
       for (const sesion of data.sessions) {
         const vence = fechaDe(sesion.expiresAt);
-        if (vence && vence.getTime() <= ahora.getTime()) {
+        const inicio = fechaDe(sesion.createdAt);
+        if (
+          (vence && vence <= ahora) ||
+          (inicio && inicio <= ahora && (await caducada?.(sesion.userId, inicio)))
+        ) {
           const revocada = await admin.revokeSession({ token: sesion.token });
-          if (!revocada.error) borradas += 1;
+          if (revocada.error) throw new Error('Falló la revocación de una sesión');
+          borradas++;
+        } else {
+          // La página siguiente solo debe saltar las filas que siguen allí.
+          offset++;
         }
       }
-      offset += data.sessions.length;
-      if (data.sessions.length === 0 || offset >= data.total) break;
+      if (fin) break;
     }
     return borradas;
   }

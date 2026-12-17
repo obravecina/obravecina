@@ -84,7 +84,7 @@ inactividad cierra antes.
 
 - [x] T014 [US1] Fijar en `amplify.jsonc` `backend.auth.session.expiresIn` y `session.updateAge` en 43200, y el mismo par en la configuración de Better Auth de `platform/docker/`, con una prueba en `tests/despliegue/auth.test.ts` que rechaza un vencimiento de 7 días (research.md D-51). No desplegar.
 - [x] T015 [US1] Implementar la sesión, la inactividad y el tope de la municipalidad en `server/src/rutas/v1/panel.ts` y `server/src/middleware/segundo-factor.ts`, escribiendo solo `actividad_panel.inicio` y `actividad_panel.ultimo_uso`, hasta que pasen T010 y T011.
-- [ ] T016 [US1] Agregar la purga a `server/src/rutas/cron.ts`, llamando al puerto y no a un SDK, hasta que pase T012.
+- [x] T016 [US1] Agregar la purga a `server/src/rutas/cron.ts`, llamando al puerto y no a un SDK, hasta que pase T012.
 - [ ] T017 [US1] Crear `apps/web/src/panel/Entrar.tsx` según `contracts/pantallas.md` y las claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`, hasta que pase T013.
 
 **Checkpoint**: Un funcionario entra con código y la sesión no dura más de 12 horas.

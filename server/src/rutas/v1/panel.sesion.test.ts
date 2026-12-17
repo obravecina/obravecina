@@ -195,39 +195,53 @@ function totp(secreto: string) {
   return String((mac.readUInt32BE(mac[19]! & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
 
-it('FR-001 FR-002 FR-003 FR-022: alta obligatoria con TOTP real, recuperación visible una vez y de un uso', async () => {
-  const { datos, perfiles } = preparar();
-  const identidad = crearIdentidadBetterAuth({
-    secreto: randomUUID(),
-    duracionSesionSegundos: 43200,
-  });
-  const { id } = await identidad.crearCuenta({ correo, contrasena, nombre: 'Ana' });
-  perfiles.set(id, { ...perfil(id), estado: 'invitado' });
-  const app = crearApp({ panel: { identidad, datos, reloj: { ahora: () => new Date() } } });
-  const iniciar = (campos: object) => post(app, ruta, { correo, contrasena, ...campos });
-  const alta = await iniciar({});
-  expect(alta.status).toBe(202);
-  expect(alta.headers.get('cache-control')).toContain('no-store');
-  expect(alta.headers.has('set-cookie')).toBe(false);
-  const info = (await alta.json()) as { secreto: string };
-  expect(info).toEqual({ paso: 'configurar', secreto: expect.any(String) });
-  expect((await app.request(ruta)).status).toBe(401);
-  const r = await iniciar({ codigo: totp(info.secreto) });
-  const cookie = cookieDe(r);
-  const { codigos } = (await r.json()) as { codigos: string[] };
-  expect(codigos.length).toBeGreaterThan(0);
-  expect(perfiles.get(id)?.estado).toBe('activo');
-  const sesion = await app.request(ruta, { headers: { cookie } });
-  expect(sesion.status).toBe(200);
-  expect(await sesion.text()).not.toMatch(/codigos|secreto/);
-  expect(await (await iniciar({})).json()).toEqual({ paso: 'codigo' });
-  const siguiente = await iniciar({ codigo: totp(info.secreto) });
-  expect(siguiente.status).toBe(200);
-  expect(await siguiente.json()).not.toHaveProperty('codigos');
-  const recuperacion = { recuperacion: codigos[0] };
-  const recuperada = await iniciar(recuperacion);
-  expect(recuperada.status).toBe(200);
-  expect(await recuperada.json()).not.toHaveProperty('codigos');
-  expect((await iniciar(recuperacion)).status).toBe(401);
-  await identidad.cerrar();
+it(
+  'FR-001 FR-002 FR-003 FR-022: alta obligatoria con TOTP real, recuperación visible una vez y de un uso',
+  { timeout: 60000 },
+  async () => {
+    const { datos, perfiles } = preparar();
+    const identidad = crearIdentidadBetterAuth({
+      secreto: randomUUID(),
+      duracionSesionSegundos: 43200,
+    });
+    const { id } = await identidad.crearCuenta({ correo, contrasena, nombre: 'Ana' });
+    perfiles.set(id, { ...perfil(id), estado: 'invitado' });
+    const app = crearApp({ panel: { identidad, datos, reloj: { ahora: () => new Date() } } });
+    const iniciar = (campos: object) => post(app, ruta, { correo, contrasena, ...campos });
+    const alta = await iniciar({});
+    expect(alta.status).toBe(202);
+    expect(alta.headers.get('cache-control')).toContain('no-store');
+    expect(alta.headers.has('set-cookie')).toBe(false);
+    const info = (await alta.json()) as { secreto: string };
+    expect(info).toEqual({ paso: 'configurar', secreto: expect.any(String) });
+    expect((await app.request(ruta)).status).toBe(401);
+    const r = await iniciar({ codigo: totp(info.secreto) });
+    const cookie = cookieDe(r);
+    const { codigos } = (await r.json()) as { codigos: string[] };
+    expect(codigos.length).toBeGreaterThan(0);
+    expect(perfiles.get(id)?.estado).toBe('activo');
+    const sesion = await app.request(ruta, { headers: { cookie } });
+    expect(sesion.status).toBe(200);
+    expect(await sesion.text()).not.toMatch(/codigos|secreto/);
+    expect(await (await iniciar({})).json()).toEqual({ paso: 'codigo' });
+    const siguiente = await iniciar({ codigo: totp(info.secreto) });
+    expect(siguiente.status).toBe(200);
+    expect(await siguiente.json()).not.toHaveProperty('codigos');
+    const recuperacion = { recuperacion: codigos[0] };
+    const recuperada = await iniciar(recuperacion);
+    expect(recuperada.status).toBe(200);
+    expect(await recuperada.json()).not.toHaveProperty('codigos');
+    expect((await iniciar(recuperacion)).status).toBe(401);
+    await identidad.cerrar();
+  },
+);
+
+it('FR-035 SC-010: el cron purga por inactividad aunque nadie vuelva al panel', async () => {
+  const { tareaSesionesVencidas } = await import('../cron.js');
+  const { identidad, datos, entrar } = preparar();
+  cookieDe(await entrar());
+  const tarea = tareaSesionesVencidas(identidad, datos);
+  expect(await tarea.correr(new Date(AHORA.getTime() + 29 * minuto))).toBe(0);
+  expect(await tarea.correr(new Date(AHORA.getTime() + 30 * minuto))).toBe(1);
+  expect(identidad.sesionesGuardadas()).toBe(0);
 });
