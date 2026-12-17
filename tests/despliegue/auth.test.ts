@@ -10,6 +10,7 @@ const raiz = new URL('../../', import.meta.url);
 
 interface Auth {
   appName?: string;
+  session?: { expiresIn: number; updateAge: number };
   emailAndPassword?: { enabled?: boolean; disableSignUp?: boolean; minPasswordLength?: number };
   plugins?: Record<string, { enabled?: boolean }>;
   trustedOrigins?: string[];
@@ -48,4 +49,12 @@ describe('amplify.jsonc backend.auth', () => {
       expect(entorno.backend).toBeUndefined();
     }
   });
+});
+
+it('FR-034 SC-010: Amplify y Docker fijan 12 h sin renovación, nunca siete días', () => {
+  const esperado = { expiresIn: 43200, updateAge: 43200 };
+  expect(configuracion().backend.auth.session).toEqual(esperado);
+  expect(JSON.parse(readFileSync(new URL('platform/docker/sesion.json', raiz), 'utf8'))).toEqual(
+    esperado,
+  );
 });

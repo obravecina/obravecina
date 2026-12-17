@@ -23,6 +23,8 @@ export type Unidad =
   | 'metros'
   | 'segundos'
   | 'grados'
+  | 'minutos'
+  | 'anios'
   | 'horas'
   | 'semanas'
   | 'porcentaje'
@@ -135,6 +137,9 @@ export const catalogo: readonly Parametro[] = [
   entero('opinion.coordinadas_min_iguales', 'cantidad', 20, 10, 100, 'municipalidad'),
   entero('opinion.coordinadas_max_redes', 'cantidad', 3, 1, 10, 'municipalidad'),
   entero('opinion.coordinadas_max_telefonos', 'cantidad', 5, 1, 20, 'municipalidad'),
+  entero('panel.sesion_inactividad_min', 'minutos', 30, 5, 30, 'municipalidad', 'solo_bajar'),
+  entero('panel.sesion_max_horas', 'horas', 12, 1, 12, 'municipalidad', 'solo_bajar'),
+  entero('auditoria.conservacion_anios', 'anios', 5, 2, 10, 'municipalidad'),
   // 004, panel municipal (research.md D-58). Solo hacia abajo: un texto más corto no debilita I a V.
   entero(
     'panel.nota_rechazo_max_caracteres',

@@ -373,14 +373,23 @@ export interface IdentidadFuncionarios {
     correo: string,
     contrasena: string,
     codigo?: string,
+    origen?: OrigenSesion,
+    recuperacion?: string,
   ): Promise<ResultadoInicioSesion>;
+  /** Alta con una sesión de contraseña que nunca se entrega al navegador. */
+  configurarFactor?(
+    cookie: string,
+    contrasena: string,
+    codigo: string | undefined,
+    origen: OrigenSesion,
+  ): Promise<AltaFactor>;
   /** Cierra la sesión y borra su fila, con la IP y el navegador (FR-035). */
   cerrarSesion(cabeceras: CabecerasPedido): Promise<void>;
   /**
    * Borra las sesiones vencidas a `ahora`. La purga entra por el adaptador, no por una
    * migración de `public` (D-51). Devuelve cuántas filas borró.
    */
-  purgarSesionesVencidas(ahora: Date): Promise<number>;
+  purgarSesionesVencidas(ahora: Date, caducada?: SesionCaducada): Promise<number>;
   /** Botón de la municipalidad de demostración, sin contraseña en la llamada (FR-024). */
   entrarComoDemostracion(): Promise<ResultadoInicioSesion>;
   /** Alta de la cuenta en el servicio de identidad. El rol se asigna aparte, en la base. */
@@ -562,3 +571,53 @@ export interface RepositorioGrupos {
     decididoEn: Date,
   ): Promise<boolean>;
 }
+
+export interface PerfilPanel {
+  readonly id: string;
+  readonly nombre: string;
+  readonly municipalidadId: string;
+  readonly rol: 'administracion' | 'moderacion' | 'lectura';
+  readonly estado: 'invitado' | 'activo' | 'de_baja';
+  readonly cuentaDemo: boolean;
+  readonly municipioDemo: boolean;
+  readonly funcionarioPrueba: boolean;
+  readonly maxHoras: number;
+  readonly inactividadMin: number;
+  readonly conservacionAnios: number;
+}
+
+export interface ActividadPanel {
+  readonly inicio: Date;
+  readonly ultimoUso: Date;
+}
+
+export interface AuditoriaReinicio {
+  readonly municipalidad_id: string;
+  readonly persona_id: string;
+  readonly persona_nombre: string;
+  readonly accion: 'segundo_factor.reiniciado';
+  readonly elemento_tipo: 'funcionario';
+  readonly elemento_id: string;
+  readonly creada_en: string;
+  readonly anonimizar_en: string;
+}
+
+export interface RepositorioPanel {
+  perfil(id: string): Promise<PerfilPanel | null>;
+  actividad(id: string): Promise<ActividadPanel | null>;
+  registrar(id: string, actividad: ActividadPanel): Promise<void>;
+  activar(id: string): Promise<void>;
+  auditar(entrada: AuditoriaReinicio): Promise<void>;
+}
+
+export interface OrigenSesion {
+  readonly ip?: string;
+  readonly navegador?: string;
+}
+
+export type AltaFactor =
+  | { tipo: 'configurar'; secreto: string }
+  | { tipo: 'sesion'; cookie: string; sesion: SesionFuncionario; codigos: readonly string[] }
+  | { tipo: 'rechazado' };
+
+export type SesionCaducada = (id: string, inicio: Date) => Promise<boolean>;

@@ -1,11 +1,15 @@
+import { comprobarCodigo, guardarCodigos } from './recuperacion.js';
 import { createAuthClient } from '@aws-amplifygen3/auth-js';
 import { createServerAdmin, createServerAuth } from '@aws-amplifygen3/auth-js/server';
 import type {
+  AltaFactor,
+  OrigenSesion,
   CabecerasPedido,
   FuncionarioInvitado,
   IdentidadFuncionarios,
   InvitacionFuncionario,
   ResultadoInicioSesion,
+  SesionCaducada,
   SesionFuncionario,
 } from '@obravecina/ports';
 
@@ -72,18 +76,11 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
     const { data, error } = await auth.getSession();
     if (error || !data.session) return null;
     const claims = claimsDe(data.session.access_token);
-    const venceJwt = data.session.expires_at
-      ? new Date(data.session.expires_at * 1000)
-      : claims?.exp
-        ? new Date(claims.exp * 1000)
-        : undefined;
+    // Una renovación del JWT no es un nuevo inicio de sesión.
     const cuerpo = await this.#sesionCruda(cookie);
-    const inicio =
-      fechaDe(cuerpo?.session?.createdAt) ??
-      (claims?.iat ? new Date(claims.iat * 1000) : undefined);
-    const venceEn = fechaDe(cuerpo?.session?.expiresAt) ?? venceJwt;
-    if (!inicio || !venceEn) return null;
-    if (venceEn.getTime() <= this.#ahora().getTime()) return null;
+    const inicio = fechaDe(cuerpo?.session?.createdAt);
+    const venceEn = fechaDe(cuerpo?.session?.expiresAt);
+    if (!inicio || !venceEn || venceEn <= this.#ahora()) return null;
     const usuario = data.session.user;
     if (usuarioDeBaja(cuerpo?.user) || usuarioDeBaja(camposExtra(usuario))) return null;
     const demostracion = esDemostracion(cuerpo?.user) || esDemostracion(camposExtra(usuario));
@@ -100,42 +97,67 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
     correo: string,
     contrasena: string,
     codigo?: string,
+    origen?: OrigenSesion,
+    recuperacion?: string,
   ): Promise<ResultadoInicioSesion> {
     const capturada = { cookie: '' };
-    const cliente = this.#cliente(capturada);
+    const cliente = this.#cliente(capturada, undefined, origen);
     const { data, error } = await cliente.signIn.email({ email: correo, password: contrasena });
     if (error || !data) return { tipo: 'rechazado' };
+    let titular: string | undefined;
     if (data.twoFactorRedirect) {
-      if (codigo === undefined) return { tipo: 'segundo_factor', cookie: capturada.cookie };
-      const verificado = await cliente.twoFactor.verifyTotp({ code: codigo });
-      if (verificado.error) return { tipo: 'rechazado' };
+      if (recuperacion !== undefined) {
+        const verificacion = await comprobarCodigo(this.#opciones, recuperacion);
+        if (!verificacion) return { tipo: 'rechazado' };
+        titular = verificacion.id;
+        const respuesta = await cliente.twoFactor.verifyBackupCode({ code: verificacion.parte });
+        if (respuesta.error) return { tipo: 'rechazado' };
+      } else {
+        if (!codigo) return { tipo: 'segundo_factor', cookie: capturada.cookie };
+        const respuesta = await cliente.twoFactor.verifyTotp({ code: codigo });
+        if (respuesta.error) return { tipo: 'rechazado' };
+      }
     }
-    const sesion = await cliente.getSession();
-    if (!sesion.data.session) return { tipo: 'rechazado' };
-    const leida = await this.sesion({
-      get: (nombre) => (nombre.toLowerCase() === 'cookie' ? capturada.cookie : null),
-    });
-    if (!leida) {
-      const inicio = this.#ahora();
-      return {
-        tipo: 'sesion',
-        cookie: capturada.cookie,
-        sesion: {
-          funcionarioId: sesion.data.session.user.id,
-          segundoFactor: sesion.data.session.user.twoFactorEnabled === true,
-          demostracion: esDemostracion(camposExtra(sesion.data.session.user)),
-          inicio,
-          venceEn: new Date(inicio.getTime() + this.#opciones.duracionSesionSegundos * 1000),
-        },
-      };
+    const sesion = await this.sesion(new Headers(capturada));
+    if (
+      !sesion ||
+      (titular && sesion.funcionarioId !== titular) ||
+      (data.twoFactorRedirect && !sesion.segundoFactor)
+    )
+      return { tipo: 'rechazado' };
+    return { tipo: 'sesion', sesion, cookie: capturada.cookie };
+  }
+
+  async configurarFactor(
+    cookie: string,
+    contrasena: string,
+    codigo: string | undefined,
+    origen: OrigenSesion,
+  ): Promise<AltaFactor> {
+    const capturada = { cookie };
+    const cliente = this.#cliente(capturada, cookie, origen);
+    if (!codigo) {
+      const { data, error } = await cliente.twoFactor.enable({
+        password: contrasena,
+        issuer: 'ObraVecina',
+      });
+      if (error || !data) return { tipo: 'rechazado' };
+      const secreto = new URL(data.totpURI).searchParams.get('secret');
+      return secreto ? { tipo: 'configurar', secreto } : { tipo: 'rechazado' };
     }
-    return { tipo: 'sesion', sesion: leida, cookie: capturada.cookie };
+    const verificada = await cliente.twoFactor.verifyTotp({ code: codigo });
+    if (verificada.error) return { tipo: 'rechazado' };
+    const { data, error } = await cliente.twoFactor.generateBackupCodes({ password: contrasena });
+    const sesion = await this.sesion(new Headers(capturada));
+    if (error || !data || !sesion?.segundoFactor) return { tipo: 'rechazado' };
+    const codigos = await guardarCodigos(this.#opciones, sesion.funcionarioId, data.backupCodes);
+    return { tipo: 'sesion', sesion, cookie: capturada.cookie, codigos };
   }
 
   async cerrarSesion(cabeceras: CabecerasPedido): Promise<void> {
     const cookie = cabeceras.get('cookie');
     if (!cookie) return;
-    await this.#fetch(`${this.#authUrl}/sign-out`, {
+    const respuesta = await this.#fetch(`${this.#authUrl}/sign-out`, {
       method: 'POST',
       headers: {
         cookie,
@@ -145,24 +167,34 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
       },
       body: '{}',
     });
+    if (!respuesta.ok && respuesta.status !== 401) throw new Error('No se pudo cerrar la sesión');
   }
 
-  async purgarSesionesVencidas(ahora: Date): Promise<number> {
+  async purgarSesionesVencidas(ahora: Date, caducada?: SesionCaducada): Promise<number> {
     const admin = this.#admin();
     let borradas = 0;
     let offset = 0;
     for (;;) {
       const { data, error } = await admin.listSessions({ limit: 100, offset });
-      if (error || !data) break;
+      if (error || !data) throw new Error('Falló la consulta de sesiones');
+      if (!data.sessions.length) break;
+      const fin = offset + data.sessions.length >= data.total;
       for (const sesion of data.sessions) {
         const vence = fechaDe(sesion.expiresAt);
-        if (vence && vence.getTime() <= ahora.getTime()) {
+        const inicio = fechaDe(sesion.createdAt);
+        if (
+          (vence && vence <= ahora) ||
+          (inicio && inicio <= ahora && (await caducada?.(sesion.userId, inicio)))
+        ) {
           const revocada = await admin.revokeSession({ token: sesion.token });
-          if (!revocada.error) borradas += 1;
+          if (revocada.error) throw new Error('Falló la revocación de una sesión');
+          borradas++;
+        } else {
+          // La página siguiente solo debe saltar las filas que siguen allí.
+          offset++;
         }
       }
-      offset += data.sessions.length;
-      if (data.sessions.length === 0 || offset >= data.total) break;
+      if (fin) break;
     }
     return borradas;
   }
@@ -192,8 +224,12 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
 
   async reiniciarSegundoFactor(funcionarioId: string): Promise<void> {
     const admin = this.#admin();
-    await admin.updateUser({ userId: funcionarioId, data: { twoFactorEnabled: false } });
-    await admin.revokeUserSessions({ userId: funcionarioId });
+    const cambio = await admin.updateUser({
+      userId: funcionarioId,
+      data: { twoFactorEnabled: false },
+    });
+    const cierre = await admin.revokeUserSessions({ userId: funcionarioId });
+    if (cambio.error || cierre.error) throw new Error('No se pudo reiniciar el segundo factor');
   }
 
   async darDeBaja(funcionarioId: string): Promise<void> {
@@ -206,7 +242,7 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
     return createServerAdmin({ baseUrl: this.#authUrl, fetch: this.#fetch });
   }
 
-  #cliente(capturada: { cookie: string }, cookieInicial?: string) {
+  #cliente(capturada: { cookie: string }, cookieInicial?: string, origen?: OrigenSesion) {
     const fetchCaptura: typeof fetch = async (entrada, init) => {
       const respuesta = await this.#fetch(entrada, init);
       const jar = respuesta.headers.get('x-amplifygen3-set-session');
@@ -226,6 +262,8 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
       headers: {
         apikey: this.#opciones.clavePublicable,
         ...(cookieInicial ? { cookie: cookieInicial } : {}),
+        ...(origen?.ip && { 'x-forwarded-for': origen.ip }),
+        ...(origen?.navegador && { 'user-agent': origen.navegador }),
       },
       authMode: 'token',
       sessionStore: 'memory',
@@ -278,7 +316,12 @@ function segundoPorAmr(amr: unknown): boolean {
   if (!Array.isArray(amr)) return false;
   return amr.some((entrada) => {
     const metodo = typeof entrada === 'string' ? entrada : (entrada as { method?: string }).method;
-    return metodo === 'totp' || metodo === 'mfa/totp' || metodo === 'otp';
+    return (
+      metodo === 'totp' ||
+      metodo === 'mfa/totp' ||
+      metodo === 'backup_code' ||
+      metodo === 'backup-code'
+    );
   });
 }
 

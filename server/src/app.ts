@@ -1,3 +1,4 @@
+import { crearRutasPanel, type OpcionesPanel } from './rutas/v1/panel.js';
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { problema } from './problema.js';
@@ -18,6 +19,7 @@ import { crearRutasMapa, crearRutasPuntos } from './rutas/v1/puntos.js';
  * main y el contenedor (D-05).
  */
 export interface OpcionesApp {
+  readonly panel?: OpcionesPanel;
   /** URL del backend que la PWA llama desde el navegador; se permite en connect-src. */
   readonly urlBackend?: string;
   /** Recibe una entrada por pedido, sin cuerpo ni consulta (FR-004). Sin él, no se anota nada. */
@@ -70,6 +72,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
   );
 
   app.get('/salud', (c) => c.json({ estado: 'ok' }));
+  if (opciones.panel) app.route('/v1/panel', crearRutasPanel(opciones.panel));
   if (opciones.cron) app.route('/cron', crearRutaCron(opciones.cron));
   if (opciones.v1) {
     app.route('/v1/puntos', crearRutasResultadoPunto(opciones.v1));

@@ -1,6 +1,7 @@
 import type { OpcionesApp } from './app.js';
 import { crearContenedor, ErrorConfiguracion, type Contenedor } from './contenedor.js';
 import {
+  tareaSesionesVencidas,
   tareaClavesVencidas,
   tareaHuellasVencidas,
   tareaReservasVencidas,
@@ -63,21 +64,32 @@ export function opcionesDeArranque(
     return { opciones: base, avisos };
   }
 
+  const identidad = contenedor.identidad();
+  const panel = identidad
+    ? {
+        identidad,
+        datos: contenedor.repositorioPanel(),
+        reloj: v1.reloj,
+        origen: contenedor.origenPedido(),
+      }
+    : undefined;
+  if (!panel) avisos.push('Sin BETTER_AUTH_SECRET o DATABASE_URL no se monta el panel.');
+  const rutas = { ...base, v1, ...(panel && { panel }) };
   const secreto = entorno['CRON_SECRET'];
   if (!secreto) {
     avisos.push('Sin CRON_SECRET: no se monta /api/cron.');
-    return { opciones: { ...base, v1 }, avisos };
+    return { opciones: rutas, avisos };
   }
 
   return {
     opciones: {
-      ...base,
-      v1,
+      ...rutas,
       cron: {
         secreto,
         reloj: v1.reloj,
         registro: contenedor.registroCron(),
         tareas: [
+          ...(panel ? [tareaSesionesVencidas(panel.identidad, panel.datos)] : []),
           tareaClavesVencidas(v1.claves),
           ...(v1.huellas ? [tareaHuellasVencidas(v1.huellas, v1.claves)] : []),
           tareaReservasVencidas(v1.capturas),

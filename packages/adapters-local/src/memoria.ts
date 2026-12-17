@@ -22,6 +22,7 @@ import {
   type IdentidadFuncionarios,
   type InvitacionFuncionario,
   type ResultadoInicioSesion,
+  type SesionCaducada,
   type SesionFuncionario,
   type CabecerasPedido,
   type RepositorioCapturas,
@@ -690,10 +691,13 @@ export class IdentidadEnMemoria implements IdentidadFuncionarios {
     if (token) this.#sesiones.delete(token);
   }
 
-  async purgarSesionesVencidas(ahora: Date): Promise<number> {
+  async purgarSesionesVencidas(ahora: Date, caducada?: SesionCaducada): Promise<number> {
     let borradas = 0;
     for (const [token, fila] of this.#sesiones) {
-      if (fila.venceEn.getTime() <= ahora.getTime()) {
+      if (
+        fila.venceEn.getTime() <= ahora.getTime() ||
+        (await caducada?.(fila.funcionarioId, fila.inicio))
+      ) {
         this.#sesiones.delete(token);
         borradas += 1;
       }

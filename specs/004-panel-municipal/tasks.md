@@ -75,17 +75,17 @@ inactividad cierra antes.
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Pruebas de ruta en `server/src/rutas/v1/panel.sesion.test.ts` con los nombres `FR-001`, `FR-002`, `FR-003`, `FR-004`, `FR-022`, `FR-023`, `FR-034` y `SC-002`: sin el segundo factor no hay datos; el primer ingreso obliga a configurarlo; los códigos de recuperación se muestran una vez; el reinicio del segundo factor lo hace otra administración y queda auditado; ninguna sesión pasa de 12 horas ni se alarga por el uso.
-- [ ] T011 [P] [US1] Ampliar `server/src/middleware/segundo-factor.test.ts` con los nombres `FR-001` y `FR-034`: una sesión vencida o inactiva responde 401, y la excepción de demostración no alcanza a una municipalidad sin la marca.
-- [ ] T012 [P] [US1] Prueba de purga en `packages/adapters-local/src/identidad-sesion.test.ts` con los nombres `FR-035` y `SC-010`: al cerrar o al correr la purga no quedan la IP ni el navegador, y no se copian a la auditoría.
-- [ ] T013 [P] [US1] Prueba e2e en `tests/e2e/panel-entrar.spec.ts` con los nombres `FR-019` y `FR-033`: el aviso de la sesión (IP y navegador, para qué, cuánto y que no van a la auditoría) está en español y en inglés antes del primer ingreso.
+- [x] T010 [P] [US1] Pruebas de ruta en `server/src/rutas/v1/panel.sesion.test.ts` con los nombres `FR-001`, `FR-002`, `FR-003`, `FR-004`, `FR-022`, `FR-023`, `FR-034` y `SC-002`: sin el segundo factor no hay datos; el primer ingreso obliga a configurarlo; los códigos de recuperación se muestran una vez; el reinicio del segundo factor lo hace otra administración y queda auditado; ninguna sesión pasa de 12 horas ni se alarga por el uso.
+- [x] T011 [P] [US1] Ampliar `server/src/middleware/segundo-factor.test.ts` con los nombres `FR-001` y `FR-034`: una sesión vencida o inactiva responde 401, y la excepción de demostración no alcanza a una municipalidad sin la marca.
+- [x] T012 [P] [US1] Prueba de purga en `packages/adapters-local/src/identidad-sesion.test.ts` con los nombres `FR-035` y `SC-010`: al cerrar o al correr la purga no quedan la IP ni el navegador, y no se copian a la auditoría.
+- [x] T013 [P] [US1] Prueba e2e en `tests/e2e/panel-entrar.spec.ts` con los nombres `FR-019` y `FR-033`: el aviso de la sesión (IP y navegador, para qué, cuánto y que no van a la auditoría) está en español y en inglés antes del primer ingreso.
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] Fijar en `amplify.jsonc` `backend.auth.session.expiresIn` y `session.updateAge` en 43200, y el mismo par en la configuración de Better Auth de `platform/docker/`, con una prueba en `tests/despliegue/auth.test.ts` que rechaza un vencimiento de 7 días (research.md D-51). No desplegar.
-- [ ] T015 [US1] Implementar la sesión, la inactividad y el tope de la municipalidad en `server/src/rutas/v1/panel.ts` y `server/src/middleware/segundo-factor.ts`, escribiendo solo `actividad_panel.inicio` y `actividad_panel.ultimo_uso`, hasta que pasen T010 y T011.
-- [ ] T016 [US1] Agregar la purga a `server/src/rutas/cron.ts`, llamando al puerto y no a un SDK, hasta que pase T012.
-- [ ] T017 [US1] Crear `apps/web/src/panel/Entrar.tsx` según `contracts/pantallas.md` y las claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`, hasta que pase T013.
+- [x] T014 [US1] Fijar en `amplify.jsonc` `backend.auth.session.expiresIn` y `session.updateAge` en 43200, y el mismo par en la configuración de Better Auth de `platform/docker/`, con una prueba en `tests/despliegue/auth.test.ts` que rechaza un vencimiento de 7 días (research.md D-51). No desplegar.
+- [x] T015 [US1] Implementar la sesión, la inactividad y el tope de la municipalidad en `server/src/rutas/v1/panel.ts` y `server/src/middleware/segundo-factor.ts`, escribiendo solo `actividad_panel.inicio` y `actividad_panel.ultimo_uso`, hasta que pasen T010 y T011.
+- [x] T016 [US1] Agregar la purga a `server/src/rutas/cron.ts`, llamando al puerto y no a un SDK, hasta que pase T012.
+- [x] T017 [US1] Crear `apps/web/src/panel/Entrar.tsx` según `contracts/pantallas.md` y las claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`, hasta que pase T013.
 
 **Checkpoint**: Un funcionario entra con código y la sesión no dura más de 12 horas.
 
@@ -312,5 +312,7 @@ parten antes de empezar.
 
 ## Notas de relevo
 
-Ninguna tarea está implementada. Este cambio solo deja el diseño. La siguiente sesión empieza
-por T001.
+T001–T017 y T049 están marcadas. El lote B termina en US1. La sesión se prueba en
+`/panel/entrar` con una cuenta invitada y su rol. En local, el panel usa `DATABASE_URL`
+y `BETTER_AUTH_SECRET` y las tablas de `platform/docker/identidad.sql`. El botón de
+demostración y las obras quedan para las siguientes historias.

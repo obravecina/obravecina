@@ -27,6 +27,7 @@
         "disableSignUp": true,
         "minPasswordLength": 12
       },
+      "session": { "expiresIn": 43200, "updateAge": 43200 },
       "plugins": {
         "twoFactor": {
           "enabled": true
