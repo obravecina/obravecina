@@ -1,4 +1,5 @@
 import { puedeSubirse, type ResultadoDifuminado } from '@obravecina/edge-blur';
+import { procesarFotoTelefono } from '../difuminado/cliente.js';
 
 /**
  * T054: la foto capturada pasa por el punto de entrada de 002 (FR-012). Mientras 002 no exista,
@@ -15,9 +16,13 @@ export async function difuminar(foto: Blob): Promise<Blob | undefined> {
           zonasAuto: 0,
           zonasVecino: 0,
           versionDetectores: 'falso',
+          placasBajoMeta: false,
         }
-      : { estado: 'error', motivo: 'modelo_no_carga' };
+      : await procesarFotoTelefono(foto).catch((): ResultadoDifuminado => ({
+          estado: 'error',
+          motivo: 'modelo_no_carga',
+        }));
   return puedeSubirse(resultado)
-    ? new Blob([new Uint8Array(resultado.archivo)], { type: foto.type })
+    ? new Blob([new Uint8Array(resultado.archivo)], { type: resultado.tipoMime })
     : undefined;
 }

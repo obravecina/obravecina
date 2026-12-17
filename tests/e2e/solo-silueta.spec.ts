@@ -3,6 +3,7 @@ import {
   SILUETA_URL,
   abrirCamara,
   denegarOrientacion,
+  enviarFotoProtegida,
   pedidosOrientacion,
   prepararApi,
 } from './apoyo.js';
@@ -20,6 +21,7 @@ test('FR-008: con la orientación denegada, la app lo explica, no vuelve a pedir
   await expect(page.getByText('No ingreses a la obra', { exact: false })).toBeVisible();
   expect(await pedidosOrientacion(page)).toBe(1);
 
+  await enviarFotoProtegida(page);
   await expect(page.getByText('Foto enviada')).toBeVisible();
   expect(await pedidosOrientacion(page)).toBe(1);
   expect(api.capturas).toHaveLength(1);

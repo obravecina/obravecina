@@ -90,6 +90,25 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problema' }
+  /v1/detectores:
+    get:
+      operationId: detectoresVigentes
+      summary: Detectores vigentes. El aviso de placas bajo la meta sale de bajoMeta (FR-018).
+      responses:
+        '200':
+          description: Detectores vigentes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [nombre, version, bajoMeta]
+                  additionalProperties: false
+                  properties:
+                    nombre: { type: string, enum: [caras, placas] }
+                    version: { type: string }
+                    bajoMeta: { type: boolean }
   /v1/capturas:
     post:
       operationId: reservarCaptura
@@ -237,6 +256,10 @@ components:
           description: La foto esperó en la cola del teléfono (FR-018). La ubicación es la de la captura, guardada solo en esa cola.
         tipoMime: { type: string, enum: [image/webp, image/jpeg] }
         bytes: { type: integer, minimum: 1, maximum: 1048576 }
+        zonasAuto: { type: integer, minimum: 0, description: Zonas cubiertas en el teléfono (FR-016). }
+        zonasVecino: { type: integer, minimum: 0, description: Zonas que agregó el vecino (FR-016). }
+        versionDetectoresTel: { type: string, minLength: 1, maxLength: 80 }
+        placasBajoMeta: { type: boolean, description: FR-018; la marca la versión publicada. }
     CapturaReservada:
       type: object
       required: [capturaId, subida, expiraEn, ubicacionImprecisa]

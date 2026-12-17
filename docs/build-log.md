@@ -1068,3 +1068,28 @@ desplegó nada.
 - **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (519 pasan, 62 omitidas), build
   del servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
   `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (19 pasan).
+
+## 2026-12-17 — Historia 1 de la 002
+
+Rama `feat/002-us1-difuminado`. Ejecutado por Grok Build. Pruebas primero (T014 a T017 y T041).
+No se desplegó nada. T043 sigue sin marcar: falta la muestra privada de evaluación.
+
+- **T014 y T015:** con los ONNX reales, las escenas sintéticas salen con las zonas cubiertas,
+  incluida una cara de 25 px en una foto de 4000 px. El archivo de salida no conserva EXIF,
+  XMP ni IPTC, y el lado mayor no pasa el máximo del catálogo.
+- **T016 y T017:** la revisión anuncia el progreso y la foto original no sale del teléfono.
+  Con la CPU limitada 4x, el 90% de 20 fotos sintéticas termina en menos de 4 s.
+- **T018:** el Worker carga YuNet y LPD-YuNet una vez, verifica la huella del manifiesto y
+  usa WASM. WebGPU se intenta si el navegador lo ofrece.
+- **T019:** después de la captura, el vecino ve la foto protegida y pulsa Enviar. El
+  difuminado falso sigue solo en desarrollo con `VITE_DIFUMINADO_FALSO=1`.
+- **T020:** la cola y la reserva guardan `zonas_auto`, `zonas_vecino`,
+  `version_detectores_tel` y `placas_bajo_meta`.
+- **T021:** progreso, revisión, botón Enviar y errores `errores.difuminado.*` están en es y en.
+- **T041 y T042:** el aviso sale de `GET /api/v1/detectores`. Hasta medir la cobertura, placas
+  queda bajo la meta. Las columnas nuevas van en migraciones con marca de tiempo, porque las
+  anteriores ya estaban aplicadas.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (529 pasan, 62 omitidas), build
+  del servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
+  `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (23 pasan). `pnpm test:db` no
+  corrió aquí: esta máquina no tiene Docker. El CI del PR lo ejecuta.

@@ -21,7 +21,9 @@ import {
   useSensores,
   type PermisoOrientacion,
 } from '../sensores/sensores.js';
-import { difuminar } from './difuminado.js';
+import { prepararDifuminado } from '../difuminado/cliente.js';
+import { placasBajoMetaPublicado } from '../difuminado/detectores.js';
+import { Revision, type FotoProtegida } from '../difuminado/Revision.js';
 
 const CODIGOS_CAPTURA = [
   'punto_no_encontrado',
@@ -47,11 +49,14 @@ type Resultado =
   | 'captura.rechazada'
   | 'captura.sinDifuminado'
   | 'captura.camaraNoDisponible'
-  | `errores.captura.${CodigoCaptura}`;
+  | `errores.captura.${CodigoCaptura}`
+  | `errores.difuminado.${
+      'modelo_no_carga' | 'huella_invalida' | 'fallo_deteccion' | 'fallo_codificacion'}`;
 
 type Paso =
   | { readonly tipo: 'cargando' | 'privacidad' | 'permisos' | 'camara' }
   | { readonly tipo: 'no_disponible'; readonly motivo: 'ya_capturado_hoy' | 'punto_inactivo' }
+  | { readonly tipo: 'revision'; readonly toma: Toma }
   | { readonly tipo: 'resultado'; readonly clave: Resultado };
 
 interface Toma {
@@ -71,7 +76,12 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
   const { t } = useTranslation();
   const [paso, setPaso] = useState<Paso>({ tipo: 'cargando' });
   const [permisoOrientacion, setPermisoOrientacion] = useState<PermisoOrientacion>('no_requerido');
+  const [placasBajoMeta, setPlacasBajoMeta] = useState(false);
   const permisoPedido = useRef(false);
+
+  useEffect(() => {
+    void placasBajoMetaPublicado().then(setPlacasBajoMeta);
+  }, []);
 
   async function verificar() {
     try {
@@ -105,14 +115,22 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
       .then((ok) => (ok ? verificar() : setPaso({ tipo: 'privacidad' })));
   }, []);
 
-  async function tomada(toma: Toma) {
+  function tomada(toma: Toma) {
+    setPaso({ tipo: 'revision', toma });
+  }
+
+  async function enviarProtegida(toma: Toma, protegida: FotoProtegida) {
     setPaso({ tipo: 'resultado', clave: 'captura.enviando' });
-    const foto = await difuminar(toma.foto);
-    if (!foto) {
-      setPaso({ tipo: 'resultado', clave: 'captura.sinDifuminado' });
-      return;
-    }
-    const entrada = { ...toma, puntoCodigo: punto.codigo, foto };
+    const foto = protegida.foto;
+    const entrada = {
+      ...toma,
+      puntoCodigo: punto.codigo,
+      foto,
+      zonasAuto: protegida.zonasAuto,
+      zonasVecino: protegida.zonasVecino,
+      versionDetectoresTel: protegida.versionDetectoresTel,
+      placasBajoMeta: protegida.placasBajoMeta,
+    };
     let codigo: CodigoCaptura | undefined;
     const r = navigator.onLine
       ? await enviarEntrada(
@@ -148,13 +166,22 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
   }
 
   const conAvisoObra =
-    paso.tipo === 'permisos' || paso.tipo === 'camara' || paso.tipo === 'resultado';
+    paso.tipo === 'permisos' ||
+    paso.tipo === 'camara' ||
+    paso.tipo === 'revision' ||
+    paso.tipo === 'resultado';
+  const conAvisoPlacas =
+    placasBajoMeta &&
+    (paso.tipo === 'permisos' || paso.tipo === 'camara' || paso.tipo === 'revision');
   return (
     <>
       {conAvisoObra && (
         <p role="note">
           <strong>{t('captura.noIngreses')}</strong>
         </p>
+      )}
+      {conAvisoPlacas && paso.tipo !== 'revision' && (
+        <p role="note">{t('difuminado.placasBajoMeta.aviso')}</p>
       )}
       {paso.tipo === 'privacidad' && (
         <AvisoPrivacidad
@@ -194,6 +221,16 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
           onError={() => setPaso({ tipo: 'resultado', clave: 'captura.camaraNoDisponible' })}
         />
       )}
+      {paso.tipo === 'revision' && (
+        <Revision
+          original={paso.toma.foto}
+          placasBajoMeta={placasBajoMeta}
+          onLista={(protegida) => void enviarProtegida(paso.toma, protegida)}
+          onError={(motivo) =>
+            setPaso({ tipo: 'resultado', clave: `errores.difuminado.${motivo}` })
+          }
+        />
+      )}
       {paso.tipo === 'resultado' && <p role="status">{t(paso.clave)}</p>}
     </>
   );
@@ -218,12 +255,19 @@ function Camara({
   const [desde, setDesde] = useState<number>();
   const [ahora, setAhora] = useState(() => Date.now());
   const [disparada, setDisparada] = useState(false);
+  const [modelos, setModelos] = useState<'cargando' | 'listos' | 'error'>('cargando');
   const brujulaPermitida = permisoOrientacion !== 'denegado';
   const haySilueta = Boolean(punto.siluetaUrl);
   const sensores = useSensores(haySilueta, brujulaPermitida);
   const { posicion, modo } = sensores;
   // Sin brújula y sin silueta no hay alineación automática (FR-010).
   const sinAlineacionAutomatica = !brujulaPermitida && !haySilueta;
+
+  useEffect(() => {
+    void prepararDifuminado()
+      .then(() => setModelos('listos'))
+      .catch(() => setModelos('error'));
+  }, []);
 
   useEffect(() => {
     let vigente = true;
@@ -345,7 +389,7 @@ function Camara({
 
   return (
     <>
-      <div style={{ position: 'relative' }}>
+      <div style={{ position: 'relative' }} data-testid="modelos-difuminado" data-estado={modelos}>
         <video ref={video} playsInline muted autoPlay style={{ width: '100%' }} />
         {punto.siluetaUrl && (
           <img

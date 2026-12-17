@@ -1,13 +1,21 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { abrirCamara, prepararApi, type Api } from './apoyo.js';
+import {
+  abrirCamara,
+  enviarFotoProtegida,
+  esperarModelos,
+  prepararApi,
+  type Api,
+} from './apoyo.js';
 
 /** Toma una foto manual sin red: la API falla y el navegador se declara fuera de línea. */
 async function capturarSinRed(page: Page, context: BrowserContext, api: Api) {
   await abrirCamara(page);
+  await esperarModelos(page);
   api.sinRed = true;
   await context.setOffline(true);
   await page.clock.fastForward('00:21');
   await page.getByRole('button', { name: 'Tomar la foto' }).click();
+  await enviarFotoProtegida(page);
   await expect(page.getByText(/quedó en Pendientes/)).toBeVisible();
 }
 

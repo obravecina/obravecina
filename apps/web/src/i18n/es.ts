@@ -85,7 +85,22 @@ export const es = {
     rechazada: 'No se pudo aceptar la foto. Inténtalo otro día o en otro punto.',
     sinDifuminado: 'No pudimos difuminar la foto, así que no se envió.',
   },
+  difuminado: {
+    progreso: 'Difuminando caras y placas…',
+    revision: 'Revisa la foto protegida antes de enviarla.',
+    enviar: 'Enviar',
+    fotoProtegida: 'Foto protegida',
+    placasBajoMeta: {
+      aviso: 'Esta versión puede no detectar todas las placas. Toca las que veas para cubrirlas.',
+    },
+  },
   errores: {
+    difuminado: {
+      modelo_no_carga: 'No pudimos cargar los modelos para difuminar la foto.',
+      huella_invalida: 'Los modelos de difuminado no coinciden con los publicados.',
+      fallo_deteccion: 'No pudimos buscar caras y placas en la foto.',
+      fallo_codificacion: 'No pudimos preparar la foto protegida.',
+    },
     captura: {
       punto_no_encontrado: 'No encontramos este punto. Revisa el código QR.',
       punto_inactivo: 'Este punto ya no recibe fotos.',

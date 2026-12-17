@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * API falsa para las pruebas e2e de la captura (contracts/captura.openapi.yaml). Solo datos de
@@ -81,6 +81,14 @@ export async function prepararApi(
       },
     }),
   );
+  await page.route('**/api/v1/detectores', (r) =>
+    r.fulfill({
+      json: [
+        { nombre: 'caras', version: '2023mar', bajoMeta: false },
+        { nombre: 'placas', version: '2023mar', bajoMeta: true },
+      ],
+    }),
+  );
   await page.route('**/api/v1/capturas/disponibilidad', (r) =>
     r.fulfill({ json: disponible ? { disponible } : { disponible, motivo: 'ya_capturado_hoy' } }),
   );
@@ -139,10 +147,26 @@ export async function orientar(page: Page, rumbo: number, inclinacion = 0): Prom
   );
 }
 
+/** Espera la foto protegida y la envía. Las pruebas de la 001 esperaban el envío inmediato. */
+export async function enviarFotoProtegida(page: Page): Promise<void> {
+  await expect(page.getByRole('button', { name: 'Enviar' })).toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button', { name: 'Enviar' }).click();
+}
+
 /** De la pantalla de captura hasta la cámara activa: acepta el aviso y las explicaciones. */
 export async function abrirCamara(page: Page): Promise<void> {
   await page.goto(`/p/${CODIGO}/captura?lang=es`);
-  await page.getByRole('button', { name: 'Acepto' }).click();
+  await page
+    .getByRole('button', { name: 'Acepto' })
+    .click({ timeout: 3_000 })
+    .catch(() => undefined);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.waitForFunction(() => (document.querySelector('video')?.readyState ?? 0) >= 2);
+}
+
+/** Espera a que el Worker tenga los modelos, antes de cortar la red. */
+export async function esperarModelos(page: Page): Promise<void> {
+  await expect(page.getByTestId('modelos-difuminado')).toHaveAttribute('data-estado', 'listos', {
+    timeout: 30_000,
+  });
 }

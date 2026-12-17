@@ -16,7 +16,15 @@ import type { Caja, Detector, ImagenRGBA, Lienzo, Rect, TipoZona } from './puert
 import { difuminarZonas } from './tratamiento.js';
 
 export type { Caja, Detector, ImagenRGBA, Lienzo, Rect, TipoZona } from './puertos.js';
-export { modelosVigentes, versionDetectores } from './manifiesto.js';
+export { modelosVigentes, placasBajoMeta, versionDetectores } from './manifiesto.js';
+export {
+  ALTO_PLACAS,
+  ANCHO_PLACAS,
+  LADO_CARAS,
+  decodificarCaras,
+  decodificarPlacas,
+  filtrarCajas,
+} from './decodificar.js';
 
 export type ResultadoDifuminado =
   | {
@@ -26,6 +34,8 @@ export type ResultadoDifuminado =
       readonly zonasAuto: number;
       readonly zonasVecino: number;
       readonly versionDetectores: string;
+      /** FR-018: lo decide la versión publicada del detector de placas, no el teléfono. */
+      readonly placasBajoMeta?: boolean;
     }
   | {
       readonly estado: 'error';
@@ -47,6 +57,8 @@ export interface DependenciasProceso {
   readonly lienzo: Lienzo;
   readonly parametros: ParametrosDifuminado;
   readonly zonasVecino?: readonly Rect[];
+  /** FR-018. Si falta, se toma como falso. */
+  readonly placasBajoMeta?: boolean;
 }
 
 const TIPOS: readonly TipoZona[] = ['cara', 'placa'];
@@ -166,6 +178,7 @@ export async function procesarFoto(
       zonasAuto: zonas.length,
       zonasVecino: zonasVecino.length,
       versionDetectores: deps.detector.version,
+      placasBajoMeta: deps.placasBajoMeta === true,
     };
   } catch {
     return { estado: 'error', motivo: 'fallo_codificacion' };

@@ -38,8 +38,7 @@ export default defineConfig({
         command: 'pnpm dev',
         url: 'http://localhost:5173',
         reuseExistingServer: true,
-        // T054: difuminado falso mientras no exista 002; la app solo lo usa en desarrollo.
-        env: { VITE_DIFUMINADO_FALSO: '1' },
+        // US1 de la 002: las pruebas e2e usan el difuminado real, sin la bandera de desarrollo.
         timeout: 120_000,
       },
 });

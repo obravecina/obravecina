@@ -7,6 +7,7 @@ import {
   ProveedorClavesAmplify,
   RegistroCronAmplify,
   RepositorioCapturasAmplify,
+  RepositorioDetectoresAmplify,
   RepositorioPuntosAmplify,
 } from '@obravecina/adapters-aws';
 import { LlmVertex, opcionesVertexDesdeEntorno } from '@obravecina/adapters-gcp';
@@ -21,6 +22,7 @@ import {
   RegistroCronPostgrest,
   RelojDelSistema,
   RepositorioCapturasPostgrest,
+  RepositorioDetectoresPostgrest,
   RepositorioPuntosPostgrest,
 } from '@obravecina/adapters-local';
 import { parametro, valorVigente } from '@obravecina/domain';
@@ -32,6 +34,7 @@ import type {
   RegistroCron,
   Reloj,
   RepositorioCapturas,
+  RepositorioDetectores,
   RepositorioPuntos,
 } from '@obravecina/ports';
 
@@ -180,6 +183,7 @@ export interface Contenedor {
   readonly eleccion: Eleccion;
   repositorioPuntos(): RepositorioPuntos;
   repositorioCapturas(): RepositorioCapturas;
+  repositorioDetectores(): RepositorioDetectores;
   proveedorClaves(): ProveedorClaves;
   registroCron(): RegistroCron;
   almacenFotos(): AlmacenFotos;
@@ -231,6 +235,11 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
       eleccion.datos === 'postgrest'
         ? new RepositorioCapturasPostgrest(postgrest())
         : new RepositorioCapturasAmplify(backend()),
+    ),
+    repositorioDetectores: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioDetectoresPostgrest(postgrest())
+        : new RepositorioDetectoresAmplify(backend()),
     ),
     proveedorClaves: unaVez(() =>
       eleccion.datos === 'postgrest'

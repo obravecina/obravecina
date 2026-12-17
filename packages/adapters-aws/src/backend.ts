@@ -10,7 +10,9 @@ import type {
   ProveedorClaves,
   PuntoFoto,
   RegistroCron,
+  DetectorPublicado,
   RepositorioCapturas,
+  RepositorioDetectores,
   RectanguloMapa,
   RepositorioPuntos,
   ResultadoReserva,
@@ -181,7 +183,7 @@ export class RepositorioPuntosAmplify implements RepositorioPuntos {
 // ---------------------------------------------------------------------------------------------
 
 const COLUMNAS_CAPTURA =
-  'id, punto_id, capturada_en, enviada_en, modo_guia, captura_manual, ubicacion_imprecisa, enviada_desde_cola, id_anonimo_dia, estado, objeto';
+  'id, punto_id, capturada_en, enviada_en, modo_guia, captura_manual, ubicacion_imprecisa, enviada_desde_cola, id_anonimo_dia, estado, objeto, zonas_auto, zonas_vecino, version_detectores_tel, placas_bajo_meta';
 
 interface FilaCaptura {
   id: string;
@@ -195,6 +197,10 @@ interface FilaCaptura {
   id_anonimo_dia: string;
   estado: EstadoCaptura;
   objeto: string;
+  zonas_auto?: number | null;
+  zonas_vecino?: number | null;
+  version_detectores_tel?: string | null;
+  placas_bajo_meta?: boolean | null;
 }
 
 function aCaptura(f: FilaCaptura): Captura {
@@ -210,6 +216,10 @@ function aCaptura(f: FilaCaptura): Captura {
     idAnonimoDia: f.id_anonimo_dia,
     estado: f.estado,
     objeto: f.objeto,
+    ...(f.zonas_auto != null && { zonasAuto: f.zonas_auto }),
+    ...(f.zonas_vecino != null && { zonasVecino: f.zonas_vecino }),
+    ...(f.version_detectores_tel != null && { versionDetectoresTel: f.version_detectores_tel }),
+    ...(f.placas_bajo_meta != null && { placasBajoMeta: f.placas_bajo_meta }),
   };
 }
 
@@ -237,6 +247,12 @@ export class RepositorioCapturasAmplify implements RepositorioCapturas {
         id_anonimo_dia: c.idAnonimoDia,
         estado: 'reservada',
         objeto: c.objeto,
+        ...(c.zonasAuto !== undefined && { zonas_auto: c.zonasAuto }),
+        ...(c.zonasVecino !== undefined && { zonas_vecino: c.zonasVecino }),
+        ...(c.versionDetectoresTel !== undefined && {
+          version_detectores_tel: c.versionDetectoresTel,
+        }),
+        ...(c.placasBajoMeta !== undefined && { placas_bajo_meta: c.placasBajoMeta }),
       })
       .select(COLUMNAS_CAPTURA)
       .single<FilaCaptura>();
@@ -349,6 +365,31 @@ export class ProveedorClavesAmplify implements ProveedorClaves {
       .lt('borrar_despues_de', ahora.toISOString());
     if (error) throw new ErrorDatos('el borrado de claves vencidas', error.code);
     return count ?? 0;
+  }
+}
+
+/** Detectores vigentes (002/data-model.md). La lectura pública la usa el servidor. */
+export class RepositorioDetectoresAmplify implements RepositorioDetectores {
+  readonly #cliente: ClienteServicio;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async vigentes(): Promise<readonly DetectorPublicado[]> {
+    const { data, error } = await this.#cliente
+      .from('detectores')
+      .select('nombre, version, bajo_meta')
+      .eq('estado', 'vigente');
+    if (error) throw new ErrorDatos('la lectura de los detectores', error.code);
+    return (data ?? []).map((fila) => {
+      const f = fila as {
+        nombre: DetectorPublicado['nombre'];
+        version: string;
+        bajo_meta: boolean;
+      };
+      return { nombre: f.nombre, version: f.version, bajoMeta: f.bajo_meta };
+    });
   }
 }
 

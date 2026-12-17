@@ -6,6 +6,7 @@ import {
   RegistroCronEnMemoria,
   RelojFijo,
   RepositorioCapturasEnMemoria,
+  RepositorioDetectoresEnMemoria,
   RepositorioPuntosEnMemoria,
 } from '@obravecina/adapters-local';
 import { crearApp } from './app.js';
@@ -175,6 +176,7 @@ describe('arranque del servidor (T078)', () => {
       },
       repositorioPuntos: datosExiste ? () => new RepositorioPuntosEnMemoria() : sinDatos,
       repositorioCapturas: () => new RepositorioCapturasEnMemoria(),
+      repositorioDetectores: () => new RepositorioDetectoresEnMemoria(),
       proveedorClaves: () => new ProveedorClavesEnMemoria(),
       registroCron: () => new RegistroCronEnMemoria(),
       almacenFotos: () => new AlmacenFotosEnMemoria(),
