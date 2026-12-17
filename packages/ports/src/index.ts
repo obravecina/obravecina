@@ -329,7 +329,32 @@ export interface SesionFuncionario {
   readonly segundoFactor: boolean;
   /** Sesión del botón "Entrar como funcionario de demostración" (ADR 0008). */
   readonly demostracion: boolean;
+  /** Alta de la sesión. El uso no la mueve (FR-034). */
+  readonly inicio: Date;
   readonly venceEn: Date;
+}
+
+/**
+ * Resultado de un inicio de sesión. La cookie es la del servicio; el rol no viaja en ella
+ * (FR-017). `segundo_factor` pide el código antes de abrir la sesión.
+ */
+export type ResultadoInicioSesion =
+  | {
+      readonly tipo: 'sesion';
+      readonly sesion: SesionFuncionario;
+      readonly cookie: string;
+    }
+  | { readonly tipo: 'segundo_factor'; readonly cookie: string }
+  | { readonly tipo: 'rechazado' };
+
+export interface InvitacionFuncionario {
+  readonly correo: string;
+  readonly nombre: string;
+}
+
+export interface FuncionarioInvitado {
+  readonly id: string;
+  readonly correo: string;
 }
 
 /** Lo mínimo de las cabeceras de un pedido HTTP, sin atarse a una plataforma. */
@@ -340,6 +365,30 @@ export interface CabecerasPedido {
 export interface IdentidadFuncionarios {
   /** La sesión que traen las cabeceras del pedido, o `null` si no hay ninguna válida. */
   sesion(cabeceras: CabecerasPedido): Promise<SesionFuncionario | null>;
+  /**
+   * Contraseña y, si el servicio lo pide, el código del segundo paso.
+   * Sin el código, una cuenta con segundo factor devuelve `segundo_factor`.
+   */
+  iniciarSesion(
+    correo: string,
+    contrasena: string,
+    codigo?: string,
+  ): Promise<ResultadoInicioSesion>;
+  /** Cierra la sesión y borra su fila, con la IP y el navegador (FR-035). */
+  cerrarSesion(cabeceras: CabecerasPedido): Promise<void>;
+  /**
+   * Borra las sesiones vencidas a `ahora`. La purga entra por el adaptador, no por una
+   * migración de `public` (D-51). Devuelve cuántas filas borró.
+   */
+  purgarSesionesVencidas(ahora: Date): Promise<number>;
+  /** Botón de la municipalidad de demostración, sin contraseña en la llamada (FR-024). */
+  entrarComoDemostracion(): Promise<ResultadoInicioSesion>;
+  /** Alta de la cuenta en el servicio de identidad. El rol se asigna aparte, en la base. */
+  invitar(datos: InvitacionFuncionario): Promise<FuncionarioInvitado>;
+  /** Quita el segundo factor de esa cuenta y cierra sus sesiones. */
+  reiniciarSegundoFactor(funcionarioId: string): Promise<void>;
+  /** Cierra las sesiones y deja la cuenta sin poder entrar. No borra el vínculo de auditoría. */
+  darDeBaja(funcionarioId: string): Promise<void>;
 }
 
 /** Pedido del que se lee el origen de red. El adaptador no guarda la IP (FR-019). */

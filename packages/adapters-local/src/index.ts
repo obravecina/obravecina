@@ -4,3 +4,4 @@ export * from './seaweedfs.js';
 export * from './ia-fija.js';
 export * from './postgrest.js';
 export * from './origen.js';
+export * from './identidad.js';

@@ -199,6 +199,12 @@ export const en: Catalogo = {
       coordinadas_max_telefonos:
         'Number of different phones above which it is not treated as coordination.',
     },
+    panel: {
+      nota_rechazo_max_caracteres:
+        'Maximum length of a rejection’s internal note, in characters. Can only go down.',
+      respuesta_max_caracteres:
+        'Maximum length of a municipality reply, in characters. Can only go down.',
+    },
     ia: {
       tiempo_max_s: 'Seconds to wait for an AI answer before going on without a draft.',
       modelo_bedrock: 'Amazon Bedrock model the AI uses. Only models with a known price.',

@@ -16,6 +16,9 @@ delete from public.opiniones;
 delete from public.puntos_foto;
 delete from public.temas;
 delete from public.roles_funcionario;
+delete from public.actividad_panel;
+delete from public.auditoria;
+delete from public.funcionarios;
 delete from public.obras;
 delete from public.municipalidades;
 

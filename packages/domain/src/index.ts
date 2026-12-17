@@ -8,3 +8,4 @@ export * from './captura.js';
 export * from './mapa.js';
 export * from './semana-lima.js';
 export * from './grupos-coordinados.js';
+export * from './panel-roles.js';

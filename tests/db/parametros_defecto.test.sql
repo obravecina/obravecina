@@ -2,9 +2,9 @@
 -- No editar a mano (principio XIII; 001/research.md D-17).
 
 begin;
-select plan(33);
+select plan(35);
 
-select is((select count(*)::int from public.parametros_defecto), 28,
+select is((select count(*)::int from public.parametros_defecto), 30,
   'parametros_defecto tiene exactamente las claves del catálogo');
 select is(public.parametro_vigente('no.existe'), null::jsonb, 'una clave desconocida no tiene valor');
 
@@ -36,6 +36,8 @@ select is(public.parametro_vigente('opinion.por_telefono_punto_semana'), '1'::js
 select is(public.parametro_vigente('opinion.temas_max_activos'), '8'::jsonb, 'opinion.temas_max_activos: defecto del catálogo');
 select is(public.parametro_vigente('opinion.temas_max_por_opinion'), '3'::jsonb, 'opinion.temas_max_por_opinion: defecto del catálogo');
 select is(public.parametro_vigente('opinion.ventana_semanas'), '4'::jsonb, 'opinion.ventana_semanas: defecto del catálogo');
+select is(public.parametro_vigente('panel.nota_rechazo_max_caracteres'), '280'::jsonb, 'panel.nota_rechazo_max_caracteres: defecto del catálogo');
+select is(public.parametro_vigente('panel.respuesta_max_caracteres'), '1000'::jsonb, 'panel.respuesta_max_caracteres: defecto del catálogo');
 
 set local role anon;
 select is(public.parametro_vigente('captura.disparo_manual_tras_s'), '20'::jsonb,

@@ -1314,3 +1314,34 @@ nada.
   `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
   (36 pasan). `aws amplifygen3` no está instalado en esta máquina, así que la preparación
   del stack local de Amplify no se corrió; las e2e usan la API falsa de siempre.
+
+## 2026-12-17 — Lote A de la 004 (T001 a T009 y T049)
+
+Rama `feat/004-lote-a-base`. Ejecutado por Grok Build. Pruebas primero. No se desplegó nada.
+No se avanzó a T010.
+
+- **Pruebas primero:** `catalogo.test.ts` (T001, D-58), `tests/db/panel_grupos_roles.test.sql`
+  (FR-018, FR-021, FR-037, SC-011), `tests/db/panel_auditoria.test.sql` (FR-015, FR-021) y
+  `panel-roles.test.ts` (FR-018). Fallaron antes de la implementación.
+- **T001 y T049:** `panel.nota_rechazo_max_caracteres` (280, 0–500, municipalidad, solo bajar) y
+  `panel.respuesta_max_caracteres` (1000, 280–2000, municipalidad, solo bajar) en el catálogo y
+  en el inventario de la 009. La migración nueva
+  `migrations/20261217170000_parametros_panel.sql` sale del generador. No se editó la migración
+  de parámetros ya aplicada. Los textos de esos parámetros quedaron en `es.ts` y `en.ts`.
+- **T005:** `migrations/20261217171000_panel_base.sql`. El nombre `0012_panel_base.sql` de
+  tasks.md solo marca el orden (ADR 0004). Crea `funcionarios`, `actividad_panel` y `auditoria`,
+  y agrega `asignado_por` y `asignado_en` a `roles_funcionario`. Lectura ve los grupos y no los
+  decide (D-55). La auditoría no tiene política de `UPDATE` ni de `DELETE` para `anon` ni
+  `authenticated`. No se editó `migrations/20261217161000_huellas_y_grupos.sql`.
+- **T006:** tres roles, sin `aprobador`.
+- **T007 a T009:** `IdentidadFuncionarios` gana `inicio`, inicio de sesión, cierre, purga,
+  demostración, invitación, reinicio del segundo factor y baja. La purga borra la fila de sesión
+  en el adaptador. Better Auth propio queda en `packages/adapters-local`; el gestionado, en
+  `packages/adapters-aws`. Las tablas de Docker están en `platform/docker/identidad.sql`, fuera
+  de `migrations/`. La prueba de contrato de Amplify se salta si faltan las variables.
+  `amplify.jsonc` no cambió: el tope de 12 horas del servicio es T014.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (655 pasan, 69 omitidas),
+  `pnpm test:db` (19 archivos, 315 pruebas), build del servidor, build de la web con
+  `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
+  (36 pasan). Una corrida anterior de e2e falló una prueba de axe porque el contexto de la
+  página se destruyó al navegar; la repetición pasó.

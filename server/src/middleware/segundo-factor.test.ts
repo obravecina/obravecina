@@ -18,13 +18,23 @@ function sesion(cambios: Partial<SesionFuncionario> = {}): SesionFuncionario {
     funcionarioId: 'funcionario-1',
     segundoFactor: true,
     demostracion: false,
+    inicio: ahora,
     venceEn: new Date(ahora.getTime() + 60_000),
     ...cambios,
   };
 }
 
 function app(s: SesionFuncionario | null) {
-  const identidad: IdentidadFuncionarios = { sesion: async () => s };
+  const identidad: IdentidadFuncionarios = {
+    sesion: async () => s,
+    iniciarSesion: async () => ({ tipo: 'rechazado' }),
+    cerrarSesion: async () => undefined,
+    purgarSesionesVencidas: async () => 0,
+    entrarComoDemostracion: async () => ({ tipo: 'rechazado' }),
+    invitar: async () => ({ id: 'sin-uso', correo: 'sin-uso@example.test' }),
+    reiniciarSegundoFactor: async () => undefined,
+    darDeBaja: async () => undefined,
+  };
   const consultas: string[] = [];
   const a = new Hono<VariablesPanel>();
   a.use(

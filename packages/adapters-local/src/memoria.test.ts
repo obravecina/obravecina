@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PuntoFoto } from '@obravecina/ports';
 import {
   probarAlmacenFotos,
+  probarIdentidadFuncionarios,
   probarProveedorClaves,
   probarRegistroCron,
   probarRepositorioCapturas,
@@ -14,6 +15,7 @@ import {
   RelojFijo,
   RepositorioCapturasEnMemoria,
   RepositorioOpinionesEnMemoria,
+  IdentidadEnMemoria,
   RepositorioPuntosEnMemoria,
 } from './memoria.js';
 
@@ -52,6 +54,40 @@ probarAlmacenFotos('memoria', async () => {
 
 probarProveedorClaves('memoria', async () => ({ proveedor: new ProveedorClavesEnMemoria() }));
 probarRegistroCron('memoria', async () => ({ registro: new RegistroCronEnMemoria() }));
+
+const DURACION_SESION_S = 12 * 60 * 60;
+
+probarIdentidadFuncionarios('memoria', async () => {
+  const reloj = new RelojFijo(new Date('2026-12-17T15:00:00Z'));
+  const identidad = new IdentidadEnMemoria({
+    ahora: () => reloj.ahora(),
+    duracionSesionSegundos: DURACION_SESION_S,
+  });
+  identidad.registrar({
+    id: 'func-memoria',
+    correo: 'moderacion@example.test',
+    nombre: 'Funcionaria de prueba',
+    contrasena: 'clave-de-prueba-12',
+    codigo: '123456',
+  });
+  identidad.registrar({
+    id: 'func-demo-memoria',
+    correo: 'demostracion@example.test',
+    nombre: 'Cuenta de demostración',
+    contrasena: 'clave-demo-prueba',
+    demostracion: true,
+  });
+  return {
+    identidad,
+    funcionarioId: 'func-memoria',
+    correo: 'moderacion@example.test',
+    contrasena: 'clave-de-prueba-12',
+    codigo: '123456',
+    duracionSesionSegundos: DURACION_SESION_S,
+    avanzar: (ms) => reloj.avanzar(ms),
+    sesionesGuardadas: () => identidad.sesionesGuardadas(),
+  };
+});
 
 describe('RelojFijo', () => {
   it('solo avanza cuando se le pide', () => {
