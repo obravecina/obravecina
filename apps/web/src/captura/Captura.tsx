@@ -7,9 +7,10 @@ import {
   type ModoGuia,
   type PosicionMedida,
 } from '@obravecina/domain';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { encolar, pedirEnvioEnSegundoPlano } from '../cola/cola.js';
+import { guardarPendiente } from '../cola/pendientes-difuminar.js';
 import { enviarEntrada } from '../cola/envio.js';
 import { ExplicacionPermisos } from '../componentes/ExplicacionPermisos.js';
 import { tokenDispositivo } from '../dispositivo/token.js';
@@ -57,7 +58,11 @@ type Paso =
   | { readonly tipo: 'cargando' | 'privacidad' | 'permisos' | 'camara' }
   | { readonly tipo: 'no_disponible'; readonly motivo: 'ya_capturado_hoy' | 'punto_inactivo' }
   | { readonly tipo: 'revision'; readonly toma: Toma }
+  | { readonly tipo: 'pendiente'; readonly toma: Toma; readonly motivo: MotivoPendiente }
   | { readonly tipo: 'resultado'; readonly clave: Resultado };
+
+type MotivoPendiente =
+  'modelo_no_carga' | 'huella_invalida' | 'fallo_deteccion' | 'fallo_codificacion';
 
 interface Toma {
   readonly foto: Blob;
@@ -78,6 +83,29 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
   const [permisoOrientacion, setPermisoOrientacion] = useState<PermisoOrientacion>('no_requerido');
   const [placasBajoMeta, setPlacasBajoMeta] = useState(false);
   const permisoPedido = useRef(false);
+  const tomaRevision = useRef<Toma | undefined>(undefined);
+
+  const alErrorDifuminado = useCallback(
+    (motivo: MotivoPendiente) => {
+      const toma = tomaRevision.current;
+      if (!toma) return;
+      void guardarPendiente({
+        puntoCodigo: punto.codigo,
+        capturadaEn: toma.capturadaEn,
+        foto: toma.foto,
+        ultimoError: motivo,
+        modoGuia: toma.modoGuia,
+        capturaManual: toma.capturaManual,
+        ubicacion: toma.ubicacion,
+      })
+        .catch(() => undefined)
+        .then(() => {
+          window.dispatchEvent(new Event('pendientes-difuminar'));
+          setPaso({ tipo: 'pendiente', toma, motivo });
+        });
+    },
+    [punto.codigo],
+  );
 
   useEffect(() => {
     void placasBajoMetaPublicado().then(setPlacasBajoMeta);
@@ -116,6 +144,7 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
   }, []);
 
   function tomada(toma: Toma) {
+    tomaRevision.current = toma;
     setPaso({ tipo: 'revision', toma });
   }
 
@@ -226,10 +255,14 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
           original={paso.toma.foto}
           placasBajoMeta={placasBajoMeta}
           onLista={(protegida) => void enviarProtegida(paso.toma, protegida)}
-          onError={(motivo) =>
-            setPaso({ tipo: 'resultado', clave: `errores.difuminado.${motivo}` })
-          }
+          onError={alErrorDifuminado}
         />
+      )}
+      {paso.tipo === 'pendiente' && (
+        <>
+          <p role="alert">{t(`errores.difuminado.${paso.motivo}`)}</p>
+          <p role="status">{t('difuminado.pendiente')}</p>
+        </>
       )}
       {paso.tipo === 'resultado' && <p role="status">{t(paso.clave)}</p>}
     </>

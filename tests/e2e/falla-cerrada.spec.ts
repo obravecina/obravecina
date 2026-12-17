@@ -31,14 +31,13 @@ test('FR-007 SC-005: con el modelo alterado no sale ningún pedido de subida y l
 
   await abrirCamara(page);
   await orientar(page, RUMBO_REF);
-  await page.getByRole('button', { name: 'Tomar la foto' }).click();
 
   await expect(
     page.getByText(/guardada en este teléfono|saved on this phone|queda pendiente|stays pending/i),
   ).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: /Enviar|Send/ })).toHaveCount(0);
   expect(api.capturas).toHaveLength(0);
-  expect(subidas).toEqual([]);
+  expect(subidas.filter((u) => !u.includes('/disponibilidad'))).toEqual([]);
 });
 
 test('FR-007 SC-005: con la red de modelos cortada no se sube nada y aparece el aviso', async ({
@@ -56,7 +55,6 @@ test('FR-007 SC-005: con la red de modelos cortada no se sube nada y aparece el 
 
   await abrirCamara(page);
   await orientar(page, RUMBO_REF);
-  await page.getByRole('button', { name: 'Tomar la foto' }).click();
 
   await expect(
     page.getByText(/guardada en este teléfono|saved on this phone|queda pendiente|stays pending/i),

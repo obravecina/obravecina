@@ -87,6 +87,14 @@ export const en: Catalogo = {
     revision: 'Review the protected photo before sending it.',
     enviar: 'Send',
     fotoProtegida: 'Protected photo',
+    lienzo: 'Protected photo: tap a zone to blur it',
+    zonasAyuda:
+      'Tap a zone to blur it. Drag to change the size. With the keyboard, arrows move the point, Enter adds a zone and Backspace undoes the last one.',
+    zonasVecino: 'Zones you added: {{n}}',
+    deshacer: 'Undo',
+    pendiente:
+      'The photo stays saved on this phone and will be blurred when possible. It was not sent.',
+    pendientesVencidas: '{{n}} photos were deleted because they could not be blurred in time.',
     placasBajoMeta: {
       aviso: 'This version may not detect every plate. Tap the ones you see to cover them.',
     },

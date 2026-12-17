@@ -57,7 +57,7 @@ function fetchDe(bytes: Uint8Array, urlEsperada: string) {
       typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
     expect(url).toBe(urlEsperada);
     expect(new URL(url).origin).toBe(ORIGEN);
-    return new Response(bytes, { status: 200 });
+    return new Response(bytes.slice(), { status: 200 });
   });
 }
 
@@ -165,7 +165,7 @@ describe('FR-008: modelos verificados y servidos desde el propio origen', () => 
     const huella = await sha256Hex(buenos);
     const caches = new CachesMemoria();
     const cache = await caches.open(nombreCacheModelos(VERSION));
-    await cache.put(`${ORIGEN}/modelos/${modelo.archivo}`, new Response(malos));
+    await cache.put(`${ORIGEN}/modelos/${modelo.archivo}`, new Response(malos.slice()));
 
     const fetchFn = vi.fn();
     const cargarSesion = vi.fn();

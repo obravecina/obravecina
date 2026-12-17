@@ -1,10 +1,19 @@
+import { numeroVigente } from '@obravecina/domain';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { enviarPendientes, type EntradaCola } from './cola/cola.js';
 import { enviarEntrada } from './cola/envio.js';
 import { Pendientes } from './cola/Pendientes.js';
+import {
+  reintentarPendientes,
+  vencerPendientes,
+  type FotoDifuminada,
+} from './cola/pendientes-difuminar.js';
 import { Enlace, useRuta } from './componentes/Enlace.js';
 import { SelectorIdioma } from './componentes/SelectorIdioma.js';
+import { procesarFotoTelefono } from './difuminado/cliente.js';
+import { placasBajoMetaPublicado } from './difuminado/detectores.js';
+import { Revision, type FotoProtegida } from './difuminado/Revision.js';
 import { tokenDispositivo } from './dispositivo/token.js';
 import { Mapa } from './mapa/Mapa.js';
 import { PaginaPrivacidad } from './privacidad/AvisoPrivacidad.js';
@@ -16,6 +25,12 @@ export function App() {
   const { t } = useTranslation();
   const ruta = useRuta();
   const [vencidas, setVencidas] = useState(0);
+  const [vencidasDifuminado, setVencidasDifuminado] = useState(0);
+  const [reintento, setReintento] = useState<FotoDifuminada>();
+  const [placasBajoMeta, setPlacasBajoMeta] = useState(false);
+  const [avisoEnvio, setAvisoEnvio] = useState<
+    'captura.enviada' | 'captura.rechazada' | 'captura.pendiente'
+  >();
 
   // FR-018: al abrir la app y al volver la conexión se envía lo pendiente; lo vencido se avisa.
   useEffect(() => {
@@ -29,6 +44,76 @@ export function App() {
     return () => window.removeEventListener('online', correr);
   }, []);
 
+  // FR-007: al abrir la app, al volver la conexión y cuando una foto queda pendiente,
+  // se vencen las que pasaron el plazo y se reintenta el difuminado.
+  useEffect(() => {
+    if (typeof indexedDB === 'undefined') return;
+    void placasBajoMetaPublicado().then(setPlacasBajoMeta);
+    const horas = numeroVigente('difuminado.pendiente_max_horas');
+    let enCurso = false;
+    const correr = () => {
+      if (enCurso) return;
+      enCurso = true;
+      void (async () => {
+        try {
+          const vencimiento = await vencerPendientes(new Date(), horas);
+          if (vencimiento.aviso) setVencidasDifuminado(vencimiento.borradas);
+          const resultado = await reintentarPendientes(async (foto) => {
+            const procesada = await procesarFotoTelefono(foto);
+            if (procesada.estado !== 'ok') throw new Error(procesada.motivo);
+            return {
+              foto: new Blob([new Uint8Array(procesada.archivo)], { type: procesada.tipoMime }),
+              zonasAuto: procesada.zonasAuto,
+              zonasVecino: procesada.zonasVecino,
+              versionDetectoresTel: procesada.versionDetectores,
+            };
+          });
+          const lista = resultado.difuminadas[0];
+          if (lista) setReintento(lista);
+        } catch {
+          // Sin IndexedDB u OPFS no hay nada que reintentar.
+        } finally {
+          enCurso = false;
+        }
+      })();
+    };
+    correr();
+    window.addEventListener('online', correr);
+    window.addEventListener('pendientes-difuminar', correr);
+    return () => {
+      window.removeEventListener('online', correr);
+      window.removeEventListener('pendientes-difuminar', correr);
+    };
+  }, []);
+
+  async function enviarReintento(protegida: FotoProtegida) {
+    if (!reintento?.ubicacion || !reintento.modoGuia) return;
+    const resultado = await enviarEntrada(
+      {
+        puntoCodigo: reintento.puntoCodigo,
+        capturadaEn: reintento.capturadaEn,
+        modoGuia: reintento.modoGuia,
+        capturaManual: reintento.capturaManual === true,
+        foto: protegida.foto,
+        ubicacion: reintento.ubicacion,
+        zonasAuto: protegida.zonasAuto,
+        zonasVecino: protegida.zonasVecino,
+        versionDetectoresTel: protegida.versionDetectoresTel,
+        placasBajoMeta: protegida.placasBajoMeta,
+      },
+      await tokenDispositivo(),
+      { desdeCola: false },
+    );
+    setReintento(undefined);
+    setAvisoEnvio(
+      resultado === 'enviada'
+        ? 'captura.enviada'
+        : resultado === 'rechazada'
+          ? 'captura.rechazada'
+          : 'captura.pendiente',
+    );
+  }
+
   const punto = /^\/p\/([^/]+)(?:\/(llegada|captura))?\/?$/.exec(ruta);
   return (
     <>
@@ -38,6 +123,18 @@ export function App() {
         <Enlace href="/pendientes">{t('pendientes.enlace')}</Enlace>
       </header>
       {vencidas > 0 && <p role="alert">{t('pendientes.vencidas', { n: vencidas })}</p>}
+      {vencidasDifuminado > 0 && (
+        <p role="alert">{t('difuminado.pendientesVencidas', { n: vencidasDifuminado })}</p>
+      )}
+      {avisoEnvio && <p role="status">{t(avisoEnvio)}</p>}
+      {reintento && (
+        <Revision
+          original={reintento.original}
+          placasBajoMeta={placasBajoMeta}
+          onLista={(protegida) => void enviarReintento(protegida)}
+          onError={() => setReintento(undefined)}
+        />
+      )}
       {punto?.[1] ? (
         <PantallaPunto codigo={decodeURIComponent(punto[1])} paso={punto[2]} />
       ) : ruta === '/privacidad' ? (

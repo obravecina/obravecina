@@ -11,6 +11,11 @@ describe('FR-013 y FR-018: textos de difuminado en el catálogo', () => {
       expect(catalogo.difuminado.revision.length).toBeGreaterThan(0);
       expect(catalogo.difuminado.enviar.length).toBeGreaterThan(0);
       expect(catalogo.difuminado.fotoProtegida.length).toBeGreaterThan(0);
+      expect(catalogo.difuminado.lienzo.length).toBeGreaterThan(0);
+      expect(catalogo.difuminado.zonasAyuda.length).toBeGreaterThan(0);
+      expect(catalogo.difuminado.deshacer.length).toBeGreaterThan(0);
+      expect(catalogo.difuminado.pendiente.length).toBeGreaterThan(0);
+      expect(catalogo.difuminado.pendientesVencidas).toContain('{{n}}');
       expect(catalogo.errores.difuminado.modelo_no_carga.length).toBeGreaterThan(0);
       expect(catalogo.errores.difuminado.huella_invalida.length).toBeGreaterThan(0);
       expect(catalogo.errores.difuminado.fallo_deteccion.length).toBeGreaterThan(0);

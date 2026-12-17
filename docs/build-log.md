@@ -1093,3 +1093,28 @@ No se desplegó nada. T043 sigue sin marcar: falta la muestra privada de evaluac
   del servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
   `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (23 pasan). `pnpm test:db` no
   corrió aquí: esta máquina no tiene Docker. El CI del PR lo ejecuta.
+
+## 2026-12-17 — Historias 3 y 2 de la 002
+
+Rama `feat/002-us3-us2-difuminado`. Ejecutado por Grok Build. Pruebas primero (T022 a T024 y
+T027 a T028). No se desplegó nada. T043 sigue sin marcar: falta la muestra privada de
+evaluación.
+
+- **T022:** un modelo con otra huella se rechaza antes de cargarse, y uno de otro origen no se
+  pide. Los bytes verificados quedan en Cache Storage `modelos-v1`.
+- **T023 y T024:** si el difuminado falla, el original va a OPFS y no entra en `cola_envio`.
+  Con el modelo alterado o la red de modelos cortada no sale ningún pedido de subida y aparece
+  el aviso de foto pendiente. A las horas de `difuminado.pendiente_max_horas` la foto se borra
+  y se avisa.
+- **T025:** el Worker descarga desde `/modelos/`, verifica el SHA-256 con `crypto.subtle`
+  contra el manifiesto y reutiliza la caché solo si la huella sigue coincidiendo.
+- **T026:** `pendientes-difuminar.ts` guarda `id`, `punto_codigo`, `capturada_en` e `intentos`,
+  reintenta al abrir la app y al volver la conexión, y borra lo vencido.
+- **T027 y T028:** las zonas del vecino reciben el mismo margen y tratamiento; deshacer quita
+  solo las suyas. Tocar, deshacer y el teclado quedaron cubiertos en la prueba e2e.
+- **T029:** la revisión permite tocar, arrastrar para cambiar el tamaño, deshacer y usar el
+  teclado, y pasa las zonas como `zonasVecino` a `procesarFoto`.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (538 pasan, 62 omitidas), build
+  del servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
+  `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (27 pasan). `pnpm test:db` no
+  corrió aquí: esta máquina no tiene Docker. El CI del PR lo ejecuta.

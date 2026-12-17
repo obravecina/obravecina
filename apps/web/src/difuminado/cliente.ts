@@ -1,5 +1,5 @@
 import { numeroVigente } from '@obravecina/domain';
-import type { ParametrosDifuminado, ResultadoDifuminado } from '@obravecina/edge-blur';
+import type { ParametrosDifuminado, Rect, ResultadoDifuminado } from '@obravecina/edge-blur';
 import type { PedidoWorker, RespuestaWorker } from '../workers/difuminado.worker.js';
 
 let worker: Worker | undefined;
@@ -73,6 +73,7 @@ export async function procesarFotoTelefono(
   foto: Blob,
   opciones: {
     readonly placasBajoMeta?: boolean;
+    readonly zonasVecino?: readonly Rect[];
     readonly alProgreso?: (valor: number) => void;
   } = {},
 ): Promise<ResultadoDifuminado> {
@@ -88,6 +89,9 @@ export async function procesarFotoTelefono(
       datos,
       parametros: parametrosVigentes(),
       placasBajoMeta: opciones.placasBajoMeta === true,
+      ...(opciones.zonasVecino && opciones.zonasVecino.length > 0
+        ? { zonasVecino: opciones.zonasVecino }
+        : {}),
     };
     const resultado = await new Promise<ResultadoDifuminado>((resolver) => {
       const actual = obtenerWorker();

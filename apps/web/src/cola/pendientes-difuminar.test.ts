@@ -25,19 +25,18 @@ const ORIGINAL = new Uint8Array([0xff, 0xd8, 0xff, 0x11, 0x22, 0x33, 0x44]);
 class ArchivoMemoria {
   constructor(public bytes: Uint8Array) {}
   async getFile(): Promise<File> {
-    return new File([this.bytes], 'pendiente');
+    return new File([this.bytes.slice()], 'pendiente');
   }
   async createWritable() {
-    const archivo = this;
     const trozos: Uint8Array[] = [];
     return {
-      async write(dato: BufferSource | Blob) {
+      write: async (dato: BufferSource | Blob) => {
         if (dato instanceof Blob) trozos.push(new Uint8Array(await dato.arrayBuffer()));
         else if (ArrayBuffer.isView(dato))
           trozos.push(new Uint8Array(dato.buffer, dato.byteOffset, dato.byteLength));
         else trozos.push(new Uint8Array(dato));
       },
-      async close() {
+      close: async () => {
         const total = trozos.reduce((n, t) => n + t.byteLength, 0);
         const bytes = new Uint8Array(total);
         let i = 0;
@@ -45,7 +44,7 @@ class ArchivoMemoria {
           bytes.set(t, i);
           i += t.byteLength;
         }
-        archivo.bytes = bytes;
+        this.bytes = bytes;
       },
     };
   }

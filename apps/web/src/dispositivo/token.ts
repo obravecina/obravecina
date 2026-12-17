@@ -8,11 +8,13 @@ import { aBase64Url, esTokenDispositivo } from '@obravecina/domain';
  */
 
 export const NOMBRE_BD = 'obravecina';
-/** Sube cuando otra tarea agregue almacenes (`preferencias`, `cache_puntos`). 2: `cola_envio`. */
-const VERSION_BD = 2;
+/** Sube cuando otra tarea agregue almacenes. 2: `cola_envio`. 3: `pendientes_difuminar`. */
+const VERSION_BD = 3;
 export const ALMACEN_DISPOSITIVO = 'dispositivo';
 /** 001/data-model.md, teléfono: la cola de envío (T053), con la clave en `id`. */
 export const ALMACEN_COLA_ENVIO = 'cola_envio';
+/** 002/data-model.md, teléfono: fotos que todavía no se pudieron difuminar (T026). */
+export const ALMACEN_PENDIENTES_DIFUMINAR = 'pendientes_difuminar';
 export const CLAVE_TOKEN = 'tokenDispositivo';
 const BYTES_TOKEN = 32;
 
@@ -27,6 +29,9 @@ export function abrirBd(fabrica: IDBFactory = indexedDB): Promise<IDBDatabase> {
       }
       if (!bd.objectStoreNames.contains(ALMACEN_COLA_ENVIO)) {
         bd.createObjectStore(ALMACEN_COLA_ENVIO, { keyPath: 'id' });
+      }
+      if (!bd.objectStoreNames.contains(ALMACEN_PENDIENTES_DIFUMINAR)) {
+        bd.createObjectStore(ALMACEN_PENDIENTES_DIFUMINAR, { keyPath: 'id' });
       }
     };
     pedido.onsuccess = () => resolver(pedido.result);
