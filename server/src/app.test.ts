@@ -189,6 +189,9 @@ describe('arranque del servidor (T078)', () => {
         registrar: async () => {},
         activar: async () => {},
         auditar: async () => {},
+        reiniciarDemostracion: async () => 0,
+        obras: async () => [],
+        obra: async () => null,
       }),
       repositorioPuntos: datosExiste ? () => new RepositorioPuntosEnMemoria() : sinDatos,
       repositorioCapturas: () => new RepositorioCapturasEnMemoria(),
@@ -251,6 +254,7 @@ describe('arranque del servidor (T078)', () => {
     const { tareas } = (await res.json()) as { tareas: { tarea: string; estado: string }[] };
     expect(tareas.map((t) => [t.tarea, t.estado])).toEqual([
       ['sesiones_vencidas', 'hecha'],
+      ['reinicio_demostracion', 'hecha'],
       ['claves_vencidas', 'hecha'],
       ['huellas_vencidas', 'hecha'],
       ['reservas_vencidas', 'hecha'],

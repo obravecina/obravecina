@@ -12,7 +12,11 @@ import {
   RepositorioTemasEnMemoria,
 } from '../../packages/adapters-local/src/memoria.js';
 import { lunesSemanaLima, numeroVigente } from '../../packages/domain/src/index.js';
-import type { ActividadPanel, PerfilPanel, RepositorioPanel } from '../../packages/ports/src/index.js';
+import type {
+  ActividadPanel,
+  PerfilPanel,
+  RepositorioPanel,
+} from '../../packages/ports/src/index.js';
 import { crearApp } from '../../server/src/app.js';
 import { AHORA, MUNICIPALIDAD_ID, PUNTO, TEMA } from '../../server/src/rutas/v1/prueba-apoyo.js';
 

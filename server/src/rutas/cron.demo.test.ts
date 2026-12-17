@@ -244,11 +244,15 @@ describe('demostración y reinicio periódico (T019)', () => {
         anonimizar_en: AHORA.toISOString(),
       },
     );
-    e.perfiles.set('demo-temporal', {
-      ...e.perfiles.get('demo-prueba')!,
-      id: 'demo-temporal',
-      funcionarioPrueba: false,
-    });
+    const basePrueba = e.perfiles.get('demo-prueba');
+    expect(basePrueba).toBeDefined();
+    if (basePrueba) {
+      e.perfiles.set('demo-temporal', {
+        ...basePrueba,
+        id: 'demo-temporal',
+        funcionarioPrueba: false,
+      });
+    }
 
     const cron = crearRutaCron({
       secreto: SECRETO_CRON,

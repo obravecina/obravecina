@@ -52,8 +52,12 @@ test('FR-005 FR-006 FR-019 SC-005: vista de obra sin cifra bajo el mínimo, punt
     return route.fulfill({ status: 404 });
   });
 
+  await page.goto('/panel?lang=es');
+  const enlaceObra = page.getByRole('link', { name: 'Parque de demostración' });
+  await expect(enlaceObra).toBeVisible();
+
   const inicio = Date.now();
-  await page.goto(`/panel/obras/${OBRA_ID}?lang=es`);
+  await enlaceObra.click();
   await expect(page.getByRole('heading', { name: 'Parque de demostración' })).toBeVisible();
   expect(Date.now() - inicio).toBeLessThan(3_000);
 

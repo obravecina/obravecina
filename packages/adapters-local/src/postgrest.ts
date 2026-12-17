@@ -1,6 +1,8 @@
 import type {
   ActividadPanel,
   AuditoriaReinicio,
+  DatosObraPanel,
+  ObraPanel,
   PerfilPanel,
   RepositorioPanel,
 } from '@obravecina/ports';
@@ -1243,5 +1245,65 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
   }
   async auditar(entrada: AuditoriaReinicio) {
     await this.#pedir('POST', 'auditoria', {}, entrada);
+  }
+  async reiniciarDemostracion(): Promise<number> {
+    const cuerpo = await this.#pedir('POST', 'rpc/reiniciar_demostracion', {}, {});
+    return typeof cuerpo === 'number' ? cuerpo : 0;
+  }
+  async obras(municipalidadId: string): Promise<readonly ObraPanel[]> {
+    const cuerpo = await this.#pedir('GET', 'v_panel_obras', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      select: 'id,nombre',
+      order: 'nombre.asc',
+    });
+    return filas<ObraPanel>(cuerpo);
+  }
+  async obra(municipalidadId: string, obraId: string): Promise<DatosObraPanel | null> {
+    const cuerpo = await this.#pedir('GET', 'v_panel_obras', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      id: 'eq.' + obraId,
+      select: 'id,nombre,dias_sin_fotos,fotos_pendientes,comentarios_pendientes',
+    });
+    const fila = filas<{
+      id: string;
+      nombre: string;
+      dias_sin_fotos: number;
+      fotos_pendientes: number;
+      comentarios_pendientes: number;
+    }>(cuerpo)[0];
+    if (!fila) return null;
+    const puntosCuerpo = await this.#pedir('GET', 'v_panel_puntos_obra', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      obra_id: 'eq.' + obraId,
+      select: 'id,nombre,ultima_foto',
+      order: 'nombre.asc',
+    });
+    const puntos = filas<{ id: string; nombre: string; ultima_foto: string | null }>(
+      puntosCuerpo,
+    ).map((p) => ({
+      id: p.id,
+      nombre: p.nombre,
+      ultimaFoto: p.ultima_foto ? new Date(p.ultima_foto) : null,
+    }));
+    const gruposCuerpo = await this.#pedir('GET', 'v_panel_grupos_obra', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      obra_id: 'eq.' + obraId,
+      select: 'cantidad,dia',
+      order: 'dia.desc',
+      limit: '1',
+    });
+    const grupo = filas<{ cantidad: number; dia: string }>(gruposCuerpo)[0] ?? null;
+    return {
+      obra: { id: fila.id, nombre: fila.nombre },
+      diasSinFotos: Number(fila.dias_sin_fotos),
+      contadores: {
+        fotos: Number(fila.fotos_pendientes),
+        comentarios: Number(fila.comentarios_pendientes),
+        preguntas: 0,
+        propuestas: 0,
+      },
+      puntos,
+      grupoAdvertencia: grupo,
+    };
   }
 }

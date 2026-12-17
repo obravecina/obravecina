@@ -1,0 +1,215 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { numeroVigente, puedeDecidirGrupo, type RolPanel } from '@obravecina/domain';
+import { Enlace } from '../componentes/Enlace.js';
+import type { VistaObraWeb } from './tipos.js';
+
+function formatearFecha(iso: string, idioma: string): string {
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return iso;
+  return new Intl.DateTimeFormat(idioma.startsWith('es') ? 'es-PE' : 'en', {
+    dateStyle: 'medium',
+  }).format(fecha);
+}
+
+/** T025 (US3): vista de una obra en el panel municipal (FR-005, FR-006, FR-011, FR-037). */
+export function Obra({ obraId, rol }: { readonly obraId: string; readonly rol: RolPanel }) {
+  const { t, i18n } = useTranslation();
+  const [vista, setVista] = useState<VistaObraWeb>();
+  const [error, setError] = useState<'noEncontrada' | 'conexion'>();
+  const esEspanol = i18n.language.startsWith('es');
+  const dias = numeroVigente('panel.punto_sin_fotos_dias');
+
+  useEffect(() => {
+    const control = new AbortController();
+    setVista(undefined);
+    setError(undefined);
+    void (async () => {
+      try {
+        const r = await fetch(`/api/v1/panel/obras/${encodeURIComponent(obraId)}`, {
+          signal: control.signal,
+          cache: 'no-store',
+        });
+        if (r.status === 404) {
+          setError('noEncontrada');
+          return;
+        }
+        if (!r.ok) {
+          setError('conexion');
+          return;
+        }
+        setVista((await r.json()) as VistaObraWeb);
+      } catch {
+        if (!control.signal.aborted) setError('conexion');
+      }
+    })();
+    return () => control.abort();
+  }, [obraId]);
+
+  if (error === 'noEncontrada') {
+    return (
+      <section className="panel-obra">
+        <p>
+          <Enlace href="/panel">{t('panel.volverObras')}</Enlace>
+        </p>
+        <p role="alert">{t('panel.obra.noEncontrada')}</p>
+      </section>
+    );
+  }
+
+  if (error === 'conexion') {
+    return (
+      <section className="panel-obra">
+        <p>
+          <Enlace href="/panel">{t('panel.volverObras')}</Enlace>
+        </p>
+        <p role="alert">{t('errores.panel.conexion')}</p>
+      </section>
+    );
+  }
+
+  if (!vista) {
+    return (
+      <section className="panel-obra">
+        <p role="status">{t('panel.cargando')}</p>
+      </section>
+    );
+  }
+
+  const baseUrl = `/panel/obras/${encodeURIComponent(vista.obra.id)}`;
+  const hayCifras = vista.pocasOpiniones === false && typeof vista.promedio === 'number';
+
+  return (
+    <article className="panel-obra">
+      <p>
+        <Enlace href="/panel">{t('panel.volverObras')}</Enlace>
+      </p>
+      <h1>{vista.obra.nombre}</h1>
+
+      {vista.grupoAdvertencia && (
+        <section className="panel-alerta-grupo" aria-label={t('panel.obra.grupoTitulo')}>
+          <h2>{t('panel.obra.grupoTitulo')}</h2>
+          <p>
+            {t('panel.obra.grupoTexto', {
+              cantidad: vista.grupoAdvertencia.cantidad,
+              dia: vista.grupoAdvertencia.dia,
+            })}
+          </p>
+          {!puedeDecidirGrupo(rol) && <p>{t('panel.obra.grupoSoloLectura')}</p>}
+        </section>
+      )}
+
+      <section aria-label={t('panel.obra.pendientes')}>
+        <h2>{t('panel.obra.pendientes')}</h2>
+        <ul className="panel-contadores">
+          <li>
+            <Enlace href={`${baseUrl}/fotos`}>
+              {t('panel.obra.colaFotos', { n: vista.contadores.fotos })}
+            </Enlace>
+          </li>
+          <li>
+            <Enlace href={`${baseUrl}/comentarios`}>
+              {t('panel.obra.colaComentarios', { n: vista.contadores.comentarios })}
+            </Enlace>
+          </li>
+          <li>
+            <Enlace href={`${baseUrl}/preguntas`}>
+              {t('panel.obra.colaPreguntas', { n: vista.contadores.preguntas })}
+            </Enlace>
+          </li>
+          <li>
+            <Enlace href={`${baseUrl}/propuestas`}>
+              {t('panel.obra.colaPropuestas', { n: vista.contadores.propuestas })}
+            </Enlace>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-label={t('panel.obra.preocupaciones')}>
+        <h2>{t('panel.obra.preocupaciones')}</h2>
+        {hayCifras && vista.promedio !== null && vista.promedio !== undefined ? (
+          <>
+            <p>
+              {t('panel.obra.promedio', {
+                valor: vista.promedio.toFixed(1),
+                base: vista.base ?? 0,
+              })}
+            </p>
+            {vista.distribucion && (
+              <>
+                <h3>{t('panel.obra.distribucion')}</h3>
+                <ul>
+                  {vista.distribucion.map((cantidad, indice) => (
+                    <li key={indice + 1}>
+                      {t('panel.obra.estrella', { n: indice + 1, cantidad })}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <h3>{t('panel.obra.temas')}</h3>
+            {vista.temasTop && vista.temasTop.length > 0 ? (
+              <ul>
+                {vista.temasTop.map((tema) => (
+                  <li key={tema.temaId}>
+                    {t('panel.obra.temaConteo', {
+                      nombre: (esEspanol ? tema.textoEs : tema.textoEn) ?? tema.temaId,
+                      cantidad: tema.cantidad,
+                    })}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{t('panel.obra.sinTemas')}</p>
+            )}
+          </>
+        ) : (
+          <p>{t('panel.obra.pocasOpiniones')}</p>
+        )}
+      </section>
+
+      <section aria-label={t('panel.obra.tendencia')}>
+        <h2>{t('panel.obra.tendencia')}</h2>
+        {vista.tendencia && vista.tendencia.length > 0 ? (
+          <ul>
+            {vista.tendencia.map((s) => (
+              <li key={s.semana}>
+                {s.pocasOpiniones || s.promedio === null
+                  ? t('panel.obra.semanaSinDatos', { semana: s.semana })
+                  : t('panel.obra.semanaConDatos', {
+                      semana: s.semana,
+                      valor: s.promedio.toFixed(1),
+                      base: s.base,
+                    })}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{t('panel.obra.sinTendencia')}</p>
+        )}
+      </section>
+
+      <section aria-label={t('panel.obra.puntosSinFotos')}>
+        <h2>{t('panel.obra.puntosSinFotos')}</h2>
+        {vista.puntosSinFotos.length > 0 ? (
+          <ul>
+            {vista.puntosSinFotos.map((p) => (
+              <li key={p.puntoId}>
+                <strong>{p.nombre ?? p.puntoId}</strong>
+                <p>
+                  {p.ultimaFoto
+                    ? t('panel.obra.ultimaFoto', {
+                        fecha: formatearFecha(p.ultimaFoto, i18n.language),
+                      })
+                    : t('panel.obra.sinFotoAprobada')}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{t('panel.obra.todosConFotos', { dias })}</p>
+        )}
+      </section>
+    </article>
+  );
+}
