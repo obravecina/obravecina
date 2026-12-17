@@ -107,4 +107,28 @@ describe('catálogo de parámetros (principio XIII)', () => {
   it('parametro() falla con una clave que no existe', () => {
     expect(() => parametro('no.existe')).toThrow();
   });
+
+  it('T001 D-58: panel.nota_rechazo_max_caracteres está en el catálogo', () => {
+    const p = numerico('panel.nota_rechazo_max_caracteres');
+    expect(p.defecto).toBe(280);
+    expect(p.min).toBe(0);
+    expect(p.max).toBe(500);
+    expect(p.unidad).toBe('caracteres');
+    expect(p.cambiaDesde).toBe('municipalidad');
+    expect(p.privacidad).toBe('solo_bajar');
+    expect(validarValor(p.clave, p.defecto + 1, 'municipalidad', p.defecto).ok).toBe(false);
+    expect(validarValor(p.clave, p.min, 'municipalidad', p.defecto).ok).toBe(true);
+  });
+
+  it('T001 D-58: panel.respuesta_max_caracteres está en el catálogo', () => {
+    const p = numerico('panel.respuesta_max_caracteres');
+    expect(p.defecto).toBe(1000);
+    expect(p.min).toBe(280);
+    expect(p.max).toBe(2000);
+    expect(p.unidad).toBe('caracteres');
+    expect(p.cambiaDesde).toBe('municipalidad');
+    expect(p.privacidad).toBe('solo_bajar');
+    expect(validarValor(p.clave, p.defecto + 1, 'municipalidad', p.defecto).ok).toBe(false);
+    expect(validarValor(p.clave, p.min, 'municipalidad', p.defecto).ok).toBe(true);
+  });
 });
