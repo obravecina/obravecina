@@ -3,3 +3,4 @@ export * from './consola.js';
 export * from './seaweedfs.js';
 export * from './ia-fija.js';
 export * from './postgrest.js';
+export * from './origen.js';

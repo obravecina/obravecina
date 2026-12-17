@@ -4,7 +4,7 @@
 -- Cada semana con menos de 10 sale sin cifra. Las opiniones separada no cuentan.
 -- Lectura para anon, sin SECURITY DEFINER. Los números salen de parametro_vigente.
 begin;
-select plan(25);
+select plan(30);
 
 select has_view('public', 'v_resultado_punto', 'existe v_resultado_punto');
 select has_view('public', 'v_resultado_obra', 'existe v_resultado_obra');
@@ -27,12 +27,26 @@ select ok(
   ),
   'FR-009: las vistas de resultados no exponen comentario ni identificador');
 
-select table_privs_are('public', 'v_resultado_punto', 'anon', ARRAY['SELECT'],
-  'anon lee v_resultado_punto');
-select table_privs_are('public', 'v_resultado_obra', 'anon', ARRAY['SELECT'],
-  'anon lee v_resultado_obra');
-select table_privs_are('public', 'v_tendencia_semanal', 'anon', ARRAY['SELECT'],
-  'anon lee v_tendencia_semanal');
+select table_privs_are('public', 'v_resultado_punto', 'anon', ARRAY[]::text[],
+  'anon no lee v_resultado_punto: la vista respeta opiniones y el servidor usa service_role');
+select table_privs_are('public', 'v_resultado_obra', 'anon', ARRAY[]::text[],
+  'anon no lee v_resultado_obra: la vista respeta opiniones y el servidor usa service_role');
+select table_privs_are('public', 'v_tendencia_semanal', 'anon', ARRAY[]::text[],
+  'anon no lee v_tendencia_semanal: la vista respeta opiniones y el servidor usa service_role');
+select table_privs_are('public', 'v_resultado_punto', 'service_role', ARRAY['SELECT'],
+  'service_role lee v_resultado_punto');
+select ok(
+  (select 'security_invoker=true' = any(reloptions) from pg_class
+    where oid = 'public.v_resultado_punto'::regclass),
+  'v_resultado_punto usa security_invoker');
+select ok(
+  (select 'security_invoker=true' = any(reloptions) from pg_class
+    where oid = 'public.v_resultado_obra'::regclass),
+  'v_resultado_obra usa security_invoker');
+select ok(
+  (select 'security_invoker=true' = any(reloptions) from pg_class
+    where oid = 'public.v_tendencia_semanal'::regclass),
+  'v_tendencia_semanal usa security_invoker');
 
 insert into public.municipalidades (id, nombre) values
   ('00000000-0000-4000-8000-0000000000d1', 'Municipalidad de prueba de resultados');
@@ -190,13 +204,20 @@ select ok(
 reset role;
 
 set local role anon;
-select ok(
-  (select count(*)::int from public.v_resultado_punto
-    where punto_id = '00000000-0000-4000-8000-0000000000d3') = 1,
-  'SC-005: anon lee el resultado del punto sin ver opiniones');
+select throws_ok(
+  $$select base from public.v_resultado_punto
+    where punto_id = '00000000-0000-4000-8000-0000000000d3'$$,
+  '42501', null, 'SC-005: anon no lee la vista ni las opiniones');
 select throws_ok(
   $$select comentario from public.opiniones$$,
   '42501', null, 'SC-005: anon no lee la tabla de opiniones');
+reset role;
+
+set local role service_role;
+select ok(
+  (select count(*)::int from public.v_resultado_punto
+    where punto_id = '00000000-0000-4000-8000-0000000000d3') = 1,
+  'SC-005: service_role lee el resultado agregado del punto');
 reset role;
 
 select * from finish();

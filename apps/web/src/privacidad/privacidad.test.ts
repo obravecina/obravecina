@@ -34,6 +34,7 @@ describe('versionAviso', () => {
     ['aviso', 'cola'],
     ['aviso', 'difuminado'],
     ['aviso', 'identificador'],
+    ['aviso', 'huellaRed'],
     ['pagina', 'intro'],
   ])('FR-019: cambiar privacidad.%s.%s en inglés cambia la versión', async (grupo, clave) => {
     const base = await versionCon(() => {});

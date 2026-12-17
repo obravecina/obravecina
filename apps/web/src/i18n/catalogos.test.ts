@@ -51,6 +51,7 @@ describe('catálogos de mensajes (principio IX)', () => {
       'privacidad.aviso.cola',
       'privacidad.aviso.difuminado',
       'privacidad.aviso.identificador',
+      'privacidad.aviso.huellaRed',
       'privacidad.aviso.politica',
       'privacidad.aviso.aceptar',
       'privacidad.pagina.titulo',

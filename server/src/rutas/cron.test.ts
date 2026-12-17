@@ -6,12 +6,14 @@ import {
   RegistroCronEnMemoria,
   RelojFijo,
   RepositorioCapturasEnMemoria,
+  RepositorioHuellasEnMemoria,
 } from '@obravecina/adapters-local';
 import { RESERVA_VENCE_MS } from '@obravecina/domain';
 import type { NuevaCaptura } from '@obravecina/ports';
 import {
   crearRutaCron,
   tareaClavesVencidas,
+  tareaHuellasVencidas,
   tareaReservasVencidas,
   type TareaCron,
 } from './cron.js';
@@ -238,5 +240,32 @@ describe('tarea reservas_vencidas (T047)', () => {
     expect((await capturas.obtener(nueva.captura.id))?.estado).toBe('reservada');
     expect((await capturas.obtener(confirmada.captura.id))?.estado).toBe('en_cuarentena');
     expect(await tarea.correr(INICIO)).toBe(0);
+  });
+});
+
+describe('tarea huellas_vencidas (FR-019)', () => {
+  it('FR-019 SC-008: borra huellas y claves del día cuando el reloj pasa el plazo', async () => {
+    const huellas = new RepositorioHuellasEnMemoria();
+    const claves = new ProveedorClavesEnMemoria();
+    const horas = numeroVigente('opinion.huella_red_horas');
+    const opinionId = '00000000-0000-4000-8000-0000000000aa';
+    await huellas.guardar({
+      opinionId,
+      huellaRed: 'huella-sin-ip-ccccccccccccccccccccccc',
+      idAnonimoSemana: 'id-semanal-ddddddddddddddddddddddddddd',
+      borrarDespuesDe: new Date(INICIO.getTime() + horas * HORA_MS),
+    });
+    await claves.claveDelPeriodo(
+      'huella_red_dia',
+      '2026-12-15',
+      new Date(INICIO.getTime() + horas * HORA_MS),
+    );
+    const tarea = tareaHuellasVencidas(huellas, claves);
+    expect(await tarea.correr(INICIO)).toBe(0);
+    expect(await huellas.obtener(opinionId)).toBeDefined();
+    const despues = new Date(INICIO.getTime() + horas * HORA_MS + 1000);
+    expect(await tarea.correr(despues)).toBe(1);
+    expect(await huellas.obtener(opinionId)).toBeUndefined();
+    expect(await claves.borrarVencidas(despues)).toBe(0);
   });
 });

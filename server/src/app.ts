@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { problema } from './problema.js';
 import { registrarPedidos, type Registrador } from './middleware/sin-registro-de-cuerpo.js';
+import { quitarIp } from './middleware/sin-ip-en-registros.js';
 import { crearRutaCron, type OpcionesCron } from './rutas/cron.js';
 import { crearRutasCapturas } from './rutas/v1/capturas.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
@@ -31,7 +32,19 @@ export function crearApp(opciones: OpcionesApp = {}) {
   const connectSrc = ["'self'", ...(opciones.urlBackend ? [opciones.urlBackend] : [])];
   const app = new Hono().basePath('/api');
 
-  if (opciones.registrador) app.use('*', registrarPedidos(opciones.registrador));
+  if (opciones.registrador) {
+    const registrador = opciones.registrador;
+    app.use(
+      '*',
+      registrarPedidos((entrada) => {
+        registrador({
+          ...entrada,
+          ruta: quitarIp(entrada.ruta),
+          ...(entrada.error !== undefined && { error: quitarIp(entrada.error) }),
+        });
+      }),
+    );
+  }
 
   app.use(
     '*',

@@ -435,6 +435,24 @@ export class RepositorioOpinionesEnMemoria implements RepositorioOpiniones {
     return undefined;
   }
 
+  async listarDelPunto(puntoId: string): Promise<readonly Opinion[]> {
+    return [...this.#porId.values()]
+      .filter((o) => o.puntoId === puntoId)
+      .map((o) => ({ ...o, temas: [...o.temas], creadaEn: new Date(o.creadaEn) }));
+  }
+
+  async asignarGrupo(
+    ids: readonly string[],
+    grupoId: string | null,
+    estado: Opinion['estado'],
+  ): Promise<void> {
+    const buscados = new Set(ids);
+    for (const [id, o] of this.#porId) {
+      if (!buscados.has(id)) continue;
+      this.#porId.set(id, { ...o, grupoId, estado });
+    }
+  }
+
   ids(): string[] {
     return [...this.#porId.keys()];
   }

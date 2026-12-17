@@ -8,6 +8,7 @@ import type {
   Reloj,
   RepositorioCapturas,
   RepositorioDetectores,
+  RepositorioHuellas,
 } from '@obravecina/ports';
 import { revisarCaptura } from '../difuminado/revision.js';
 import { problema } from '../problema.js';
@@ -52,6 +53,24 @@ function resumen(texto: string): Buffer {
 /** Borra las claves de los identificadores anónimos cuyo plazo pasó (D-07; FR-017). */
 export function tareaClavesVencidas(claves: ProveedorClaves): TareaCron {
   return { nombre: 'claves_vencidas', correr: (ahora) => claves.borrarVencidas(ahora) };
+}
+
+/**
+ * Borra huellas y, junto con `claves_vencidas`, las claves `huella_red_dia` cuyo plazo
+ * `opinion.huella_red_horas` ya pasó (FR-019).
+ */
+export function tareaHuellasVencidas(
+  huellas: RepositorioHuellas,
+  claves: ProveedorClaves,
+): TareaCron {
+  return {
+    nombre: 'huellas_vencidas',
+    async correr(ahora) {
+      const borradas = await huellas.borrarVencidas(ahora);
+      await claves.borrarVencidas(ahora);
+      return borradas;
+    },
+  };
 }
 
 /**

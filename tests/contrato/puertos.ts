@@ -17,6 +17,7 @@ import type {
   RepositorioHuellas,
   RepositorioOpiniones,
   RepositorioPuntos,
+  OrigenPedido,
   RepositorioTemas,
   SubidaFirmada,
   Tema,
@@ -684,6 +685,37 @@ export function probarRepositorioGrupos(
       expect((await repo.delPunto(puntoId)).find((g) => g.id === guardado.id)?.estado).toBe(
         'mantenido_fuera',
       );
+    });
+  });
+}
+
+export interface ContextoOrigen {
+  readonly origen: OrigenPedido;
+  /** Encabezado que ese alojamiento usa para la IP del cliente. */
+  readonly encabezado: string;
+  readonly valor: string;
+  readonly ipEsperada: string;
+}
+
+export function probarOrigenPedido(
+  nombre: string,
+  preparar: () => Promise<ContextoOrigen>,
+  opciones: OpcionesBateria = {},
+): void {
+  const t = opcionesDePrueba(opciones);
+  describe.skipIf(opciones.saltar)(`OrigenPedido: ${nombre}`, () => {
+    it('FR-019: lee la IP del encabezado del alojamiento y no la inventa', t, async () => {
+      const { origen, encabezado, valor, ipEsperada } = await preparar();
+      const ip = origen.ipCliente({
+        cabeceras: { get: (n) => (n.toLowerCase() === encabezado.toLowerCase() ? valor : null) },
+      });
+      expect(ip).toBe(ipEsperada);
+      expect(ip).not.toContain(':443');
+    });
+
+    it('FR-019: sin el encabezado del alojamiento no hay IP', t, async () => {
+      const { origen } = await preparar();
+      expect(origen.ipCliente({ cabeceras: { get: () => null } })).toBeUndefined();
     });
   });
 }

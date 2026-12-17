@@ -342,6 +342,19 @@ export interface IdentidadFuncionarios {
   sesion(cabeceras: CabecerasPedido): Promise<SesionFuncionario | null>;
 }
 
+/** Pedido del que se lee el origen de red. El adaptador no guarda la IP (FR-019). */
+export interface PedidoOrigen {
+  readonly cabeceras: CabecerasPedido;
+}
+
+/**
+ * IP del cliente según el alojamiento (D-05, D-43). Sigue solo a `OBRAVECINA_NUBE`.
+ * Quien llama usa el valor para la huella y lo descarta: nunca se registra.
+ */
+export interface OrigenPedido {
+  ipCliente(pedido: PedidoOrigen): string | undefined;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Opiniones, temas, huellas y grupos (003/data-model.md; T004)
 
@@ -415,6 +428,14 @@ export interface RepositorioOpiniones {
   contarPorPunto(puntoId: string): Promise<number>;
   /** La opinión de ese identificador semanal, si ya existe (FR-006, FR-025). */
   porIdAnonimoSemana(idAnonimoSemana: string): Promise<Opinion | undefined>;
+  /** Opiniones del punto, para detectar grupos del día (FR-011). */
+  listarDelPunto(puntoId: string): Promise<readonly Opinion[]>;
+  /** Marca el estado y el grupo sin borrar la opinión (FR-011, FR-012). */
+  asignarGrupo(
+    ids: readonly string[],
+    grupoId: string | null,
+    estado: EstadoOpinion,
+  ): Promise<void>;
 }
 
 /** Fila de data-model.md `huellas_opinion`. Nunca la dirección de red en claro (FR-019). */

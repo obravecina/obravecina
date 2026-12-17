@@ -4,10 +4,13 @@ import {
   RelojFijo,
   RepositorioCapturasEnMemoria,
   RepositorioDetectoresEnMemoria,
+  RepositorioGruposEnMemoria,
+  RepositorioHuellasEnMemoria,
   RepositorioOpinionesEnMemoria,
   RepositorioPuntosEnMemoria,
   RepositorioResultadosEnMemoria,
   RepositorioTemasEnMemoria,
+  crearOrigenPedidoLocal,
 } from '@obravecina/adapters-local';
 import { desplazar, type PosicionMedida } from '@obravecina/domain';
 import type { PuntoFoto, Tema } from '@obravecina/ports';
@@ -74,6 +77,9 @@ export function montar() {
   const detectores = new RepositorioDetectoresEnMemoria();
   const temas = new RepositorioTemasEnMemoria();
   const opiniones = new RepositorioOpinionesEnMemoria();
+  const huellas = new RepositorioHuellasEnMemoria();
+  const grupos = new RepositorioGruposEnMemoria();
+  const origen = crearOrigenPedidoLocal();
   const resultados = new RepositorioResultadosEnMemoria(
     opiniones,
     [PUNTO, PUNTO_INACTIVO, PUNTO_CON_SILUETA],
@@ -86,7 +92,20 @@ export function montar() {
   const entradas: EntradaRegistro[] = [];
   const app = crearApp({
     registrador: (e) => entradas.push(e),
-    v1: { puntos, capturas, claves, almacen, reloj, detectores, temas, opiniones, resultados },
+    v1: {
+      puntos,
+      capturas,
+      claves,
+      almacen,
+      reloj,
+      detectores,
+      temas,
+      opiniones,
+      resultados,
+      huellas,
+      grupos,
+      origen,
+    },
   });
   const post = (ruta: string, cuerpo: unknown) =>
     app.request(ruta, {
@@ -106,6 +125,9 @@ export function montar() {
     temas,
     opiniones,
     resultados,
+    huellas,
+    grupos,
+    origen,
     municipalidadId: MUNICIPALIDAD_ID,
     obraCui: OBRA_CUI,
   };
