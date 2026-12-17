@@ -33,6 +33,52 @@ paths:
         '404':
           description: No hay municipalidad de demostración.
   /v1/panel/sesion:
+    post:
+      operationId: iniciarSesionPanel
+      tags: [sesion]
+      summary: Contraseña y segundo factor de una cuenta invitada (FR-001 a FR-003, FR-022).
+      description: >
+        Repetir con las mismas credenciales y el código tras el 202. Solo el 200 emite la
+        cookie HttpOnly del panel. Ninguna respuesta de sesión se guarda en caché.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [correo, contrasena]
+              not: { required: [codigo, recuperacion] }
+              properties:
+                correo: { type: string, format: email }
+                contrasena: { type: string, format: password }
+                codigo: { type: string, pattern: '^[0-9]{6}$' }
+                recuperacion: { type: string, minLength: 1 }
+      responses:
+        '202':
+          description: Falta el segundo factor. Solo el alta incluye la clave de configuración.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [paso]
+                properties:
+                  paso: { type: string, enum: [configurar, codigo] }
+                  secreto: { type: string }
+        '200':
+          description: Sesión verificada. Solo al completar el alta se entregan códigos de un uso.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/SesionPanel' }
+                  - type: object
+                    properties:
+                      codigos: { type: array, items: { type: string } }
+        '401':
+          description: Credenciales o segundo factor incorrectos.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
     get:
       operationId: leerSesion
       tags: [sesion]
@@ -55,6 +101,25 @@ paths:
       responses:
         '204':
           description: Sesión cerrada.
+  /v1/panel/funcionarios/{id}/reiniciar-segundo-factor:
+    post:
+      operationId: reiniciarSegundoFactor
+      tags: [sesion]
+      summary: Otra administración de la misma municipalidad reinicia el factor y se audita (FR-023).
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204':
+          description: Factor reiniciado y sesiones revocadas.
+        '401':
+          description: Sesión ausente o vencida.
+        '403':
+          description: Sin permiso para el reinicio.
+        '404':
+          description: No se encontró la cuenta en la municipalidad.
   /v1/panel/obras:
     get:
       operationId: listarObras
@@ -322,6 +387,7 @@ components:
         demostracion: { type: boolean }
         funcionarioPrueba: { type: boolean }
         venceEn: { type: string, format: date-time }
+        inactivaEn: { type: string, format: date-time }
     ObraPanel:
       type: object
       required: [id, nombre]

@@ -1003,16 +1003,14 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
     return data ? { inicio: new Date(data.inicio), ultimoUso: new Date(data.ultimo_uso) } : null;
   }
   async registrar(id: string, a: ActividadPanel) {
-    const { error } = await this.#cliente
-      .from('actividad_panel')
-      .upsert(
-        {
-          funcionario_id: id,
-          inicio: a.inicio.toISOString(),
-          ultimo_uso: a.ultimoUso.toISOString(),
-        },
-        { onConflict: 'funcionario_id' },
-      );
+    const { error } = await this.#cliente.from('actividad_panel').upsert(
+      {
+        funcionario_id: id,
+        inicio: a.inicio.toISOString(),
+        ultimo_uso: a.ultimoUso.toISOString(),
+      },
+      { onConflict: 'funcionario_id' },
+    );
     if (error) throw new ErrorDatos('registro de actividad', error.code);
   }
   async activar(id: string) {
