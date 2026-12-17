@@ -24,7 +24,7 @@ function sesion(cambios: Partial<SesionFuncionario> = {}): SesionFuncionario {
   };
 }
 
-function app(s: SesionFuncionario | null) {
+function app(s: SesionFuncionario | null, ultimoUso = ahora, municipioDemo = true) {
   const identidad: IdentidadFuncionarios = {
     sesion: async () => s,
     iniciarSesion: async () => ({ tipo: 'rechazado' }),
@@ -42,9 +42,25 @@ function app(s: SesionFuncionario | null) {
     exigirSegundoFactor({
       identidad,
       reloj,
-      esCuentaDeDemostracion: async (id) => {
-        consultas.push(id);
-        return id === CUENTA_DEMO;
+      datos: {
+        perfil: async (id) => {
+          consultas.push(id);
+          return {
+            id,
+            nombre: 'Ana',
+            rol: 'lectura',
+            estado: 'activo',
+            municipalidadId: 'demo',
+            cuentaDemo: id === CUENTA_DEMO,
+            municipioDemo,
+            funcionarioPrueba: false,
+            maxHoras: 12,
+            inactividadMin: 30,
+            conservacionAnios: 5,
+          };
+        },
+        actividad: async () => ({ inicio: s?.inicio ?? ahora, ultimoUso }),
+        registrar: async () => {},
       },
     }),
   );
@@ -100,4 +116,20 @@ describe('exigirSegundoFactor', () => {
     expect((await a.request('/panel/datos')).status).toBe(403);
     expect(consultas).toEqual([]);
   });
+});
+
+it('FR-001 FR-034: rechaza la sesión inactiva y el vencimiento absoluto aunque se renueve la cookie', async () => {
+  const antes = (min: number) => new Date(ahora.getTime() - min * 60000);
+  const inactiva = app(sesion({ inicio: antes(45) }), antes(30));
+  expect((await inactiva.a.request('/panel/datos')).status).toBe(401);
+  expect((await pedir(sesion({ inicio: antes(720) }))).estado).toBe(401);
+});
+
+it('FR-001: tampoco exime la cuenta del botón en una municipalidad sin marca', async () => {
+  const { a } = app(
+    sesion({ funcionarioId: CUENTA_DEMO, demostracion: true, segundoFactor: false }),
+    ahora,
+    false,
+  );
+  expect((await a.request('/panel/datos')).status).toBe(403);
 });
