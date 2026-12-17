@@ -1,11 +1,13 @@
 import sesionDocker from '../../../platform/docker/sesion.json' with { type: 'json' };
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { memoryAdapter, type MemoryDB } from 'better-auth/adapters/memory';
 import { admin } from 'better-auth/plugins/admin';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { Pool } from 'pg';
 import type {
+  AltaFactor,
+  OrigenSesion,
   CabecerasPedido,
   FuncionarioInvitado,
   IdentidadFuncionarios,
@@ -26,6 +28,7 @@ const RUTA = '/auth';
 export interface OpcionesIdentidadBetterAuth {
   /** Secreto de firma. Llega del entorno; este módulo no lo registra. */
   readonly secreto: string;
+  readonly memoria?: MemoryDB;
   /** Duración máxima de la sesión, en segundos. El uso no la alarga. */
   readonly duracionSesionSegundos: number;
   /** Reloj del adaptador. Por defecto, el del sistema. */
@@ -105,7 +108,7 @@ class IdentidadBetterAuthLocal implements IdentidadBetterAuth {
         options: '-c search_path=identidad',
       });
     } else {
-      this.#memoria = {
+      this.#memoria = opciones.memoria ?? {
         user: [],
         session: [],
         account: [],
@@ -136,7 +139,24 @@ class IdentidadBetterAuthLocal implements IdentidadBetterAuth {
         updateAge: sesionDocker.updateAge,
         disableSessionRefresh: true,
       },
-      plugins: [twoFactor(), admin()],
+      plugins: [
+        twoFactor({
+          backupCodeOptions: {
+            // Better Auth compara y consume el valor almacenado. Comparamos resúmenes
+            // y conservamos los restantes al volver a guardar la lista tras cada uso.
+            storeBackupCodes: {
+              encrypt: async (json) =>
+                JSON.stringify(
+                  (JSON.parse(json) as string[]).map((c) =>
+                    c.startsWith('h:') ? c : this.#hash(c),
+                  ),
+                ),
+              decrypt: async (json) => json,
+            },
+          },
+        }),
+        admin(),
+      ],
     });
   }
 
@@ -213,11 +233,19 @@ class IdentidadBetterAuthLocal implements IdentidadBetterAuth {
     correo: string,
     contrasena: string,
     codigo?: string,
+    origen?: OrigenSesion,
+    recuperacion?: string,
   ): Promise<ResultadoInicioSesion> {
-    const respuesta = await this.#pedir('POST', '/sign-in/email', {
-      email: correo,
-      password: contrasena,
-    });
+    const respuesta = await this.#pedir(
+      'POST',
+      '/sign-in/email',
+      {
+        email: correo,
+        password: contrasena,
+      },
+      undefined,
+      origen,
+    );
     const cuerpo = (await respuesta.json()) as {
       twoFactorRedirect?: boolean;
       user?: UsuarioBetterAuth;
@@ -229,17 +257,71 @@ class IdentidadBetterAuthLocal implements IdentidadBetterAuth {
     }
     if (cuerpo.twoFactorRedirect) {
       const pendiente = cookieDe(respuesta);
-      if (codigo === undefined) return { tipo: 'segundo_factor', cookie: pendiente };
+      if (codigo === undefined && recuperacion === undefined)
+        return { tipo: 'segundo_factor', cookie: pendiente };
       const verificado = await this.#pedir(
         'POST',
-        '/two-factor/verify-totp',
-        { code: codigo },
+        recuperacion === undefined ? '/two-factor/verify-totp' : '/two-factor/verify-backup-code',
+        { code: recuperacion === undefined ? codigo : this.#hash(recuperacion) },
         pendiente,
+        origen,
       );
       if (!verificado.ok) return { tipo: 'rechazado' };
       return this.#resultadoSesion(verificado);
     }
     return this.#resultadoSesion(respuesta);
+  }
+
+  #hash(codigo: string) {
+    return (
+      'h:' +
+      createHmac('sha256', this.#opciones.secreto)
+        .update('recuperacion:' + codigo)
+        .digest('hex')
+    );
+  }
+
+  async configurarFactor(
+    cookie: string,
+    contrasena: string,
+    codigo: string | undefined,
+    origen: OrigenSesion,
+  ): Promise<AltaFactor> {
+    if (!codigo) {
+      const alta = await this.#pedir(
+        'POST',
+        '/two-factor/enable',
+        { password: contrasena, issuer: 'ObraVecina' },
+        cookie,
+        origen,
+      );
+      if (!alta.ok) return { tipo: 'rechazado' };
+      const { totpURI } = (await alta.json()) as { totpURI: string };
+      const secreto = new URL(totpURI).searchParams.get('secret');
+      return secreto ? { tipo: 'configurar', secreto } : { tipo: 'rechazado' };
+    }
+    const verificada = await this.#pedir(
+      'POST',
+      '/two-factor/verify-totp',
+      { code: codigo },
+      cookie,
+      origen,
+    );
+    if (!verificada.ok) return { tipo: 'rechazado' };
+    const resultado = await this.#resultadoSesion(verificada);
+    if (resultado.tipo !== 'sesion') return { tipo: 'rechazado' };
+    const nuevos = await this.#pedir(
+      'POST',
+      '/two-factor/generate-backup-codes',
+      { password: contrasena },
+      resultado.cookie,
+    );
+    if (!nuevos.ok) {
+      await this.cerrarSesion(new Headers({ cookie: resultado.cookie }));
+      return { tipo: 'rechazado' };
+    }
+    const { backupCodes } = (await nuevos.json()) as { backupCodes: string[] };
+    return { ...resultado, codigos: backupCodes };
   }
 
   async cerrarSesion(cabeceras: CabecerasPedido): Promise<void> {
@@ -334,13 +416,21 @@ class IdentidadBetterAuthLocal implements IdentidadBetterAuth {
     };
   }
 
-  async #pedir(metodo: string, ruta: string, cuerpo?: unknown, cookie?: string): Promise<Response> {
+  async #pedir(
+    metodo: string,
+    ruta: string,
+    cuerpo?: unknown,
+    cookie?: string,
+    origen?: OrigenSesion,
+  ): Promise<Response> {
     const cabeceras = new Headers({
       origin: BASE,
       referer: `${BASE}/`,
     });
     if (cuerpo !== undefined) cabeceras.set('content-type', 'application/json');
     if (cookie) cabeceras.set('cookie', cookie);
+    if (origen?.ip) cabeceras.set('x-forwarded-for', origen.ip);
+    if (origen?.navegador) cabeceras.set('user-agent', origen.navegador);
     return this.#auth.handler(
       new Request(`${BASE}${RUTA}${ruta}`, {
         method: metodo,

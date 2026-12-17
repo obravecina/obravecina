@@ -1,3 +1,9 @@
+import type {
+  ActividadPanel,
+  AuditoriaReinicio,
+  PerfilPanel,
+  RepositorioPanel,
+} from '@obravecina/ports';
 import { createClient, type AwsCredentialsProvider } from '@aws-amplifygen3/backend-client-js';
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers';
 import type {
@@ -67,7 +73,7 @@ export function opcionesBackendDesdeEntorno(
 
 type ClienteServicio = ReturnType<typeof crearClienteServicio>;
 
-function crearClienteServicio(opciones: OpcionesBackendAmplify) {
+export function crearClienteServicio(opciones: OpcionesBackendAmplify) {
   return createClient(opciones.urlBackend, {
     awsCredentialsProvider: opciones.credenciales ?? fromNodeProviderChain(),
     ...(opciones.fetch && { global: { fetch: opciones.fetch } }),
@@ -969,5 +975,56 @@ export class RepositorioGruposAmplify implements RepositorioGrupos {
       .select('id');
     if (error) throw new ErrorDatos('la decisión del grupo', error.code);
     return (data ?? []).length === 1;
+  }
+}
+
+/** Solo el servidor accede a la vista y a las dos fechas de actividad. */
+export class RepositorioPanelAmplify implements RepositorioPanel {
+  readonly #cliente: ClienteServicio;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+  async perfil(id: string) {
+    const { data, error } = await this.#cliente
+      .from('perfil_sesion_panel')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle<PerfilPanel>();
+    if (error) throw new ErrorDatos('perfil del panel', error.code);
+    return data ?? null;
+  }
+  async actividad(id: string) {
+    const { data, error } = await this.#cliente
+      .from('actividad_panel')
+      .select('inicio,ultimo_uso')
+      .eq('funcionario_id', id)
+      .maybeSingle<{ inicio: string; ultimo_uso: string }>();
+    if (error) throw new ErrorDatos('actividad del panel', error.code);
+    return data ? { inicio: new Date(data.inicio), ultimoUso: new Date(data.ultimo_uso) } : null;
+  }
+  async registrar(id: string, a: ActividadPanel) {
+    const { error } = await this.#cliente
+      .from('actividad_panel')
+      .upsert(
+        {
+          funcionario_id: id,
+          inicio: a.inicio.toISOString(),
+          ultimo_uso: a.ultimoUso.toISOString(),
+        },
+        { onConflict: 'funcionario_id' },
+      );
+    if (error) throw new ErrorDatos('registro de actividad', error.code);
+  }
+  async activar(id: string) {
+    const { error } = await this.#cliente
+      .from('funcionarios')
+      .update({ estado: 'activo' })
+      .eq('id', id)
+      .eq('estado', 'invitado');
+    if (error) throw new ErrorDatos('activación del funcionario', error.code);
+  }
+  async auditar(entrada: AuditoriaReinicio) {
+    const { error } = await this.#cliente.from('auditoria').insert({ ...entrada });
+    if (error) throw new ErrorDatos('auditoría del reinicio', error.code);
   }
 }

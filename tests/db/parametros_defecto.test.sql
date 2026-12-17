@@ -2,12 +2,13 @@
 -- No editar a mano (principio XIII; 001/research.md D-17).
 
 begin;
-select plan(35);
+select plan(38);
 
-select is((select count(*)::int from public.parametros_defecto), 30,
+select is((select count(*)::int from public.parametros_defecto), 33,
   'parametros_defecto tiene exactamente las claves del catálogo');
 select is(public.parametro_vigente('no.existe'), null::jsonb, 'una clave desconocida no tiene valor');
 
+select is(public.parametro_vigente('auditoria.conservacion_anios'), '5'::jsonb, 'auditoria.conservacion_anios: defecto del catálogo');
 select is(public.parametro_vigente('captura.disparo_manual_tras_s'), '20'::jsonb, 'captura.disparo_manual_tras_s: defecto del catálogo');
 select is(public.parametro_vigente('captura.envio_pendiente_max_horas'), '24'::jsonb, 'captura.envio_pendiente_max_horas: defecto del catálogo');
 select is(public.parametro_vigente('captura.espera_gps_s'), '30'::jsonb, 'captura.espera_gps_s: defecto del catálogo');
@@ -38,9 +39,11 @@ select is(public.parametro_vigente('opinion.temas_max_por_opinion'), '3'::jsonb,
 select is(public.parametro_vigente('opinion.ventana_semanas'), '4'::jsonb, 'opinion.ventana_semanas: defecto del catálogo');
 select is(public.parametro_vigente('panel.nota_rechazo_max_caracteres'), '280'::jsonb, 'panel.nota_rechazo_max_caracteres: defecto del catálogo');
 select is(public.parametro_vigente('panel.respuesta_max_caracteres'), '1000'::jsonb, 'panel.respuesta_max_caracteres: defecto del catálogo');
+select is(public.parametro_vigente('panel.sesion_inactividad_min'), '30'::jsonb, 'panel.sesion_inactividad_min: defecto del catálogo');
+select is(public.parametro_vigente('panel.sesion_max_horas'), '12'::jsonb, 'panel.sesion_max_horas: defecto del catálogo');
 
 set local role anon;
-select is(public.parametro_vigente('captura.disparo_manual_tras_s'), '20'::jsonb,
+select is(public.parametro_vigente('auditoria.conservacion_anios'), '5'::jsonb,
   'anon lee el valor vigente');
 select throws_ok(
   $$insert into public.parametros_defecto (clave, tipo, valor, cambia_desde)

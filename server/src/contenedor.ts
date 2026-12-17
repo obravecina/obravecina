@@ -1,4 +1,7 @@
 import {
+  IdentidadAmplify,
+  opcionesIdentidadAmplifyDesdeEntorno,
+  RepositorioPanelAmplify,
   AlmacenFotosS3,
   LlmBedrock,
   opcionesBackendDesdeEntorno,
@@ -18,6 +21,9 @@ import {
 } from '@obravecina/adapters-aws';
 import { LlmVertex, opcionesVertexDesdeEntorno } from '@obravecina/adapters-gcp';
 import {
+  crearIdentidadBetterAuth,
+  opcionesIdentidadDesdeEntorno,
+  RepositorioPanelPostgrest,
   crearAlmacenFotosSeaweedFs,
   crearIaFija,
   NotificadorConsola,
@@ -37,8 +43,10 @@ import {
   RepositorioTemasPostgrest,
   crearOrigenPedidoLocal,
 } from '@obravecina/adapters-local';
-import { parametro, valorVigente } from '@obravecina/domain';
+import { numeroVigente, parametro, valorVigente } from '@obravecina/domain';
 import type {
+  IdentidadFuncionarios,
+  RepositorioPanel,
   AlmacenFotos,
   LlmProvider,
   Notificador,
@@ -100,7 +108,7 @@ const POR_NUBE: Record<Nube, { readonly [P in Puerto]: Eleccion[P] }> = {
 };
 
 /**
- * Las variables que exige cada adaptador. Los que todavía no existen (`gcs`, `better-auth` y
+ * Las variables que exige cada adaptador. Los que todavía no existen (`gcs` y
  * `ses`) suman las suyas cuando se implementen.
  */
 const VARIABLES: { readonly [P in Puerto]: Partial<Record<Eleccion[P], readonly string[]>> } = {
@@ -199,6 +207,8 @@ export function validarEntorno(entorno: Entorno): Eleccion {
 
 export interface Contenedor {
   readonly eleccion: Eleccion;
+  identidad(): IdentidadFuncionarios | undefined;
+  repositorioPanel(): RepositorioPanel;
   repositorioPuntos(): RepositorioPuntos;
   repositorioCapturas(): RepositorioCapturas;
   repositorioDetectores(): RepositorioDetectores;
@@ -250,6 +260,19 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
 
   return {
     eleccion,
+    identidad: unaVez(() => {
+      const segundos = numeroVigente('panel.sesion_max_horas') * 3600;
+      if (eleccion.identidad === 'amplify')
+        return new IdentidadAmplify(opcionesIdentidadAmplifyDesdeEntorno(entorno, segundos));
+      // No montar un panel efímero si el stack local aún no tiene identidad persistente.
+      if (!entorno['BETTER_AUTH_SECRET'] || !entorno['DATABASE_URL']) return undefined;
+      return crearIdentidadBetterAuth(opcionesIdentidadDesdeEntorno(entorno, segundos));
+    }),
+    repositorioPanel: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioPanelPostgrest(postgrest())
+        : new RepositorioPanelAmplify(backend()),
+    ),
     repositorioPuntos: unaVez(() =>
       eleccion.datos === 'postgrest'
         ? new RepositorioPuntosPostgrest(postgrest())

@@ -344,3 +344,16 @@ it('FR-035 SC-010: la purga de Amplify no salta filas al revocar la primera pág
   expect(await identidad.purgarSesionesVencidas(ahora)).toBe(101);
   expect(sesiones.map((s) => s.id)).toEqual(['1']);
 });
+
+it('FR-022: la parte del código de Amplify por sí sola no permite entrar y solo se persiste el hash del código completo', async () => {
+  const { emitirRecuperacion, parteGestionada } = await import('./recuperacion.js');
+  const original = crypto.randomUUID();
+  const { codigos, filas } = emitirRecuperacion('a', [original]);
+  expect(codigos).toHaveLength(1);
+  expect(parteGestionada(codigos[0]!)).toBe(original);
+  expect(parteGestionada(original)).toBeNull();
+  expect(filas).toEqual([
+    { funcionario_id: 'a', resumen: expect.stringMatching(/^[a-f0-9]{64}$/) },
+  ]);
+  expect(JSON.stringify(filas)).not.toContain(original);
+});

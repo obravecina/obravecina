@@ -1,3 +1,9 @@
+import type {
+  ActividadPanel,
+  AuditoriaReinicio,
+  PerfilPanel,
+  RepositorioPanel,
+} from '@obravecina/ports';
 import { createHmac } from 'node:crypto';
 import type {
   AmbitoClave,
@@ -1181,5 +1187,61 @@ export class RepositorioGruposPostgrest implements RepositorioGrupos {
     );
     if (!r.ok) throw new ErrorDatos('la decisión del grupo', codigoError(r.cuerpo));
     return filas(r.cuerpo).length === 1;
+  }
+}
+
+export class RepositorioPanelPostgrest implements RepositorioPanel {
+  readonly #cliente: ClientePostgrest;
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+  async #pedir(
+    metodo: string,
+    tabla: string,
+    filtros: Record<string, string>,
+    cuerpo?: unknown,
+    prefer?: string,
+  ) {
+    const r = await this.#cliente.pedir(
+      metodo,
+      tabla,
+      new URLSearchParams(filtros),
+      cuerpo,
+      prefer,
+    );
+    if (!r.ok) throw new ErrorDatos(tabla, codigoError(r.cuerpo));
+    return r.cuerpo;
+  }
+  async perfil(id: string) {
+    const cuerpo = await this.#pedir('GET', 'perfil_sesion_panel', { id: 'eq.' + id });
+    return filas<PerfilPanel>(cuerpo)[0] ?? null;
+  }
+  async actividad(id: string) {
+    const cuerpo = await this.#pedir('GET', 'actividad_panel', {
+      funcionario_id: 'eq.' + id,
+      select: 'inicio,ultimo_uso',
+    });
+    const fila = filas<{ inicio: string; ultimo_uso: string }>(cuerpo)[0];
+    return fila ? { inicio: new Date(fila.inicio), ultimoUso: new Date(fila.ultimo_uso) } : null;
+  }
+  async registrar(id: string, a: ActividadPanel) {
+    await this.#pedir(
+      'POST',
+      'actividad_panel',
+      { on_conflict: 'funcionario_id' },
+      { funcionario_id: id, inicio: a.inicio.toISOString(), ultimo_uso: a.ultimoUso.toISOString() },
+      'resolution=merge-duplicates',
+    );
+  }
+  async activar(id: string) {
+    await this.#pedir(
+      'PATCH',
+      'funcionarios',
+      { id: 'eq.' + id, estado: 'eq.invitado' },
+      { estado: 'activo' },
+    );
+  }
+  async auditar(entrada: AuditoriaReinicio) {
+    await this.#pedir('POST', 'auditoria', {}, entrada);
   }
 }

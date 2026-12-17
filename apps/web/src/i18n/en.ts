@@ -199,7 +199,10 @@ export const en: Catalogo = {
       coordinadas_max_telefonos:
         'Number of different phones above which it is not treated as coordination.',
     },
+    auditoria: { conservacion_anios: 'Years to retain names in the audit log.' },
     panel: {
+      sesion_inactividad_min: 'Minutes of inactivity before sign-out.',
+      sesion_max_horas: 'Maximum session length in hours.',
       nota_rechazo_max_caracteres:
         'Maximum length of a rejection’s internal note, in characters. Can only go down.',
       respuesta_max_caracteres:

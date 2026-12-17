@@ -221,6 +221,9 @@ it('FR-001 FR-002 FR-003 FR-022: alta obligatoria con TOTP real, recuperación v
   expect(sesion.status).toBe(200);
   expect(await sesion.text()).not.toMatch(/codigos|secreto/);
   expect(await (await iniciar({})).json()).toEqual({ paso: 'codigo' });
+  const siguiente = await iniciar({ codigo: totp(info.secreto) });
+  expect(siguiente.status).toBe(200);
+  expect(await siguiente.json()).not.toHaveProperty('codigos');
   const recuperacion = { recuperacion: codigos[0] };
   const recuperada = await iniciar(recuperacion);
   expect(recuperada.status).toBe(200);

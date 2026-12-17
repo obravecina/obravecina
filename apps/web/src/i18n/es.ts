@@ -204,7 +204,10 @@ export const es = {
       coordinadas_max_telefonos:
         'Teléfonos distintos a partir de los cuales no se considera coordinación.',
     },
+    auditoria: { conservacion_anios: 'Años de conservación del nombre en la auditoría.' },
     panel: {
+      sesion_inactividad_min: 'Minutos sin actividad antes del cierre de sesión.',
+      sesion_max_horas: 'Duración máxima de la sesión en horas.',
       nota_rechazo_max_caracteres:
         'Largo máximo de la nota interna de un rechazo, en caracteres. Solo puede bajar.',
       respuesta_max_caracteres:

@@ -1,5 +1,5 @@
 begin;
-select plan(6);
+select plan(7);
 select has_view('public', 'perfil_sesion_panel', 'FR-001: el servidor consulta el perfil de la sesión');
 select ok(exists (
   select 1 from pg_class where oid = to_regclass('public.perfil_sesion_panel')
@@ -17,6 +17,9 @@ insert into public.funcionarios(id,nombre,municipalidad_id,correo,estado)
 insert into public.roles_funcionario(funcionario_id,municipalidad_id,rol)
  values ('prueba-sesion','00000000-0000-4000-8000-0000000000bb','administracion'),
         ('prueba-sesion','00000000-0000-4000-8000-0000000000aa','lectura');
+select ok(not has_table_privilege('authenticated','public.recuperacion_panel','SELECT,INSERT,UPDATE,DELETE')
+  and not has_table_privilege('anon','public.recuperacion_panel','SELECT,INSERT,UPDATE,DELETE'),
+  'FR-022: el cliente no accede a los resúmenes de recuperación');
 set local role service_role;
 select results_eq($$select rol from public.perfil_sesion_panel where id='prueba-sesion'$$,
   $$values ('lectura'::text)$$,'FR-001: nunca toma el rol de otra municipalidad');
