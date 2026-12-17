@@ -1,7 +1,15 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { numeroVigente, RESERVA_VENCE_MS } from '@obravecina/domain';
-import type { ProveedorClaves, RegistroCron, Reloj, RepositorioCapturas } from '@obravecina/ports';
+import type {
+  AlmacenFotos,
+  ProveedorClaves,
+  RegistroCron,
+  Reloj,
+  RepositorioCapturas,
+  RepositorioDetectores,
+} from '@obravecina/ports';
+import { revisarCaptura } from '../difuminado/revision.js';
 import { problema } from '../problema.js';
 
 /**
@@ -55,6 +63,41 @@ export function tareaReservasVencidas(capturas: RepositorioCapturas): TareaCron 
   return {
     nombre: 'reservas_vencidas',
     correr: (ahora) => capturas.vencerReservas(new Date(ahora.getTime() - RESERVA_VENCE_MS)),
+  };
+}
+
+/** Lote máximo de la revisión pendiente (D-38). El pedido de Amplify corta a los 60 s. */
+export const LIMITE_REVISION_MS = 50_000;
+
+export interface OpcionesRevisionesPendientes {
+  readonly capturas: RepositorioCapturas;
+  readonly almacen: AlmacenFotos;
+  readonly reloj: Reloj;
+  readonly detectores?: RepositorioDetectores;
+  /** En las pruebas, sustituye la revisión real y puede avanzar el reloj. */
+  readonly revisar?: (id: string) => Promise<void>;
+}
+
+/**
+ * Reintenta las capturas que quedaron en cuarentena sin revisar (T036; D-38; FR-009).
+ * El lote se detiene antes de empezar otra foto cuando ya pasaron 50 s.
+ */
+export function tareaRevisionesPendientes(opciones: OpcionesRevisionesPendientes): TareaCron {
+  return {
+    nombre: 'revisiones_pendientes',
+    async correr(ahora) {
+      const limite = ahora.getTime() + LIMITE_REVISION_MS;
+      const pendientes = await opciones.capturas.pendientesRevision();
+      let hechas = 0;
+      for (const captura of pendientes) {
+        if (opciones.reloj.ahora().getTime() >= limite) break;
+        if (opciones.revisar) await opciones.revisar(captura.id);
+        else await revisarCaptura(captura.id, opciones);
+        const despues = await opciones.capturas.obtener(captura.id);
+        if (despues?.estado === 'revisada') hechas++;
+      }
+      return hechas;
+    },
   };
 }
 

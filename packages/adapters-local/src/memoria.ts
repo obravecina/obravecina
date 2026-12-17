@@ -21,6 +21,7 @@ import {
   type RectanguloMapa,
   type RepositorioPuntos,
   type ResultadoReserva,
+  type RevisionCaptura,
   type SubidaFirmada,
   type TipoFoto,
 } from '@obravecina/ports';
@@ -150,6 +151,29 @@ export class RepositorioCapturasEnMemoria implements RepositorioCapturas {
     this.#porId.set(id, { ...c, estado: a });
     return true;
   }
+
+  async pendientesRevision(): Promise<readonly Captura[]> {
+    return [...this.#porId.values()]
+      .filter((c) => c.estado === 'en_cuarentena' && c.revisadaEn === undefined)
+      .sort((a, b) => a.enviadaEn.getTime() - b.enviadaEn.getTime())
+      .map((c) => ({ ...c }));
+  }
+
+  async guardarRevision(id: string, revision: RevisionCaptura): Promise<boolean> {
+    const c = this.#porId.get(id);
+    if (!c || c.estado !== 'en_cuarentena' || c.revisadaEn !== undefined) return false;
+    this.#porId.set(id, {
+      ...c,
+      estado: 'revisada',
+      objeto: revision.objeto,
+      zonasServidor: revision.zonasServidor,
+      corregidaEnServidor: revision.corregidaEnServidor,
+      versionDetectoresSrv: revision.versionDetectoresSrv,
+      revisadaEn: new Date(revision.revisadaEn),
+      ...(revision.placasBajoMeta !== undefined && { placasBajoMeta: revision.placasBajoMeta }),
+    });
+    return true;
+  }
 }
 
 interface SubidaPendiente {
@@ -192,6 +216,18 @@ export class AlmacenFotosEnMemoria implements AlmacenFotos {
   async leer(objeto: string): Promise<Uint8Array | undefined> {
     const b = this.#objetos.get(objeto);
     return b && new Uint8Array(b);
+  }
+
+  async guardar(objeto: string, contenido: Uint8Array, tipo: TipoFoto): Promise<void> {
+    if (!esObjetoFotoValido(objeto)) throw new Error('Clave de foto no válida (D-08)');
+    if (tipo !== 'image/webp' && tipo !== 'image/jpeg') throw new Error('tipo de foto no válido');
+    if (contenido.byteLength === 0) throw new Error('archivo vacío');
+    this.#objetos.set(objeto, new Uint8Array(contenido));
+  }
+
+  async borrar(objeto: string): Promise<void> {
+    if (!esObjetoFotoValido(objeto)) throw new Error('Clave de foto no válida (D-08)');
+    this.#objetos.delete(objeto);
   }
 
   readonly #lecturas = new Map<string, { objeto: string; expiraEn: number }>();

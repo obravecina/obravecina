@@ -15,6 +15,7 @@ import type {
   RectanguloMapa,
   RepositorioPuntos,
   ResultadoReserva,
+  RevisionCaptura,
 } from '@obravecina/ports';
 
 /**
@@ -279,7 +280,7 @@ export class RepositorioPuntosPostgrest implements RepositorioPuntos {
 // ---------------------------------------------------------------------------------------------
 
 const COLUMNAS_CAPTURA =
-  'id,punto_id,capturada_en,enviada_en,modo_guia,captura_manual,ubicacion_imprecisa,enviada_desde_cola,id_anonimo_dia,estado,objeto,zonas_auto,zonas_vecino,version_detectores_tel,placas_bajo_meta';
+  'id,punto_id,capturada_en,enviada_en,modo_guia,captura_manual,ubicacion_imprecisa,enviada_desde_cola,id_anonimo_dia,estado,objeto,zonas_auto,zonas_vecino,version_detectores_tel,placas_bajo_meta,zonas_servidor,corregida_en_servidor,version_detectores_srv,revisada_en';
 
 interface FilaCaptura {
   id: string;
@@ -297,6 +298,10 @@ interface FilaCaptura {
   zonas_vecino?: number | null;
   version_detectores_tel?: string | null;
   placas_bajo_meta?: boolean | null;
+  zonas_servidor?: number | null;
+  corregida_en_servidor?: boolean | null;
+  version_detectores_srv?: string | null;
+  revisada_en?: string | null;
 }
 
 function aCaptura(f: FilaCaptura): Captura {
@@ -316,6 +321,10 @@ function aCaptura(f: FilaCaptura): Captura {
     ...(f.zonas_vecino != null && { zonasVecino: f.zonas_vecino }),
     ...(f.version_detectores_tel != null && { versionDetectoresTel: f.version_detectores_tel }),
     ...(f.placas_bajo_meta != null && { placasBajoMeta: f.placas_bajo_meta }),
+    ...(f.zonas_servidor != null && { zonasServidor: f.zonas_servidor }),
+    ...(f.corregida_en_servidor != null && { corregidaEnServidor: f.corregida_en_servidor }),
+    ...(f.version_detectores_srv != null && { versionDetectoresSrv: f.version_detectores_srv }),
+    ...(f.revisada_en != null && { revisadaEn: new Date(f.revisada_en) }),
   };
 }
 
@@ -414,6 +423,47 @@ export class RepositorioCapturasPostgrest implements RepositorioCapturas {
       'return=representation',
     );
     if (!r.ok) throw new ErrorDatos('el cambio de estado de la captura', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
+  }
+
+  async pendientesRevision(): Promise<readonly Captura[]> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'capturas',
+      consulta({
+        select: COLUMNAS_CAPTURA,
+        estado: 'eq.en_cuarentena',
+        revisada_en: 'is.null',
+        order: 'enviada_en.asc',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lista de revisiones pendientes', codigoError(r.cuerpo));
+    return filas<FilaCaptura>(r.cuerpo).map(aCaptura);
+  }
+
+  async guardarRevision(id: string, revision: RevisionCaptura): Promise<boolean> {
+    if (!UUID.test(id)) return false;
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'capturas',
+      consulta({
+        id: `eq.${id}`,
+        estado: 'eq.en_cuarentena',
+        revisada_en: 'is.null',
+        select: 'id',
+      }),
+      {
+        estado: 'revisada',
+        objeto: revision.objeto,
+        zonas_servidor: revision.zonasServidor,
+        corregida_en_servidor: revision.corregidaEnServidor,
+        version_detectores_srv: revision.versionDetectoresSrv,
+        revisada_en: revision.revisadaEn.toISOString(),
+        ...(revision.placasBajoMeta !== undefined && { placas_bajo_meta: revision.placasBajoMeta }),
+      },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el guardado de la revisión', codigoError(r.cuerpo));
     return filas(r.cuerpo).length === 1;
   }
 }

@@ -1118,3 +1118,29 @@ evaluación.
   del servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
   `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (27 pasan). `pnpm test:db` no
   corrió aquí: esta máquina no tiene Docker. El CI del PR lo ejecuta.
+
+## 2026-12-17 — Historia 4 de la 002
+
+Rama `feat/002-us4-revision-servidor`. Ejecutado por Grok Build. Pruebas primero (T030 a
+T032). No se desplegó nada. T043 y T037 siguen sin marcar: falta la muestra privada de
+evaluación.
+
+- **T030:** una captura sin `revisada_en` no entra a `cola_moderacion`. `anon` no lee
+  capturas en cuarentena ni la cola.
+- **T031:** una foto con una cara sin cubrir sale corregida y marcada; el objeto de
+  `cuarentena/` se borra; el EXIF no queda en el archivo guardado; se registran las
+  versiones de los detectores y los conteos.
+- **T032:** el cron reintenta las capturas en cuarentena sin revisar y corta el lote a los
+  50 s.
+- **T033:** la migración `migrations/20261217033000_capturas_revision.sql` agrega las
+  columnas de revisión, el estado `revisada` y la vista de la cola. Conserva las
+  transiciones del código anterior. RLS con `(select auth.uid())`, sin `SECURITY DEFINER`.
+- **T034:** `detector-node.ts` carga los mismos ONNX y verifica el manifiesto.
+  `lienzo-sharp.ts` decodifica y vuelve a codificar sin metadatos.
+- **T035:** `POST /v1/capturas/{id}/confirmar` revisa la foto, guarda solo la versión de
+  `revisadas/`, borra el objeto recibido y marca "corregida en servidor" si hizo falta.
+- **T036:** `/api/cron` reintenta las revisiones pendientes en lotes de 50 s.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (543 pasan, 62 omitidas),
+  `pnpm test:db` (10 archivos, 162 pruebas), build del servidor, build de la web con
+  `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
+  (27 pasan).

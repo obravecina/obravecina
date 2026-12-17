@@ -10,6 +10,7 @@ import {
   ZONA_HORARIA_PAIS,
 } from '@obravecina/domain';
 import type { Captura, SubidaFirmada } from '@obravecina/ports';
+import { revisarCaptura } from '../../difuminado/revision.js';
 import { sinRegistroDeCuerpo } from '../../middleware/sin-registro-de-cuerpo.js';
 import { problema } from '../../problema.js';
 import type { DependenciasV1 } from './dependencias.js';
@@ -157,7 +158,12 @@ export function crearRutasCapturas(d: DependenciasV1) {
       if (!captura || !propia || captura.estado === 'vencida') {
         return problema(c, 404, 'captura_no_encontrada', 'Not Found');
       }
-      if (captura.estado !== 'reservada') return c.body(null, 202);
+      if (captura.estado !== 'reservada') {
+        if (captura.estado === 'en_cuarentena' && captura.revisadaEn === undefined) {
+          await revisarCaptura(captura.id, d);
+        }
+        return c.body(null, 202);
+      }
 
       if (!(await d.almacen.existe(captura.objeto))) {
         return problema(c, 409, 'archivo_no_recibido', 'Conflict');
@@ -165,10 +171,13 @@ export function crearRutasCapturas(d: DependenciasV1) {
       if (!(await d.capturas.cambiarEstado(captura.id, 'reservada', 'en_cuarentena'))) {
         // Otro pedido la cambió entretanto: confirmada (202) o vencida por el cron (404).
         const ahora = await d.capturas.obtener(captura.id);
-        if (ahora?.estado !== 'en_cuarentena') {
+        if (ahora?.estado !== 'en_cuarentena' && ahora?.estado !== 'revisada') {
           return problema(c, 404, 'captura_no_encontrada', 'Not Found');
         }
       }
+      // D-38: quita metadatos, revisa con los mismos detectores y borra el objeto recibido.
+      // Si la revisión no termina, queda en cuarentena para el cron (FR-009).
+      await revisarCaptura(captura.id, d);
       return c.body(null, 202);
     });
 }
