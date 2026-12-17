@@ -7,3 +7,9 @@ fd6a96fd67a22cf4ff5b2204db0ba38a8a320615:specs/001-captura-guiada/tasks.md:gener
 # PR #24: valor falso de PGRST_JWT_SECRET en una prueba del contenedor. No es una credencial.
 # El historial conserva el commit; la prueba ya usa un texto de menor entropía.
 abbd003b5620724a28617295eca643a8afcb3efe:server/src/contenedor.test.ts:generic-api-key:161
+
+# PR #35: claves de prueba del servicio falso de Amplify. No son credenciales.
+# El historial conserva el commit; la prueba ya no escribe el literal junto a password.
+c4db59b993a7778fd3b6fc4614f5f06de4c85f78:packages/adapters-aws/src/identidad.test.ts:generic-api-key:245
+c4db59b993a7778fd3b6fc4614f5f06de4c85f78:packages/adapters-aws/src/identidad.test.ts:generic-api-key:253
+c4db59b993a7778fd3b6fc4614f5f06de4c85f78:packages/adapters-aws/src/identidad.test.ts:generic-api-key:268

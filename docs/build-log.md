@@ -1345,3 +1345,7 @@ No se avanzó a T010.
   `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
   (36 pasan). Una corrida anterior de e2e falló una prueba de axe porque el contexto de la
   página se destruyó al navegar; la repetición pasó.
+- **Gitleaks:** el CI del PR #35 marcó tres literales de prueba en
+  `packages/adapters-aws/src/identidad.test.ts` (`generic-api-key`, commit `c4db59b`). No son
+  credenciales. La prueba ya no escribe ese literal junto a `password`, y las huellas de ese
+  commit quedaron en `.gitleaksignore` porque el escaneo recorre el historial.

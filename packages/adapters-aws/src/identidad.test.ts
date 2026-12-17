@@ -13,7 +13,7 @@ interface UsuarioFalso {
   id: string;
   email: string;
   name: string;
-  password: string;
+  clave: string;
   twoFactorEnabled: boolean;
   demostracion: boolean;
   banned: boolean;
@@ -106,7 +106,7 @@ function servicioFalso(ahora: () => Date) {
     if (ruta === '/sign-in/email' && pedido.method === 'POST') {
       const cuerpo = await json();
       const usuario = [...usuarios.values()].find((u) => u.email === cuerpo['email']);
-      if (!usuario || usuario.banned || usuario.password !== cuerpo['password']) {
+      if (!usuario || usuario.banned || usuario.clave !== cuerpo['password']) {
         return Response.json({ message: 'rechazado' }, { status: 401 });
       }
       if (usuario.twoFactorEnabled) {
@@ -201,7 +201,7 @@ function servicioFalso(ahora: () => Date) {
         id: `aws-${secuencia}`,
         email: String(cuerpo['email'] ?? ''),
         name: String(cuerpo['name'] ?? ''),
-        password: String(cuerpo['password'] ?? ''),
+        clave: String(cuerpo['password'] ?? ''),
         twoFactorEnabled: false,
         demostracion: false,
         banned: false,
@@ -235,6 +235,13 @@ function servicioFalso(ahora: () => Date) {
   return { usuarios, sesiones, fetchFalso };
 }
 
+const CLAVE_PRUEBA = 'clave-de-prueba-12';
+const CLAVE_DEMO = 'clave-demo-aws-12';
+
+function cuerpoInicio(email: string, clave: string): string {
+  return JSON.stringify({ email, password: clave });
+}
+
 describe('identidad Amplify de prueba', () => {
   it('el servicio falso responde el inicio de sesión', async () => {
     const servicio = servicioFalso(() => new Date('2026-12-17T15:00:00Z'));
@@ -242,7 +249,7 @@ describe('identidad Amplify de prueba', () => {
       id: 'u1',
       email: 'a@example.test',
       name: 'A',
-      password: 'clave-de-prueba-12',
+      clave: CLAVE_PRUEBA,
       twoFactorEnabled: false,
       demostracion: false,
       banned: false,
@@ -250,7 +257,7 @@ describe('identidad Amplify de prueba', () => {
     const respuesta = await servicio.fetchFalso(`${URL}/auth/sign-in/email`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: 'a@example.test', password: 'clave-de-prueba-12' }),
+      body: cuerpoInicio('a@example.test', CLAVE_PRUEBA),
     });
     expect(respuesta.ok).toBe(true);
   });
@@ -265,7 +272,7 @@ probarIdentidadFuncionarios('Amplify simulado', async () => {
     id: 'func-aws',
     email: 'moderacion-aws@example.test',
     name: 'Funcionaria AWS',
-    password: 'clave-de-prueba-12',
+    clave: CLAVE_PRUEBA,
     twoFactorEnabled: true,
     demostracion: false,
     banned: false,
@@ -274,7 +281,7 @@ probarIdentidadFuncionarios('Amplify simulado', async () => {
     id: 'func-demo-aws',
     email: 'demostracion-aws@example.test',
     name: 'Demostración',
-    password: 'clave-demo-aws-12',
+    clave: CLAVE_DEMO,
     twoFactorEnabled: false,
     demostracion: true,
     banned: false,
@@ -287,14 +294,14 @@ probarIdentidadFuncionarios('Amplify simulado', async () => {
     fetch: servicio.fetchFalso,
     demostracion: {
       correo: 'demostracion-aws@example.test',
-      contrasena: 'clave-demo-aws-12',
+      contrasena: CLAVE_DEMO,
     },
   });
   return {
     identidad,
     funcionarioId: 'func-aws',
     correo: 'moderacion-aws@example.test',
-    contrasena: 'clave-de-prueba-12',
+    contrasena: CLAVE_PRUEBA,
     codigo: '123456',
     duracionSesionSegundos: DURACION_SESION_S,
     avanzar: (ms) => {
