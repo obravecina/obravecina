@@ -8,13 +8,37 @@ import { VitePWA } from 'vite-plugin-pwa';
 const puertoApi = process.env.OBRAVECINA_API_PORT ?? '8787';
 const puertoWeb = process.env.PORT ? Number(process.env.PORT) : 5173;
 
+/** Aislamiento de origen y CSP sin orígenes externos para modelos y WASM (D-35, D-36). */
+const cabecerasApp = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'credentialless',
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    // 'unsafe-inline': el preámbulo de React Refresh en desarrollo. Sin orígenes externos.
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    // ws/wss: el cliente de Vite en desarrollo; los modelos y el WASM siguen en 'self'.
+    "connect-src 'self' ws: wss:",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+  ].join('; '),
+};
+
 export default defineConfig({
   server: {
     port: puertoWeb,
     strictPort: true,
+    headers: cabecerasApp,
     proxy: {
       '/api': `http://127.0.0.1:${puertoApi}`,
     },
+  },
+  preview: {
+    headers: cabecerasApp,
   },
   plugins: [
     react(),

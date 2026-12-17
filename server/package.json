@@ -17,7 +17,9 @@
     "@obravecina/adapters-local": "workspace:*",
     "@obravecina/domain": "workspace:*",
     "@obravecina/ports": "workspace:*",
-    "hono": "^5.0.2"
+    "hono": "^5.0.2",
+    "onnxruntime-node": "^1.31.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

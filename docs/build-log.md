@@ -1035,3 +1035,36 @@ creó ningún recurso de AWS.
 - Aplicar el CORS nuevo (GET y POST) al bucket de `preview` con `crear-bucket.sh`.
 - Una reserva `vencida` bloquea ese punto el resto del día para ese teléfono. Si en el campo
   molesta, habría que permitir `vencida → reservada` (cambio de data-model.md).
+
+## 2026-12-17: fases 1 y 2 de la 002, base del difuminado
+
+Rama `feat/002-base-difuminado`. Ejecutado por Grok Build. Pruebas primero (T005 a T007). No se
+desplegó nada.
+
+- **T001:** `onnxruntime-web` en la web, `onnxruntime-node` y `sharp` en el servidor, y
+  `fast-check` en `edge-blur`. `pnpm-workspace.yaml` permite los builds nativos de
+  `onnxruntime-node`, `protobufjs` y `sharp`. El script de la muestra también usa esas dos
+  dependencias desde la raíz.
+- **T002 y T013:** plantilla en `docs/modelos/README.md` y tarjetas de YuNet (MIT) y LPD-YuNet
+  (Apache-2.0, atribución a WATRIX). `open-image-models` queda documentado sin publicar pesos:
+  el código es MIT y los pesos no declaran licencia. Los ONNX vigentes están en
+  `apps/web/public/modelos/`.
+- **T003:** `pnpm modelos:obtener` descarga y verifica el SHA-256 del manifiesto. Si el archivo
+  ya coincide, no vuelve a bajarlo.
+- **T004:** COOP `same-origin` y COEP `credentialless` en la API y en Vite. La CSP deja
+  `script-src` y `connect-src` en el propio origen. En desarrollo, Vite necesita
+  `'unsafe-inline'` por el preámbulo de React Refresh y `ws:`/`wss:` por su cliente; no abre
+  orígenes externos para modelos ni WASM.
+- **T005 a T011:** `edge-blur` tiene puertos, margen, NMS, mosaicos, tratamiento y
+  `procesarFoto`. Las pruebas de propiedades y de contrato usan los valores por defecto del
+  catálogo. El resultado `ok` ahora lleva `archivo`, `tipoMime`, `zonasAuto`, `zonasVecino` y
+  `versionDetectores`. El difuminado falso de la 001 usa esa forma y sigue fuera del build.
+- **T012:** manifiesto con las huellas de `caras-2023mar` y `placas-2023mar`. La migración
+  `migrations/20261217014500_detectores.sql` crea `detectores` con lectura pública y un solo
+  vigente por nombre. `tests/db/detectores.test.sql` lo comprueba. `pnpm test:db` pasó: 9
+  archivos y 153 pruebas.
+- **T043:** no se midió. Falta la muestra privada de evaluación (D-39). Quedó la nota de relevo
+  en `tasks.md`.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (519 pasan, 62 omitidas), build
+  del servidor, build de la web con `VITE_DIFUMINADO_FALSO=1` y
+  `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e` (19 pasan).

@@ -39,11 +39,13 @@ describe('cajas (FR-002)', () => {
         fc.integer({ min: 4, max: 80 }),
         fc.integer({ min: 4, max: 80 }),
         (anchoImagen, altoImagen, x, y, ancho, alto) => {
+          const x0 = x % Math.max(1, anchoImagen - 4);
+          const y0 = y % Math.max(1, altoImagen - 4);
           const zona: Rect = {
-            x: x % Math.max(1, anchoImagen - 2),
-            y: y % Math.max(1, altoImagen - 2),
-            ancho: Math.min(ancho, anchoImagen),
-            alto: Math.min(alto, altoImagen),
+            x: x0,
+            y: y0,
+            ancho: Math.min(ancho, anchoImagen - x0),
+            alto: Math.min(alto, altoImagen - y0),
           };
           const cubierto = aplicarMargen(zona, MARGEN_PCT, anchoImagen, altoImagen);
           const esperado = recorteEsperado(zona, anchoImagen, altoImagen);
@@ -78,7 +80,9 @@ describe('cajas (FR-002)', () => {
         ),
         (muestras) => {
           const aisladas: Caja[] = muestras.map((m, i) =>
-            caja(m.x + i * 80, m.y, m.ancho, m.alto, { confianza: m.confianza }),
+            caja((i % 6) * 80, Math.floor(i / 6) * 80, m.ancho, m.alto, {
+              confianza: m.confianza,
+            }),
           );
           const unidas = nms(aisladas, UMBRAL_IOU_NMS);
           expect(unidas).toHaveLength(aisladas.length);

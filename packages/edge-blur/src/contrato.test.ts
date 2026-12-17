@@ -123,9 +123,9 @@ class LienzoReferencia implements Lienzo {
         for (let py = y; py < yb; py++) {
           for (let px = x; px < xb; px++) {
             const i = (py * imagen.ancho + px) * 4;
-            r += imagen.datos[i]!;
-            g += imagen.datos[i + 1]!;
-            b += imagen.datos[i + 2]!;
+            r += imagen.datos[i] ?? 0;
+            g += imagen.datos[i + 1] ?? 0;
+            b += imagen.datos[i + 2] ?? 0;
             n++;
           }
         }
@@ -165,9 +165,9 @@ class LienzoReferencia implements Lienzo {
             const px = x + dx;
             if (px < 0 || px >= imagen.ancho) continue;
             const i = (py * imagen.ancho + px) * 4;
-            sr += copia[i]!;
-            sg += copia[i + 1]!;
-            sb += copia[i + 2]!;
+            sr += copia[i] ?? 0;
+            sg += copia[i + 1] ?? 0;
+            sb += copia[i + 2] ?? 0;
             n++;
           }
         }
@@ -192,10 +192,10 @@ class LienzoReferencia implements Lienzo {
         const sx = Math.min(imagen.ancho - 1, Math.floor(x / escala));
         const si = (sy * imagen.ancho + sx) * 4;
         const di = (y * ancho + x) * 4;
-        datos[di] = imagen.datos[si]!;
-        datos[di + 1] = imagen.datos[si + 1]!;
-        datos[di + 2] = imagen.datos[si + 2]!;
-        datos[di + 3] = imagen.datos[si + 3]!;
+        datos[di] = imagen.datos[si] ?? 0;
+        datos[di + 1] = imagen.datos[si + 1] ?? 0;
+        datos[di + 2] = imagen.datos[si + 2] ?? 0;
+        datos[di + 3] = imagen.datos[si + 3] ?? 0;
       }
     }
     return { ancho, alto, datos };
@@ -203,9 +203,11 @@ class LienzoReferencia implements Lienzo {
 
   async codificar(
     imagen: ImagenRGBA,
-    _formato: 'webp' | 'jpeg',
-    _calidad: number,
+    formato: 'webp' | 'jpeg',
+    calidad: number,
   ): Promise<Uint8Array> {
+    if (formato !== 'webp' && formato !== 'jpeg') throw new Error('formato');
+    if (calidad <= 0) throw new Error('calidad');
     const encabezado = new Uint8Array(12);
     encabezado.set([0x4f, 0x56, 0x57, 0x50]); // OVWP: contenedor de prueba sin EXIF/XMP/IPTC
     const vista = new DataView(encabezado.buffer);
@@ -255,7 +257,8 @@ describe('contrato edge-blur (FR-002, FR-006, FR-007, FR-017)', () => {
     });
     expect(resultado.estado).toBe('ok');
     if (resultado.estado !== 'ok') return;
-    const texto = Buffer.from(resultado.archivo).toString('latin1');
+    let texto = '';
+    for (const byte of resultado.archivo) texto += String.fromCharCode(byte);
     expect(texto).not.toContain('Exif');
     expect(texto).not.toContain('http://ns.adobe.com/xap/');
     expect(texto).not.toContain('Photoshop 3.0');

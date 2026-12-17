@@ -53,10 +53,16 @@ describe('mosaicos (FR-003, FR-017)', () => {
         const ox = mosaicos.map((m) => m.x).filter((x, i, xs) => xs.indexOf(x) === i);
         const oy = mosaicos.map((m) => m.y).filter((y, i, ys) => ys.indexOf(y) === i);
         for (let i = 1; i < ox.length; i++) {
-          expect(ox[i]! - ox[i - 1]!).toBeLessThanOrEqual(paso);
+          const actual = ox[i];
+          const previo = ox[i - 1];
+          if (actual === undefined || previo === undefined) throw new Error('origen de mosaico');
+          expect(actual - previo).toBeLessThanOrEqual(paso);
         }
         for (let i = 1; i < oy.length; i++) {
-          expect(oy[i]! - oy[i - 1]!).toBeLessThanOrEqual(paso);
+          const actual = oy[i];
+          const previo = oy[i - 1];
+          if (actual === undefined || previo === undefined) throw new Error('origen de mosaico');
+          expect(actual - previo).toBeLessThanOrEqual(paso);
         }
       }
       for (let y = 0; y < alto; y += Math.max(1, Math.floor(alto / 17))) {
