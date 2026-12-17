@@ -34,7 +34,7 @@ function preparar() {
   identidad.registrar({ id: 'a', correo, nombre: 'Ana', contrasena, codigo });
   const perfiles = new Map(['a', 'b'].map((id) => [id, perfil(id)]));
   const actividad = new Map<string, ActividadPanel>();
-  const auditar = vi.fn(async (_entrada: unknown) => {});
+  const auditar = vi.fn<(entrada: unknown) => Promise<void>>().mockResolvedValue(undefined);
   const registros: unknown[] = [];
   const datos = {
     perfil: async (id: string) => perfiles.get(id) ?? null,
@@ -85,7 +85,7 @@ function cookieDe(r: Response) {
   const linea = r.headers.get('set-cookie') ?? '';
   expect(linea).toMatch(/HttpOnly/i);
   expect(linea).toMatch(/SameSite=Strict/i);
-  return linea.split(';')[0]!;
+  return linea.split(';')[0] ?? '';
 }
 
 it('FR-001 FR-003 SC-002: sin contraseña válida ni TOTP no hay credencial ni datos', async () => {
@@ -119,6 +119,7 @@ it('FR-004 FR-034 SC-010: el uso no mueve el inicio ni alarga las 12 h, cerrar r
     demostracion: false,
     funcionarioPrueba: false,
     venceEn,
+    inactivaEn: new Date(AHORA.getTime() + 30 * minuto).toISOString(),
   });
   for (let i = 1; i <= 36; i++) {
     avanzar(20);
@@ -192,7 +193,7 @@ function totp(secreto: string) {
   const paso = Buffer.alloc(8);
   paso.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
   const mac = createHmac('sha1', clave).update(paso).digest();
-  return String((mac.readUInt32BE(mac[19]! & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
+  return String((mac.readUInt32BE(mac.readUInt8(19) & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
 
 it(

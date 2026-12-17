@@ -1,3 +1,4 @@
+import { Entrar } from './panel/Entrar.js';
 import { numeroVigente } from '@obravecina/domain';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,8 +26,11 @@ const enviar = async (entrada: EntradaCola) =>
   });
 
 export function App() {
-  const { t } = useTranslation();
   const ruta = useRuta();
+  return /^\/panel(?:\/|$)/.test(ruta) ? <Entrar /> : <Vecinos ruta={ruta} />;
+}
+function Vecinos({ ruta }: { ruta: string }) {
+  const { t } = useTranslation();
   const [vencidas, setVencidas] = useState(0);
   const [vencidasDifuminado, setVencidasDifuminado] = useState(0);
   const [reintento, setReintento] = useState<FotoDifuminada>();

@@ -6,6 +6,29 @@ export const en: Catalogo = {
     nombre: 'ObraVecina',
     titulo: 'ObraVecina: have your say on public works in your neighborhood',
   },
+  panel: {
+    titulo: 'Municipal dashboard',
+    entrar: 'Sign in',
+    continuar: 'Continue',
+    correo: 'Email',
+    contrasena: 'Password',
+    codigo: '6-digit code',
+    configurar: 'Add this key to your authenticator app and enter the code it shows.',
+    verificar: 'Open your authenticator app and enter the current code.',
+    recuperar: 'Use a recovery code',
+    recuperacion: 'Recovery code',
+    volver: 'Back',
+    guardados: 'I saved my codes',
+    guardar:
+      'Save these codes somewhere safe. You will only see them once and each code works once.',
+    codigos: 'Recovery codes',
+    cerrar: 'Sign out',
+    activa: 'Signed in',
+    espera: 'Checking…',
+    privacidad: 'Session privacy',
+    aviso:
+      'The sign-in service stores your IP address and browser for account security only. Only authorized staff responsible for security can see them. Sessions last up to {{horas}} hours. This information is deleted when you sign out or, after expiry, by the next cleanup, every {{intervalo}} hours. It is not used for analytics or copied to the audit log.',
+  },
   inicio: {
     instrucciones: 'Take a photo from a fixed point and tell us what you think of the work.',
     sinCuenta: 'You don’t need to create an account.',
@@ -102,6 +125,11 @@ export const en: Catalogo = {
     },
   },
   errores: {
+    panel: {
+      credenciales_invalidas: 'Check your email, password and code.',
+      sin_sesion: 'Your session expired. Please sign in again.',
+      conexion: 'Could not reach the dashboard. Please try again.',
+    },
     difuminado: {
       modelo_no_carga: 'We could not load the models that blur the photo.',
       huella_invalida: 'The blur models do not match the published ones.',

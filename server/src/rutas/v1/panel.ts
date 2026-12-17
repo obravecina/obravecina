@@ -25,14 +25,19 @@ export interface OpcionesPanel {
   readonly origen?: OrigenPedido;
 }
 
-function publica(p: PerfilPanel, s: SesionFuncionario) {
+function publica(p: PerfilPanel, s: SesionFuncionario, ahora: Date) {
+  const vence = Math.min(s.venceEn.getTime(), vencePanel(p, s.inicio));
+  const minutos = numeroVigente('panel.sesion_inactividad_min', {
+    municipalidad: p.inactividadMin,
+  });
   return {
     funcionarioId: p.id,
     municipalidadId: p.municipalidadId,
     rol: p.rol,
     demostracion: s.demostracion,
     funcionarioPrueba: p.funcionarioPrueba,
-    venceEn: new Date(Math.min(s.venceEn.getTime(), vencePanel(p, s.inicio))).toISOString(),
+    venceEn: new Date(vence).toISOString(),
+    inactivaEn: new Date(Math.min(vence, ahora.getTime() + minutos * 60000)).toISOString(),
   };
 }
 
@@ -91,7 +96,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
         ({ cookie, sesion, codigos } = alta);
       }
       const ahora = reloj.ahora();
-      const vista = publica(p, sesion);
+      const vista = publica(p, sesion, ahora);
       const segundos = Math.floor((Date.parse(vista.venceEn) - ahora.getTime()) / 1000);
       if (
         !cookie ||
@@ -118,7 +123,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
   });
 
   app.use('*', exigirSegundoFactor(opciones));
-  app.get('/sesion', (c) => c.json(publica(c.get('perfil'), c.get('sesion'))));
+  app.get('/sesion', (c) => c.json(publica(c.get('perfil'), c.get('sesion'), reloj.ahora())));
   app.post('/funcionarios/:id/reiniciar-segundo-factor', async (c) => {
     const actor = c.get('perfil');
     const id = c.req.param('id');

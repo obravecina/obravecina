@@ -7,6 +7,30 @@ export const es = {
     nombre: 'ObraVecina',
     titulo: 'ObraVecina: opina sobre las obras de tu barrio',
   },
+  panel: {
+    titulo: 'Panel municipal',
+    entrar: 'Entrar',
+    continuar: 'Continuar',
+    correo: 'Correo electrónico',
+    contrasena: 'Contraseña',
+    codigo: 'Código de 6 dígitos',
+    configurar:
+      'Añade esta clave a tu aplicación de autenticación y escribe el código que aparezca.',
+    verificar: 'Abre tu aplicación de autenticación e introduce el código actual.',
+    recuperar: 'Usar un código de recuperación',
+    recuperacion: 'Código de recuperación',
+    volver: 'Volver',
+    guardados: 'Ya los guardé',
+    guardar:
+      'Guarda estos códigos en un lugar seguro. Solo se muestran ahora y cada uno sirve una vez.',
+    codigos: 'Códigos de recuperación',
+    cerrar: 'Cerrar sesión',
+    activa: 'Sesión iniciada',
+    espera: 'Verificando…',
+    privacidad: 'Privacidad de la sesión',
+    aviso:
+      'El servicio de inicio de sesión guarda tu dirección IP y tu navegador solo para la seguridad de tu cuenta. Solo el personal autorizado de seguridad tiene acceso. La sesión dura hasta {{horas}} horas. Los datos se borran al cerrar sesión o, si vence, a más tardar en la siguiente limpieza, cada {{intervalo}} horas. No se usan para analítica ni se copian a la auditoría.',
+  },
   inicio: {
     instrucciones: 'Toma una foto desde un punto fijo y cuéntanos qué te parece la obra.',
     sinCuenta: 'No necesitas crear una cuenta.',
@@ -105,6 +129,11 @@ export const es = {
     },
   },
   errores: {
+    panel: {
+      credenciales_invalidas: 'Revisa el correo, la contraseña y el código.',
+      sin_sesion: 'La sesión venció. Vuelve a entrar.',
+      conexion: 'No pudimos conectar con el panel. Inténtalo de nuevo.',
+    },
     difuminado: {
       modelo_no_carga: 'No pudimos cargar los modelos para difuminar la foto.',
       huella_invalida: 'Los modelos de difuminado no coinciden con los publicados.',

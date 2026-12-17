@@ -1,0 +1,76 @@
+.panel-acceso {
+  max-width: 31rem;
+  margin: 0 auto;
+  padding: 1rem;
+  color: #132f29;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+.panel-acceso header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #09583c;
+}
+.panel-acceso h1 {
+  font-size: 1.8rem;
+  margin: 1.25rem 0 1rem;
+}
+.panel-acceso aside {
+  background: #eef6f3;
+  border-left: 0.25rem solid #0b6646;
+  padding: 0.9rem 1rem;
+  font-size: 0.9375rem;
+}
+.panel-acceso aside p {
+  margin: 0.3rem 0 0;
+}
+.panel-acceso label {
+  display: block;
+  font-weight: 600;
+  margin: 1rem 0;
+}
+.panel-acceso code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.panel-acceso input,
+.panel-acceso button {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  border: 1px solid #507369;
+  border-radius: 0.4rem;
+  padding: 0.65rem;
+  margin-top: 0.35rem;
+  min-height: 2.8rem;
+}
+.panel-acceso button {
+  background: #09583c;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel-acceso header button {
+  width: auto;
+  margin: 0 0 0 0.25rem;
+}
+.panel-acceso button[aria-pressed='false'],
+.panel-acceso button.secundario {
+  color: #09583c;
+  background: white;
+}
+.panel-acceso :focus-visible {
+  outline: 3px solid #1267b8;
+  outline-offset: 2px;
+}
+.panel-acceso [role='alert'] {
+  color: #9e221c;
+  font-weight: 600;
+}
+.panel-acceso button:disabled {
+  cursor: wait;
+  background: #465c55;
+  color: white;
+}

@@ -350,7 +350,7 @@ it('FR-022: la parte del código de Amplify por sí sola no permite entrar y sol
   const original = crypto.randomUUID();
   const { codigos, filas } = emitirRecuperacion('a', [original]);
   expect(codigos).toHaveLength(1);
-  expect(parteGestionada(codigos[0]!)).toBe(original);
+  expect(parteGestionada(codigos[0] ?? '')).toBe(original);
   expect(parteGestionada(original)).toBeNull();
   expect(filas).toEqual([
     { funcionario_id: 'a', resumen: expect.stringMatching(/^[a-f0-9]{64}$/) },

@@ -66,7 +66,7 @@ test('FR-001 FR-003: el código erróneo no da acceso y se puede reintentar y ce
   await codigo.fill('000000');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByText('Cerrar sesión')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toHaveCount(0);
   await codigo.fill('000001');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
