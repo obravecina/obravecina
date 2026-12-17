@@ -21,6 +21,8 @@
     "test:contrato:aws": "OBRAVECINA_CONTRATO_AWS=1 vitest run packages/adapters-aws/src/backend.contrato packages/adapters-aws/src/fotos.contrato packages/adapters-aws/src/ia-bedrock.contrato",
     "test:contrato:vertex": "vitest run packages/adapters-gcp/src/ia-vertex.contrato",
     "parametros:generar": "tsx tools/parametros/generar-migracion.ts",
+    "modelos:obtener": "tsx tools/modelos/obtener.ts",
+    "evaluacion:muestra": "tsx tools/evaluacion/muestra.ts",
     "build": "pnpm -r build"
   },
   "devDependencies": {
@@ -36,7 +38,9 @@
     "fake-indexeddb": "^6.2.9",
     "fast-check": "^4.11.0",
     "globals": "^17.15.0",
+    "onnxruntime-node": "^1.31.1",
     "prettier": "^3.10.2",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "catalog:",
     "typescript-eslint": "^8.75.0",

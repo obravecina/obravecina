@@ -34,6 +34,8 @@ export function crearApp(opciones: OpcionesApp = {}) {
     secureHeaders({
       contentSecurityPolicy: {
         defaultSrc: ["'self'"],
+        // Modelos y WASM solo desde este origen (D-35, D-36). 'wasm-unsafe-eval' no abre un origen.
+        scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
         connectSrc,
         imgSrc: ["'self'", 'data:', 'blob:'],
         mediaSrc: ["'self'", 'blob:'],
@@ -45,6 +47,8 @@ export function crearApp(opciones: OpcionesApp = {}) {
       strictTransportSecurity: 'max-age=63072000; includeSubDomains',
       xFrameOptions: 'DENY',
       referrerPolicy: 'no-referrer',
+      crossOriginOpenerPolicy: 'same-origin',
+      crossOriginEmbedderPolicy: 'credentialless',
     }),
   );
 

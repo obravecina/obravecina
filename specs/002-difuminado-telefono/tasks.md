@@ -33,10 +33,10 @@ del catálogo (001/research.md D-17), y las pruebas usan sus valores por defecto
 
 ## Phase 1: Setup
 
-- [ ] T001 Agregar `onnxruntime-web` a `apps/web/package.json`, `onnxruntime-node` y `sharp` a `server/package.json`, y `fast-check` a `packages/edge-blur/package.json` (plan.md, Technical Context).
-- [ ] T002 [P] Crear `docs/modelos/README.md` con la plantilla de tarjeta de modelo (origen, licencia, datos de entrenamiento, versión, SHA-256, métricas en el conjunto de evaluación) según research.md D-31.
-- [ ] T003 [P] Crear `tools/modelos/obtener.ts` y el script `pnpm modelos:obtener`: descarga los ONNX de la versión vigente a `apps/web/public/modelos/`, verifica cada SHA-256 contra `packages/edge-blur/src/manifiesto.ts` y falla si no coincide (research.md D-36).
-- [ ] T004 [P] Agregar a la respuesta de las rutas de la app las cabeceras `Cross-Origin-Opener-Policy: same-origin` y `Cross-Origin-Embedder-Policy: credentialless`, y en la CSP `script-src` y `connect-src` sin orígenes externos para modelos y WASM, en `server/src/app.ts` y en la configuración de Vite (research.md D-35 y D-36).
+- [x] T001 Agregar `onnxruntime-web` a `apps/web/package.json`, `onnxruntime-node` y `sharp` a `server/package.json`, y `fast-check` a `packages/edge-blur/package.json` (plan.md, Technical Context).
+- [x] T002 [P] Crear `docs/modelos/README.md` con la plantilla de tarjeta de modelo (origen, licencia, datos de entrenamiento, versión, SHA-256, métricas en el conjunto de evaluación) según research.md D-31.
+- [x] T003 [P] Crear `tools/modelos/obtener.ts` y el script `pnpm modelos:obtener`: descarga los ONNX de la versión vigente a `apps/web/public/modelos/`, verifica cada SHA-256 contra `packages/edge-blur/src/manifiesto.ts` y falla si no coincide (research.md D-36).
+- [x] T004 [P] Agregar a la respuesta de las rutas de la app las cabeceras `Cross-Origin-Opener-Policy: same-origin` y `Cross-Origin-Embedder-Policy: credentialless`, y en la CSP `script-src` y `connect-src` sin orígenes externos para modelos y WASM, en `server/src/app.ts` y en la configuración de Vite (research.md D-35 y D-36).
 
 ---
 
@@ -46,18 +46,18 @@ del catálogo (001/research.md D-17), y las pruebas usan sus valores por defecto
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T005 [P] Pruebas de propiedades en `packages/edge-blur/src/cajas.test.ts` con el nombre `FR-002`: el margen agrega `difuminado.margen_pct` por lado y se recorta a la imagen; la unión (NMS con IoU de 0,4) nunca pierde una caja aislada; las coordenadas de mosaico vuelven bien a la foto original.
-- [ ] T006 [P] Pruebas en `packages/edge-blur/src/mosaicos.test.ts` con los nombres `FR-003` y `FR-017`: los mosaicos de 640 px con 25% de traslape cubren toda la foto; la detección corre sobre la resolución original antes de reducir.
-- [ ] T007 [P] Batería de contrato de `edge-blur` en `packages/edge-blur/src/contrato.test.ts`, con las seis garantías de contracts/edge-blur.md y nombres `FR-002`, `FR-006`, `FR-007` y `FR-017`, usando un `Detector` falso y un `Lienzo` de referencia en memoria.
+- [x] T005 [P] Pruebas de propiedades en `packages/edge-blur/src/cajas.test.ts` con el nombre `FR-002`: el margen agrega `difuminado.margen_pct` por lado y se recorta a la imagen; la unión (NMS con IoU de 0,4) nunca pierde una caja aislada; las coordenadas de mosaico vuelven bien a la foto original.
+- [x] T006 [P] Pruebas en `packages/edge-blur/src/mosaicos.test.ts` con los nombres `FR-003` y `FR-017`: los mosaicos de 640 px con 25% de traslape cubren toda la foto; la detección corre sobre la resolución original antes de reducir.
+- [x] T007 [P] Batería de contrato de `edge-blur` en `packages/edge-blur/src/contrato.test.ts`, con las seis garantías de contracts/edge-blur.md y nombres `FR-002`, `FR-006`, `FR-007` y `FR-017`, usando un `Detector` falso y un `Lienzo` de referencia en memoria.
 
 ### Implementación
 
-- [ ] T008 Crear `packages/edge-blur/src/puertos.ts` con `Detector`, `Lienzo`, `ImagenRGBA`, `Caja` y `Rect` exactamente como en contracts/edge-blur.md.
-- [ ] T009 [P] Implementar `packages/edge-blur/src/cajas.ts` (margen, recorte y NMS) hasta que pase T005.
-- [ ] T010 [P] Implementar `packages/edge-blur/src/mosaicos.ts` (D-32) hasta que pase T006.
-- [ ] T011 Implementar `packages/edge-blur/src/tratamiento.ts` (pixelado de `max(8 px, lado/8)` más desenfoque de `max(6 px, lado/10)`, D-33) y `procesarFoto` en `packages/edge-blur/src/index.ts` (detectar, difuminar, reducir a `difuminado.lado_max_px`, codificar en WebP 0,8 y bajar hasta 0,6 si pasa de 700 KB, D-34), conservando `puedeSubirse`, hasta que pase T007.
-- [ ] T012 Crear `packages/edge-blur/src/manifiesto.ts` con nombre, versión y SHA-256 de cada modelo vigente, y la migración `migrations/0006_detectores.sql` con la tabla de data-model.md `detectores` (`nombre`, `version`, `sha256`, `estado`), con lectura pública y un solo `vigente` por nombre.
-- [ ] T013 Documentar los modelos en `docs/modelos/caras-yunet.md` y `docs/modelos/placas.md` según research.md D-31, con la licencia verificada de punta a punta (código, pesos y origen): LPD-YuNet de OpenCV Zoo (Apache-2.0, con su LICENSE y atribución) como candidato de placas, y open-image-models solo medido en local, sin publicar sus pesos, mientras no tengan licencia declarada. Sin entrenar ningún detector. Publicar los primeros ONNX con su huella en el manifiesto de T012.
+- [x] T008 Crear `packages/edge-blur/src/puertos.ts` con `Detector`, `Lienzo`, `ImagenRGBA`, `Caja` y `Rect` exactamente como en contracts/edge-blur.md.
+- [x] T009 [P] Implementar `packages/edge-blur/src/cajas.ts` (margen, recorte y NMS) hasta que pase T005.
+- [x] T010 [P] Implementar `packages/edge-blur/src/mosaicos.ts` (D-32) hasta que pase T006.
+- [x] T011 Implementar `packages/edge-blur/src/tratamiento.ts` (pixelado de `max(8 px, lado/8)` más desenfoque de `max(6 px, lado/10)`, D-33) y `procesarFoto` en `packages/edge-blur/src/index.ts` (detectar, difuminar, reducir a `difuminado.lado_max_px`, codificar en WebP 0,8 y bajar hasta 0,6 si pasa de 700 KB, D-34), conservando `puedeSubirse`, hasta que pase T007.
+- [x] T012 Crear `packages/edge-blur/src/manifiesto.ts` con nombre, versión y SHA-256 de cada modelo vigente, y la migración `migrations/0006_detectores.sql` con la tabla de data-model.md `detectores` (`nombre`, `version`, `sha256`, `estado`), con lectura pública y un solo `vigente` por nombre.
+- [x] T013 Documentar los modelos en `docs/modelos/caras-yunet.md` y `docs/modelos/placas.md` según research.md D-31, con la licencia verificada de punta a punta (código, pesos y origen): LPD-YuNet de OpenCV Zoo (Apache-2.0, con su LICENSE y atribución) como candidato de placas, y open-image-models solo medido en local, sin publicar sus pesos, mientras no tengan licencia declarada. Sin entrenar ningún detector. Publicar los primeros ONNX con su huella en el manifiesto de T012.
 - [ ] T043 Medición temprana, justo después de T013 y antes del conjunto de 200 fotos: medir LPD-YuNet en local con una muestra de 20 a 30 fotos de evaluación con placas peruanas (del bucket privado, D-39), con el script mínimo `tools/evaluacion/muestra.ts` y el comando `pnpm evaluacion:muestra` (que luego reutiliza T037), y publicar el resultado tal cual en `docs/modelos/placas.md` (cobertura por placa legible, tamaño de placa y tiempo).
 
 **Checkpoint**: `edge-blur` completo y probado con detectores falsos.
@@ -220,3 +220,12 @@ Task: "T031 server/src/rutas/v1/capturas.revision.test.ts"     # US4, pruebas
 | FR-016 | T020, T031 |
 | FR-017 | T006, T007 |
 | FR-018 | T041 (T043 y T037 publican el resultado medido) |
+
+## Notas de relevo
+
+T043 no se midió: la muestra de 20 a 30 fotos de evaluación con placas (D-39) no está en esta
+máquina. `pnpm evaluacion:muestra` ya existe y falla si falta `OBRAVECINA_EVALUACION_MUESTRA`.
+Cuando Marco deje la carpeta, hay que correr el comando y publicar el JSON tal cual en
+`docs/modelos/placas.md`. El resto de la fase 1 y de la fase 2 (T001 a T013) quedó hecho.
+La migración real es `migrations/20261217014500_detectores.sql`; `0006_detectores.sql` solo
+marca el orden (ADR 0004).

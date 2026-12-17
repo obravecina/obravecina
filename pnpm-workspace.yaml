@@ -8,6 +8,9 @@ catalog:
 
 allowBuilds:
   esbuild: true
+  onnxruntime-node: true
+  protobufjs: true
+  sharp: true
 
 # tar 7.x tiene vulnerabilidades altas sin arreglo en esa línea; entra por
 # @aws-amplifygen3/adapter-nodejs → @vercel/nft → @mapbox/node-pre-gyp, que pide ^7.4.0

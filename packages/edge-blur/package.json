@@ -12,6 +12,8 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
+    "@obravecina/domain": "workspace:*",
+    "fast-check": "^4.11.0",
     "typescript": "catalog:"
   }
 }

@@ -50,7 +50,16 @@ describe('API', () => {
     expect(csp).toContain("default-src 'self'");
     expect(csp).toMatch(new RegExp(`connect-src 'self' ${BACKEND.replaceAll('.', '\\.')}`));
     expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'");
     expect(csp).not.toContain('*');
+    expect(csp).not.toMatch(/script-src[^;]*https?:/);
+    expect(csp).not.toMatch(/connect-src[^;]*https?:\/\/(?!backend-de-prueba\.example)/);
+  });
+
+  it('aísla el origen para los hilos de WASM (D-35)', async () => {
+    const res = await app().request('/api/salud');
+    expect(res.headers.get('cross-origin-opener-policy')).toBe('same-origin');
+    expect(res.headers.get('cross-origin-embedder-policy')).toBe('credentialless');
   });
 
   it('sin URL de backend, connect-src queda en self', async () => {
