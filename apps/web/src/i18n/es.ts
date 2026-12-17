@@ -90,6 +90,14 @@ export const es = {
     revision: 'Revisa la foto protegida antes de enviarla.',
     enviar: 'Enviar',
     fotoProtegida: 'Foto protegida',
+    lienzo: 'Foto protegida: toca una zona para difuminarla',
+    zonasAyuda:
+      'Toca una zona para difuminarla. Arrastra para cambiar el tamaño. Con el teclado, las flechas mueven el punto, Enter agrega una zona y Retroceso deshace la última.',
+    zonasVecino: 'Zonas que agregaste: {{n}}',
+    deshacer: 'Deshacer',
+    pendiente:
+      'La foto quedó guardada en este teléfono y se difuminará cuando sea posible. No se envió.',
+    pendientesVencidas: 'Se borraron {{n}} fotos que no se pudieron difuminar a tiempo.',
     placasBajoMeta: {
       aviso: 'Esta versión puede no detectar todas las placas. Toca las que veas para cubrirlas.',
     },

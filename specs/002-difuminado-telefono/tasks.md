@@ -100,14 +100,14 @@ queda pendiente en el espacio privado del sitio hasta `difuminado.pendiente_max_
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T022 [P] [US3] Prueba en `apps/web/src/workers/verificacion-modelos.test.ts` con el nombre `FR-008`: un modelo con otra huella se rechaza antes de cargarse; un modelo servido desde otro origen se rechaza.
-- [ ] T023 [P] [US3] Prueba en `apps/web/src/cola/pendientes-difuminar.test.ts` con el nombre `FR-007`: la foto original va a OPFS y nunca a la galería ni a `cola_envio`; reintenta cuando los modelos vuelven; a las 24 h se borra y emite el aviso.
-- [ ] T024 [P] [US3] Prueba e2e en `tests/e2e/falla-cerrada.spec.ts` con el nombre `FR-007` y SC-005: con el modelo alterado o la red de modelos cortada, no sale ningún pedido de subida; aparece el aviso de foto pendiente.
+- [x] T022 [P] [US3] Prueba en `apps/web/src/workers/verificacion-modelos.test.ts` con el nombre `FR-008`: un modelo con otra huella se rechaza antes de cargarse; un modelo servido desde otro origen se rechaza.
+- [x] T023 [P] [US3] Prueba en `apps/web/src/cola/pendientes-difuminar.test.ts` con el nombre `FR-007`: la foto original va a OPFS y nunca a la galería ni a `cola_envio`; reintenta cuando los modelos vuelven; a las 24 h se borra y emite el aviso.
+- [x] T024 [P] [US3] Prueba e2e en `tests/e2e/falla-cerrada.spec.ts` con el nombre `FR-007` y SC-005: con el modelo alterado o la red de modelos cortada, no sale ningún pedido de subida; aparece el aviso de foto pendiente.
 
 ### Implementation for User Story 3
 
-- [ ] T025 [US3] Implementar en `apps/web/src/workers/difuminado.worker.ts` la descarga desde `/modelos/`, la verificación SHA-256 con `crypto.subtle` contra `manifiesto.ts` y la Cache Storage `modelos-v<n>` (data-model.md, teléfono), hasta que pase T022.
-- [ ] T026 [US3] Implementar `apps/web/src/cola/pendientes-difuminar.ts` con OPFS e IndexedDB según data-model.md (teléfono, `pendientes_difuminar`: `id`, `punto_codigo`, `capturada_en`, `intentos`), los reintentos y el borrado al cumplir `difuminado.pendiente_max_horas`, hasta que pasen T023 y T024.
+- [x] T025 [US3] Implementar en `apps/web/src/workers/difuminado.worker.ts` la descarga desde `/modelos/`, la verificación SHA-256 con `crypto.subtle` contra `manifiesto.ts` y la Cache Storage `modelos-v<n>` (data-model.md, teléfono), hasta que pase T022.
+- [x] T026 [US3] Implementar `apps/web/src/cola/pendientes-difuminar.ts` con OPFS e IndexedDB según data-model.md (teléfono, `pendientes_difuminar`: `id`, `punto_codigo`, `capturada_en`, `intentos`), los reintentos y el borrado al cumplir `difuminado.pendiente_max_horas`, hasta que pasen T023 y T024.
 
 **Checkpoint**: US1 y US3 juntas cumplen el principio I en el teléfono.
 
@@ -122,12 +122,12 @@ las suyas.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T027 [P] [US2] Prueba en `packages/edge-blur/src/zonas-vecino.test.ts` con el nombre `FR-005`: las zonas del vecino reciben el mismo tratamiento y margen; deshacer quita solo las del vecino.
-- [ ] T028 [P] [US2] Prueba e2e en `tests/e2e/zonas-vecino.spec.ts` con el nombre `FR-005`: tocar agrega una zona, "deshacer" la quita y las automáticas no se pueden quitar; se puede hacer con teclado.
+- [x] T027 [P] [US2] Prueba en `packages/edge-blur/src/zonas-vecino.test.ts` con el nombre `FR-005`: las zonas del vecino reciben el mismo tratamiento y margen; deshacer quita solo las del vecino.
+- [x] T028 [P] [US2] Prueba e2e en `tests/e2e/zonas-vecino.spec.ts` con el nombre `FR-005`: tocar agrega una zona, "deshacer" la quita y las automáticas no se pueden quitar; se puede hacer con teclado.
 
 ### Implementation for User Story 2
 
-- [ ] T029 [US2] Agregar las zonas del vecino a `apps/web/src/difuminado/` (tocar, arrastrar para ajustar el tamaño, deshacer y alternativa con teclado) y pasarlas como `zonasVecino` a `procesarFoto`, hasta que pasen T027 y T028.
+- [x] T029 [US2] Agregar las zonas del vecino a `apps/web/src/difuminado/` (tocar, arrastrar para ajustar el tamaño, deshacer y alternativa con teclado) y pasarlas como `zonasVecino` a `procesarFoto`, hasta que pasen T027 y T028.
 
 ---
 
@@ -236,3 +236,7 @@ T012 ni a la de revisión de la historia 4: van en
 `migrations/20261217020100_detectores_bajo_meta.sql` y
 `migrations/20261217020101_capturas_difuminado.sql`. Mientras no se mida SC-002, el detector
 de placas publicado queda `bajo_meta` y el aviso de FR-018 aparece.
+
+Historias 3 y 2 (T022 a T029) quedaron hechas. T043 sigue sin marcar. La caché de modelos
+usa `modelos-v1`. Las fotos sin difuminar viven en OPFS `pendientes/<id>` y en IndexedDB
+`pendientes_difuminar`; la versión de la base del teléfono pasó a 3.

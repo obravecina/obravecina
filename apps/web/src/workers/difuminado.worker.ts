@@ -12,6 +12,7 @@ import {
   type Detector,
   type ImagenRGBA,
   type ParametrosDifuminado,
+  type Rect,
   type ResultadoDifuminado,
   type TipoZona,
 } from '@obravecina/edge-blur';
@@ -19,6 +20,7 @@ import * as ort from 'onnxruntime-web';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import mjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
 import { LienzoOffscreen } from './lienzo-offscreen.js';
+import { cargarModeloVerificado, ErrorModelo } from './verificacion-modelos.js';
 
 ort.env.wasm.wasmPaths = { wasm: wasmUrl, mjs: mjsUrl };
 ort.env.wasm.numThreads = self.crossOriginIsolated
@@ -36,6 +38,7 @@ export type PedidoWorker =
       readonly datos: Uint8ClampedArray;
       readonly parametros: ParametrosDifuminado;
       readonly placasBajoMeta: boolean;
+      readonly zonasVecino?: readonly Rect[];
     };
 
 export type RespuestaWorker =
@@ -59,20 +62,8 @@ function tensorBgr(imagen: ImagenRGBA, ancho: number, alto: number): ort.Tensor 
   return new ort.Tensor('float32', datos, [1, 3, alto, ancho]);
 }
 
-async function huella(bytes: ArrayBuffer): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function modeloVerificado(archivo: string, sha256: string): Promise<Uint8Array> {
-  const url = new URL(`/modelos/${archivo}`, self.location.origin);
-  if (url.origin !== self.location.origin) throw new Error('origen');
-  const respuesta = await fetch(url);
-  if (!respuesta.ok) throw new Error('modelo');
-  const bytes = await respuesta.arrayBuffer();
-  if ((await huella(bytes)) !== sha256) throw new Error('huella');
-  return new Uint8Array(bytes);
-}
+/** Versión de la caché de modelos: cambia cuando cambia el manifiesto publicado. */
+const VERSION_CACHE_MODELOS = '1';
 
 async function sesion(bytes: Uint8Array): Promise<ort.InferenceSession> {
   const opciones: ort.InferenceSession.SessionOptions = {
@@ -122,11 +113,24 @@ function cargar(): Promise<DetectorWeb> {
     const caras = modelosVigentes.find((m) => m.nombre === 'caras');
     const placas = modelosVigentes.find((m) => m.nombre === 'placas');
     if (!caras || !placas) throw new Error('manifiesto');
-    const [bytesCaras, bytesPlacas] = await Promise.all([
-      modeloVerificado(caras.archivo, caras.sha256),
-      modeloVerificado(placas.archivo, placas.sha256),
+    const origenPagina = self.location.origin;
+    const [sesionCaras, sesionPlacas] = await Promise.all([
+      cargarModeloVerificado({
+        modelo: caras,
+        origenPagina,
+        versionCache: VERSION_CACHE_MODELOS,
+        caches,
+        cargarSesion: sesion,
+      }),
+      cargarModeloVerificado({
+        modelo: placas,
+        origenPagina,
+        versionCache: VERSION_CACHE_MODELOS,
+        caches,
+        cargarSesion: sesion,
+      }),
     ]);
-    return new DetectorWeb(await sesion(bytesCaras), await sesion(bytesPlacas));
+    return new DetectorWeb(sesionCaras, sesionPlacas);
   })().catch((error: unknown) => {
     detector = undefined;
     throw error;
@@ -142,11 +146,15 @@ self.onmessage = (evento: MessageEvent<PedidoWorker>) => {
         await cargar();
         const respuesta: RespuestaWorker = { tipo: 'listo', id: pedido.id };
         self.postMessage(respuesta);
-      } catch {
+      } catch (error) {
+        const motivo =
+          error instanceof ErrorModelo && error.motivo === 'huella_invalida'
+            ? 'huella_invalida'
+            : 'modelo_no_carga';
         const respuesta: RespuestaWorker = {
           tipo: 'resultado',
           id: pedido.id,
-          resultado: { estado: 'error', motivo: 'modelo_no_carga' },
+          resultado: { estado: 'error', motivo },
         };
         self.postMessage(respuesta);
       }
@@ -163,7 +171,7 @@ self.onmessage = (evento: MessageEvent<PedidoWorker>) => {
       modelo = await cargar();
     } catch (error) {
       const motivo =
-        error instanceof Error && error.message === 'huella'
+        error instanceof ErrorModelo && error.motivo === 'huella_invalida'
           ? 'huella_invalida'
           : 'modelo_no_carga';
       const respuesta: RespuestaWorker = {
@@ -185,6 +193,7 @@ self.onmessage = (evento: MessageEvent<PedidoWorker>) => {
       lienzo: new LienzoOffscreen(),
       parametros: pedido.parametros,
       placasBajoMeta: pedido.placasBajoMeta,
+      ...(pedido.zonasVecino ? { zonasVecino: pedido.zonasVecino } : {}),
     });
     avisar(100);
     const respuesta: RespuestaWorker = { tipo: 'resultado', id: pedido.id, resultado };
