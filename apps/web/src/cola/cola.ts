@@ -30,6 +30,10 @@ export interface NuevaEntradaCola {
   /** La marca de 002: sin ella la foto no entra (FR-012). */
   readonly difuminada: boolean;
   readonly ubicacion: UbicacionCaptura;
+  readonly zonasAuto?: number;
+  readonly zonasVecino?: number;
+  readonly versionDetectoresTel?: string;
+  readonly placasBajoMeta?: boolean;
 }
 
 export interface EntradaCola {
@@ -45,6 +49,10 @@ export interface EntradaCola {
   readonly foto: Blob;
   readonly ubicacion: UbicacionCaptura;
   readonly intentos: number;
+  readonly zonasAuto?: number;
+  readonly zonasVecino?: number;
+  readonly versionDetectoresTel?: string;
+  readonly placasBajoMeta?: boolean;
 }
 
 /** Lo que muestra `/pendientes`: todo menos la ubicación. */
@@ -114,6 +122,12 @@ export async function encolar(
       precisionM: nueva.ubicacion.precisionM,
     },
     intentos: 0,
+    ...(nueva.zonasAuto !== undefined && { zonasAuto: nueva.zonasAuto }),
+    ...(nueva.zonasVecino !== undefined && { zonasVecino: nueva.zonasVecino }),
+    ...(nueva.versionDetectoresTel !== undefined && {
+      versionDetectoresTel: nueva.versionDetectoresTel,
+    }),
+    ...(nueva.placasBajoMeta !== undefined && { placasBajoMeta: nueva.placasBajoMeta }),
   };
   await conAlmacen<undefined>(fabrica, 'readwrite', (almacen) => almacen.add(entrada));
   return entrada.id;
@@ -135,6 +149,12 @@ export async function listar(fabrica: IDBFactory = indexedDB): Promise<Pendiente
         difuminada: e.difuminada,
         foto: e.foto,
         intentos: e.intentos,
+        ...(e.zonasAuto !== undefined && { zonasAuto: e.zonasAuto }),
+        ...(e.zonasVecino !== undefined && { zonasVecino: e.zonasVecino }),
+        ...(e.versionDetectoresTel !== undefined && {
+          versionDetectoresTel: e.versionDetectoresTel,
+        }),
+        ...(e.placasBajoMeta !== undefined && { placasBajoMeta: e.placasBajoMeta }),
       }))
       .sort((a, b) => a.capturadaEn.localeCompare(b.capturadaEn))
   );

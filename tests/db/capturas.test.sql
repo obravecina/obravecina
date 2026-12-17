@@ -14,7 +14,8 @@ select is(
   0, 'FR-004: capturas no tiene ninguna columna de ubicación del vecino');
 select columns_are('public', 'capturas', ARRAY[
   'id', 'punto_id', 'capturada_en', 'enviada_en', 'modo_guia', 'captura_manual',
-  'ubicacion_imprecisa', 'enviada_desde_cola', 'id_anonimo_dia', 'estado', 'objeto'],
+  'ubicacion_imprecisa', 'enviada_desde_cola', 'id_anonimo_dia', 'estado', 'objeto',
+  'zonas_auto', 'zonas_vecino', 'version_detectores_tel', 'placas_bajo_meta'],
   'FR-004: capturas tiene solo las columnas de data-model.md');
 select table_privs_are('public', 'capturas', 'anon', ARRAY[]::text[],
   'anon no tiene privilegios en capturas');

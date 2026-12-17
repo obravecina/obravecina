@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { RUMBO_REF, abrirCamara, denegarOrientacion, orientar, prepararApi } from './apoyo.js';
+import {
+  RUMBO_REF,
+  abrirCamara,
+  denegarOrientacion,
+  enviarFotoProtegida,
+  orientar,
+  prepararApi,
+} from './apoyo.js';
 
 test('FR-010: sin foto aprobada, la guía usa el rumbo y la inclinación de referencia', async ({
   page,
@@ -25,6 +32,7 @@ test('FR-010: sin foto aprobada, la guía usa el rumbo y la inclinación de refe
   expect(api.capturas).toHaveLength(0);
 
   await orientar(page, RUMBO_REF, 0);
+  await enviarFotoProtegida(page);
   await expect(page.getByText('Foto enviada')).toBeVisible();
   expect(api.capturas).toHaveLength(1);
   expect(api.capturas[0]).toMatchObject({ capturaManual: false, modoGuia: 'sin_silueta' });
@@ -47,7 +55,7 @@ test('FR-010: sin brújula y sin silueta, ofrece el disparo manual y mantiene el
   await expect(manual).toBeVisible();
   await expect(aviso).toBeVisible();
   await manual.click();
-
+  await enviarFotoProtegida(page);
   await expect(page.getByText('Foto enviada')).toBeVisible();
   await expect(aviso).toBeVisible();
   expect(api.capturas).toHaveLength(1);

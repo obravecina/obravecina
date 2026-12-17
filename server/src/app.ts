@@ -5,6 +5,7 @@ import { registrarPedidos, type Registrador } from './middleware/sin-registro-de
 import { crearRutaCron, type OpcionesCron } from './rutas/cron.js';
 import { crearRutasCapturas } from './rutas/v1/capturas.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
+import { crearRutasDetectores } from './rutas/v1/detectores.js';
 import { crearRutasMapa, crearRutasPuntos } from './rutas/v1/puntos.js';
 
 /**
@@ -58,6 +59,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
     app.route('/v1/puntos', crearRutasPuntos(opciones.v1));
     app.route('/v1/mapa', crearRutasMapa(opciones.v1));
     app.route('/v1/capturas', crearRutasCapturas(opciones.v1));
+    app.route('/v1/detectores', crearRutasDetectores(opciones.v1));
   }
 
   app.notFound((c) => problema(c, 404, 'no_encontrado', 'Not Found'));

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { CODIGO, abrirCamara, prepararApi } from './apoyo.js';
+import { CODIGO, abrirCamara, enviarFotoProtegida, prepararApi } from './apoyo.js';
 
 test('FR-009: el disparo manual aparece a los 20 s y marca la captura', async ({ page }) => {
   await page.clock.install();
@@ -10,7 +10,7 @@ test('FR-009: el disparo manual aparece a los 20 s y marca la captura', async ({
   await expect(manual).toHaveCount(0);
   await page.clock.fastForward('00:21');
   await manual.click();
-
+  await enviarFotoProtegida(page);
   await expect(page.getByText('Foto enviada')).toBeVisible();
   expect(api.capturas[0]).toMatchObject({ capturaManual: true });
 });

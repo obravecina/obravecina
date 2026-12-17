@@ -70,7 +70,7 @@ class LienzoMinimo implements Lienzo {
     return imagen;
   }
   async codificar(imagen: ImagenRGBA): Promise<Uint8Array> {
-    return imagen.datos;
+    return new Uint8Array(imagen.datos);
   }
 }
 
@@ -92,7 +92,7 @@ describe('FR-018: detector de placas bajo la meta', () => {
     expect(resultado.zonasAuto).toBeGreaterThan(0);
     expect(lienzo.zonas).toBeGreaterThan(0);
     let cambiados = 0;
-    for (let i = 0; i < original.length; i++) if (original[i] !== foto.datos[i]) cambiados++;
+    for (let i = 0; i < original.length; i++) if (original[i] !== resultado.archivo[i]) cambiados++;
     expect(cambiados).toBeGreaterThan(0);
   });
 

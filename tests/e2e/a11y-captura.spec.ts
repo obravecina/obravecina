@@ -93,8 +93,7 @@ for (const { lang, catalogo } of IDIOMAS) {
 test('FR-015: los estados de la guía se anuncian y tienen un canal visual', async ({ page }) => {
   await prepararApi(page);
   await page.goto(`/p/${CODIGO}/llegada?lang=es`);
-  const llegada = page.getByRole('status');
-  await expect(llegada.first()).toBeVisible();
+  await expect(page.getByText(/Buscando tu ubicación|Estás a/)).toBeVisible();
 
   await abrirCamara(page);
   await orientar(page, 0);

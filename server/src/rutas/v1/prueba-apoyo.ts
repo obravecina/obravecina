@@ -3,6 +3,7 @@ import {
   ProveedorClavesEnMemoria,
   RelojFijo,
   RepositorioCapturasEnMemoria,
+  RepositorioDetectoresEnMemoria,
   RepositorioPuntosEnMemoria,
 } from '@obravecina/adapters-local';
 import { desplazar, type PosicionMedida } from '@obravecina/domain';
@@ -53,12 +54,13 @@ export function montar() {
   const reloj = new RelojFijo(AHORA);
   const puntos = new RepositorioPuntosEnMemoria([PUNTO, PUNTO_INACTIVO, PUNTO_CON_SILUETA]);
   const capturas = new RepositorioCapturasEnMemoria();
+  const detectores = new RepositorioDetectoresEnMemoria();
   const claves = new ProveedorClavesEnMemoria();
   const almacen = new AlmacenFotosEnMemoria();
   const entradas: EntradaRegistro[] = [];
   const app = crearApp({
     registrador: (e) => entradas.push(e),
-    v1: { puntos, capturas, claves, almacen, reloj },
+    v1: { puntos, capturas, claves, almacen, reloj, detectores },
   });
   const post = (ruta: string, cuerpo: unknown) =>
     app.request(ruta, {

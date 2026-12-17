@@ -71,6 +71,10 @@ export interface PedidoCaptura {
   readonly desdeCola: boolean;
   readonly tipoMime: TipoFoto;
   readonly bytes: number;
+  readonly zonasAuto?: number;
+  readonly zonasVecino?: number;
+  readonly versionDetectoresTel?: string;
+  readonly placasBajoMeta?: boolean;
 }
 
 /** `PedidoCaptura` del contrato. */
@@ -84,7 +88,17 @@ export function leerPedidoCaptura(cuerpo: unknown): PedidoCaptura | undefined {
     'tipoMime',
     'bytes',
   ];
-  if (!esObjeto(cuerpo) || !tieneClaves(cuerpo, obligatorias, ['capturaManual', 'desdeCola'])) {
+  if (
+    !esObjeto(cuerpo) ||
+    !tieneClaves(cuerpo, obligatorias, [
+      'capturaManual',
+      'desdeCola',
+      'zonasAuto',
+      'zonasVecino',
+      'versionDetectoresTel',
+      'placasBajoMeta',
+    ])
+  ) {
     return;
   }
   const c = cuerpo;
@@ -103,6 +117,25 @@ export function leerPedidoCaptura(cuerpo: unknown): PedidoCaptura | undefined {
   if (!TIPOS.includes(tipoMime as TipoFoto)) return;
   if (!Number.isInteger(bytes) || !enRango(bytes, 1, MAX_BYTES_FOTO)) return;
   if (!esBooleanoOpcional(c['capturaManual']) || !esBooleanoOpcional(c['desdeCola'])) return;
+  if (!esBooleanoOpcional(c['placasBajoMeta'])) return;
+  const zonasAuto = c['zonasAuto'];
+  const zonasVecino = c['zonasVecino'];
+  const version = c['versionDetectoresTel'];
+  if (zonasAuto !== undefined && (!Number.isInteger(zonasAuto) || !enRango(zonasAuto, 0, 10_000))) {
+    return;
+  }
+  if (
+    zonasVecino !== undefined &&
+    (!Number.isInteger(zonasVecino) || !enRango(zonasVecino, 0, 10_000))
+  ) {
+    return;
+  }
+  if (
+    version !== undefined &&
+    (typeof version !== 'string' || version.length < 1 || version.length > 80)
+  ) {
+    return;
+  }
 
   return {
     puntoCodigo,
@@ -114,5 +147,9 @@ export function leerPedidoCaptura(cuerpo: unknown): PedidoCaptura | undefined {
     desdeCola: c['desdeCola'] === true,
     tipoMime: tipoMime as TipoFoto,
     bytes,
+    ...(typeof zonasAuto === 'number' && { zonasAuto }),
+    ...(typeof zonasVecino === 'number' && { zonasVecino }),
+    ...(typeof version === 'string' && { versionDetectoresTel: version }),
+    ...(typeof c['placasBajoMeta'] === 'boolean' && { placasBajoMeta: c['placasBajoMeta'] }),
   };
 }

@@ -49,7 +49,7 @@ describe('FR-016: la cola y la reserva registran el difuminado', () => {
           { status: 201, headers: { 'Content-Type': 'application/json' } },
         );
       }
-      return new Response(null, { status: cuerpos.length === 2 ? 204 : 202 });
+      return new Response(null, { status: cuerpos.length === 2 ? 202 : 204 });
     };
     const entrada = {
       ...nueva(),

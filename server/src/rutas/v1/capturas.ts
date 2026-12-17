@@ -117,6 +117,10 @@ export function crearRutasCapturas(d: DependenciasV1) {
         return reservada(c, previa, await firmar(previa.objeto));
       }
 
+      const vigentes = d.detectores ? await d.detectores.vigentes() : [];
+      const placasBajoMeta = vigentes.some(
+        (detector) => detector.nombre === 'placas' && detector.bajoMeta,
+      );
       const resultado = await d.capturas.reservar({
         puntoId: punto.id,
         capturadaEn: pedido.capturadaEn,
@@ -127,6 +131,13 @@ export function crearRutasCapturas(d: DependenciasV1) {
         objeto: `cuarentena/${crypto.randomUUID()}`,
         enviadaDesdeCola: pedido.desdeCola,
         enviadaEn: ahora,
+        ...(pedido.zonasAuto !== undefined && { zonasAuto: pedido.zonasAuto }),
+        ...(pedido.zonasVecino !== undefined && { zonasVecino: pedido.zonasVecino }),
+        ...(pedido.versionDetectoresTel !== undefined && {
+          versionDetectoresTel: pedido.versionDetectoresTel,
+        }),
+        // FR-018: la marca la pone la versión publicada, no el teléfono.
+        placasBajoMeta: d.detectores ? placasBajoMeta : pedido.placasBajoMeta === true,
       });
       if (!resultado.ok) return problema(c, 409, 'ya_capturado_hoy', 'Conflict');
       return reservada(c, resultado.captura, await firmar(resultado.captura.objeto));

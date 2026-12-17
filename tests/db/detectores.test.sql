@@ -5,8 +5,9 @@ select plan(9);
 select has_table('public', 'detectores', 'existe detectores');
 select ok((select relrowsecurity from pg_class where oid = 'public.detectores'::regclass),
   'detectores tiene RLS');
-select columns_are('public', 'detectores', ARRAY['nombre', 'version', 'sha256', 'estado'],
-  'detectores tiene las columnas de T012');
+select columns_are('public', 'detectores',
+  ARRAY['nombre', 'version', 'sha256', 'estado', 'cobertura_medida', 'bajo_meta'],
+  'detectores tiene las columnas de T012 y T042');
 select table_privs_are('public', 'detectores', 'anon', ARRAY['SELECT'],
   'anon solo lee detectores');
 select table_privs_are('public', 'detectores', 'authenticated', ARRAY['SELECT'],

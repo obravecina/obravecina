@@ -81,6 +81,25 @@ export interface NuevaCaptura {
   readonly enviadaDesdeCola: boolean;
   /** Cuándo llegó el pedido al servidor. */
   readonly enviadaEn: Date;
+  /** Zonas cubiertas por los detectores del teléfono (FR-016). */
+  readonly zonasAuto?: number;
+  /** Zonas que agregó el vecino (FR-016). */
+  readonly zonasVecino?: number;
+  /** Versión de los detectores que corrieron en el teléfono (FR-016). */
+  readonly versionDetectoresTel?: string;
+  /** FR-018: la marca la versión publicada del detector de placas. */
+  readonly placasBajoMeta?: boolean;
+}
+
+export interface DetectorPublicado {
+  readonly nombre: 'caras' | 'placas';
+  readonly version: string;
+  readonly bajoMeta: boolean;
+}
+
+/** Lectura pública de los detectores vigentes (002/data-model.md `detectores`). */
+export interface RepositorioDetectores {
+  vigentes(): Promise<readonly DetectorPublicado[]>;
 }
 
 export interface Captura extends NuevaCaptura {

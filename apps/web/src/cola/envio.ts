@@ -33,7 +33,16 @@ const pedidoJson = (cuerpo: unknown): RequestInit => ({
 export async function enviarEntrada(
   entrada: Pick<
     EntradaCola,
-    'puntoCodigo' | 'ubicacion' | 'capturadaEn' | 'modoGuia' | 'capturaManual' | 'foto'
+    | 'puntoCodigo'
+    | 'ubicacion'
+    | 'capturadaEn'
+    | 'modoGuia'
+    | 'capturaManual'
+    | 'foto'
+    | 'zonasAuto'
+    | 'zonasVecino'
+    | 'versionDetectoresTel'
+    | 'placasBajoMeta'
   >,
   tokenDispositivo: string,
   { fetch: f = fetch, base = '/api', desdeCola = true }: OpcionesEnvio = {},
@@ -51,6 +60,12 @@ export async function enviarEntrada(
         desdeCola,
         tipoMime: entrada.foto.type,
         bytes: entrada.foto.size,
+        ...(entrada.zonasAuto !== undefined && { zonasAuto: entrada.zonasAuto }),
+        ...(entrada.zonasVecino !== undefined && { zonasVecino: entrada.zonasVecino }),
+        ...(entrada.versionDetectoresTel !== undefined && {
+          versionDetectoresTel: entrada.versionDetectoresTel,
+        }),
+        ...(entrada.placasBajoMeta !== undefined && { placasBajoMeta: entrada.placasBajoMeta }),
       }),
     );
     if (RECHAZOS_DEFINITIVOS.has(reserva.status)) return 'rechazada';

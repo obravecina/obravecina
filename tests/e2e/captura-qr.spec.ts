@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { CODIGO, RUMBO_REF, orientar, prepararApi } from './apoyo.js';
+import { CODIGO, RUMBO_REF, enviarFotoProtegida, orientar, prepararApi } from './apoyo.js';
 
 test('FR-001 FR-002: el QR abre la ficha del punto sin cuenta', async ({ page }) => {
   await prepararApi(page);
@@ -37,6 +37,7 @@ test('FR-005 FR-007 FR-011 FR-012: aviso fijo y disparo automático alineado, si
   expect(await page.evaluate(() => 'xr' in navigator && navigator.xr !== undefined)).toBe(false);
 
   await orientar(page, RUMBO_REF);
+  await enviarFotoProtegida(page);
   await expect(page.getByText('Foto enviada')).toBeVisible();
   expect(api.capturas).toHaveLength(1);
   expect(api.capturas[0]).toMatchObject({ capturaManual: false, modoGuia: 'sin_silueta' });

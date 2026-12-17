@@ -41,6 +41,7 @@ export function opcionesDeArranque(
     v1 = {
       puntos: contenedor.repositorioPuntos(),
       capturas: contenedor.repositorioCapturas(),
+      detectores: contenedor.repositorioDetectores(),
       claves: contenedor.proveedorClaves(),
       almacen: contenedor.almacenFotos(),
       reloj: contenedor.reloj(),

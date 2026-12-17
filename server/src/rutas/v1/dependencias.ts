@@ -3,6 +3,7 @@ import type {
   ProveedorClaves,
   Reloj,
   RepositorioCapturas,
+  RepositorioDetectores,
   RepositorioPuntos,
 } from '@obravecina/ports';
 
@@ -13,4 +14,6 @@ export interface DependenciasV1 {
   readonly claves: ProveedorClaves;
   readonly almacen: AlmacenFotos;
   readonly reloj: Reloj;
+  /** Detectores vigentes. Sin él, GET /v1/detectores responde una lista vacía. */
+  readonly detectores?: RepositorioDetectores;
 }

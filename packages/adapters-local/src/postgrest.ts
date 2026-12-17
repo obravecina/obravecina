@@ -9,7 +9,9 @@ import type {
   ProveedorClaves,
   PuntoFoto,
   RegistroCron,
+  DetectorPublicado,
   RepositorioCapturas,
+  RepositorioDetectores,
   RectanguloMapa,
   RepositorioPuntos,
   ResultadoReserva,
@@ -277,7 +279,7 @@ export class RepositorioPuntosPostgrest implements RepositorioPuntos {
 // ---------------------------------------------------------------------------------------------
 
 const COLUMNAS_CAPTURA =
-  'id,punto_id,capturada_en,enviada_en,modo_guia,captura_manual,ubicacion_imprecisa,enviada_desde_cola,id_anonimo_dia,estado,objeto';
+  'id,punto_id,capturada_en,enviada_en,modo_guia,captura_manual,ubicacion_imprecisa,enviada_desde_cola,id_anonimo_dia,estado,objeto,zonas_auto,zonas_vecino,version_detectores_tel,placas_bajo_meta';
 
 interface FilaCaptura {
   id: string;
@@ -291,6 +293,10 @@ interface FilaCaptura {
   id_anonimo_dia: string;
   estado: EstadoCaptura;
   objeto: string;
+  zonas_auto?: number | null;
+  zonas_vecino?: number | null;
+  version_detectores_tel?: string | null;
+  placas_bajo_meta?: boolean | null;
 }
 
 function aCaptura(f: FilaCaptura): Captura {
@@ -306,6 +312,10 @@ function aCaptura(f: FilaCaptura): Captura {
     idAnonimoDia: f.id_anonimo_dia,
     estado: f.estado,
     objeto: f.objeto,
+    ...(f.zonas_auto != null && { zonasAuto: f.zonas_auto }),
+    ...(f.zonas_vecino != null && { zonasVecino: f.zonas_vecino }),
+    ...(f.version_detectores_tel != null && { versionDetectoresTel: f.version_detectores_tel }),
+    ...(f.placas_bajo_meta != null && { placasBajoMeta: f.placas_bajo_meta }),
   };
 }
 
@@ -332,6 +342,12 @@ export class RepositorioCapturasPostgrest implements RepositorioCapturas {
         id_anonimo_dia: c.idAnonimoDia,
         estado: 'reservada',
         objeto: c.objeto,
+        ...(c.zonasAuto !== undefined && { zonas_auto: c.zonasAuto }),
+        ...(c.zonasVecino !== undefined && { zonas_vecino: c.zonasVecino }),
+        ...(c.versionDetectoresTel !== undefined && {
+          version_detectores_tel: c.versionDetectoresTel,
+        }),
+        ...(c.placasBajoMeta !== undefined && { placas_bajo_meta: c.placasBajoMeta }),
       },
       'return=representation',
     );
@@ -475,6 +491,31 @@ export class ProveedorClavesPostgrest implements ProveedorClaves {
     );
     if (!r.ok) throw new ErrorDatos('el borrado de claves vencidas', codigoError(r.cuerpo));
     return conteo(r.cabeceras, r.cuerpo);
+  }
+}
+
+/** Detectores vigentes (002/data-model.md). La lectura pública la usa el servidor. */
+export class RepositorioDetectoresPostgrest implements RepositorioDetectores {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async vigentes(): Promise<readonly DetectorPublicado[]> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'detectores',
+      consulta({ select: 'nombre,version,bajo_meta', estado: 'eq.vigente' }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura de los detectores', codigoError(r.cuerpo));
+    return filas<{ nombre: DetectorPublicado['nombre']; version: string; bajo_meta: boolean }>(
+      r.cuerpo,
+    ).map((fila) => ({
+      nombre: fila.nombre,
+      version: fila.version,
+      bajoMeta: fila.bajo_meta,
+    }));
   }
 }
 

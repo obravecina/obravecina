@@ -14,7 +14,9 @@ import {
   type PuntoFoto,
   type RegistroCron,
   type Reloj,
+  type DetectorPublicado,
   type RepositorioCapturas,
+  type RepositorioDetectores,
   type RepositorioOpiniones,
   type RectanguloMapa,
   type RepositorioPuntos,
@@ -82,6 +84,20 @@ export class RepositorioPuntosEnMemoria implements RepositorioPuntos {
   }
 }
 
+/** Detectores publicados. Placas queda bajo la meta hasta medir la cobertura (T043). */
+export class RepositorioDetectoresEnMemoria implements RepositorioDetectores {
+  constructor(
+    private readonly filas: readonly DetectorPublicado[] = [
+      { nombre: 'caras', version: '2023mar', bajoMeta: false },
+      { nombre: 'placas', version: '2023mar', bajoMeta: true },
+    ],
+  ) {}
+
+  async vigentes(): Promise<readonly DetectorPublicado[]> {
+    return this.filas.map((fila) => ({ ...fila }));
+  }
+}
+
 export class RepositorioCapturasEnMemoria implements RepositorioCapturas {
   readonly #porId = new Map<string, Captura>();
   /** Igual que la unicidad de data-model.md `capturas`: punto e id anónimo del día. */
@@ -97,6 +113,9 @@ export class RepositorioCapturasEnMemoria implements RepositorioCapturas {
       enviadaEn: new Date(datos.enviadaEn),
       id: crypto.randomUUID(),
       estado: 'reservada',
+      zonasAuto: datos.zonasAuto ?? 0,
+      zonasVecino: datos.zonasVecino ?? 0,
+      placasBajoMeta: datos.placasBajoMeta ?? false,
     };
     this.#porId.set(captura.id, captura);
     return { ok: true, captura: { ...captura } };

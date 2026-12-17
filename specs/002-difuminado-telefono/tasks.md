@@ -73,19 +73,19 @@ protegida; el archivo sale sin metadatos y con `difuminado.lado_max_px` como má
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T014 [P] [US1] Prueba de integración en `packages/edge-blur/src/modelos-reales.test.ts` con los nombres `FR-001` y `FR-003`: con los ONNX reales en Node, las imágenes sintéticas de `packages/edge-blur/src/__fixtures__/` (caras y placas a varias distancias, sin personas reales) salen con todas las zonas cubiertas, incluida una cara de 25 px en una foto de 4000 px.
-- [ ] T015 [P] [US1] Prueba en `packages/edge-blur/src/metadatos.test.ts` con el nombre `FR-006`: el archivo de salida no tiene EXIF, XMP ni IPTC aunque la entrada los tenga; lado mayor de 2048 px o menos.
-- [ ] T016 [P] [US1] Prueba e2e en `tests/e2e/difuminado.spec.ts` con los nombres `FR-004` y `FR-012`: durante el proceso hay un indicador de progreso que se anuncia y la interfaz responde; ningún pedido de red lleva la foto original.
-- [ ] T017 [P] [US1] Prueba e2e de rendimiento en `tests/e2e/rendimiento-difuminado.spec.ts` para SC-003, con la CPU limitada 4x: el 90% de 20 fotos sintéticas termina en menos de 4 s.
+- [x] T014 [P] [US1] Prueba de integración en `packages/edge-blur/src/modelos-reales.test.ts` con los nombres `FR-001` y `FR-003`: con los ONNX reales en Node, las imágenes sintéticas de `packages/edge-blur/src/__fixtures__/` (caras y placas a varias distancias, sin personas reales) salen con todas las zonas cubiertas, incluida una cara de 25 px en una foto de 4000 px.
+- [x] T015 [P] [US1] Prueba en `packages/edge-blur/src/metadatos.test.ts` con el nombre `FR-006`: el archivo de salida no tiene EXIF, XMP ni IPTC aunque la entrada los tenga; lado mayor de 2048 px o menos.
+- [x] T016 [P] [US1] Prueba e2e en `tests/e2e/difuminado.spec.ts` con los nombres `FR-004` y `FR-012`: durante el proceso hay un indicador de progreso que se anuncia y la interfaz responde; ningún pedido de red lleva la foto original.
+- [x] T017 [P] [US1] Prueba e2e de rendimiento en `tests/e2e/rendimiento-difuminado.spec.ts` para SC-003, con la CPU limitada 4x: el 90% de 20 fotos sintéticas termina en menos de 4 s.
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] Implementar `apps/web/src/workers/difuminado.worker.ts`: `Detector` con `onnxruntime-web` (WASM con SIMD, hilos si hay aislamiento de origen, WebGPU si existe) y `Lienzo` con `OffscreenCanvas`; carga los modelos una vez y los reutiliza (research.md D-35).
-- [ ] T019 [US1] Implementar `apps/web/src/difuminado/` (pantalla de revisión de la foto protegida con progreso, estados anunciados por lector de pantalla y botón "Enviar") y conectarla después de la captura en lugar del difuminado falso de la tarea T054 de la 001, hasta que pasen T016 y T017.
-- [ ] T020 [US1] Hacer que la cola de envío de la 001 (`apps/web/src/cola/`) guarde el resultado `ok` de `procesarFoto` con sus campos de data-model.md `capturas` (`zonas_auto`, `zonas_vecino`, `version_detectores_tel`) y que la reserva de captura los envíe (FR-016).
-- [ ] T021 [US1] Agregar al catálogo `apps/web/src/i18n/es.ts` y `en.ts` los textos de progreso, revisión y errores `errores.difuminado.<motivo>` (FR-013).
-- [ ] T041 [P] [US1] Pruebas con el nombre `FR-018` en `packages/edge-blur/src/placas-bajo-meta.test.ts` y `tests/e2e/placas-bajo-meta.spec.ts`: con un detector `placas` vigente marcado `bajo_meta`, `procesarFoto` sigue difuminando placas y marca `placas_bajo_meta`; la captura registra la versión del detector; la pantalla de captura y la de revisión muestran el aviso "Esta versión puede no detectar todas las placas. Toca las que veas para cubrirlas." en es y en; con un detector que cumple la meta, el aviso no aparece y la marca es falsa.
-- [ ] T042 [US1] Implementar el aviso de detector bajo la meta (FR-018) hasta que pase T041: agregar a `detectores` las columnas de data-model.md `detectores.cobertura_medida` y `detectores.bajo_meta` en `migrations/0006_detectores.sql` (T012) y llevarlas al manifiesto; agregar la columna de data-model.md `capturas.placas_bajo_meta` en `migrations/0007_capturas_revision.sql` (T033), que la revisión del servidor (T034) también fija; y los textos `difuminado.placasBajoMeta.*` al catálogo.
+- [x] T018 [US1] Implementar `apps/web/src/workers/difuminado.worker.ts`: `Detector` con `onnxruntime-web` (WASM con SIMD, hilos si hay aislamiento de origen, WebGPU si existe) y `Lienzo` con `OffscreenCanvas`; carga los modelos una vez y los reutiliza (research.md D-35).
+- [x] T019 [US1] Implementar `apps/web/src/difuminado/` (pantalla de revisión de la foto protegida con progreso, estados anunciados por lector de pantalla y botón "Enviar") y conectarla después de la captura en lugar del difuminado falso de la tarea T054 de la 001, hasta que pasen T016 y T017.
+- [x] T020 [US1] Hacer que la cola de envío de la 001 (`apps/web/src/cola/`) guarde el resultado `ok` de `procesarFoto` con sus campos de data-model.md `capturas` (`zonas_auto`, `zonas_vecino`, `version_detectores_tel`) y que la reserva de captura los envíe (FR-016).
+- [x] T021 [US1] Agregar al catálogo `apps/web/src/i18n/es.ts` y `en.ts` los textos de progreso, revisión y errores `errores.difuminado.<motivo>` (FR-013).
+- [x] T041 [P] [US1] Pruebas con el nombre `FR-018` en `packages/edge-blur/src/placas-bajo-meta.test.ts` y `tests/e2e/placas-bajo-meta.spec.ts`: con un detector `placas` vigente marcado `bajo_meta`, `procesarFoto` sigue difuminando placas y marca `placas_bajo_meta`; la captura registra la versión del detector; la pantalla de captura y la de revisión muestran el aviso "Esta versión puede no detectar todas las placas. Toca las que veas para cubrirlas." en es y en; con un detector que cumple la meta, el aviso no aparece y la marca es falsa.
+- [x] T042 [US1] Implementar el aviso de detector bajo la meta (FR-018) hasta que pase T041: agregar a `detectores` las columnas de data-model.md `detectores.cobertura_medida` y `detectores.bajo_meta` en `migrations/0006_detectores.sql` (T012) y llevarlas al manifiesto; agregar la columna de data-model.md `capturas.placas_bajo_meta` en `migrations/0007_capturas_revision.sql` (T033), que la revisión del servidor (T034) también fija; y los textos `difuminado.placasBajoMeta.*` al catálogo.
 
 **Checkpoint**: La historia 1 funciona sola.
 
@@ -229,3 +229,10 @@ Cuando Marco deje la carpeta, hay que correr el comando y publicar el JSON tal c
 `docs/modelos/placas.md`. El resto de la fase 1 y de la fase 2 (T001 a T013) quedó hecho.
 La migración real es `migrations/20261217014500_detectores.sql`; `0006_detectores.sql` solo
 marca el orden (ADR 0004).
+
+Historia 1 (T014 a T021, T041 y T042) quedó hecha. T043 sigue pendiente: no hay muestra
+privada de evaluación. Las columnas de T042 no se agregaron a la migración ya aplicada de
+T012 ni a la de revisión de la historia 4: van en
+`migrations/20261217020100_detectores_bajo_meta.sql` y
+`migrations/20261217020101_capturas_difuminado.sql`. Mientras no se mida SC-002, el detector
+de placas publicado queda `bajo_meta` y el aviso de FR-018 aparece.

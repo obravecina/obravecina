@@ -82,7 +82,22 @@ export const en: Catalogo = {
     rechazada: 'The photo could not be accepted. Try another day or another point.',
     sinDifuminado: 'We could not blur the photo, so it was not sent.',
   },
+  difuminado: {
+    progreso: 'Blurring faces and plates…',
+    revision: 'Review the protected photo before sending it.',
+    enviar: 'Send',
+    fotoProtegida: 'Protected photo',
+    placasBajoMeta: {
+      aviso: 'This version may not detect every plate. Tap the ones you see to cover them.',
+    },
+  },
   errores: {
+    difuminado: {
+      modelo_no_carga: 'We could not load the models that blur the photo.',
+      huella_invalida: 'The blur models do not match the published ones.',
+      fallo_deteccion: 'We could not look for faces and plates in the photo.',
+      fallo_codificacion: 'We could not prepare the protected photo.',
+    },
     captura: {
       punto_no_encontrado: 'We could not find this point. Check the QR code.',
       punto_inactivo: 'This point no longer takes photos.',
