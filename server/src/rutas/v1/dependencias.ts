@@ -6,6 +6,7 @@ import type {
   RepositorioDetectores,
   RepositorioOpiniones,
   RepositorioPuntos,
+  RepositorioResultados,
   RepositorioTemas,
 } from '@obravecina/ports';
 
@@ -20,4 +21,5 @@ export interface DependenciasV1 {
   readonly detectores?: RepositorioDetectores;
   readonly temas?: RepositorioTemas;
   readonly opiniones?: RepositorioOpiniones;
+  readonly resultados?: RepositorioResultados;
 }

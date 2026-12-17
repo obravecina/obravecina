@@ -100,13 +100,13 @@ solo lo ve la municipalidad.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T019 [P] [US3] Pruebas en `packages/domain/src/filtro-datos-personales.test.ts` con el nombre `FR-008`: los ejemplos de la especificación ("Llamen al 987654321, el ingeniero Juan Pérez no responde"), DNI con y sin separadores, celulares con `+51`, fijos y tratamientos; propiedades con fast-check (un DNI o un celular insertado en cualquier texto siempre se oculta; el texto sin datos no cambia).
-- [ ] T020 [P] [US3] Prueba pgTAP en `tests/db/comentarios.test.sql` con el nombre `FR-009`: `anon` no lee ningún comentario; un funcionario de otra municipalidad tampoco; ninguna vista pública tiene la columna.
+- [x] T019 [P] [US3] Pruebas en `packages/domain/src/filtro-datos-personales.test.ts` con el nombre `FR-008`: los ejemplos de la especificación ("Llamen al 987654321, el ingeniero Juan Pérez no responde"), DNI con y sin separadores, celulares con `+51`, fijos y tratamientos; propiedades con fast-check (un DNI o un celular insertado en cualquier texto siempre se oculta; el texto sin datos no cambia).
+- [x] T020 [P] [US3] Prueba pgTAP en `tests/db/comentarios.test.sql` con el nombre `FR-009`: `anon` no lee ningún comentario; un funcionario de otra municipalidad tampoco; ninguna vista pública tiene la columna.
 
 ### Implementation for User Story 3
 
-- [ ] T021 [US3] Implementar `packages/domain/src/filtro-datos-personales.ts` (research.md D-42) con la lista de nombres en `packages/domain/src/datos/nombres-frecuentes.json` (fuente y licencia anotadas en el archivo), hasta que pase T019 y `pnpm evaluacion:comentarios` cumpla SC-004.
-- [ ] T022 [US3] Guardar en `server/src/rutas/v1/opiniones.ts` el comentario filtrado con `estado_comentario = 'pendiente'` y `comentario_tuvo_ocultamiento` (data-model.md `opiniones`), y devolver `comentarioTuvoOcultamiento` para que la app muestre el aviso, hasta que pase T020.
+- [x] T021 [US3] Implementar `packages/domain/src/filtro-datos-personales.ts` (research.md D-42) con la lista de nombres en `packages/domain/src/datos/nombres-frecuentes.json` (fuente y licencia anotadas en el archivo), hasta que pase T019 y `pnpm evaluacion:comentarios` cumpla SC-004.
+- [x] T022 [US3] Guardar en `server/src/rutas/v1/opiniones.ts` el comentario filtrado con `estado_comentario = 'pendiente'` y `comentario_tuvo_ocultamiento` (data-model.md `opiniones`), y devolver `comentarioTuvoOcultamiento` para que la app muestre el aviso, hasta que pase T020.
 
 ---
 
@@ -119,13 +119,13 @@ con su base visible; la obra suma sus puntos; la tendencia semanal sigue la mism
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T023 [P] [US4] Prueba pgTAP en `tests/db/resultados.test.sql` con los nombres `FR-010`, `FR-022` y `FR-023` y SC-005: con 9 opiniones las cifras son nulas y `pocas_opiniones` verdadero; con 10 hay cifras y base; las de hace 5 semanas no cuentan; la obra suma sus puntos aunque ninguno llegue a 10; cada semana con menos de 10 sale sin cifra; las opiniones `separada` no cuentan.
-- [ ] T024 [P] [US4] Prueba de contrato de `GET /v1/puntos/{codigo}/resultado` y `GET /v1/obras/{cui}/resultado` en `tests/contrato/resultados.api.test.ts`.
+- [x] T023 [P] [US4] Prueba pgTAP en `tests/db/resultados.test.sql` con los nombres `FR-010`, `FR-022` y `FR-023` y SC-005: con 9 opiniones las cifras son nulas y `pocas_opiniones` verdadero; con 10 hay cifras y base; las de hace 5 semanas no cuentan; la obra suma sus puntos aunque ninguno llegue a 10; cada semana con menos de 10 sale sin cifra; las opiniones `separada` no cuentan.
+- [x] T024 [P] [US4] Prueba de contrato de `GET /v1/puntos/{codigo}/resultado` y `GET /v1/obras/{cui}/resultado` en `tests/contrato/resultados.api.test.ts`.
 
 ### Implementation for User Story 4
 
-- [ ] T025 [US4] Migración `migrations/0010_vistas_resultados.sql`: las vistas de data-model.md `v_resultado_punto`, `v_resultado_obra` y `v_tendencia_semanal` (research.md D-45), con lectura para `anon` y sin `SECURITY DEFINER`, hasta que pase T023.
-- [ ] T026 [US4] Implementar `server/src/rutas/v1/resultados.ts`, hasta que pase T024, y ajustar `packages/domain/src/resultados.ts` (con `puedePublicarResultado`, que ya existe) para que la API y la base apliquen la misma regla.
+- [x] T025 [US4] Migración `migrations/0010_vistas_resultados.sql`: las vistas de data-model.md `v_resultado_punto`, `v_resultado_obra` y `v_tendencia_semanal` (research.md D-45), con lectura para `anon` y sin `SECURITY DEFINER`, hasta que pase T023.
+- [x] T026 [US4] Implementar `server/src/rutas/v1/resultados.ts`, hasta que pase T024, y ajustar `packages/domain/src/resultados.ts` (con `puedePublicarResultado`, que ya existe) para que la API y la base apliquen la misma regla.
 
 ---
 

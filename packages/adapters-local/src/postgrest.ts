@@ -15,7 +15,11 @@ import type {
   RectanguloMapa,
   RepositorioOpiniones,
   RepositorioPuntos,
+  RepositorioResultados,
   RepositorioTemas,
+  ResultadoObra,
+  ResultadoPublico,
+  SemanaResultado,
   ResultadoOpinion,
   ResultadoReserva,
   RevisionCaptura,
@@ -850,5 +854,132 @@ export class RepositorioOpinionesPostgrest implements RepositorioOpiniones {
     if (!r.ok) throw new ErrorDatos('la búsqueda de la opinión semanal', codigoError(r.cuerpo));
     const [fila] = filas<FilaOpinion>(r.cuerpo);
     return fila ? aOpinion(fila) : undefined;
+  }
+}
+
+interface FilaResultado {
+  punto_id?: string;
+  obra_id?: string;
+  base: number;
+  pocas_opiniones: boolean;
+  promedio: number | string | null;
+  distribucion: number[] | null;
+  temas_top: unknown;
+}
+
+interface FilaTendencia {
+  semana: string;
+  base: number;
+  pocas_opiniones: boolean;
+  promedio: number | string | null;
+}
+
+function numeroONulo(valor: number | string | null): number | null {
+  if (valor === null) return null;
+  const n = typeof valor === 'number' ? valor : Number(valor);
+  return Number.isFinite(n) ? n : null;
+}
+
+function temasTop(valor: unknown): ResultadoPublico['temasTop'] {
+  if (valor === null || valor === undefined) return null;
+  if (!Array.isArray(valor)) return [];
+  return valor.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const fila = item as { temaId?: unknown; cantidad?: unknown };
+    if (typeof fila.temaId !== 'string' || typeof fila.cantidad !== 'number') return [];
+    return [{ temaId: fila.temaId, cantidad: fila.cantidad }];
+  });
+}
+
+function aResultado(f: FilaResultado, ventana: string): ResultadoPublico {
+  return {
+    ventana,
+    base: f.base,
+    pocasOpiniones: f.pocas_opiniones,
+    promedio: numeroONulo(f.promedio),
+    distribucion: f.distribucion,
+    temasTop: f.pocas_opiniones ? null : temasTop(f.temas_top),
+  };
+}
+
+/** Lee las vistas públicas de resultados. El servidor usa `service_role`; las vistas ya aplican el mínimo. */
+export class RepositorioResultadosPostgrest implements RepositorioResultados {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async #ventana(): Promise<string> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'parametros_defecto',
+      consulta({ select: 'valor', clave: 'eq.opinion.ventana_semanas', limit: '1' }),
+    );
+    const [fila] = filas<{ valor: unknown }>(r.cuerpo);
+    const semanas = typeof fila?.valor === 'number' ? fila.valor : 4;
+    return `ultimas_${semanas}_semanas`;
+  }
+
+  async porPunto(puntoId: string): Promise<ResultadoPublico | undefined> {
+    if (!UUID.test(puntoId)) return undefined;
+    const r = await this.#cliente.pedir(
+      'GET',
+      'v_resultado_punto',
+      consulta({
+        select: 'punto_id,base,pocas_opiniones,promedio,distribucion,temas_top',
+        punto_id: `eq.${puntoId}`,
+        limit: '1',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('el resultado del punto', codigoError(r.cuerpo));
+    const [fila] = filas<FilaResultado>(r.cuerpo);
+    return fila ? aResultado(fila, await this.#ventana()) : undefined;
+  }
+
+  async porObra(obraId: string): Promise<ResultadoObra | undefined> {
+    if (!UUID.test(obraId)) return undefined;
+    const r = await this.#cliente.pedir(
+      'GET',
+      'v_resultado_obra',
+      consulta({
+        select: 'obra_id,base,pocas_opiniones,promedio,distribucion,temas_top',
+        obra_id: `eq.${obraId}`,
+        limit: '1',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('el resultado de la obra', codigoError(r.cuerpo));
+    const [fila] = filas<FilaResultado>(r.cuerpo);
+    if (!fila) return undefined;
+    const t = await this.#cliente.pedir(
+      'GET',
+      'v_tendencia_semanal',
+      consulta({
+        select: 'semana,base,pocas_opiniones,promedio',
+        obra_id: `eq.${obraId}`,
+        punto_id: 'is.null',
+        order: 'semana.asc',
+      }),
+    );
+    if (!t.ok) throw new ErrorDatos('la tendencia de la obra', codigoError(t.cuerpo));
+    const tendencia: SemanaResultado[] = filas<FilaTendencia>(t.cuerpo).map((s) => ({
+      semana: s.semana,
+      base: s.base,
+      pocasOpiniones: s.pocas_opiniones,
+      promedio: numeroONulo(s.promedio),
+    }));
+    return { ...aResultado(fila, await this.#ventana()), tendencia };
+  }
+
+  async obraPorCui(cui: string): Promise<string | undefined> {
+    if (!/^\d{7}$/.test(cui)) return undefined;
+    const r = await this.#cliente.pedir(
+      'GET',
+      'obras',
+      consulta({ select: 'id', cui: `eq.${cui}`, limit: '1' }),
+    );
+    if (!r.ok) throw new ErrorDatos('la obra por CUI', codigoError(r.cuerpo));
+    const [fila] = filas<{ id: string }>(r.cuerpo);
+    return fila?.id;
   }
 }

@@ -14,10 +14,10 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
     "@obravecina/adapters-aws": "workspace:*",
+    "@obravecina/domain": "workspace:*",
     "@obravecina/ports": "workspace:*"
   },
   "devDependencies": {
-    "@obravecina/domain": "workspace:*",
     "@types/node": "^26.6.12",
     "typescript": "catalog:"
   }
