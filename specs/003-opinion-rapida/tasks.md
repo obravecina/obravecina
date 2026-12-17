@@ -56,18 +56,18 @@ comentario opcional, o salta el paso.
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T005 [P] [US1] Prueba de contrato de `GET /v1/municipalidades/{id}/temas` y `POST /v1/opiniones` contra `contracts/opinion.openapi.yaml` en `tests/contrato/opinion.api.test.ts`.
-- [ ] T006 [P] [US1] Pruebas de ruta en `server/src/rutas/v1/opiniones.test.ts` con los nombres `FR-001`, `FR-002` y `FR-007`: sin captura válida del mismo teléfono y punto, con menos de `captura.envio_pendiente_max_horas`, responde 422 (research.md D-40); la fila guardada no tiene `captura_id` ni token; los límites de calificación, temas y comentario de data-model.md `opiniones` se validan.
-- [ ] T007 [P] [US1] Prueba e2e en `tests/e2e/opinion.spec.ts` con los nombres `FR-001`, `FR-003`, `FR-004`, `FR-013` y SC-001: la pantalla aparece después del envío; con solo la calificación se envía en menos de 10 s; "Ahora no" vuelve al inicio sin tocar la foto; en inglés todo aparece en inglés, temas incluidos.
-- [ ] T008 [P] [US1] Prueba e2e de accesibilidad en `tests/e2e/a11y-opinion.spec.ts` con el nombre `FR-014`: cada valor de la escala tiene etiqueta, se usa con teclado y lector de pantalla y no depende solo del color; axe sin errores críticos.
+- [x] T005 [P] [US1] Prueba de contrato de `GET /v1/municipalidades/{id}/temas` y `POST /v1/opiniones` contra `contracts/opinion.openapi.yaml` en `tests/contrato/opinion.api.test.ts`.
+- [x] T006 [P] [US1] Pruebas de ruta en `server/src/rutas/v1/opiniones.test.ts` con los nombres `FR-001`, `FR-002` y `FR-007`: sin captura válida del mismo teléfono y punto, con menos de `captura.envio_pendiente_max_horas`, responde 422 (research.md D-40); la fila guardada no tiene `captura_id` ni token; los límites de calificación, temas y comentario de data-model.md `opiniones` se validan.
+- [x] T007 [P] [US1] Prueba e2e en `tests/e2e/opinion.spec.ts` con los nombres `FR-001`, `FR-003`, `FR-004`, `FR-013` y SC-001: la pantalla aparece después del envío; con solo la calificación se envía en menos de 10 s; "Ahora no" vuelve al inicio sin tocar la foto; en inglés todo aparece en inglés, temas incluidos.
+- [x] T008 [P] [US1] Prueba e2e de accesibilidad en `tests/e2e/a11y-opinion.spec.ts` con el nombre `FR-014`: cada valor de la escala tiene etiqueta, se usa con teclado y lector de pantalla y no depende solo del color; axe sin errores críticos.
 
 ### Implementation for User Story 1
 
-- [ ] T009 [US1] Migración `migrations/0009_opiniones.sql`: tabla de data-model.md `opiniones` (`punto_id`, `obra_id`, `semana`, `calificacion`, `temas`, `comentario`, `comentario_tuvo_ocultamiento`, `estado_comentario`, `id_anonimo_semana`, `estado`, `grupo_id`, `creada_en`), sin `captura_id`, con grants y RLS: `anon` no lee ni escribe; el comentario solo lo leen funcionarios de la municipalidad de la obra (research.md D-46).
-- [ ] T010 [US1] Implementar `server/src/rutas/v1/temas.ts` y `server/src/rutas/v1/opiniones.ts` (validación contra la captura según D-40, filtro de T021 sobre el comentario, guardado sin unión con la captura), hasta que pasen T005 y T006.
-- [ ] T011 [US1] Implementar `apps/web/src/opinion/` (pantalla única de research.md D-49: `radiogroup` de 5 botones con etiqueta, chips de temas con 3 como máximo, comentario plegado con el aviso "Solo lo lee la municipalidad", "Enviar" y "Ahora no") y mostrarla después del envío de la captura, hasta que pasen T007 y T008.
-- [ ] T012 [US1] Agregar a `apps/web/src/cola/` el campo opcional `opinion` de data-model.md (teléfono) para enviarla con la captura cuando vuelva la conexión.
-- [ ] T013 [US1] Agregar al catálogo `apps/web/src/i18n/es.ts` y `en.ts` la pregunta, las etiquetas "1 · Muy mal" a "5 · Muy bien", los botones, los avisos y los errores `errores.opinion.<codigo>` (FR-013).
+- [x] T009 [US1] Migración `migrations/0009_opiniones.sql`: tabla de data-model.md `opiniones` (`punto_id`, `obra_id`, `semana`, `calificacion`, `temas`, `comentario`, `comentario_tuvo_ocultamiento`, `estado_comentario`, `id_anonimo_semana`, `estado`, `grupo_id`, `creada_en`), sin `captura_id`, con grants y RLS: `anon` no lee ni escribe; el comentario solo lo leen funcionarios de la municipalidad de la obra (research.md D-46).
+- [x] T010 [US1] Implementar `server/src/rutas/v1/temas.ts` y `server/src/rutas/v1/opiniones.ts` (validación contra la captura según D-40, filtro de T021 sobre el comentario, guardado sin unión con la captura), hasta que pasen T005 y T006.
+- [x] T011 [US1] Implementar `apps/web/src/opinion/` (pantalla única de research.md D-49: `radiogroup` de 5 botones con etiqueta, chips de temas con 3 como máximo, comentario plegado con el aviso "Solo lo lee la municipalidad", "Enviar" y "Ahora no") y mostrarla después del envío de la captura, hasta que pasen T007 y T008.
+- [x] T012 [US1] Agregar a `apps/web/src/cola/` el campo opcional `opinion` de data-model.md (teléfono) para enviarla con la captura cuando vuelva la conexión.
+- [x] T013 [US1] Agregar al catálogo `apps/web/src/i18n/es.ts` y `en.ts` la pregunta, las etiquetas "1 · Muy mal" a "5 · Muy bien", los botones, los avisos y los errores `errores.opinion.<codigo>` (FR-013).
 
 ---
 
@@ -80,14 +80,14 @@ vez la app salta la opinión y agradece la foto.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T014 [P] [US2] Reescribir `packages/domain/src/opiniones.test.ts` con los nombres `FR-006` y `FR-025`: el identificador semanal usa la clave `opinion_semana`, la semana de Lima de la **captura** y nunca contiene el token; semanas distintas dan identificadores sin relación (fast-check).
-- [ ] T015 [P] [US2] Prueba pgTAP en `tests/db/opiniones.test.sql` con el nombre `FR-006`: la unicidad de data-model.md `opiniones.id_anonimo_semana` rechaza la segunda fila.
-- [ ] T016 [P] [US2] Prueba e2e en `tests/e2e/opinion-semanal.spec.ts` con el nombre `FR-025` y SC-003: una segunda captura otro día de la misma semana se acepta, la opinión se salta y aparece "Ya opinaste sobre este punto esta semana. ¡Gracias por la foto!"; la semana siguiente se puede opinar.
+- [x] T014 [P] [US2] Reescribir `packages/domain/src/opiniones.test.ts` con los nombres `FR-006` y `FR-025`: el identificador semanal usa la clave `opinion_semana`, la semana de Lima de la **captura** y nunca contiene el token; semanas distintas dan identificadores sin relación (fast-check).
+- [x] T015 [P] [US2] Prueba pgTAP en `tests/db/opiniones.test.sql` con el nombre `FR-006`: la unicidad de data-model.md `opiniones.id_anonimo_semana` rechaza la segunda fila.
+- [x] T016 [P] [US2] Prueba e2e en `tests/e2e/opinion-semanal.spec.ts` con el nombre `FR-025` y SC-003: una segunda captura otro día de la misma semana se acepta, la opinión se salta y aparece "Ya opinaste sobre este punto esta semana. ¡Gracias por la foto!"; la semana siguiente se puede opinar.
 
 ### Implementation for User Story 2
 
-- [ ] T017 [US2] Reemplazar `packages/domain/src/opiniones.ts` por la regla de research.md D-41 (usa `identificador-rotativo.ts` y `semana-lima.ts`), hasta que pase T014.
-- [ ] T018 [US2] Aplicar en `server/src/rutas/v1/opiniones.ts` el 409 `ya_opino_esta_semana` y agregar `POST /v1/capturas/disponibilidad` el dato `yaOpino` para que la app salte el paso, hasta que pasen T015 y T016.
+- [x] T017 [US2] Reemplazar `packages/domain/src/opiniones.ts` por la regla de research.md D-41 (usa `identificador-rotativo.ts` y `semana-lima.ts`), hasta que pase T014.
+- [x] T018 [US2] Aplicar en `server/src/rutas/v1/opiniones.ts` el 409 `ya_opino_esta_semana` y agregar `POST /v1/capturas/disponibilidad` el dato `yaOpino` para que la app salte el paso, hasta que pasen T015 y T016.
 
 ---
 

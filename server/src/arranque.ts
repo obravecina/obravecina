@@ -46,6 +46,8 @@ export function opcionesDeArranque(
       puntos: contenedor.repositorioPuntos(),
       capturas: contenedor.repositorioCapturas(),
       detectores: contenedor.repositorioDetectores(),
+      temas: contenedor.repositorioTemas(),
+      opiniones: contenedor.repositorioOpiniones(),
       claves: contenedor.proveedorClaves(),
       almacen: contenedor.almacenFotos(),
       reloj: contenedor.reloj(),

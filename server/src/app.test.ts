@@ -7,7 +7,9 @@ import {
   RelojFijo,
   RepositorioCapturasEnMemoria,
   RepositorioDetectoresEnMemoria,
+  RepositorioOpinionesEnMemoria,
   RepositorioPuntosEnMemoria,
+  RepositorioTemasEnMemoria,
 } from '@obravecina/adapters-local';
 import { crearApp } from './app.js';
 import { opcionesDeArranque } from './arranque.js';
@@ -177,6 +179,8 @@ describe('arranque del servidor (T078)', () => {
       repositorioPuntos: datosExiste ? () => new RepositorioPuntosEnMemoria() : sinDatos,
       repositorioCapturas: () => new RepositorioCapturasEnMemoria(),
       repositorioDetectores: () => new RepositorioDetectoresEnMemoria(),
+      repositorioTemas: () => new RepositorioTemasEnMemoria(),
+      repositorioOpiniones: () => new RepositorioOpinionesEnMemoria(),
       proveedorClaves: () => new ProveedorClavesEnMemoria(),
       registroCron: () => new RegistroCronEnMemoria(),
       almacenFotos: () => new AlmacenFotosEnMemoria(),

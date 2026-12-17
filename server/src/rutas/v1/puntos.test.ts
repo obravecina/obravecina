@@ -21,6 +21,7 @@ describe('GET /api/v1/puntos/{codigo}', () => {
       estado: 'activo',
       siluetaUrl: null,
       obra: { nombre: 'Obra en memoria', estado: 'activa' },
+      municipalidadId: PUNTO.municipalidadId,
       parametros: {
         esperaGpsS: numeroVigente('captura.espera_gps_s'),
         disparoManualTrasS: numeroVigente('captura.disparo_manual_tras_s'),

@@ -55,6 +55,11 @@ paths:
                 required: [comentarioTuvoOcultamiento]
                 properties:
                   comentarioTuvoOcultamiento: { type: boolean }
+        '400':
+          description: El pedido no cumple el esquema (`pedido_invalido`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
         '409':
           description: Este teléfono ya opinó sobre el punto esta semana (FR-006, FR-025).
           content:

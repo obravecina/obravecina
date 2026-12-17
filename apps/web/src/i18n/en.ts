@@ -118,6 +118,13 @@ export const en: Catalogo = {
       captura_no_encontrada: 'We could not find this photo to send it. Take it again.',
       archivo_no_recibido: 'The photo has not arrived yet. It will be sent again.',
     },
+    opinion: {
+      ya_opino_esta_semana:
+        'You already gave your opinion on this point this week. Thank you for the photo!',
+      captura_invalida: 'We could not save the opinion because the photo was not recorded.',
+      temas_invalidos: 'Some topics are not available. Choose others.',
+      pedido_invalido: 'We could not send the opinion. Check the details and try again.',
+    },
   },
   mapa: {
     enlace: 'Map',
@@ -138,6 +145,18 @@ export const en: Catalogo = {
     foto: 'Point {{codigo}}, taken on {{tomada}}. Deleted if not sent before {{vence}}.',
     borrar: 'Delete the photo of point {{codigo}}',
     vencidas: '{{n}} pending photos were deleted because they could not be sent in time.',
+  },
+  opinion: {
+    pregunta: 'How is this work going?',
+    escala: ['1 · Very bad', '2 · Bad', '3 · Fair', '4 · Good', '5 · Very good'],
+    temas: 'Topics',
+    comentario: 'Comment (optional)',
+    abrirComentario: 'Add a comment',
+    soloMunicipalidad: 'Only the municipality reads it.',
+    enviar: 'Send',
+    ahoraNo: 'Not now',
+    yaOpino: 'You already gave your opinion on this point this week. Thank you for the photo!',
+    gracias: 'Thank you for your opinion.',
   },
   parametros: {
     captura: {

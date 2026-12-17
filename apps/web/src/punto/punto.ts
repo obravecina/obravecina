@@ -19,6 +19,7 @@ export interface PuntoPublico {
     readonly envioPendienteMaxHoras: number;
   };
   readonly obra: { readonly nombre: string; readonly estado: 'activa' | 'terminada' | 'inactiva' };
+  readonly municipalidadId?: string;
 }
 
 export type CargaPunto =

@@ -229,20 +229,22 @@ describe('POST /api/v1/capturas/disponibilidad', () => {
 
   it('FR-017: disponible antes de capturar; no disponible después de confirmar', async () => {
     const m = montar();
-    expect(await (await disponibilidad(m)).json()).toEqual({ disponible: true });
+    expect(await (await disponibilidad(m)).json()).toEqual({ disponible: true, yaOpino: false });
 
     const r = (await (await reservar(m)).json()) as Reservada;
     // Una reserva sin confirmar todavía se puede completar.
-    expect(await (await disponibilidad(m)).json()).toEqual({ disponible: true });
+    expect(await (await disponibilidad(m)).json()).toEqual({ disponible: true, yaOpino: false });
 
     await subirFoto(m, r);
     await m.post(`/api/v1/capturas/${r.capturaId}/confirmar`, { tokenDispositivo: TOKEN });
     expect(await (await disponibilidad(m)).json()).toEqual({
       disponible: false,
       motivo: 'ya_capturado_hoy',
+      yaOpino: false,
     });
     expect(await (await disponibilidad(m, PUNTO.codigo, OTRO_TOKEN)).json()).toEqual({
       disponible: true,
+      yaOpino: false,
     });
   });
 
@@ -251,7 +253,25 @@ describe('POST /api/v1/capturas/disponibilidad', () => {
     expect(await (await disponibilidad(m, PUNTO_INACTIVO.codigo)).json()).toEqual({
       disponible: false,
       motivo: 'punto_inactivo',
+      yaOpino: false,
     });
+  });
+
+  it('FR-025: después de opinar, disponibilidad dice yaOpino y la foto del día siguiente sigue el límite diario', async () => {
+    const m = montar();
+    const r = (await (await reservar(m)).json()) as Reservada;
+    await subirFoto(m, r);
+    await m.post(`/api/v1/capturas/${r.capturaId}/confirmar`, { tokenDispositivo: TOKEN });
+    expect(
+      (
+        await m.post('/api/v1/opiniones', {
+          capturaId: r.capturaId,
+          tokenDispositivo: TOKEN,
+          calificacion: 4,
+        })
+      ).status,
+    ).toBe(201);
+    expect(await (await disponibilidad(m)).json()).toMatchObject({ yaOpino: true });
   });
 
   it('un código que no existe responde 404', async () => {

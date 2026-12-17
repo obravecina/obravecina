@@ -70,6 +70,7 @@ export async function prepararApi(
         estado: 'activo',
         siluetaUrl,
         obra: { nombre: 'Obra de demostración', estado: 'activa' },
+        municipalidadId: 'd0000000-0000-4000-8000-000000000001',
         parametros: {
           esperaGpsS: 30,
           disparoManualTrasS: 20,
@@ -90,7 +91,22 @@ export async function prepararApi(
     }),
   );
   await page.route('**/api/v1/capturas/disponibilidad', (r) =>
-    r.fulfill({ json: disponible ? { disponible } : { disponible, motivo: 'ya_capturado_hoy' } }),
+    r.fulfill({
+      json: disponible
+        ? { disponible, yaOpino: false }
+        : { disponible, motivo: 'ya_capturado_hoy', yaOpino: false },
+    }),
+  );
+  await page.route('**/api/v1/municipalidades/*/temas', (r) =>
+    r.fulfill({
+      json: [
+        { id: 'd0000000-0000-4000-8000-000000000041', textoEs: 'Polvo', textoEn: 'Dust' },
+        { id: 'd0000000-0000-4000-8000-000000000042', textoEs: 'Ruido', textoEn: 'Noise' },
+      ],
+    }),
+  );
+  await page.route('**/api/v1/opiniones', (r) =>
+    r.fulfill({ status: 201, json: { comentarioTuvoOcultamiento: false } }),
   );
   await page.route('**/api/v1/capturas', (r) => {
     if (api.sinRed) return r.abort('internetdisconnected');

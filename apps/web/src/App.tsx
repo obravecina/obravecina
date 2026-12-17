@@ -1,7 +1,7 @@
 import { numeroVigente } from '@obravecina/domain';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { enviarPendientes, type EntradaCola } from './cola/cola.js';
+import { anotarCaptura, enviarPendientes, type EntradaCola } from './cola/cola.js';
 import { enviarEntrada } from './cola/envio.js';
 import { Pendientes } from './cola/Pendientes.js';
 import {
@@ -19,7 +19,10 @@ import { Mapa } from './mapa/Mapa.js';
 import { PaginaPrivacidad } from './privacidad/AvisoPrivacidad.js';
 import { PantallaPunto } from './punto/PantallaPunto.js';
 
-const enviar = async (entrada: EntradaCola) => enviarEntrada(entrada, await tokenDispositivo());
+const enviar = async (entrada: EntradaCola) =>
+  enviarEntrada(entrada, await tokenDispositivo(), {
+    anotarCaptura: (capturaId) => anotarCaptura(entrada.id, capturaId),
+  });
 
 export function App() {
   const { t } = useTranslation();

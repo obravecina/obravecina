@@ -4,7 +4,9 @@ import type {
   Reloj,
   RepositorioCapturas,
   RepositorioDetectores,
+  RepositorioOpiniones,
   RepositorioPuntos,
+  RepositorioTemas,
 } from '@obravecina/ports';
 
 /** Los puertos que usan las rutas /api/v1 de la captura (001). Los inyecta main con el contenedor. */
@@ -16,4 +18,6 @@ export interface DependenciasV1 {
   readonly reloj: Reloj;
   /** Detectores vigentes. Sin él, GET /v1/detectores responde una lista vacía. */
   readonly detectores?: RepositorioDetectores;
+  readonly temas?: RepositorioTemas;
+  readonly opiniones?: RepositorioOpiniones;
 }

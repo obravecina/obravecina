@@ -121,6 +121,12 @@ export const es = {
       captura_no_encontrada: 'No encontramos esta foto para enviarla. Tómala de nuevo.',
       archivo_no_recibido: 'La foto todavía no llegó. Se intentará enviar de nuevo.',
     },
+    opinion: {
+      ya_opino_esta_semana: 'Ya opinaste sobre este punto esta semana. ¡Gracias por la foto!',
+      captura_invalida: 'No pudimos guardar la opinión porque la foto no quedó registrada.',
+      temas_invalidos: 'Algunos temas no están disponibles. Elige otros.',
+      pedido_invalido: 'No pudimos enviar la opinión. Revisa los datos e inténtalo de nuevo.',
+    },
   },
   mapa: {
     enlace: 'Mapa',
@@ -141,6 +147,18 @@ export const es = {
     foto: 'Punto {{codigo}}, tomada el {{tomada}}. Se borra si no se envía antes del {{vence}}.',
     borrar: 'Borrar la foto del punto {{codigo}}',
     vencidas: 'Se borraron {{n}} fotos pendientes que no se enviaron a tiempo.',
+  },
+  opinion: {
+    pregunta: '¿Cómo va esta obra?',
+    escala: ['1 · Muy mal', '2 · Mal', '3 · Regular', '4 · Bien', '5 · Muy bien'],
+    temas: 'Temas',
+    comentario: 'Comentario (opcional)',
+    abrirComentario: 'Agregar un comentario',
+    soloMunicipalidad: 'Solo lo lee la municipalidad.',
+    enviar: 'Enviar',
+    ahoraNo: 'Ahora no',
+    yaOpino: 'Ya opinaste sobre este punto esta semana. ¡Gracias por la foto!',
+    gracias: 'Gracias por tu opinión.',
   },
   parametros: {
     captura: {

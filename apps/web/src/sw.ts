@@ -9,7 +9,7 @@ import {
 } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { StaleWhileRevalidate } from 'workbox-strategies';
-import { enviarEnSegundoPlano, ETIQUETA_SYNC } from './cola/cola.js';
+import { anotarCaptura, enviarEnSegundoPlano, ETIQUETA_SYNC } from './cola/cola.js';
 import { enviarEntrada } from './cola/envio.js';
 import { tokenDispositivo } from './dispositivo/token.js';
 
@@ -68,7 +68,10 @@ self.addEventListener('sync' as keyof ServiceWorkerGlobalScopeEventMap, (evento)
   if (e.tag !== ETIQUETA_SYNC) return;
   e.waitUntil(
     enviarEnSegundoPlano(
-      async (entrada) => enviarEntrada(entrada, await tokenDispositivo()),
+      async (entrada) =>
+        enviarEntrada(entrada, await tokenDispositivo(), {
+          anotarCaptura: (capturaId) => anotarCaptura(entrada.id, capturaId),
+        }),
       new Date(),
     ),
   );

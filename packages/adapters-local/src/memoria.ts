@@ -50,6 +50,11 @@ export class RepositorioPuntosEnMemoria implements RepositorioPuntos {
     return this.#porCodigo.get(codigo);
   }
 
+  async porId(id: string): Promise<PuntoFoto | undefined> {
+    for (const punto of this.#porCodigo.values()) if (punto.id === id) return punto;
+    return undefined;
+  }
+
   /** En memoria todas las obras son visibles y se llaman igual. */
   async fichaPublica(codigo: string): Promise<FichaPunto | undefined> {
     const p = this.#porCodigo.get(codigo);
@@ -66,6 +71,7 @@ export class RepositorioPuntosEnMemoria implements RepositorioPuntos {
         obraNombre: 'Obra en memoria',
         obraEstado: 'activa',
         siluetaObjeto: p.fotoReferenciaId ? `reducidas/${p.fotoReferenciaId}-silueta.webp` : null,
+        ...(p.municipalidadId !== undefined && { municipalidadId: p.municipalidadId }),
       }
     );
   }
@@ -407,6 +413,19 @@ export class RepositorioOpinionesEnMemoria implements RepositorioOpiniones {
     let total = 0;
     for (const o of this.#porId.values()) if (o.puntoId === puntoId) total++;
     return total;
+  }
+
+  async porIdAnonimoSemana(idAnonimoSemana: string): Promise<Opinion | undefined> {
+    for (const o of this.#porId.values()) {
+      if (o.idAnonimoSemana === idAnonimoSemana) {
+        return { ...o, temas: [...o.temas], creadaEn: new Date(o.creadaEn) };
+      }
+    }
+    return undefined;
+  }
+
+  ids(): string[] {
+    return [...this.#porId.keys()];
   }
 }
 

@@ -13,9 +13,19 @@ import type {
   RepositorioCapturas,
   RepositorioDetectores,
   RectanguloMapa,
+  RepositorioOpiniones,
   RepositorioPuntos,
+  RepositorioTemas,
+  ResultadoOpinion,
   ResultadoReserva,
   RevisionCaptura,
+  Calificacion,
+  EstadoComentario,
+  EstadoOpinion,
+  EstadoTema,
+  NuevaOpinion,
+  Opinion,
+  Tema,
 } from '@obravecina/ports';
 
 /**
@@ -177,6 +187,7 @@ interface FilaPunto {
   inclinacion_ref: number;
   estado: PuntoFoto['estado'];
   foto_referencia_id: string | null;
+  municipalidad_id?: string;
 }
 
 function aPunto(f: FilaPunto): PuntoFoto {
@@ -192,11 +203,12 @@ function aPunto(f: FilaPunto): PuntoFoto {
     inclinacionRef: f.inclinacion_ref,
     estado: f.estado,
     fotoReferenciaId: f.foto_referencia_id,
+    ...(f.municipalidad_id !== undefined && { municipalidadId: f.municipalidad_id }),
   };
 }
 
 const COLUMNAS_FICHA =
-  'codigo,nombre_publico,lat,lng,radio_m,rumbo_ref,inclinacion_ref,estado,obra_nombre,obra_estado,silueta_objeto';
+  'codigo,nombre_publico,lat,lng,radio_m,rumbo_ref,inclinacion_ref,estado,obra_nombre,obra_estado,silueta_objeto,municipalidad_id';
 
 interface FilaFicha {
   codigo: string;
@@ -210,6 +222,7 @@ interface FilaFicha {
   obra_nombre: string;
   obra_estado: FichaPunto['obraEstado'];
   silueta_objeto: string | null;
+  municipalidad_id?: string | null;
 }
 
 function aFicha(f: FilaFicha): FichaPunto {
@@ -225,6 +238,7 @@ function aFicha(f: FilaFicha): FichaPunto {
     obraNombre: f.obra_nombre,
     obraEstado: f.obra_estado,
     siluetaObjeto: f.silueta_objeto,
+    ...(f.municipalidad_id ? { municipalidadId: f.municipalidad_id } : {}),
   };
 }
 
@@ -243,7 +257,43 @@ export class RepositorioPuntosPostgrest implements RepositorioPuntos {
     );
     if (!r.ok) throw new ErrorDatos('la lectura del punto', codigoError(r.cuerpo));
     const [fila] = filas<FilaPunto>(r.cuerpo);
-    return fila ? aPunto(fila) : undefined;
+    if (!fila) return undefined;
+    const punto = aPunto(fila);
+    if (punto.municipalidadId) return punto;
+    const obra = await this.#cliente.pedir(
+      'GET',
+      'obras',
+      consulta({ select: 'municipalidad_id', id: `eq.${fila.obra_id}`, limit: '1' }),
+    );
+    if (!obra.ok) throw new ErrorDatos('la municipalidad de la obra', codigoError(obra.cuerpo));
+    const [filaObra] = filas<{ municipalidad_id?: string }>(obra.cuerpo);
+    return filaObra?.municipalidad_id
+      ? { ...punto, municipalidadId: filaObra.municipalidad_id }
+      : punto;
+  }
+
+  async porId(id: string): Promise<PuntoFoto | undefined> {
+    if (!UUID.test(id)) return undefined;
+    const r = await this.#cliente.pedir(
+      'GET',
+      'puntos_foto',
+      consulta({ select: COLUMNAS_PUNTO, id: `eq.${id}`, limit: '1' }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura del punto', codigoError(r.cuerpo));
+    const [fila] = filas<FilaPunto>(r.cuerpo);
+    if (!fila) return undefined;
+    const punto = aPunto(fila);
+    if (punto.municipalidadId) return punto;
+    const obra = await this.#cliente.pedir(
+      'GET',
+      'obras',
+      consulta({ select: 'municipalidad_id', id: `eq.${fila.obra_id}`, limit: '1' }),
+    );
+    if (!obra.ok) throw new ErrorDatos('la municipalidad de la obra', codigoError(obra.cuerpo));
+    const [filaObra] = filas<{ municipalidad_id?: string }>(obra.cuerpo);
+    return filaObra?.municipalidad_id
+      ? { ...punto, municipalidadId: filaObra.municipalidad_id }
+      : punto;
   }
 
   async fichaPublica(codigo: string): Promise<FichaPunto | undefined> {
@@ -629,5 +679,176 @@ export class RegistroCronPostgrest implements RegistroCron {
       );
       if (!r.ok) throw new ErrorDatos(`el borrado de ${tabla} anteriores`, codigoError(r.cuerpo));
     }
+  }
+}
+
+interface FilaTema {
+  id: string;
+  municipalidad_id: string;
+  texto_es: string;
+  texto_en: string;
+  orden: number;
+  estado: EstadoTema;
+}
+
+export class RepositorioTemasPostgrest implements RepositorioTemas {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async activosDe(municipalidadId: string): Promise<readonly Tema[]> {
+    if (!UUID.test(municipalidadId)) return [];
+    const r = await this.#cliente.pedir(
+      'GET',
+      'temas',
+      consulta({
+        select: 'id,municipalidad_id,texto_es,texto_en,orden,estado',
+        municipalidad_id: `eq.${municipalidadId}`,
+        estado: 'eq.activo',
+        order: 'orden.asc',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura de temas', codigoError(r.cuerpo));
+    return filas<FilaTema>(r.cuerpo).map((f) => ({
+      id: f.id,
+      municipalidadId: f.municipalidad_id,
+      textoEs: f.texto_es,
+      textoEn: f.texto_en,
+      orden: f.orden,
+      estado: f.estado,
+    }));
+  }
+
+  async guardar(tema: Tema): Promise<void> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'temas',
+      consulta({ on_conflict: 'id' }),
+      {
+        id: tema.id,
+        municipalidad_id: tema.municipalidadId,
+        texto_es: tema.textoEs,
+        texto_en: tema.textoEn,
+        orden: tema.orden,
+        estado: tema.estado,
+      },
+      'resolution=merge-duplicates,return=minimal',
+    );
+    if (!r.ok) throw new ErrorDatos('el guardado del tema', codigoError(r.cuerpo));
+  }
+}
+
+interface FilaOpinion {
+  id: string;
+  punto_id: string;
+  obra_id: string;
+  semana: string;
+  calificacion: Calificacion;
+  temas: string[] | null;
+  comentario: string | null;
+  comentario_tuvo_ocultamiento: boolean;
+  estado_comentario: EstadoComentario | null;
+  id_anonimo_semana: string;
+  estado: EstadoOpinion;
+  grupo_id: string | null;
+  creada_en: string;
+}
+
+const COLUMNAS_OPINION =
+  'id,punto_id,obra_id,semana,calificacion,temas,comentario,comentario_tuvo_ocultamiento,estado_comentario,id_anonimo_semana,estado,grupo_id,creada_en';
+
+function aOpinion(f: FilaOpinion): Opinion {
+  return {
+    id: f.id,
+    puntoId: f.punto_id,
+    obraId: f.obra_id,
+    semana: f.semana,
+    calificacion: f.calificacion,
+    temas: f.temas ?? [],
+    comentario: f.comentario,
+    comentarioTuvoOcultamiento: f.comentario_tuvo_ocultamiento,
+    estadoComentario: f.estado_comentario,
+    idAnonimoSemana: f.id_anonimo_semana,
+    estado: f.estado,
+    grupoId: f.grupo_id,
+    creadaEn: new Date(f.creada_en),
+  };
+}
+
+export class RepositorioOpinionesPostgrest implements RepositorioOpiniones {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async registrar(datos: NuevaOpinion): Promise<ResultadoOpinion> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'opiniones',
+      consulta({ select: COLUMNAS_OPINION }),
+      {
+        punto_id: datos.puntoId,
+        obra_id: datos.obraId,
+        semana: datos.semana,
+        calificacion: datos.calificacion,
+        temas: [...datos.temas],
+        comentario: datos.comentario,
+        comentario_tuvo_ocultamiento: datos.comentarioTuvoOcultamiento,
+        estado_comentario: datos.estadoComentario,
+        id_anonimo_semana: datos.idAnonimoSemana,
+        estado: 'valida',
+        ...(datos.creadaEn && { creada_en: datos.creadaEn.toISOString() }),
+      },
+      'return=representation',
+    );
+    if (r.estado === 409 || codigoError(r.cuerpo) === UNICIDAD) {
+      return { ok: false, motivo: 'ya_opino_esta_semana' };
+    }
+    const [fila] = filas<FilaOpinion>(r.cuerpo);
+    if (!r.ok || !fila) throw new ErrorDatos('el registro de la opinión', codigoError(r.cuerpo));
+    return { ok: true, opinion: aOpinion(fila) };
+  }
+
+  async obtener(id: string): Promise<Opinion | undefined> {
+    if (!UUID.test(id)) return undefined;
+    const r = await this.#cliente.pedir(
+      'GET',
+      'opiniones',
+      consulta({ select: COLUMNAS_OPINION, id: `eq.${id}`, limit: '1' }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura de la opinión', codigoError(r.cuerpo));
+    const [fila] = filas<FilaOpinion>(r.cuerpo);
+    return fila ? aOpinion(fila) : undefined;
+  }
+
+  async contarPorPunto(puntoId: string): Promise<number> {
+    if (!UUID.test(puntoId)) return 0;
+    const r = await this.#cliente.pedir(
+      'GET',
+      'opiniones',
+      consulta({ select: 'id', punto_id: `eq.${puntoId}` }),
+      undefined,
+      'count=exact',
+    );
+    if (!r.ok) throw new ErrorDatos('el conteo de opiniones', codigoError(r.cuerpo));
+    return conteo(r.cabeceras, r.cuerpo);
+  }
+
+  async porIdAnonimoSemana(idAnonimoSemana: string): Promise<Opinion | undefined> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'opiniones',
+      consulta({
+        select: COLUMNAS_OPINION,
+        id_anonimo_semana: `eq.${idAnonimoSemana}`,
+        limit: '1',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('la búsqueda de la opinión semanal', codigoError(r.cuerpo));
+    const [fila] = filas<FilaOpinion>(r.cuerpo);
+    return fila ? aOpinion(fila) : undefined;
   }
 }

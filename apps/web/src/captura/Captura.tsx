@@ -9,7 +9,13 @@ import {
 } from '@obravecina/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { encolar, pedirEnvioEnSegundoPlano } from '../cola/cola.js';
+import {
+  anotarCaptura,
+  encolar,
+  guardarOpinion,
+  pedirEnvioEnSegundoPlano,
+  type OpinionPendiente,
+} from '../cola/cola.js';
 import { guardarPendiente } from '../cola/pendientes-difuminar.js';
 import { enviarEntrada } from '../cola/envio.js';
 import { ExplicacionPermisos } from '../componentes/ExplicacionPermisos.js';
@@ -25,6 +31,7 @@ import {
 import { prepararDifuminado } from '../difuminado/cliente.js';
 import { placasBajoMetaPublicado } from '../difuminado/detectores.js';
 import { Revision, type FotoProtegida } from '../difuminado/Revision.js';
+import { Opinion, YaOpino } from '../opinion/Opinion.js';
 
 const CODIGOS_CAPTURA = [
   'punto_no_encontrado',
@@ -82,8 +89,14 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
   const [paso, setPaso] = useState<Paso>({ tipo: 'cargando' });
   const [permisoOrientacion, setPermisoOrientacion] = useState<PermisoOrientacion>('no_requerido');
   const [placasBajoMeta, setPlacasBajoMeta] = useState(false);
+  const [yaOpino, setYaOpino] = useState(false);
+  const [capturaId, setCapturaId] = useState<string | null>(null);
   const permisoPedido = useRef(false);
   const tomaRevision = useRef<Toma | undefined>(undefined);
+  const colaParaOpinion = useRef<{
+    id: string;
+    entrada: Parameters<typeof encolar>[0];
+  } | null>(null);
 
   const alErrorDifuminado = useCallback(
     (motivo: MotivoPendiente) => {
@@ -125,7 +138,9 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
         const d = (await r.json()) as {
           disponible: boolean;
           motivo?: 'ya_capturado_hoy' | 'punto_inactivo';
+          yaOpino?: boolean;
         };
+        setYaOpino(d.yaOpino === true);
         if (!d.disponible) {
           setPaso({ tipo: 'no_disponible', motivo: d.motivo ?? 'ya_capturado_hoy' });
           return;
@@ -161,12 +176,16 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
       placasBajoMeta: protegida.placasBajoMeta,
     };
     let codigo: CodigoCaptura | undefined;
+    let idConfirmado: string | undefined;
     const r = navigator.onLine
       ? await enviarEntrada(
           { ...entrada, capturadaEn: toma.capturadaEn.toISOString() },
           await tokenDispositivo(),
           {
             desdeCola: false,
+            onCapturaId: (id) => {
+              idConfirmado = id;
+            },
             fetch: async (url, init) => {
               const respuesta = await fetch(url, init);
               if (!respuesta.ok) {
@@ -183,15 +202,44 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
         )
       : 'reintentar';
     if (r === 'reintentar') {
-      await encolar({ ...entrada, difuminada: true }, punto.parametros.envioPendienteMaxHoras);
+      const nueva = { ...entrada, difuminada: true as const };
+      const id = await encolar(nueva, punto.parametros.envioPendienteMaxHoras);
+      if (idConfirmado) await anotarCaptura(id, idConfirmado);
+      colaParaOpinion.current = { id, entrada: nueva };
       pedirEnvioEnSegundoPlano();
     }
+    if (idConfirmado) setCapturaId(idConfirmado);
     const claves = {
       enviada: 'captura.enviada',
       rechazada: codigo ? (`errores.captura.${codigo}` as const) : 'captura.rechazada',
       reintentar: 'captura.pendiente',
     } as const;
     setPaso({ tipo: 'resultado', clave: claves[r] });
+  }
+
+  async function guardarOpinionPendiente(opinion: OpinionPendiente) {
+    const pendiente = colaParaOpinion.current;
+    if (pendiente) {
+      await guardarOpinion(pendiente.id, opinion);
+      pedirEnvioEnSegundoPlano();
+      return;
+    }
+    const toma = tomaRevision.current;
+    if (!toma || !capturaId) return;
+    const nueva = {
+      puntoCodigo: punto.codigo,
+      capturadaEn: toma.capturadaEn,
+      modoGuia: toma.modoGuia,
+      capturaManual: toma.capturaManual,
+      foto: toma.foto,
+      difuminada: true as const,
+      ubicacion: toma.ubicacion,
+      capturaId,
+      opinion,
+    };
+    const id = await encolar(nueva, punto.parametros.envioPendienteMaxHoras);
+    colaParaOpinion.current = { id, entrada: nueva };
+    pedirEnvioEnSegundoPlano();
   }
 
   const conAvisoObra =
@@ -264,7 +312,21 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
           <p role="status">{t('difuminado.pendiente')}</p>
         </>
       )}
-      {paso.tipo === 'resultado' && <p role="status">{t(paso.clave)}</p>}
+      {paso.tipo === 'resultado' && (
+        <>
+          <p role="status">{t(paso.clave)}</p>
+          {(paso.clave === 'captura.enviada' || paso.clave === 'captura.pendiente') &&
+            (yaOpino ? (
+              <YaOpino />
+            ) : (
+              <Opinion
+                capturaId={capturaId}
+                municipalidadId={punto.municipalidadId}
+                onGuardarEnCola={guardarOpinionPendiente}
+              />
+            ))}
+        </>
+      )}
     </>
   );
 }
