@@ -20,6 +20,8 @@ export const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 export const OTRO_TOKEN = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
 
 export const MUNICIPALIDAD_ID = '00000000-0000-4000-8000-000000000001';
+/** CUI de 7 dígitos de la obra de prueba, el que exige el contrato de resultados. */
+export const OBRA_CUI = '1234567';
 
 export const TEMA: Tema = {
   id: '00000000-0000-4000-8000-000000000041',
@@ -97,6 +99,7 @@ export function montar() {
     temas,
     opiniones,
     municipalidadId: MUNICIPALIDAD_ID,
+    obraCui: OBRA_CUI,
   };
 }
 
