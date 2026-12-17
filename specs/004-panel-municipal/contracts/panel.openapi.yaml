@@ -1,0 +1,417 @@
+openapi: 3.1.0
+info:
+  title: ObraVecina, panel municipal
+  version: 1.0.0
+  description: >
+    Rutas de la especificación 004. Exigen sesión de funcionario. Los roles se leen en
+    roles_funcionario, no en la credencial. La página pública y los webhooks firmados no salen
+    de aquí: la publicación deja respuesta.publicada en eventos_salida y la especificación 008
+    lo entrega.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: /api
+tags:
+  - name: sesion
+  - name: obra
+  - name: moderacion
+  - name: respuestas
+  - name: auditoria
+paths:
+  /v1/panel/sesion/demostracion:
+    post:
+      operationId: entrarComoDemostracion
+      tags: [sesion]
+      summary: Botón de la municipalidad de demostración, sin contraseña ni doble factor (FR-024).
+      responses:
+        '200':
+          description: Sesión de esa municipalidad y de ninguna otra.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SesionPanel' }
+        '404':
+          description: No hay municipalidad de demostración.
+  /v1/panel/sesion:
+    get:
+      operationId: leerSesion
+      tags: [sesion]
+      summary: La sesión actual, sin IP ni navegador (FR-033, FR-035).
+      responses:
+        '200':
+          description: Sesión vigente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SesionPanel' }
+        '401':
+          description: No hay sesión o venció (FR-004, FR-034).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+    delete:
+      operationId: cerrarSesion
+      tags: [sesion]
+      summary: Cierra la sesión y borra su IP y su navegador (FR-035).
+      responses:
+        '204':
+          description: Sesión cerrada.
+  /v1/panel/obras:
+    get:
+      operationId: listarObras
+      tags: [obra]
+      summary: Obras de la municipalidad de la sesión (FR-016).
+      responses:
+        '200':
+          description: Lista. Un id de otra municipalidad no aparece.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ObraPanel' }
+  /v1/panel/obras/{obraId}:
+    get:
+      operationId: verObra
+      tags: [obra]
+      summary: Preocupaciones, tendencia, puntos sin fotos y contadores (FR-005, FR-006, FR-011).
+      parameters:
+        - $ref: '#/components/parameters/ObraId'
+      responses:
+        '200':
+          description: Vista de la obra. Otra municipalidad responde 404.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VistaObra' }
+        '404':
+          description: No existe para esta sesión (FR-016).
+  /v1/panel/obras/{obraId}/fotos:
+    get:
+      operationId: colaFotos
+      tags: [moderacion]
+      summary: Cola de fotos ya revisadas (FR-007).
+      parameters:
+        - $ref: '#/components/parameters/ObraId'
+      responses:
+        '200':
+          description: Por vencer, luego corregidas en servidor, luego las más antiguas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FotoCola' }
+  /v1/panel/fotos/{capturaId}/rechazar:
+    post:
+      operationId: rechazarFoto
+      tags: [moderacion]
+      summary: Rechaza con un motivo cerrado y borra el archivo antes de confirmar (FR-008).
+      parameters:
+        - $ref: '#/components/parameters/CapturaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RechazoFoto' }
+      responses:
+        '200':
+          description: Rechazada. El objeto ya no está en el almacén.
+        '403':
+          description: Lectura, u otro rol sin moderación.
+        '409':
+          description: Otra persona ya la moderó (FR-010).
+        '422':
+          description: Motivo fuera de la lista, o el almacén no pudo borrar.
+  /v1/panel/fotos/{capturaId}/aprobar:
+    post:
+      operationId: aprobarFoto
+      tags: [moderacion]
+      summary: Aprueba la foto, con zonas extra opcionales (FR-008).
+      parameters:
+        - $ref: '#/components/parameters/CapturaId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                zonasExtra:
+                  type: array
+                  items: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: Pasa al time-lapse.
+        '403':
+          description: Sin rol de moderación o administración.
+        '409':
+          description: Ya estaba moderada (FR-010).
+  /v1/panel/comentarios/{opinionId}/decidir:
+    post:
+      operationId: decidirComentario
+      tags: [moderacion]
+      summary: Aprueba o rechaza un comentario. Sigue sin ser público (FR-009).
+      parameters:
+        - name: opinionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [aprobado, rechazado] }
+      responses:
+        '200':
+          description: Decidido.
+        '403':
+          description: Lectura no puede.
+        '409':
+          description: Ya estaba moderado (FR-010).
+  /v1/panel/grupos/{grupoId}/decidir:
+    post:
+      operationId: decidirGrupo
+      tags: [moderacion]
+      summary: Reintegra o mantiene fuera. Lectura no puede (FR-037).
+      parameters:
+        - name: grupoId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [reintegrado, mantenido_fuera] }
+      responses:
+        '200':
+          description: Decidido. Las opiniones siguen guardadas.
+        '403':
+          description: Lectura, o municipalidad ajena.
+  /v1/panel/obras/{obraId}/respuestas:
+    post:
+      operationId: guardarRespuesta
+      tags: [respuestas]
+      summary: Guarda un borrador. No es público y no emite evento (FR-012, FR-036).
+      parameters:
+        - $ref: '#/components/parameters/ObraId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BorradorRespuesta' }
+      responses:
+        '201':
+          description: Borrador guardado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespuestaPanel' }
+        '403':
+          description: Lectura no puede.
+  /v1/panel/respuestas/{respuestaId}/publicar:
+    post:
+      operationId: publicarRespuesta
+      tags: [respuestas]
+      summary: Publica y escribe un solo respuesta.publicada (FR-012, FR-036).
+      parameters:
+        - name: respuestaId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aprobarIngles: { type: boolean }
+      responses:
+        '200':
+          description: Publicada. La cola de salida tiene exactamente un evento de esa respuesta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespuestaPanel' }
+        '409':
+          description: Ya estaba publicada o retirada.
+        '422':
+          description: Se pidió publicar el inglés sin aprobación (FR-029).
+  /v1/panel/respuestas/{respuestaId}/retirar:
+    post:
+      operationId: retirarRespuesta
+      tags: [respuestas]
+      summary: La quita de la página pública y no emite otro evento (FR-012, FR-036).
+      parameters:
+        - name: respuestaId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 1, maxLength: 280 }
+      responses:
+        '200':
+          description: Retirada. eventos_salida no gana otra fila de esa respuesta.
+  /v1/panel/auditoria:
+    get:
+      operationId: consultarAuditoria
+      tags: [auditoria]
+      summary: Solo administración, o la sesión del botón de demostración (FR-015, FR-025).
+      parameters:
+        - name: obraId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: personaId
+          in: query
+          schema: { type: string }
+        - name: accion
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Entradas de su municipalidad. Sin IP ni navegador.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/EntradaAuditoria' }
+        '403':
+          description: Moderación, lectura y el funcionario de prueba no consultan la auditoría.
+components:
+  parameters:
+    ObraId:
+      name: obraId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CapturaId:
+      name: capturaId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    Problema:
+      type: object
+      required: [type, title, status, codigo]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        codigo: { type: string }
+    SesionPanel:
+      type: object
+      required: [funcionarioId, municipalidadId, rol, demostracion, venceEn]
+      properties:
+        funcionarioId: { type: string }
+        municipalidadId: { type: string, format: uuid }
+        rol:
+          type: string
+          enum: [administracion, moderacion, lectura]
+          description: Leído de roles_funcionario en cada pedido. No viaja en la credencial (FR-017).
+        demostracion: { type: boolean }
+        funcionarioPrueba: { type: boolean }
+        venceEn: { type: string, format: date-time }
+    ObraPanel:
+      type: object
+      required: [id, nombre]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+    VistaObra:
+      type: object
+      required: [obra, contadores, puntosSinFotos]
+      properties:
+        obra: { $ref: '#/components/schemas/ObraPanel' }
+        pocasOpiniones: { type: boolean }
+        promedio: { type: number, nullable: true }
+        contadores:
+          type: object
+          required: [fotos, comentarios, preguntas, propuestas]
+          properties:
+            fotos: { type: integer, minimum: 0 }
+            comentarios: { type: integer, minimum: 0 }
+            preguntas: { type: integer, minimum: 0 }
+            propuestas: { type: integer, minimum: 0 }
+        puntosSinFotos:
+          type: array
+          items:
+            type: object
+            required: [puntoId, ultimaFoto]
+            properties:
+              puntoId: { type: string, format: uuid }
+              ultimaFoto: { type: string, format: date-time, nullable: true }
+        grupoAdvertencia:
+          type: object
+          nullable: true
+          properties:
+            cantidad: { type: integer }
+            dia: { type: string, format: date }
+    FotoCola:
+      type: object
+      required: [id, puntoId, capturadaEn, corregidaEnServidor, porVencer]
+      properties:
+        id: { type: string, format: uuid }
+        puntoId: { type: string, format: uuid }
+        capturadaEn: { type: string, format: date-time }
+        capturaManual: { type: boolean }
+        ubicacionImprecisa: { type: boolean }
+        corregidaEnServidor: { type: boolean }
+        porVencer: { type: boolean }
+        borrarDespuesDe: { type: string, format: date-time }
+    RechazoFoto:
+      type: object
+      required: [motivo]
+      properties:
+        motivo:
+          type: string
+          enum:
+            - no_muestra_la_obra
+            - datos_personales_visibles
+            - contenido_inapropiado
+            - duplicada
+            - borrosa_o_mal_encuadrada
+        notaInterna:
+          type: string
+          description: Opcional. Tope `panel.nota_rechazo_max_caracteres`. Solo panel y auditoría.
+    BorradorRespuesta:
+      type: object
+      required: [textoEs]
+      properties:
+        textoEs:
+          type: string
+          minLength: 1
+          description: Tope `panel.respuesta_max_caracteres`.
+        citaOpinionId: { type: string, format: uuid }
+        citaFragmento: { type: string }
+        capturaId: { type: string, format: uuid }
+    RespuestaPanel:
+      type: object
+      required: [id, estado, textoEs]
+      properties:
+        id: { type: string, format: uuid }
+        estado: { type: string, enum: [borrador, publicada, retirada] }
+        textoEs: { type: string }
+        textoEnEstado: { type: string, enum: [ausente, propuesta, aprobada] }
+        editada: { type: boolean }
+    EntradaAuditoria:
+      type: object
+      required: [id, accion, creadaEn]
+      properties:
+        id: { type: string, format: uuid }
+        personaNombre: { type: string, nullable: true }
+        accion: { type: string }
+        elementoTipo: { type: string }
+        motivo: { type: string, nullable: true }
+        notaInterna: { type: string, nullable: true }
+        creadaEn: { type: string, format: date-time }

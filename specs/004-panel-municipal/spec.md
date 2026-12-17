@@ -44,6 +44,40 @@
   máximo de `panel.sesion_max_horas`; y esos datos se borran cuando la sesión se cierra o vence
   (FR-033 a FR-035; ADR 0004).
 
+### Session 2026-12-17
+
+- Q: ¿Qué puede hacer cada rol, y dónde se guarda ese rol? → A: Hay exactamente tres roles en
+  `roles_funcionario`, consultados en cada acción, y no existe un rol `aprobador`. Lectura ve el
+  panel y no actúa. Moderación modera fotos, comentarios y grupos, y guarda, publica, edita o
+  retira respuestas. Administración invita, da de baja, asigna roles, configura temas y la
+  municipalidad, consulta la auditoría, y además puede moderar y publicar. La sesión de
+  demostración sigue el recorte de FR-025. En `grupos_sospechosos`, lectura solo puede ver: no
+  puede reintegrar ni mantener fuera.
+- Q: En la sesión del servicio de inicio de sesión, ¿cuál es el tope y qué se hace con la IP y el
+  navegador? → A: El servicio vence la sesión a las 12 horas, el máximo del rango de
+  `panel.sesion_max_horas`. El panel aplica además el valor de la municipalidad y la inactividad.
+  La IP y el navegador se usan solo para la seguridad de la cuenta, se informan en la política de
+  privacidad y se borran al cerrar o vencer, a más tardar en la siguiente tarea programada. No
+  entran a la auditoría ni a analítica.
+- Q: Al rechazar una foto de la cola, ¿cuándo se borra el archivo, qué motivos hay y existe una
+  nota interna? → A: El archivo se borra de inmediato del almacén, incluido cualquier resto en
+  cuarentena o ya revisado. Los motivos son una lista cerrada de cinco, con texto en español e
+  inglés: "no muestra la obra", "datos personales visibles", "contenido inapropiado",
+  "duplicada" y "borrosa o mal encuadrada". El quinto mide la calidad del dato. La nota interna
+  es opcional, queda solo en el panel y en la auditoría, y nunca en la página pública.
+- Q: ¿Una respuesta "nos dijeron, hicimos" se publica directo o pasa por borrador y aprobación, y
+  se emite `respuesta.publicada`? → A: Moderación o administración puede guardar un borrador que
+  no es público. Publicar es la aprobación: sale a la página pública y, en la misma acción, se
+  escribe `respuesta.publicada` en `eventos_salida`. Editar o retirar no emite ese evento. Si el
+  inglés está activo, la versión en inglés sigue necesitando aprobación humana antes de
+  publicarse.
+- Q: ¿Cómo prueban el panel quienes evalúan el proyecto: el botón de demostración, un funcionario
+  de prueba con código de autenticación, o ambos? → A: Los dos. El botón de demostración sigue
+  sin doble factor. Además, la municipalidad de demostración tiene un funcionario de prueba con
+  contraseña y código de autenticación, con rol de moderación, para recorrer el inicio de sesión
+  real. Queda aislado por la misma separación de filas, sus datos se reinician cada 6 horas y las
+  credenciales no van en el repositorio. Ninguna otra municipalidad entra sin doble factor.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Entrar al panel con doble factor (Priority: P1)
@@ -80,8 +114,10 @@ llega a ninguna pantalla con datos, y que con él se llega al listado de obras.
 
 Cualquier persona que evalúe el proyecto toca "Entrar como funcionario de demostración" y entra,
 sin contraseña ni doble factor, al panel de la municipalidad de demostración. Puede moderar,
-publicar respuestas y ver la auditoría de esa municipalidad, pero no ve ni toca nada de otra. Cada
-6 horas los datos de la demostración vuelven a su estado inicial.
+publicar respuestas y ver la auditoría de esa municipalidad, pero no ve ni toca nada de otra.
+Quien necesite recorrer el inicio de sesión real usa el funcionario de prueba de esa misma
+municipalidad, con contraseña y código de autenticación (FR-038). Cada 6 horas los datos de la
+demostración vuelven a su estado inicial y la cuenta de prueba permanece.
 
 **Why this priority**: Permite probar el panel completo en segundos, sin crear cuentas, mientras
 las demás municipalidades conservan el doble factor obligatorio.
@@ -101,9 +137,13 @@ vuelven al estado inicial.
    roles, **Then** el sistema lo rechaza.
 4. **Given** cambios hechos en la demostración, **When** corre el reinicio de cada 6 horas,
    **Then** la municipalidad de demostración vuelve a su estado inicial, incluida su auditoría, y
-   ninguna otra municipalidad cambia.
+   ninguna otra municipalidad cambia. La cuenta del funcionario de prueba sigue existiendo.
 5. **Given** cualquier otra municipalidad, **When** se busca entrar sin doble factor por cualquier
    vía, **Then** el sistema lo impide.
+6. **Given** la municipalidad de demostración, **When** quien evalúa entra con el funcionario de
+   prueba, su contraseña y el código de su aplicación de autenticación, **Then** llega al panel
+   de esa municipalidad y solo de ella, con rol de moderación. Las credenciales no están en el
+   repositorio.
 
 ---
 
@@ -154,8 +194,10 @@ se aprueba otra, se rechaza una tercera y se verifica qué se publica y qué que
    time-lapse del punto y la acción queda en el registro de auditoría.
 2. **Given** una foto con un rostro que se le escapó al difuminado, **When** la funcionaria toca
    la zona y luego aprueba, **Then** se publica solo la versión con la zona difuminada.
-3. **Given** una foto, **When** la rechaza eligiendo un motivo (por ejemplo, "no muestra la
-   obra"), **Then** la foto se borra y en la auditoría quedan el motivo y quién la rechazó.
+3. **Given** una foto en la cola, **When** la rechaza eligiendo uno de los cinco motivos
+   cerrados (incluido "borrosa o mal encuadrada") y, si quiere, una nota interna, **Then** el
+   archivo se borra de inmediato del almacén, la página pública no muestra el motivo ni la nota,
+   y la auditoría guarda el motivo, la nota si la hubo y quién rechazó.
 4. **Given** una foto marcada "corregida en servidor", **When** aparece en la cola, **Then** se
    muestra primero y con un aviso que pide revisar con más cuidado.
 5. **Given** un comentario pendiente, **When** la funcionaria lo aprueba, **Then** queda visible
@@ -169,8 +211,10 @@ se aprueba otra, se rechaza una tercera y se verifica qué se publica y qué que
 
 La funcionaria escribe una respuesta para una obra: lo que dijeron los vecinos y lo que hizo la
 municipalidad (por ejemplo, "Nos dijeron que había mucho polvo; ahora se riega la calle dos veces
-al día"). Puede citar un fragmento de un comentario aprobado y adjuntar una foto aprobada. Al
-publicarla, aparece en la página pública de la obra (especificación 007).
+al día"). Puede guardarla como borrador, citar un fragmento de un comentario aprobado y adjuntar
+una foto aprobada. Al publicarla, aparece en la página pública de la obra (especificación 007) y
+se anota el evento `respuesta.publicada` (FR-036). Publicar es la aprobación: no hay un segundo
+rol que la confirme.
 
 **Why this priority**: Cierra el ciclo: el vecino ve que su foto y su opinión sirvieron. Sin
 respuestas, la participación cae.
@@ -202,6 +246,13 @@ auditoría.
 8. **Given** una respuesta publicada con versión en inglés, **When** la funcionaria corrige el
    texto en español, **Then** la versión en inglés anterior deja de mostrarse hasta que se
    apruebe una nueva.
+9. **Given** una obra, **When** guarda un borrador, **Then** la página pública no lo muestra y no
+   se escribe `respuesta.publicada`.
+10. **Given** un borrador o una respuesta aún no publicada, **When** la publica, **Then** aparece
+    en la página pública y, en la misma acción, queda exactamente un evento
+    `respuesta.publicada` en la cola de salida.
+11. **Given** una respuesta ya publicada, **When** la edita o la retira, **Then** no se escribe
+    otro `respuesta.publicada`.
 
 ---
 
@@ -232,7 +283,9 @@ verifica que aparecen cuatro entradas completas y que ningún rol puede modifica
 
 Un funcionario solo ve las obras, fotos, opiniones, comentarios, preguntas, propuestas y
 auditoría de su municipalidad. Lo que puede hacer depende de su rol, que se consulta en cada
-acción en una tabla de roles, no en la credencial de la sesión. Si una administradora le quita un
+acción en `roles_funcionario`, no en la credencial de la sesión. Lectura solo mira. Moderación
+modera y publica. Administración hace eso y además invita, da de baja, asigna roles, configura y
+consulta la auditoría. No hay un rol aparte para aprobar. Si una administradora le quita un
 rol, el cambio vale desde la siguiente acción.
 
 **Why this priority**: El plug-in sirve a varias municipalidades en la misma instalación. Un
@@ -248,8 +301,14 @@ datos; todos los intentos fallan.
    conociendo su identificador, **Then** el sistema responde como si no existiera.
 2. **Given** un moderador con sesión abierta, **When** una administradora le quita el rol,
    **Then** su siguiente intento de moderar se rechaza sin que tenga que cerrar sesión.
-3. **Given** un funcionario con rol de lectura, **When** intenta aprobar una foto, **Then** el
-   sistema lo rechaza.
+3. **Given** un funcionario con rol de lectura, **When** intenta aprobar una foto, publicar una
+   respuesta o decidir un grupo sospechoso, **Then** el sistema lo rechaza y el grupo sigue igual.
+   Sí puede ver la advertencia del grupo.
+4. **Given** un funcionario con rol de moderación o de administración de la municipalidad,
+   **When** reintegra un grupo o lo mantiene fuera, **Then** la decisión se aplica y queda en la
+   auditoría.
+5. **Given** un funcionario con rol de administración, **When** modera una foto o publica una
+   respuesta, **Then** el sistema lo permite.
 
 ---
 
@@ -281,6 +340,17 @@ datos; todos los intentos fallan.
 - Muchas fotos en cola: la cola se pagina y se ordena por prioridad ("corregida en servidor"
   primero, luego la más antigua).
 - Varias pestañas abiertas: todas respetan el mismo tiempo de inactividad.
+- Alguien con rol de lectura intenta decidir un grupo sospechoso: se rechaza y ni el grupo ni sus
+  opiniones cambian. Sí puede ver la advertencia.
+- El rechazo de una foto usa un motivo que no está en la lista cerrada: el pedido se rechaza y la
+  foto sigue en la cola.
+- El almacén no puede borrar el archivo al rechazar: el rechazo no se confirma, la foto sigue en
+  la cola y no queda una auditoría de un rechazo que no ocurrió.
+- Guardar un borrador, editar una respuesta publicada o retirarla no escribe
+  `respuesta.publicada`.
+- La dirección IP y el navegador de la sesión no se copian a la auditoría ni a analítica.
+- El reinicio de la demostración no borra la cuenta del funcionario de prueba: esa cuenta forma
+  parte del estado inicial. Las credenciales no están en el repositorio.
 
 ## Requirements *(mandatory)*
 
@@ -288,7 +358,8 @@ datos; todos los intentos fallan.
 
 - **FR-001**: Solo los funcionarios MUST poder iniciar sesión. El panel MUST exigir contraseña y
   un segundo factor en cada inicio de sesión, y MUST NOT mostrar ningún dato antes de completar
-  ambos La única excepción es la municipalidad de demostración (FR-024).
+  ambos. La única excepción es la municipalidad de demostración (FR-024). El funcionario de
+  prueba de esa municipalidad (FR-038) MUST completar el segundo factor.
 - **FR-002**: Un funcionario MUST entrar solo por invitación de una administradora de su
   municipalidad, y MUST configurar el segundo factor en su primer inicio de sesión.
 - **FR-003**: El segundo factor MUST ser un código de 6 dígitos de una aplicación de
@@ -307,26 +378,37 @@ datos; todos los intentos fallan.
   borrará. MUST ordenar primero las "Por vencer" (a `fotos.aviso_por_vencer_dias` o menos de
   cumplir `fotos.cuarentena_max_dias`; especificación 009, FR-019), luego las "corregidas en
   servidor" y luego las más antiguas.
-- **FR-008**: Para cada foto, el funcionario con rol de moderación MUST poder aprobarla,
-  difuminar zonas extra antes de aprobarla o rechazarla con un motivo de una lista. Una foto
-  rechazada MUST borrarse.
-- **FR-009**: Para cada comentario, el funcionario con rol de moderación MUST poder aprobarlo o
-  rechazarlo. Los comentarios aprobados MUST seguir visibles solo en el panel (especificación
-  003).
+- **FR-008**: Para cada foto de la cola, el funcionario con rol de moderación o de administración
+  MUST poder aprobarla, difuminar zonas extra antes de aprobarla o rechazarla. El rechazo MUST
+  usar exactamente uno de estos motivos, con texto en español e inglés: "no muestra la obra",
+  "datos personales visibles", "contenido inapropiado", "duplicada" y "borrosa o mal encuadrada".
+  El quinto motivo mide la calidad del dato y MUST poder contarse en la auditoría. MAY agregar
+  una nota interna de hasta `panel.nota_rechazo_max_caracteres`. El motivo y la nota MUST quedar
+  en la auditoría y MUST NOT aparecer en la página pública. En la misma acción, antes de
+  confirmar el rechazo, el sistema MUST borrar el objeto de esa captura en el almacén de fotos,
+  incluido cualquier resto en cuarentena o ya revisado. Si el borrado falla, el rechazo MUST NOT
+  confirmarse. El rol de lectura MUST NOT poder moderar.
+- **FR-009**: Para cada comentario, el funcionario con rol de moderación o de administración MUST
+  poder aprobarlo o rechazarlo. El rol de lectura MUST NOT poder hacerlo. Los comentarios
+  aprobados MUST seguir visibles solo en el panel (especificación 003).
 - **FR-010**: Cada elemento MUST moderarse una sola vez: si dos personas actúan a la vez, se
   aplica la primera acción y la segunda recibe un aviso.
 - **FR-011**: Los contadores de preguntas y de puntos propuestos MUST llevar a sus colas. Las
   acciones de revisión de esas colas se definen en las especificaciones 006 (preguntas) y 005
   (puntos propuestos), y MUST quedar en la misma auditoría.
-- **FR-012**: El funcionario con rol de moderación MUST poder publicar, editar y retirar
-  respuestas "nos dijeron, hicimos" por obra, con citas de comentarios aprobados y fotos
-  aprobadas. La respuesta pública MUST firmarse con el nombre de la municipalidad, no con el de
-  la persona.
+- **FR-012**: El funcionario con rol de moderación o de administración MUST poder guardar un
+  borrador, publicar, editar y retirar respuestas "nos dijeron, hicimos" por obra, con citas de
+  comentarios aprobados y fotos aprobadas. El borrador MUST NOT verse en la página pública.
+  Publicar es la aprobación humana (principio IV): MUST NOT hacer falta un segundo rol. La
+  respuesta pública MUST firmarse con el nombre de la municipalidad, no con el de la persona. El
+  rol de lectura MUST NOT poder guardar, publicar, editar ni retirar.
 - **FR-013**: Una respuesta editada MUST mostrarse con la marca "editada", y la auditoría MUST
   guardar cada versión.
-- **FR-014**: Cada moderación, cada publicación, edición o retiro de respuesta, cada cambio de
+- **FR-014**: Cada moderación (incluido el motivo y la nota interna, si hubo), cada decisión
+  sobre un grupo sospechoso, cada publicación, edición o retiro de respuesta, cada cambio de
   rol, invitación, baja y reinicio de segundo factor MUST registrarse en la auditoría con la
-  persona, la acción, el elemento, el motivo (si hubo) y la hora.
+  persona, la acción, el elemento, el motivo (si hubo) y la hora. Guardar un borrador que no se
+  publica MUST NOT escribir `respuesta.publicada`.
 - **FR-015**: El registro de auditoría MUST solo admitir agregar entradas: MUST NOT poder
   editarse ni borrarse antes de su plazo por ningún rol ni proceso. La única excepción es el
   reinicio de la municipalidad de demostración (FR-026). Solo las administradoras de la municipalidad MUST poder consultarlo, filtrado por obra,
@@ -336,9 +418,12 @@ datos; todos los intentos fallan.
 - **FR-017**: Los roles MUST guardarse en una tabla y MUST consultarse en cada acción; la
   credencial de la sesión MUST NOT llevar roles. Un cambio de rol MUST aplicarse desde la
   siguiente acción del funcionario.
-- **FR-018**: Los roles MUST ser al menos: administración (invita, da de baja, asigna roles,
-  configura temas y consulta la auditoría), moderación (modera y publica respuestas) y lectura
-  (solo ve el panel).
+- **FR-018**: Los roles MUST ser exactamente tres, guardados en `roles_funcionario`:
+  administración (invita, da de baja, asigna roles, configura temas y la municipalidad, consulta
+  la auditoría, y además puede moderar y publicar), moderación (modera fotos, comentarios y
+  grupos, y guarda, publica, edita y retira respuestas) y lectura (solo ve el panel, incluidas
+  las advertencias de grupos, y no actúa). MUST NOT existir un rol `aprobador`. La sesión de
+  demostración sigue el recorte de FR-025.
 - **FR-019**: Todos los textos del panel MUST existir en español e inglés en el catálogo de
   mensajes, y el idioma MUST seguir la regla del principio IX.
 - **FR-020**: El panel MUST cumplir WCAG 2.2 AA y MUST poder usarse con teclado.
@@ -359,7 +444,9 @@ datos; todos los intentos fallan.
   respuestas y consultar la auditoría, pero MUST NOT invitar, dar de baja, cambiar roles ni
   enviar correos.
 - **FR-026**: Los datos de la municipalidad de demostración, incluida su auditoría, MUST volver a
-  su estado inicial cada `demo.reinicio_horas` con la tarea programada, sin tocar ninguna otra municipalidad.
+  su estado inicial cada `demo.reinicio_horas` con la tarea programada, sin tocar ninguna otra
+  municipalidad. La cuenta del funcionario de prueba forma parte de ese estado inicial y MUST
+  permanecer (FR-038).
 - **FR-027**: Solo la persona que opera la instalación MUST poder marcar una municipalidad como
   demostración, y solo al crearla, con datos de demostración; la marca MUST NOT poder ponerse ni
   quitarse después (especificación 009, FR-003). Cualquier otra municipalidad MUST exigir doble
@@ -386,14 +473,33 @@ datos; todos los intentos fallan.
   invitación y antes de su primer inicio de sesión, que cada sesión guarda la dirección IP y el
   navegador desde donde se inició, para qué se usan (solo la seguridad de su cuenta), cuánto
   tiempo se conservan y quién puede verlos, según la ley de datos del perfil de país (en Perú, la
-  Ley 29733; especificación 009). El texto MUST existir en español e inglés.
+  Ley 29733; especificación 009). El texto MUST existir en español e inglés. MUST decir que esos
+  datos no se usan para analítica ni se copian a la auditoría.
 - **FR-034**: La sesión MUST vencer también en el servicio de inicio de sesión, no solo en el
-  panel: ninguna sesión guardada MUST durar más que el máximo del rango de
-  `panel.sesion_max_horas`. El panel MUST aplicar además el valor de la municipalidad y
-  `panel.sesion_inactividad_min` (FR-004).
+  panel. El vencimiento guardado por ese servicio MUST ser 12 horas, el máximo del rango de
+  `panel.sesion_max_horas`, y MUST NOT seguir en 7 días. El uso de la sesión MUST NOT alargar ese
+  tope. El panel MUST aplicar además el valor vigente de la municipalidad, que solo puede ser
+  igual o menor, y `panel.sesion_inactividad_min` (FR-004).
 - **FR-035**: La dirección IP y el navegador de una sesión cerrada o vencida MUST borrarse a más
   tardar en la siguiente ejecución de la tarea programada, y MUST NOT usarse para otro fin que la
-  seguridad de la cuenta.
+  seguridad de la cuenta. MUST NOT copiarse a la auditoría ni a analítica.
+- **FR-036**: Al publicar una respuesta, el sistema MUST escribir en la misma acción exactamente
+  un evento `respuesta.publicada` en la cola `eventos_salida`. Guardar un borrador, editar una
+  respuesta ya publicada o retirarla MUST NOT escribir ese evento. El envío firmado a los
+  receptores lo define la especificación 008. El cuerpo MUST llevar solo datos que ya son
+  públicos: el texto en español y la versión en inglés solo si estaba aprobada.
+- **FR-037**: Un funcionario con rol de lectura MUST poder ver los grupos sospechosos de su
+  municipalidad y MUST NOT poder reintegrarlos, mantenerlos fuera ni cambiar el estado de sus
+  opiniones. Solo moderación y administración MUST poder decidir. Esa separación MUST estar en
+  la base, no solo en la pantalla. La regla actual, que deja decidir a cualquier rol de la
+  municipalidad, MUST estrecharse sin reescribir una migración ya aplicada.
+- **FR-038**: La municipalidad de demostración MUST tener, además del botón de FR-024, un
+  funcionario de prueba con contraseña y código de una aplicación de autenticación, con rol de
+  moderación, para recorrer el inicio de sesión real. Esa cuenta MUST alcanzar solo los datos de
+  la municipalidad de demostración. El reinicio de FR-026 MUST conservar la cuenta, porque forma
+  parte del estado inicial, y MUST borrar lo que esa cuenta haya hecho. Sus credenciales MUST NOT
+  estar en el repositorio. Cualquier otra municipalidad MUST seguir exigiendo doble factor sin
+  esa cuenta.
 
 ### Key Entities
 
@@ -402,21 +508,28 @@ datos; todos los intentos fallan.
   los datos.
 - **Funcionario**: correo, nombre, municipalidad, estado (invitado, activo o de baja),
   configuración del segundo factor (aplicación de autenticación y, opcional, llave de acceso) y
-  códigos de recuperación guardados solo como hash.
-- **Sesión de funcionario**: funcionario, inicio, último uso, vencimiento, dirección IP y
-  navegador. La IP y el navegador se borran cuando la sesión se cierra o vence (FR-035).
+  códigos de recuperación guardados solo como hash. El funcionario de prueba (FR-038) es uno de
+  estos, de la municipalidad de demostración, con rol de moderación.
+- **Sesión de funcionario**: funcionario, inicio, último uso y vencimiento. El servicio de inicio
+  de sesión también guarda la dirección IP y el navegador, y vence a las 12 horas sin alargarlas
+  por el uso (FR-034). La IP y el navegador se borran cuando la sesión se cierra o vence
+  (FR-035) y no se copian a la auditoría.
 - **Municipalidad de demostración**: municipalidad con la marca de demostración, su estado
-  inicial para el reinicio y su acceso sin doble factor.
-- **Rol asignado**: funcionario, municipalidad y rol (administración, moderación o lectura), con
-  quién lo asignó y cuándo.
+  inicial para el reinicio, el acceso sin doble factor y la cuenta del funcionario de prueba.
+- **Rol asignado**: funcionario, municipalidad y uno de tres roles (administración, moderación o
+  lectura), con quién lo asignó y cuándo. No hay rol `aprobador`. Lectura no decide grupos.
 - **Decisión de moderación**: elemento moderado (foto, comentario, grupo sospechoso, pregunta o
-  punto propuesto), acción, motivo y persona.
+  punto propuesto), acción, motivo de la lista cerrada cuando es un rechazo de foto, nota
+  interna opcional y persona.
 - **Respuesta "nos dijeron, hicimos"**: obra, texto en español, versión en inglés (propuesta,
-  aprobada o ausente) con quién la aprobó, citas, fotos adjuntas, estado (publicada,
-  editada o retirada) y versiones.
+  aprobada o ausente) con quién la aprobó, citas, fotos adjuntas y estado (borrador, publicada
+  o retirada). Una publicada puede marcarse editada. Cada versión queda en la auditoría.
+- **Evento de salida**: un `respuesta.publicada` escrito en `eventos_salida` en la misma acción
+  que publica la respuesta (FR-036). Editar, retirar o guardar un borrador no lo escribe. El
+  envío a receptores es la especificación 008.
 - **Entrada de auditoría**: persona (se quita al vencer el plazo), municipalidad, acción,
-  elemento, motivo, hora. No se modifica
-  nunca.
+  elemento, motivo, nota interna si hubo, y hora. No se modifica nunca, salvo quitar el nombre
+  al vencer el plazo (FR-032) y el reinicio de la demostración (FR-026).
 
 ## Success Criteria *(mandatory)*
 
@@ -440,8 +553,16 @@ datos; todos los intentos fallan.
   su plazo y el 100% queda sin datos del funcionario después; ningún intento de editar o borrar
   una entrada antes de tiempo tiene éxito.
 - **SC-010**: En pruebas con el reloj adelantado, el 100% de las sesiones se rechaza después de
-  su plazo, y ninguna sesión cerrada o vencida conserva la IP ni el navegador después de la
-  siguiente ejecución de la tarea programada.
+  su plazo, ninguna sesión guardada en el servicio de inicio de sesión dura más de 12 horas ni se
+  alarga por el uso, y ninguna sesión cerrada o vencida conserva la IP ni el navegador después de
+  la siguiente ejecución de la tarea programada. Esos datos no aparecen en la auditoría.
+- **SC-011**: En las pruebas de permisos, el 100% de los intentos de lectura de cambiar un grupo
+  sospechoso o sus opiniones falla, y el 100% de las decisiones de moderación o administración
+  dentro de su municipalidad se aplica.
+- **SC-012**: En las pruebas de rechazo, el 100% borra el archivo antes de confirmar, solo acepta
+  los cinco motivos cerrados, y ni el motivo ni la nota interna aparecen en la página pública.
+- **SC-013**: El 100% de las publicaciones escribe exactamente un `respuesta.publicada`, y el
+  100% de los borradores, ediciones y retiros escribe cero.
 
 ## Assumptions
 
@@ -449,10 +570,21 @@ datos; todos los intentos fallan.
   XIII). El valor por defecto, el rango y el nivel que puede cambiar cada clave están en el
   inventario de la especificación 009. Los ejemplos de los escenarios usan los valores por
   defecto.
-- El servicio de inicio de sesión se define en el plan.
-- La persona que opera la instalación crea cada municipalidad y su primera administradora.
-- Los motivos de rechazo de fotos son una lista fija con texto en español e inglés (por ejemplo:
-  "no muestra la obra", "datos personales visibles", "contenido inapropiado", "duplicada").
+- El servicio de inicio de sesión se define en el plan. Su tope de 12 horas es el máximo del
+  rango de `panel.sesion_max_horas` (FR-034).
+- La persona que opera la instalación crea cada municipalidad, su primera administradora y, en la
+  de demostración, la cuenta del funcionario de prueba. Las credenciales de esa cuenta no entran
+  al repositorio (FR-038).
+- Los motivos de rechazo de fotos son la lista cerrada de FR-008. La nota interna opcional usa
+  `panel.nota_rechazo_max_caracteres` (280 por defecto, rango 0–500, lo baja la municipalidad).
+  El largo de una respuesta usa `panel.respuesta_max_caracteres` (1000 por defecto, rango
+  280–2000, lo baja la municipalidad). Esas dos claves se suman al inventario de la
+  especificación 009 cuando se implemente el panel; no debilitan los principios I a V.
+- No hay rol `aprobador`. Publicar la respuesta es la aprobación (FR-012, FR-018).
+- La cola `eventos_salida` guarda el hecho de publicar. Entregar el webhook firmado es la
+  especificación 008 (FR-036).
+- La regla de la base que hoy deja decidir un grupo a cualquier rol de la municipalidad se
+  estrecha para que lectura solo vea (FR-037). El plan no reescribe la migración ya aplicada.
 - La traducción la propone el proveedor de IA detrás de un puerto (principio VI); el plan elige
   el modelo.
 - Pendiente del piloto: el oficial de datos o el área legal de cada municipalidad confirma el
