@@ -18,6 +18,7 @@ import type {
   RepositorioOpiniones,
   RepositorioPuntos,
   OrigenPedido,
+  IdentidadFuncionarios,
   RepositorioTemas,
   SubidaFirmada,
   Tema,
@@ -716,6 +717,138 @@ export function probarOrigenPedido(
     it('FR-019: sin el encabezado del alojamiento no hay IP', t, async () => {
       const { origen } = await preparar();
       expect(origen.ipCliente({ cabeceras: { get: () => null } })).toBeUndefined();
+    });
+  });
+}
+
+export interface ContextoIdentidad {
+  readonly identidad: IdentidadFuncionarios;
+  readonly funcionarioId: string;
+  readonly correo: string;
+  readonly contrasena: string;
+  /** Código del segundo paso. Si falta, el inicio con contraseña basta para esta cuenta. */
+  readonly codigo?: string;
+  /** Duración con la que se abrió el adaptador, en segundos. */
+  readonly duracionSesionSegundos: number;
+  /** Avanza el reloj del adaptador, si el adaptador lo permite. */
+  avanzar?(ms: number): void;
+  /** Filas de sesión que el adaptador todavía guarda, si puede contarlas. */
+  sesionesGuardadas?(): number;
+}
+
+function cabecerasCookie(cookie: string): { get(nombre: string): string | null } {
+  return {
+    get: (nombre) => (nombre.toLowerCase() === 'cookie' ? cookie : null),
+  };
+}
+
+/**
+ * Contrato de `IdentidadFuncionarios` (T007; FR-017, FR-034, FR-035). La sesión no trae rol,
+ * IP ni navegador. El uso no alarga el vencimiento. La purga borra la fila vencida.
+ */
+export function probarIdentidadFuncionarios(
+  nombre: string,
+  preparar: () => Promise<ContextoIdentidad>,
+  opciones: OpcionesBateria = {},
+): void {
+  const t = opcionesDePrueba(opciones);
+  describe.skipIf(opciones.saltar)(`IdentidadFuncionarios: ${nombre}`, () => {
+    it(
+      'FR-034: la sesión trae inicio y vencimiento, y no trae rol, IP ni navegador',
+      t,
+      async () => {
+        const ctx = await preparar();
+        const inicio = await ctx.identidad.iniciarSesion(ctx.correo, ctx.contrasena, ctx.codigo);
+        expect(inicio.tipo).toBe('sesion');
+        if (inicio.tipo !== 'sesion') return;
+        expect(inicio.sesion.funcionarioId).toBe(ctx.funcionarioId);
+        expect(inicio.sesion.inicio).toBeInstanceOf(Date);
+        expect(inicio.sesion.venceEn.getTime() - inicio.sesion.inicio.getTime()).toBe(
+          ctx.duracionSesionSegundos * 1000,
+        );
+        expect(inicio.sesion).not.toHaveProperty('rol');
+        expect(inicio.sesion).not.toHaveProperty('ip');
+        expect(inicio.sesion).not.toHaveProperty('navegador');
+        expect(inicio.sesion).not.toHaveProperty('userAgent');
+
+        const leida = await ctx.identidad.sesion(cabecerasCookie(inicio.cookie));
+        expect(leida?.funcionarioId).toBe(ctx.funcionarioId);
+        expect(leida?.venceEn.getTime()).toBe(inicio.sesion.venceEn.getTime());
+        expect(leida?.inicio.getTime()).toBe(inicio.sesion.inicio.getTime());
+      },
+    );
+
+    it('FR-001: una contraseña incorrecta no abre sesión', t, async () => {
+      const ctx = await preparar();
+      const inicio = await ctx.identidad.iniciarSesion(ctx.correo, 'contrasena-incorrecta');
+      expect(inicio.tipo).toBe('rechazado');
+    });
+
+    it('FR-035: cerrar la sesión la borra', t, async () => {
+      const ctx = await preparar();
+      const inicio = await ctx.identidad.iniciarSesion(ctx.correo, ctx.contrasena, ctx.codigo);
+      expect(inicio.tipo).toBe('sesion');
+      if (inicio.tipo !== 'sesion') return;
+      await ctx.identidad.cerrarSesion(cabecerasCookie(inicio.cookie));
+      expect(await ctx.identidad.sesion(cabecerasCookie(inicio.cookie))).toBeNull();
+    });
+
+    it('FR-024: el botón de demostración abre una sesión marcada, sin rol', t, async () => {
+      const ctx = await preparar();
+      const inicio = await ctx.identidad.entrarComoDemostracion();
+      expect(inicio.tipo).toBe('sesion');
+      if (inicio.tipo !== 'sesion') return;
+      expect(inicio.sesion.demostracion).toBe(true);
+      expect(inicio.sesion).not.toHaveProperty('rol');
+    });
+
+    it('FR-035: la purga borra la sesión vencida y no alarga una vigente', t, async () => {
+      const ctx = await preparar();
+      if (!ctx.avanzar) return;
+      const inicio = await ctx.identidad.iniciarSesion(ctx.correo, ctx.contrasena, ctx.codigo);
+      expect(inicio.tipo).toBe('sesion');
+      if (inicio.tipo !== 'sesion') return;
+      const vence = inicio.sesion.venceEn.getTime();
+      ctx.avanzar(1000);
+      const otra = await ctx.identidad.sesion(cabecerasCookie(inicio.cookie));
+      expect(otra?.venceEn.getTime()).toBe(vence);
+
+      ctx.avanzar(ctx.duracionSesionSegundos * 1000);
+      expect(await ctx.identidad.sesion(cabecerasCookie(inicio.cookie))).toBeNull();
+      const borradas = await ctx.identidad.purgarSesionesVencidas(
+        new Date(vence + ctx.duracionSesionSegundos * 1000),
+      );
+      expect(borradas).toBeGreaterThanOrEqual(1);
+      if (ctx.sesionesGuardadas) expect(ctx.sesionesGuardadas()).toBe(0);
+    });
+
+    it('invitar crea la cuenta y dar de baja cierra el acceso', t, async () => {
+      const ctx = await preparar();
+      const invitado = await ctx.identidad.invitar({
+        correo: `invitado-${ctx.funcionarioId}@example.test`,
+        nombre: 'Funcionaria invitada',
+      });
+      expect(invitado.correo.toLowerCase()).toBe(
+        `invitado-${ctx.funcionarioId}@example.test`.toLowerCase(),
+      );
+      expect(invitado.id.length).toBeGreaterThan(0);
+
+      const inicio = await ctx.identidad.iniciarSesion(ctx.correo, ctx.contrasena, ctx.codigo);
+      expect(inicio.tipo).toBe('sesion');
+      if (inicio.tipo !== 'sesion') return;
+      await ctx.identidad.darDeBaja(ctx.funcionarioId);
+      expect(await ctx.identidad.sesion(cabecerasCookie(inicio.cookie))).toBeNull();
+      const otra = await ctx.identidad.iniciarSesion(ctx.correo, ctx.contrasena, ctx.codigo);
+      expect(otra.tipo).toBe('rechazado');
+    });
+
+    it('reiniciar el segundo factor cierra la sesión abierta', t, async () => {
+      const ctx = await preparar();
+      const inicio = await ctx.identidad.iniciarSesion(ctx.correo, ctx.contrasena, ctx.codigo);
+      expect(inicio.tipo).toBe('sesion');
+      if (inicio.tipo !== 'sesion') return;
+      await ctx.identidad.reiniciarSegundoFactor(ctx.funcionarioId);
+      expect(await ctx.identidad.sesion(cabecerasCookie(inicio.cookie))).toBeNull();
     });
   });
 }

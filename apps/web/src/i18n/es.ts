@@ -204,6 +204,12 @@ export const es = {
       coordinadas_max_telefonos:
         'Teléfonos distintos a partir de los cuales no se considera coordinación.',
     },
+    panel: {
+      nota_rechazo_max_caracteres:
+        'Largo máximo de la nota interna de un rechazo, en caracteres. Solo puede bajar.',
+      respuesta_max_caracteres:
+        'Largo máximo de una respuesta de la municipalidad, en caracteres. Solo puede bajar.',
+    },
     ia: {
       tiempo_max_s: 'Segundos que se espera una respuesta de la IA antes de seguir sin borrador.',
       modelo_bedrock: 'Modelo de Amazon Bedrock que usa la IA. Solo modelos con precio conocido.',

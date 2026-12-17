@@ -38,7 +38,7 @@ su ID.
 
 **Purpose**: Claves nuevas del catálogo, antes de las historias.
 
-- [ ] T001 [P] Agregar a `packages/domain/src/configuracion/catalogo.ts` las claves `panel.nota_rechazo_max_caracteres` (280, rango 0–500, municipalidad, solo bajar) y `panel.respuesta_max_caracteres` (1000, rango 280–2000, municipalidad, solo bajar), con su prueba en `packages/domain/src/configuracion/catalogo.test.ts` (research.md D-58). Generar la migración nueva desde el catálogo; no editar la de parámetros ya aplicada.
+- [x] T001 [P] Agregar a `packages/domain/src/configuracion/catalogo.ts` las claves `panel.nota_rechazo_max_caracteres` (280, rango 0–500, municipalidad, solo bajar) y `panel.respuesta_max_caracteres` (1000, rango 280–2000, municipalidad, solo bajar), con su prueba en `packages/domain/src/configuracion/catalogo.test.ts` (research.md D-58). Generar la migración nueva desde el catálogo; no editar la de parámetros ya aplicada.
 
 ---
 
@@ -50,17 +50,17 @@ su ID.
 
 ### Tests
 
-- [ ] T002 [P] Prueba pgTAP en `tests/db/panel_grupos_roles.test.sql` con los nombres `FR-018`, `FR-021`, `FR-037` y `SC-011`: lectura hace `SELECT` de `grupos_sospechosos` y no puede `UPDATE` el grupo ni `opiniones.estado`; moderación y administración sí deciden; las políticas usan `(select auth.uid())` y no hay `SECURITY DEFINER`. Debe fallar antes de T005.
-- [ ] T003 [P] Prueba pgTAP en `tests/db/panel_auditoria.test.sql` con los nombres `FR-015` y `FR-021`: `anon` y `authenticated` no actualizan ni borran `auditoria`; `actividad_panel` no tiene columnas de IP ni de navegador. Debe fallar antes de T005.
-- [ ] T004 [P] Prueba en `packages/domain/src/panel-roles.test.ts` con el nombre `FR-018`: hay tres roles y no existe `aprobador`; lectura no modera ni publica; administración sí puede moderar y publicar.
+- [x] T002 [P] Prueba pgTAP en `tests/db/panel_grupos_roles.test.sql` con los nombres `FR-018`, `FR-021`, `FR-037` y `SC-011`: lectura hace `SELECT` de `grupos_sospechosos` y no puede `UPDATE` el grupo ni `opiniones.estado`; moderación y administración sí deciden; las políticas usan `(select auth.uid())` y no hay `SECURITY DEFINER`. Debe fallar antes de T005.
+- [x] T003 [P] Prueba pgTAP en `tests/db/panel_auditoria.test.sql` con los nombres `FR-015` y `FR-021`: `anon` y `authenticated` no actualizan ni borran `auditoria`; `actividad_panel` no tiene columnas de IP ni de navegador. Debe fallar antes de T005.
+- [x] T004 [P] Prueba en `packages/domain/src/panel-roles.test.ts` con el nombre `FR-018`: hay tres roles y no existe `aprobador`; lectura no modera ni publica; administración sí puede moderar y publicar.
 
 ### Implementation
 
-- [ ] T005 Migración `migrations/0012_panel_base.sql`: tablas y columnas de data-model.md `funcionarios.id`, `funcionarios.municipalidad_id`, `funcionarios.correo`, `funcionarios.nombre`, `funcionarios.estado`, `funcionarios.es_cuenta_demostracion`, `funcionarios.es_funcionario_prueba`, `funcionarios.creado_en`, `roles_funcionario.rol`, `roles_funcionario.asignado_por`, `roles_funcionario.asignado_en`, `actividad_panel.funcionario_id`, `actividad_panel.inicio`, `actividad_panel.ultimo_uso`, `auditoria.id`, `auditoria.municipalidad_id`, `auditoria.persona_id`, `auditoria.persona_nombre`, `auditoria.accion`, `auditoria.elemento_tipo`, `auditoria.elemento_id`, `auditoria.motivo`, `auditoria.nota_interna`, `auditoria.detalle`, `auditoria.creada_en` y `auditoria.anonimizar_en`. Reemplaza las políticas de `grupos_sospechosos` y del `UPDATE` de `opiniones` según research.md D-55, sin editar `migrations/20261217161000_huellas_y_grupos.sql`, hasta que pasen T002 y T003.
-- [ ] T006 [P] Implementar `packages/domain/src/panel-roles.ts` con la matriz de research.md D-50, hasta que pase T004.
-- [ ] T007 Ampliar `IdentidadFuncionarios` en `packages/ports/src/index.ts` con inicio de sesión, `cerrarSesion`, `purgarSesionesVencidas`, `entrarComoDemostracion`, `invitar`, `reiniciarSegundoFactor` y `darDeBaja` (research.md D-51 y D-18 de la 001). Actualizar el adaptador en memoria de `packages/adapters-local/src/memoria.ts` y la batería `tests/contrato/puertos.ts`.
-- [ ] T008 [P] Implementar los métodos nuevos del puerto en `packages/adapters-local/src/identidad.ts` (Better Auth propio, esquema `identidad`), después de T007, sin dejar el SDK fuera de ese paquete.
-- [ ] T009 [P] Implementar los métodos nuevos del puerto en `packages/adapters-aws/src/identidad.ts` (Better Auth gestionado), después de T007. La purga de sesiones vencidas entra por el adaptador, no por una migración de `public` (research.md D-51). La prueba de contrato vive en `packages/adapters-aws/src/identidad.contrato.test.ts` y se salta sola si faltan las variables del entorno.
+- [x] T005 Migración `migrations/0012_panel_base.sql`: tablas y columnas de data-model.md `funcionarios.id`, `funcionarios.municipalidad_id`, `funcionarios.correo`, `funcionarios.nombre`, `funcionarios.estado`, `funcionarios.es_cuenta_demostracion`, `funcionarios.es_funcionario_prueba`, `funcionarios.creado_en`, `roles_funcionario.rol`, `roles_funcionario.asignado_por`, `roles_funcionario.asignado_en`, `actividad_panel.funcionario_id`, `actividad_panel.inicio`, `actividad_panel.ultimo_uso`, `auditoria.id`, `auditoria.municipalidad_id`, `auditoria.persona_id`, `auditoria.persona_nombre`, `auditoria.accion`, `auditoria.elemento_tipo`, `auditoria.elemento_id`, `auditoria.motivo`, `auditoria.nota_interna`, `auditoria.detalle`, `auditoria.creada_en` y `auditoria.anonimizar_en`. Reemplaza las políticas de `grupos_sospechosos` y del `UPDATE` de `opiniones` según research.md D-55, sin editar `migrations/20261217161000_huellas_y_grupos.sql`, hasta que pasen T002 y T003.
+- [x] T006 [P] Implementar `packages/domain/src/panel-roles.ts` con la matriz de research.md D-50, hasta que pase T004.
+- [x] T007 Ampliar `IdentidadFuncionarios` en `packages/ports/src/index.ts` con inicio de sesión, `cerrarSesion`, `purgarSesionesVencidas`, `entrarComoDemostracion`, `invitar`, `reiniciarSegundoFactor` y `darDeBaja` (research.md D-51 y D-18 de la 001). Actualizar el adaptador en memoria de `packages/adapters-local/src/memoria.ts` y la batería `tests/contrato/puertos.ts`.
+- [x] T008 [P] Implementar los métodos nuevos del puerto en `packages/adapters-local/src/identidad.ts` (Better Auth propio, esquema `identidad`), después de T007, sin dejar el SDK fuera de ese paquete.
+- [x] T009 [P] Implementar los métodos nuevos del puerto en `packages/adapters-aws/src/identidad.ts` (Better Auth gestionado), después de T007. La purga de sesiones vencidas entra por el adaptador, no por una migración de `public` (research.md D-51). La prueba de contrato vive en `packages/adapters-aws/src/identidad.contrato.test.ts` y se salta sola si faltan las variables del entorno.
 
 **Checkpoint**: La base distingue los tres roles y la auditoría no se edita.
 
@@ -227,7 +227,7 @@ Editar o retirar no escriben otro.
 
 - [ ] T047 [P] Prueba e2e en `tests/e2e/panel-a11y.spec.ts` con el nombre `FR-020`: el panel se recorre con teclado y axe no reporta errores críticos, en español y en inglés.
 - [ ] T048 [P] Confirmar en `apps/web/src/i18n/catalogos.test.ts` que toda clave nueva del panel existe en `es.ts` y en `en.ts` (FR-019).
-- [ ] T049 [P] Agregar `panel.nota_rechazo_max_caracteres` y `panel.respuesta_max_caracteres` al inventario de `specs/009-configuracion-instalacion/spec.md`, con los mismos valores que T001 (research.md D-58).
+- [x] T049 [P] Agregar `panel.nota_rechazo_max_caracteres` y `panel.respuesta_max_caracteres` al inventario de `specs/009-configuracion-instalacion/spec.md`, con los mismos valores que T001 (research.md D-58).
 - [ ] T050 Recorrer [quickstart.md](./quickstart.md). `SC-004` y `SC-007` se anotan con personas sobre la semilla; no se convierten en un temporizador de CI. No desplegar.
 
 ---

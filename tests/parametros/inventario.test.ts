@@ -47,11 +47,13 @@ const NIVEL: Record<string, string> = {
 const inventario = leerInventario();
 const PREFIJOS = ['captura.', 'difuminado.', 'opinion.', 'cron.'];
 const CLAVES_IA = ['ia.modelo_bedrock', 'ia.modelo_vertex', 'ia.tiempo_max_s'];
+const CLAVES_PANEL = ['panel.nota_rechazo_max_caracteres', 'panel.respuesta_max_caracteres'];
 
 describe('catálogo frente al inventario de la 009 (principio XIII)', () => {
   it('tiene todas las claves de 001 a 003, las de IA y las del cron, y ninguna otra', () => {
     const esperadas = [...inventario.keys()].filter(
-      (k) => PREFIJOS.some((p) => k.startsWith(p)) || CLAVES_IA.includes(k),
+      (k) =>
+        PREFIJOS.some((p) => k.startsWith(p)) || CLAVES_IA.includes(k) || CLAVES_PANEL.includes(k),
     );
     expect(catalogo.map((p) => p.clave).sort()).toEqual(esperadas.sort());
   });

@@ -368,6 +368,8 @@ columna "Cambia desde" dice el nivel más bajo que puede fijar el valor. "Privac
 | `panel.sesion_inactividad_min` | 30 min | 5–30 min | M | ↓ | 004 FR-004 |
 | `panel.sesion_max_horas` | 12 h | 1–12 h | M | ↓ | 004 FR-004 |
 | `panel.punto_sin_fotos_dias` | 14 días | 7–60 días | M | | 004 FR-006, 008 FR-012 |
+| `panel.nota_rechazo_max_caracteres` | 280 | 0–500 | M | ↓ | 004 FR-008 |
+| `panel.respuesta_max_caracteres` | 1000 | 280–2000 | M | ↓ | 004 FR-012 |
 | `demo.reinicio_horas` | 6 h | 6 h | Solo código | | Principio II, 004 FR-026 |
 | `auditoria.conservacion_anios` | 5 años | 2–10 años | M | | 004 FR-031 |
 | `propuesta.distancia_max_m` | 300 m | 100–1000 m | O (obra) | | 005 FR-003 |

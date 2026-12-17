@@ -135,6 +135,25 @@ export const catalogo: readonly Parametro[] = [
   entero('opinion.coordinadas_min_iguales', 'cantidad', 20, 10, 100, 'municipalidad'),
   entero('opinion.coordinadas_max_redes', 'cantidad', 3, 1, 10, 'municipalidad'),
   entero('opinion.coordinadas_max_telefonos', 'cantidad', 5, 1, 20, 'municipalidad'),
+  // 004, panel municipal (research.md D-58). Solo hacia abajo: un texto más corto no debilita I a V.
+  entero(
+    'panel.nota_rechazo_max_caracteres',
+    'caracteres',
+    280,
+    0,
+    500,
+    'municipalidad',
+    'solo_bajar',
+  ),
+  entero(
+    'panel.respuesta_max_caracteres',
+    'caracteres',
+    1000,
+    280,
+    2000,
+    'municipalidad',
+    'solo_bajar',
+  ),
   // Tareas programadas (ADR 0009). Solo código: el horario del workflow sigue al intervalo, y el
   // límite de llamadas por ventana acota lo que puede hacer quien obtenga CRON_SECRET.
   entero('cron.intervalo_horas', 'horas', 6, 6, 6, 'solo_codigo'),

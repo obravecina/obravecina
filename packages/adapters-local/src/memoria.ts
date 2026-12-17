@@ -18,6 +18,12 @@ import {
   type RegistroCron,
   type Reloj,
   type DetectorPublicado,
+  type FuncionarioInvitado,
+  type IdentidadFuncionarios,
+  type InvitacionFuncionario,
+  type ResultadoInicioSesion,
+  type SesionFuncionario,
+  type CabecerasPedido,
   type RepositorioCapturas,
   type RepositorioDetectores,
   type RepositorioGrupos,
@@ -581,4 +587,194 @@ export class RepositorioResultadosEnMemoria implements RepositorioResultados {
   async obraPorCui(cui: string): Promise<string | undefined> {
     return this.#obras.find((o) => o.cui === cui)?.id;
   }
+}
+
+interface CuentaMemoria {
+  readonly id: string;
+  correo: string;
+  nombre: string;
+  contrasena: string;
+  codigo: string | null;
+  segundoFactor: boolean;
+  demostracion: boolean;
+  deBaja: boolean;
+}
+
+interface SesionMemoria {
+  readonly token: string;
+  readonly funcionarioId: string;
+  readonly inicio: Date;
+  readonly venceEn: Date;
+  segundoFactor: boolean;
+  demostracion: boolean;
+  /** Solo en la fila de sesión. No sale en `SesionFuncionario` (FR-035). */
+  ip: string | null;
+  navegador: string | null;
+}
+
+export interface OpcionesIdentidadMemoria {
+  readonly ahora: () => Date;
+  /** Duración máxima de la sesión, en segundos. La lee quien crea el adaptador. */
+  readonly duracionSesionSegundos: number;
+}
+
+/**
+ * Identidad en memoria para la batería de contrato (T007). La IP y el navegador viven solo
+ * en la fila de sesión y desaparecen al cerrar o al purgar.
+ */
+export class IdentidadEnMemoria implements IdentidadFuncionarios {
+  readonly #ahora: () => Date;
+  readonly #duracionMs: number;
+  readonly #cuentas = new Map<string, CuentaMemoria>();
+  readonly #sesiones = new Map<string, SesionMemoria>();
+  #secuencia = 0;
+
+  constructor(opciones: OpcionesIdentidadMemoria) {
+    this.#ahora = opciones.ahora;
+    this.#duracionMs = opciones.duracionSesionSegundos * 1000;
+  }
+
+  /** Alta de prueba. No forma parte del puerto: el contrato la usa para preparar cuentas. */
+  registrar(cuenta: {
+    readonly id: string;
+    readonly correo: string;
+    readonly nombre: string;
+    readonly contrasena: string;
+    readonly codigo?: string;
+    readonly demostracion?: boolean;
+  }): void {
+    this.#cuentas.set(cuenta.id, {
+      id: cuenta.id,
+      correo: cuenta.correo.toLowerCase(),
+      nombre: cuenta.nombre,
+      contrasena: cuenta.contrasena,
+      codigo: cuenta.codigo ?? null,
+      segundoFactor: cuenta.codigo !== undefined,
+      demostracion: cuenta.demostracion === true,
+      deBaja: false,
+    });
+  }
+
+  /** Cuántas filas de sesión quedan, para comprobar la purga. */
+  sesionesGuardadas(): number {
+    return this.#sesiones.size;
+  }
+
+  async sesion(cabeceras: CabecerasPedido): Promise<SesionFuncionario | null> {
+    const token = tokenDeCookie(cabeceras.get('cookie'));
+    if (!token) return null;
+    const fila = this.#sesiones.get(token);
+    if (!fila) return null;
+    if (fila.venceEn.getTime() <= this.#ahora().getTime()) return null;
+    const cuenta = this.#cuentas.get(fila.funcionarioId);
+    if (!cuenta || cuenta.deBaja) return null;
+    return sesionPublica(fila);
+  }
+
+  async iniciarSesion(
+    correo: string,
+    contrasena: string,
+    codigo?: string,
+  ): Promise<ResultadoInicioSesion> {
+    const cuenta = [...this.#cuentas.values()].find((c) => c.correo === correo.toLowerCase());
+    if (!cuenta || cuenta.deBaja || cuenta.contrasena !== contrasena) return { tipo: 'rechazado' };
+    if (cuenta.segundoFactor && codigo === undefined) {
+      return { tipo: 'segundo_factor', cookie: '' };
+    }
+    if (cuenta.segundoFactor && codigo !== cuenta.codigo) return { tipo: 'rechazado' };
+    return this.#abrir(cuenta, cuenta.segundoFactor);
+  }
+
+  async cerrarSesion(cabeceras: CabecerasPedido): Promise<void> {
+    const token = tokenDeCookie(cabeceras.get('cookie'));
+    if (token) this.#sesiones.delete(token);
+  }
+
+  async purgarSesionesVencidas(ahora: Date): Promise<number> {
+    let borradas = 0;
+    for (const [token, fila] of this.#sesiones) {
+      if (fila.venceEn.getTime() <= ahora.getTime()) {
+        this.#sesiones.delete(token);
+        borradas += 1;
+      }
+    }
+    return borradas;
+  }
+
+  async entrarComoDemostracion(): Promise<ResultadoInicioSesion> {
+    const cuenta = [...this.#cuentas.values()].find((c) => c.demostracion && !c.deBaja);
+    if (!cuenta) return { tipo: 'rechazado' };
+    return this.#abrir(cuenta, false);
+  }
+
+  async invitar(datos: InvitacionFuncionario): Promise<FuncionarioInvitado> {
+    this.#secuencia += 1;
+    const id = `invitado-${this.#secuencia}`;
+    this.#cuentas.set(id, {
+      id,
+      correo: datos.correo.toLowerCase(),
+      nombre: datos.nombre,
+      contrasena: '',
+      codigo: null,
+      segundoFactor: false,
+      demostracion: false,
+      deBaja: false,
+    });
+    return { id, correo: datos.correo.toLowerCase() };
+  }
+
+  async reiniciarSegundoFactor(funcionarioId: string): Promise<void> {
+    const cuenta = this.#cuentas.get(funcionarioId);
+    if (!cuenta) return;
+    cuenta.segundoFactor = false;
+    cuenta.codigo = null;
+    for (const [token, fila] of this.#sesiones) {
+      if (fila.funcionarioId === funcionarioId) this.#sesiones.delete(token);
+    }
+  }
+
+  async darDeBaja(funcionarioId: string): Promise<void> {
+    const cuenta = this.#cuentas.get(funcionarioId);
+    if (cuenta) cuenta.deBaja = true;
+    for (const [token, fila] of this.#sesiones) {
+      if (fila.funcionarioId === funcionarioId) this.#sesiones.delete(token);
+    }
+  }
+
+  #abrir(cuenta: CuentaMemoria, segundoFactor: boolean): ResultadoInicioSesion {
+    this.#secuencia += 1;
+    const token = `sesion-${this.#secuencia}`;
+    const inicio = this.#ahora();
+    const fila: SesionMemoria = {
+      token,
+      funcionarioId: cuenta.id,
+      inicio,
+      venceEn: new Date(inicio.getTime() + this.#duracionMs),
+      segundoFactor,
+      demostracion: cuenta.demostracion,
+      ip: '203.0.113.10',
+      navegador: 'navegador-de-prueba',
+    };
+    this.#sesiones.set(token, fila);
+    return { tipo: 'sesion', sesion: sesionPublica(fila), cookie: `sesion=${token}` };
+  }
+}
+
+function sesionPublica(fila: SesionMemoria): SesionFuncionario {
+  return {
+    funcionarioId: fila.funcionarioId,
+    segundoFactor: fila.segundoFactor,
+    demostracion: fila.demostracion,
+    inicio: new Date(fila.inicio),
+    venceEn: new Date(fila.venceEn),
+  };
+}
+
+function tokenDeCookie(cookie: string | null): string | undefined {
+  if (!cookie) return undefined;
+  for (const parte of cookie.split(';')) {
+    const [nombre, ...resto] = parte.trim().split('=');
+    if (nombre === 'sesion') return resto.join('=');
+  }
+  return undefined;
 }
