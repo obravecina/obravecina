@@ -1,6 +1,10 @@
 import type { OpcionesApp } from './app.js';
 import { crearContenedor, ErrorConfiguracion, type Contenedor } from './contenedor.js';
-import { tareaClavesVencidas, tareaReservasVencidas } from './rutas/cron.js';
+import {
+  tareaClavesVencidas,
+  tareaReservasVencidas,
+  tareaRevisionesPendientes,
+} from './rutas/cron.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
 
 type Entorno = Readonly<Record<string, string | undefined>>;
@@ -66,7 +70,16 @@ export function opcionesDeArranque(
         secreto,
         reloj: v1.reloj,
         registro: contenedor.registroCron(),
-        tareas: [tareaClavesVencidas(v1.claves), tareaReservasVencidas(v1.capturas)],
+        tareas: [
+          tareaClavesVencidas(v1.claves),
+          tareaReservasVencidas(v1.capturas),
+          tareaRevisionesPendientes({
+            capturas: v1.capturas,
+            almacen: v1.almacen,
+            reloj: v1.reloj,
+            ...(v1.detectores && { detectores: v1.detectores }),
+          }),
+        ],
       },
     },
     avisos,

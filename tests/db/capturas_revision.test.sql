@@ -1,7 +1,7 @@
 -- T030: revisión del servidor (002 FR-009). Una captura sin `revisada_en` no aparece
 -- en la vista de la cola de moderación; `anon` no lee capturas en cuarentena.
 begin;
-select plan(10);
+select plan(9);
 
 select has_column('public', 'capturas', 'revisada_en', 'capturas tiene revisada_en');
 select has_view('public', 'cola_moderacion', 'existe la vista de la cola de moderación');

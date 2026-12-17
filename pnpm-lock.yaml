@@ -465,6 +465,9 @@ importers:
       '@obravecina/domain':
         specifier: workspace:*
         version: link:../packages/domain
+      '@obravecina/edge-blur':
+        specifier: workspace:*
+        version: link:../packages/edge-blur
       '@obravecina/ports':
         specifier: workspace:*
         version: link:../packages/ports

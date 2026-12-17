@@ -1,4 +1,10 @@
-import { GetObjectCommand, HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -7,6 +13,7 @@ import {
   type AlmacenFotos,
   type PedidoSubida,
   type SubidaFirmada,
+  type TipoFoto,
 } from '@obravecina/ports';
 
 /**
@@ -97,6 +104,24 @@ export class AlmacenFotosS3 implements AlmacenFotos {
       if (esNoEncontrado(e)) return undefined;
       throw e;
     }
+  }
+
+  async guardar(objeto: string, contenido: Uint8Array, tipo: TipoFoto): Promise<void> {
+    if (!esObjetoFotoValido(objeto)) throw new Error('Clave de foto no válida (D-08)');
+    if (contenido.byteLength === 0) throw new Error('archivo vacío');
+    await this.#s3.send(
+      new PutObjectCommand({
+        Bucket: this.#bucket,
+        Key: objeto,
+        Body: contenido,
+        ContentType: tipo,
+      }),
+    );
+  }
+
+  async borrar(objeto: string): Promise<void> {
+    if (!esObjetoFotoValido(objeto)) throw new Error('Clave de foto no válida (D-08)');
+    await this.#s3.send(new DeleteObjectCommand({ Bucket: this.#bucket, Key: objeto }));
   }
 
   async urlLectura(objeto: string, vigenciaS: number): Promise<string> {

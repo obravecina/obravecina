@@ -15,7 +15,8 @@ select is(
 select columns_are('public', 'capturas', ARRAY[
   'id', 'punto_id', 'capturada_en', 'enviada_en', 'modo_guia', 'captura_manual',
   'ubicacion_imprecisa', 'enviada_desde_cola', 'id_anonimo_dia', 'estado', 'objeto',
-  'zonas_auto', 'zonas_vecino', 'version_detectores_tel', 'placas_bajo_meta'],
+  'zonas_auto', 'zonas_vecino', 'version_detectores_tel', 'placas_bajo_meta',
+  'zonas_servidor', 'corregida_en_servidor', 'version_detectores_srv', 'revisada_en'],
   'FR-004: capturas tiene solo las columnas de data-model.md');
 select table_privs_are('public', 'capturas', 'anon', ARRAY[]::text[],
   'anon no tiene privilegios en capturas');

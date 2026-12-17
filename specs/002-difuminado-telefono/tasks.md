@@ -141,16 +141,16 @@ llega a moderación.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T030 [P] [US4] Prueba pgTAP en `tests/db/capturas_revision.test.sql` con el nombre `FR-009`: una captura sin `revisada_en` no aparece en la vista de la cola de moderación; `anon` no lee capturas en cuarentena.
-- [ ] T031 [P] [US4] Pruebas de ruta en `server/src/rutas/v1/capturas.revision.test.ts` con los nombres `FR-010` y `FR-011`: una foto con una cara sin cubrir sale corregida y marcada; el objeto recibido se borra; una foto con EXIF se guarda sin él; se registran las versiones de detectores y los conteos (`FR-016`).
-- [ ] T032 [P] [US4] Prueba en `server/src/rutas/cron.revision.test.ts` con el nombre `FR-009`: las capturas que quedaron en cuarentena sin revisar se reintentan en lotes que caben en 50 s.
+- [x] T030 [P] [US4] Prueba pgTAP en `tests/db/capturas_revision.test.sql` con el nombre `FR-009`: una captura sin `revisada_en` no aparece en la vista de la cola de moderación; `anon` no lee capturas en cuarentena.
+- [x] T031 [P] [US4] Pruebas de ruta en `server/src/rutas/v1/capturas.revision.test.ts` con los nombres `FR-010` y `FR-011`: una foto con una cara sin cubrir sale corregida y marcada; el objeto recibido se borra; una foto con EXIF se guarda sin él; se registran las versiones de detectores y los conteos (`FR-016`).
+- [x] T032 [P] [US4] Prueba en `server/src/rutas/cron.revision.test.ts` con el nombre `FR-009`: las capturas que quedaron en cuarentena sin revisar se reintentan en lotes que caben en 50 s.
 
 ### Implementation for User Story 4
 
-- [ ] T033 [US4] Migración `migrations/0007_capturas_revision.sql`: agregar a `capturas` las columnas de data-model.md `capturas` (`zonas_auto`, `zonas_vecino`, `zonas_servidor`, `corregida_en_servidor`, `version_detectores_tel`, `version_detectores_srv`, `revisada_en`) y el estado `revisada` con sus transiciones, hasta que pase T030.
-- [ ] T034 [P] [US4] Implementar `server/src/difuminado/detector-node.ts` (`onnxruntime-node` con los mismos ONNX y el mismo manifiesto) y `server/src/difuminado/lienzo-sharp.ts` (quita metadatos y vuelve a codificar).
-- [ ] T035 [US4] Completar `POST /v1/capturas/{id}/confirmar` en `server/src/rutas/v1/capturas.ts`: descarga de `cuarentena/`, revisión con `procesarFoto`, guardado solo de la versión revisada en `revisadas/`, borrado del objeto recibido y marca "corregida en servidor" (research.md D-38), hasta que pase T031.
-- [ ] T036 [US4] Agregar a `server/src/rutas/cron.ts` la tarea de reintento de revisiones pendientes (research.md D-38), hasta que pase T032.
+- [x] T033 [US4] Migración `migrations/0007_capturas_revision.sql`: agregar a `capturas` las columnas de data-model.md `capturas` (`zonas_auto`, `zonas_vecino`, `zonas_servidor`, `corregida_en_servidor`, `version_detectores_tel`, `version_detectores_srv`, `revisada_en`) y el estado `revisada` con sus transiciones, hasta que pase T030.
+- [x] T034 [P] [US4] Implementar `server/src/difuminado/detector-node.ts` (`onnxruntime-node` con los mismos ONNX y el mismo manifiesto) y `server/src/difuminado/lienzo-sharp.ts` (quita metadatos y vuelve a codificar).
+- [x] T035 [US4] Completar `POST /v1/capturas/{id}/confirmar` en `server/src/rutas/v1/capturas.ts`: descarga de `cuarentena/`, revisión con `procesarFoto`, guardado solo de la versión revisada en `revisadas/`, borrado del objeto recibido y marca "corregida en servidor" (research.md D-38), hasta que pase T031.
+- [x] T036 [US4] Agregar a `server/src/rutas/cron.ts` la tarea de reintento de revisiones pendientes (research.md D-38), hasta que pase T032.
 
 ---
 
@@ -240,3 +240,10 @@ de placas publicado queda `bajo_meta` y el aviso de FR-018 aparece.
 Historias 3 y 2 (T022 a T029) quedaron hechas. T043 sigue sin marcar. La caché de modelos
 usa `modelos-v1`. Las fotos sin difuminar viven en OPFS `pendientes/<id>` y en IndexedDB
 `pendientes_difuminar`; la versión de la base del teléfono pasó a 3.
+
+Historia 4 (T030 a T036) quedó hecha. T043 y T037 siguen sin marcar: falta la muestra
+privada de evaluación. La migración real es
+`migrations/20261217033000_capturas_revision.sql`; `0007_capturas_revision.sql` solo marca
+el orden. Las columnas `zonas_auto`, `zonas_vecino` y `version_detectores_tel` ya estaban
+en `migrations/20261217020101_capturas_difuminado.sql`. El código anterior sigue pudiendo
+pasar `en_cuarentena` a `aprobada` o `rechazada`.

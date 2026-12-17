@@ -64,7 +64,8 @@ export interface RepositorioPuntos {
 }
 
 export type ModoGuia = 'completa' | 'solo_silueta' | 'sin_silueta' | 'manual';
-export type EstadoCaptura = 'reservada' | 'en_cuarentena' | 'aprobada' | 'rechazada' | 'vencida';
+export type EstadoCaptura =
+  'reservada' | 'en_cuarentena' | 'revisada' | 'aprobada' | 'rechazada' | 'vencida';
 
 /** Lo que el servidor reserva antes de entregar el POST firmado (data-model.md `capturas`). */
 export interface NuevaCaptura {
@@ -105,6 +106,24 @@ export interface RepositorioDetectores {
 export interface Captura extends NuevaCaptura {
   readonly id: string;
   readonly estado: EstadoCaptura;
+  /** Zonas que agregó la revisión del servidor (FR-010, FR-016). */
+  readonly zonasServidor?: number;
+  /** FR-010: la moderación la revisa con más cuidado. */
+  readonly corregidaEnServidor?: boolean;
+  /** Versión de los detectores que corrieron en el servidor (FR-016). */
+  readonly versionDetectoresSrv?: string;
+  /** Nula mientras no termine la revisión del servidor (FR-009). */
+  readonly revisadaEn?: Date;
+}
+
+/** Resultado de la revisión del servidor que se guarda al pasar a `revisada`. */
+export interface RevisionCaptura {
+  readonly objeto: string;
+  readonly zonasServidor: number;
+  readonly corregidaEnServidor: boolean;
+  readonly versionDetectoresSrv: string;
+  readonly revisadaEn: Date;
+  readonly placasBajoMeta?: boolean;
 }
 
 export type ResultadoReserva =
@@ -131,6 +150,13 @@ export interface RepositorioCapturas {
    * la captura no existe o ya tenía otro estado.
    */
   cambiarEstado(id: string, de: EstadoCaptura, a: EstadoCaptura): Promise<boolean>;
+  /** Capturas en `en_cuarentena` sin `revisadaEn`, las más antiguas primero (FR-009). */
+  pendientesRevision(): Promise<readonly Captura[]>;
+  /**
+   * Guarda la revisión y pasa a `revisada` solo si sigue `en_cuarentena` sin revisar.
+   * Devuelve `false` si otro pedido la revisó entretanto.
+   */
+  guardarRevision(id: string, revision: RevisionCaptura): Promise<boolean>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -180,6 +206,10 @@ export interface AlmacenFotos {
   existe(objeto: string): Promise<boolean>;
   /** Bytes del objeto, o `undefined` si no existe. */
   leer(objeto: string): Promise<Uint8Array | undefined>;
+  /** Guarda bytes. Rechaza una clave que no cumple D-08. */
+  guardar(objeto: string, contenido: Uint8Array, tipo: TipoFoto): Promise<void>;
+  /** Borra el objeto si existe. Rechaza una clave que no cumple D-08. */
+  borrar(objeto: string): Promise<void>;
   /** URL firmada de lectura, de corta vida (D-08). Rechaza una clave que no cumple D-08. */
   urlLectura(objeto: string, vigenciaS: number): Promise<string>;
 }
