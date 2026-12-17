@@ -1191,3 +1191,30 @@ siguen sin marcar: falta la muestra privada de evaluación (D-39).
   `pnpm test:db` (10 archivos, 162 pruebas), build del servidor, build de la web con
   `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
   (29 pasan).
+
+## 2026-12-17 — Base de la 003 (T001 a T004)
+
+Rama `feat/003-base-opinion`. Ejecutado por Grok Build. No se desplegó nada. Las historias
+US1 a US5 siguen sin empezar.
+
+- **Pruebas primero:** se escribieron y se subieron las pruebas de la semana de Lima, del
+  conjunto de comentarios, de los puertos y de las reglas de privacidad (anon sin escritura,
+  RLS, `(select auth.uid())`, sin `SECURITY DEFINER`, hash semanal y mínimo de 10) antes del
+  código de implementación.
+- **T001:** `packages/domain/src/semana-lima.ts` devuelve el lunes de la semana en
+  `America/Lima`. El cambio de semana es a las 00:00 de Lima (05:00 UTC), no a medianoche UTC.
+- **T002:** `tools/evaluacion/comentarios.json` tiene 200 comentarios de demostración con DNI,
+  teléfonos y nombres inventados, y `pnpm evaluacion:comentarios` valida el conjunto. La
+  medición de SC-004 espera el filtro de T021.
+- **T003:** migración `migrations/20261217123622_temas.sql` (el nombre `0008_temas.sql` de
+  tasks.md solo marca el orden). Crea `temas` y una `roles_funcionario` mínima, con grants,
+  RLS, disparador del máximo de activos sin `SECURITY DEFINER` y los 8 temas base de
+  demostración. La prueba de municipalidades borra esas filas antes de quitar las semillas.
+- **T004:** los puertos `Opinion`, `RepositorioOpiniones`, `RepositorioTemas`,
+  `RepositorioHuellas` y `RepositorioGrupos`, la batería de contrato y los adaptadores en
+  memoria. La opinión guardada no lleva captura, token ni dirección de red.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (571 pasan, 62 omitidas),
+  `pnpm test:db` (12 archivos, 192 pruebas), build del servidor, build de la web con
+  `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
+  (29 pasan). La primera corrida e2e falló una vez en axe por una navegación en curso; la
+  repetición de la suite pasó las 29.

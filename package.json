@@ -23,6 +23,7 @@
     "parametros:generar": "tsx tools/parametros/generar-migracion.ts",
     "modelos:obtener": "tsx tools/modelos/obtener.ts",
     "evaluacion:muestra": "tsx tools/evaluacion/muestra.ts",
+    "evaluacion:comentarios": "tsx tools/evaluacion/comentarios.ts",
     "build": "pnpm -r build"
   },
   "devDependencies": {

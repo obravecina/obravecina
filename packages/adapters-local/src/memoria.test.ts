@@ -63,11 +63,24 @@ describe('RelojFijo', () => {
 });
 
 describe('RepositorioOpinionesEnMemoria', () => {
-  it('rechaza una segunda opinión con la misma clave semanal (principio V)', async () => {
+  it('FR-006: rechaza una segunda opinión con el mismo id semanal (principio V)', async () => {
     const repo = new RepositorioOpinionesEnMemoria();
-    const opinion = { puntoId: 'p1', claveSemanal: 'h1:p1:2026-W51', valor: 4 } as const;
-    expect(await repo.registrar(opinion)).toBe(true);
-    expect(await repo.registrar({ ...opinion, valor: 1 })).toBe(false);
+    const opinion = {
+      puntoId: 'p1',
+      obraId: 'o1',
+      semana: '2026-12-14',
+      calificacion: 4,
+      temas: [],
+      comentario: null,
+      comentarioTuvoOcultamiento: false,
+      estadoComentario: null,
+      idAnonimoSemana: 'hash-semana-demo',
+    } as const;
+    expect((await repo.registrar(opinion)).ok).toBe(true);
+    expect(await repo.registrar({ ...opinion, calificacion: 1 })).toEqual({
+      ok: false,
+      motivo: 'ya_opino_esta_semana',
+    });
     expect(await repo.contarPorPunto('p1')).toBe(1);
   });
 });

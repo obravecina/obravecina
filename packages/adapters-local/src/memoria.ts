@@ -8,6 +8,9 @@ import {
   type MensajeCorreo,
   type Notificador,
   type NuevaCaptura,
+  type GrupoSospechoso,
+  type HuellaOpinion,
+  type NuevaOpinion,
   type Opinion,
   type PedidoSubida,
   type ProveedorClaves,
@@ -17,10 +20,15 @@ import {
   type DetectorPublicado,
   type RepositorioCapturas,
   type RepositorioDetectores,
+  type RepositorioGrupos,
+  type RepositorioHuellas,
   type RepositorioOpiniones,
+  type RepositorioTemas,
   type RectanguloMapa,
   type RepositorioPuntos,
+  type ResultadoOpinion,
   type ResultadoReserva,
+  type Tema,
   type RevisionCaptura,
   type SubidaFirmada,
   type TipoFoto,
@@ -344,18 +352,123 @@ export class NotificadorEnMemoria implements Notificador {
   }
 }
 
-export class RepositorioOpinionesEnMemoria implements RepositorioOpiniones {
-  readonly #porClave = new Map<string, Opinion>();
+export class RepositorioTemasEnMemoria implements RepositorioTemas {
+  readonly #porId = new Map<string, Tema>();
 
-  async registrar(opinion: Opinion): Promise<boolean> {
-    if (this.#porClave.has(opinion.claveSemanal)) return false;
-    this.#porClave.set(opinion.claveSemanal, opinion);
-    return true;
+  async activosDe(municipalidadId: string): Promise<readonly Tema[]> {
+    return [...this.#porId.values()]
+      .filter((t) => t.municipalidadId === municipalidadId && t.estado === 'activo')
+      .sort((a, b) => a.orden - b.orden || a.id.localeCompare(b.id))
+      .map((t) => ({ ...t }));
+  }
+
+  async guardar(tema: Tema): Promise<void> {
+    this.#porId.set(tema.id, { ...tema });
+  }
+}
+
+export class RepositorioOpinionesEnMemoria implements RepositorioOpiniones {
+  readonly #porId = new Map<string, Opinion>();
+  readonly #porSemana = new Set<string>();
+
+  async registrar(datos: NuevaOpinion): Promise<ResultadoOpinion> {
+    if (this.#porSemana.has(datos.idAnonimoSemana)) {
+      return { ok: false, motivo: 'ya_opino_esta_semana' };
+    }
+    this.#porSemana.add(datos.idAnonimoSemana);
+    const opinion: Opinion = {
+      id: crypto.randomUUID(),
+      puntoId: datos.puntoId,
+      obraId: datos.obraId,
+      semana: datos.semana,
+      calificacion: datos.calificacion,
+      temas: [...datos.temas],
+      comentario: datos.comentario,
+      comentarioTuvoOcultamiento: datos.comentarioTuvoOcultamiento,
+      estadoComentario: datos.estadoComentario,
+      idAnonimoSemana: datos.idAnonimoSemana,
+      estado: 'valida',
+      grupoId: null,
+      creadaEn: datos.creadaEn ? new Date(datos.creadaEn) : new Date(),
+    };
+    this.#porId.set(opinion.id, opinion);
+    return {
+      ok: true,
+      opinion: { ...opinion, temas: [...opinion.temas], creadaEn: new Date(opinion.creadaEn) },
+    };
+  }
+
+  async obtener(id: string): Promise<Opinion | undefined> {
+    const o = this.#porId.get(id);
+    return o && { ...o, temas: [...o.temas], creadaEn: new Date(o.creadaEn) };
   }
 
   async contarPorPunto(puntoId: string): Promise<number> {
     let total = 0;
-    for (const o of this.#porClave.values()) if (o.puntoId === puntoId) total++;
+    for (const o of this.#porId.values()) if (o.puntoId === puntoId) total++;
     return total;
+  }
+}
+
+export class RepositorioHuellasEnMemoria implements RepositorioHuellas {
+  readonly #porOpinion = new Map<string, HuellaOpinion>();
+
+  async guardar(huella: HuellaOpinion): Promise<void> {
+    this.#porOpinion.set(huella.opinionId, {
+      ...huella,
+      borrarDespuesDe: new Date(huella.borrarDespuesDe),
+    });
+  }
+
+  async obtener(opinionId: string): Promise<HuellaOpinion | undefined> {
+    const h = this.#porOpinion.get(opinionId);
+    return h && { ...h, borrarDespuesDe: new Date(h.borrarDespuesDe) };
+  }
+
+  async borrarVencidas(ahora: Date): Promise<number> {
+    let n = 0;
+    for (const [id, h] of this.#porOpinion) {
+      if (h.borrarDespuesDe.getTime() <= ahora.getTime()) {
+        this.#porOpinion.delete(id);
+        n++;
+      }
+    }
+    return n;
+  }
+}
+
+export class RepositorioGruposEnMemoria implements RepositorioGrupos {
+  readonly #porId = new Map<string, GrupoSospechoso>();
+
+  async guardar(grupo: GrupoSospechoso): Promise<GrupoSospechoso> {
+    const copia: GrupoSospechoso = {
+      ...grupo,
+      temas: [...grupo.temas],
+      decididoEn: grupo.decididoEn ? new Date(grupo.decididoEn) : null,
+    };
+    this.#porId.set(copia.id, copia);
+    return { ...copia, temas: [...copia.temas] };
+  }
+
+  async delPunto(puntoId: string): Promise<readonly GrupoSospechoso[]> {
+    return [...this.#porId.values()]
+      .filter((g) => g.puntoId === puntoId)
+      .map((g) => ({
+        ...g,
+        temas: [...g.temas],
+        decididoEn: g.decididoEn ? new Date(g.decididoEn) : null,
+      }));
+  }
+
+  async decidir(
+    id: string,
+    estado: 'reintegrado' | 'mantenido_fuera',
+    decididoPor: string,
+    decididoEn: Date,
+  ): Promise<boolean> {
+    const g = this.#porId.get(id);
+    if (!g) return false;
+    this.#porId.set(id, { ...g, estado, decididoPor, decididoEn: new Date(decididoEn) });
+    return true;
   }
 }

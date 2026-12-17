@@ -337,17 +337,121 @@ export interface IdentidadFuncionarios {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Opiniones (la 003 los amplía con su T004)
+// Opiniones, temas, huellas y grupos (003/data-model.md; T004)
 
-export interface Opinion {
-  readonly puntoId: string;
-  readonly claveSemanal: string;
-  readonly valor: 1 | 2 | 3 | 4 | 5;
-  readonly comentario?: string;
+export type EstadoTema = 'activo' | 'retirado';
+
+/** Fila de data-model.md `temas`. */
+export interface Tema {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly textoEs: string;
+  readonly textoEn: string;
+  readonly orden: number;
+  readonly estado: EstadoTema;
 }
 
+export interface RepositorioTemas {
+  /** Temas activos de la municipalidad, ordenados por `orden`. Los retirados no salen. */
+  activosDe(municipalidadId: string): Promise<readonly Tema[]>;
+  /** Crea o reemplaza el tema. El máximo de activos lo aplica la base. */
+  guardar(tema: Tema): Promise<void>;
+}
+
+export type Calificacion = 1 | 2 | 3 | 4 | 5;
+export type EstadoOpinion = 'valida' | 'separada';
+export type EstadoComentario = 'pendiente' | 'aprobado' | 'rechazado';
+
+/** Lo que el servidor guarda. No lleva captura, token, IP ni huella (FR-007, D-40). */
+export interface NuevaOpinion {
+  readonly puntoId: string;
+  readonly obraId: string;
+  /** Lunes de la semana de la captura en America/Lima, `AAAA-MM-DD`. */
+  readonly semana: string;
+  readonly calificacion: Calificacion;
+  readonly temas: readonly string[];
+  /** Comentario ya filtrado, o `null` si no hubo o quedó vacío. */
+  readonly comentario: string | null;
+  readonly comentarioTuvoOcultamiento: boolean;
+  readonly estadoComentario: EstadoComentario | null;
+  /** HMAC semanal. Único: una opinión por teléfono, punto y semana (FR-006). */
+  readonly idAnonimoSemana: string;
+  readonly creadaEn?: Date;
+}
+
+export interface Opinion {
+  readonly id: string;
+  readonly puntoId: string;
+  readonly obraId: string;
+  readonly semana: string;
+  readonly calificacion: Calificacion;
+  readonly temas: readonly string[];
+  readonly comentario: string | null;
+  readonly comentarioTuvoOcultamiento: boolean;
+  readonly estadoComentario: EstadoComentario | null;
+  readonly idAnonimoSemana: string;
+  readonly estado: EstadoOpinion;
+  readonly grupoId: string | null;
+  readonly creadaEn: Date;
+}
+
+export type ResultadoOpinion =
+  | { readonly ok: true; readonly opinion: Opinion }
+  | { readonly ok: false; readonly motivo: 'ya_opino_esta_semana' };
+
 export interface RepositorioOpiniones {
-  /** Devuelve false si ya existe una opinión con la misma clave semanal. */
-  registrar(opinion: Opinion): Promise<boolean>;
+  /**
+   * Guarda la opinión. Si ya existe el mismo `idAnonimoSemana`, no guarda nada y responde
+   * `ya_opino_esta_semana` (FR-006, FR-025).
+   */
+  registrar(opinion: NuevaOpinion): Promise<ResultadoOpinion>;
+  obtener(id: string): Promise<Opinion | undefined>;
   contarPorPunto(puntoId: string): Promise<number>;
+}
+
+/** Fila de data-model.md `huellas_opinion`. Nunca la dirección de red en claro (FR-019). */
+export interface HuellaOpinion {
+  readonly opinionId: string;
+  readonly huellaRed: string;
+  readonly idAnonimoSemana: string;
+  readonly borrarDespuesDe: Date;
+}
+
+export interface RepositorioHuellas {
+  guardar(huella: HuellaOpinion): Promise<void>;
+  obtener(opinionId: string): Promise<HuellaOpinion | undefined>;
+  /** Borra las huellas con `borrarDespuesDe` anterior o igual a `ahora`. */
+  borrarVencidas(ahora: Date): Promise<number>;
+}
+
+export type EstadoGrupo = 'separado' | 'reintegrado' | 'mantenido_fuera';
+
+/** Fila de data-model.md `grupos_sospechosos`. Decidir no borra el grupo ni sus opiniones. */
+export interface GrupoSospechoso {
+  readonly id: string;
+  readonly puntoId: string;
+  readonly dia: string;
+  readonly calificacion: Calificacion;
+  readonly temas: readonly string[];
+  readonly cantidad: number;
+  readonly redes: number;
+  readonly telefonos: number;
+  readonly estado: EstadoGrupo;
+  readonly decididoPor: string | null;
+  readonly decididoEn: Date | null;
+}
+
+export interface RepositorioGrupos {
+  guardar(grupo: GrupoSospechoso): Promise<GrupoSospechoso>;
+  delPunto(puntoId: string): Promise<readonly GrupoSospechoso[]>;
+  /**
+   * Pasa el grupo a `reintegrado` o `mantenido_fuera`. `false` si no existe.
+   * Las opiniones siguen guardadas (FR-012).
+   */
+  decidir(
+    id: string,
+    estado: Exclude<EstadoGrupo, 'separado'>,
+    decididoPor: string,
+    decididoEn: Date,
+  ): Promise<boolean>;
 }

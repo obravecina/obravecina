@@ -33,8 +33,8 @@ usa IA (research.md D-42). Los números se leen del catálogo (001/research.md D
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Crear `packages/domain/src/semana-lima.ts` con su prueba `packages/domain/src/semana-lima.test.ts` (lunes a domingo en `America/Lima`; los cambios de semana a medianoche de Lima, no de UTC) según research.md D-41.
-- [ ] T002 [P] Crear `tools/evaluacion/comentarios.json` con 200 comentarios de demostración con DNI, teléfonos y nombres sembrados (todos inventados) y sus marcas esperadas, y el script `pnpm evaluacion:comentarios` (research.md D-42).
+- [x] T001 [P] Crear `packages/domain/src/semana-lima.ts` con su prueba `packages/domain/src/semana-lima.test.ts` (lunes a domingo en `America/Lima`; los cambios de semana a medianoche de Lima, no de UTC) según research.md D-41.
+- [x] T002 [P] Crear `tools/evaluacion/comentarios.json` con 200 comentarios de demostración con DNI, teléfonos y nombres sembrados (todos inventados) y sus marcas esperadas, y el script `pnpm evaluacion:comentarios` (research.md D-42).
 
 ---
 
@@ -42,8 +42,8 @@ usa IA (research.md D-42). Los números se leen del catálogo (001/research.md D
 
 **⚠️ CRITICAL**: Bloquea todas las historias de la 003.
 
-- [ ] T003 Migración `migrations/0008_temas.sql`: tabla de data-model.md `temas` (`municipalidad_id`, `texto_es`, `texto_en`, `orden`, `estado`) con `opinion.temas_max_activos` activos como máximo por municipalidad (disparador de validación sin `SECURITY DEFINER`), lectura pública de los activos y escritura solo para el rol de administración (la tabla de roles llega con 004: dejar la política escrita contra `roles_funcionario` y crear ahora una tabla mínima si aún no existe), más las semillas de temas base de demostración (research.md D-47).
-- [ ] T004 Actualizar `packages/ports/src/index.ts`: `Opinion` y `RepositorioOpiniones` según data-model.md `opiniones`, más `RepositorioTemas`, `RepositorioHuellas`, y `RepositorioGrupos`; extender la batería `tests/contrato/puertos.ts` y los adaptadores en memoria de `packages/adapters-local/src/memoria.ts`.
+- [x] T003 Migración `migrations/0008_temas.sql`: tabla de data-model.md `temas` (`municipalidad_id`, `texto_es`, `texto_en`, `orden`, `estado`) con `opinion.temas_max_activos` activos como máximo por municipalidad (disparador de validación sin `SECURITY DEFINER`), lectura pública de los activos y escritura solo para el rol de administración (la tabla de roles llega con 004: dejar la política escrita contra `roles_funcionario` y crear ahora una tabla mínima si aún no existe), más las semillas de temas base de demostración (research.md D-47).
+- [x] T004 Actualizar `packages/ports/src/index.ts`: `Opinion` y `RepositorioOpiniones` según data-model.md `opiniones`, más `RepositorioTemas`, `RepositorioHuellas`, y `RepositorioGrupos`; extender la batería `tests/contrato/puertos.ts` y los adaptadores en memoria de `packages/adapters-local/src/memoria.ts`.
 
 ---
 
