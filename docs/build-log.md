@@ -1144,3 +1144,50 @@ evaluación.
   `pnpm test:db` (10 archivos, 162 pruebas), build del servidor, build de la web con
   `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
   (27 pasan).
+
+## 2026-12-17 — Cierre y pulido de la 002 (T038 a T040)
+
+Rama `feat/002-cierre-pulido`. Ejecutado por Grok Build. No se desplegó nada. T037 y T043
+siguen sin marcar: falta la muestra privada de evaluación (D-39).
+
+- **T038:** `packages/edge-blur/src/tamano.test.ts` procesa 20 imágenes sintéticas grandes
+  (lado mayor por encima de `difuminado.lado_max_px`) y exige que al menos el 95% salga con
+  700 KB o menos (SC-007). La prueba pasó.
+- **T039:** `tests/e2e/a11y-difuminado.spec.ts` corre axe en la pantalla de revisión, en
+  `es` y en `en`, y no admite errores críticos (FR-013). Las dos pruebas pasaron.
+- **T040, guía de `specs/002-difuminado-telefono/quickstart.md`:**
+  - Requisitos: Node v24.24.0, pnpm 12.29.0 y Docker 29.1.3. No hay AWS CLI ni
+    `aws amplifygen3` en esta máquina, así que no se levantó `local run`. No hay teléfono
+    físico de referencia: los tiempos de SC-003 se midieron en el entorno emulado de CI
+    (Chromium, perfil Pixel 7, CPU limitada 4x).
+  - `pnpm modelos:obtener`: los dos ONNX ya coincidían con el manifiesto.
+  - Vitest 5 no tiene `--grep`. Los filtros de la guía se corrieron con
+    `pnpm exec vitest run -t`.
+  - Escenario 1, `FR-001|FR-002`: 18 pruebas, 8,3 s.
+  - Escenario 2, `FR-003|FR-017`: 42 pruebas, 8,4 s.
+  - Escenario 3, `FR-006`: 17 pruebas, 6,4 s.
+  - Escenario 4, `pnpm test:e2e --grep FR-007`: 3 pasan, 5,9 s.
+  - Escenario 5, `FR-008`: 18 pruebas, 5,2 s.
+  - Escenario 6, `pnpm test:e2e --grep FR-005`: 3 pasan, 6,6 s.
+  - Escenario 7, `FR-009|FR-010|FR-011`: 15 pruebas, 15,2 s.
+  - Escenario 8, `pnpm test:e2e --grep SC-003`: 1 pasa, 57 s. Las 20 fotos sintéticas
+    terminaron en menos de 4 s (mínimo 2488 ms, p50 2605 ms, p90 2748 ms, máximo 2808 ms).
+  - Escenario 9: `pnpm evaluacion` no existe todavía (T037). Las 200 fotos privadas no
+    están en esta máquina.
+  - Escenario 10, `FR-018`: 23 pruebas unitarias (5,3 s) y 5 e2e (12,7 s).
+  - Escenario 11: `pnpm evaluacion:muestra` falla porque no hay carpeta
+    `OBRAVECINA_EVALUACION_MUESTRA`. Queda para T043.
+  - Comprobación de la guía: lint, tipos, pruebas y e2e, más `pnpm test:db`.
+- **T040, cobertura FR-001 a FR-018:** `git grep -n "FR-0"` en pruebas. FR-001 a FR-013 y
+  FR-016 a FR-018 ya tenían prueba con su ID. Faltaban FR-014 y FR-015 de la 002 (los
+  IDs de la 001 no cuentan). Se agregaron `tests/evaluacion/fr-014.test.ts` (la medición
+  falla cerrada sin la carpeta privada, no hay fotos en `tools/evaluacion` y el resultado
+  se ata a la versión de los detectores) y `packages/edge-blur/src/pruebas-antes.test.ts`
+  (las pruebas críticas de `edge-blur` existen y citan su ID).
+- **FR-004 e2e:** `tests/e2e/difuminado.spec.ts` observaba la barra de progreso después de
+  copiar el JPEG original. Con los modelos ya cargados, el difuminado terminaba antes y la
+  barra ya no estaba. Ahora un `MutationObserver` registra que la barra apareció.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (548 pasan, 62 omitidas),
+  `pnpm test:db` (10 archivos, 162 pruebas), build del servidor, build de la web con
+  `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
+  (29 pasan).

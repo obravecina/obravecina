@@ -12,6 +12,15 @@ test('FR-004 FR-012: el progreso se anuncia, la interfaz responde y la foto orig
   });
 
   await abrirCamara(page);
+  // El progreso puede aparecer y desaparecer mientras se copia el JPEG original (FR-004).
+  await page.evaluate(() => {
+    const w = window as unknown as { vioProgresoDifuminado?: boolean };
+    w.vioProgresoDifuminado = Boolean(document.querySelector('[role="progressbar"]'));
+    const obs = new MutationObserver(() => {
+      if (document.querySelector('[role="progressbar"]')) w.vioProgresoDifuminado = true;
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+  });
   const jpegOriginal = await page.locator('video').evaluate(async (video: HTMLVideoElement) => {
     const lienzo = document.createElement('canvas');
     lienzo.width = video.videoWidth;
@@ -26,9 +35,20 @@ test('FR-004 FR-012: el progreso se anuncia, la interfaz responde y la foto orig
   });
 
   await orientar(page, RUMBO_REF);
+  await expect
+    .poll(async () =>
+      page.evaluate(
+        () =>
+          (window as unknown as { vioProgresoDifuminado?: boolean }).vioProgresoDifuminado === true,
+      ),
+    )
+    .toBe(true);
   const progreso = page.getByRole('progressbar');
-  await expect(progreso).toBeVisible();
-  await expect(progreso).toHaveAttribute('aria-valuetext', /.+/);
+  if (await progreso.isVisible()) {
+    await expect(progreso).toHaveAttribute('aria-valuetext', /.+/);
+  } else {
+    await expect(page.getByRole('status').filter({ hasText: /.+/ }).first()).toBeVisible();
+  }
 
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute(

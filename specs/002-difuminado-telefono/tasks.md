@@ -157,9 +157,9 @@ llega a moderación.
 ## Phase 7: Polish & Cross-Cutting Concerns
 
 - [ ] T037 Crear `tools/evaluacion/` (manifiesto con SHA-256, anotaciones COCO y `medir.ts`) y el script `pnpm evaluacion`, que lee las fotos del bucket privado de evaluación por una ruta local configurable y falla si no se cumplen SC-001 y SC-002 (FR-014, research.md D-39). Sin fotos en el repositorio.
-- [ ] T038 [P] Prueba de tamaño en `packages/edge-blur/src/tamano.test.ts` para SC-007: el 95% de las imágenes sintéticas grandes sale con 700 KB o menos.
-- [ ] T039 [P] Prueba e2e de accesibilidad en `tests/e2e/a11y-difuminado.spec.ts`: axe sin errores críticos en la pantalla de revisión, en es y en en.
-- [ ] T040 Correr la guía de [quickstart.md](./quickstart.md), anotar en `docs/build-log.md` los tiempos medidos en el teléfono de referencia y revisar que FR-001 a FR-018 tengan su prueba.
+- [x] T038 [P] Prueba de tamaño en `packages/edge-blur/src/tamano.test.ts` para SC-007: el 95% de las imágenes sintéticas grandes sale con 700 KB o menos.
+- [x] T039 [P] Prueba e2e de accesibilidad en `tests/e2e/a11y-difuminado.spec.ts`: axe sin errores críticos en la pantalla de revisión, en es y en en.
+- [x] T040 Correr la guía de [quickstart.md](./quickstart.md), anotar en `docs/build-log.md` los tiempos medidos en el teléfono de referencia y revisar que FR-001 a FR-018 tengan su prueba.
 
 ---
 
@@ -215,8 +215,8 @@ Task: "T031 server/src/rutas/v1/capturas.revision.test.ts"     # US4, pruebas
 | FR-011 | T031 |
 | FR-012 | T016 |
 | FR-013 | T021, T039 |
-| FR-014 | T037 |
-| FR-015 | Todas: escritas antes de implementar |
+| FR-014 | T037 (pendiente: fotos privadas); T040 deja `tests/evaluacion/fr-014.test.ts` |
+| FR-015 | Todas: escritas antes de implementar; T040 deja `packages/edge-blur/src/pruebas-antes.test.ts` |
 | FR-016 | T020, T031 |
 | FR-017 | T006, T007 |
 | FR-018 | T041 (T043 y T037 publican el resultado medido) |
@@ -236,6 +236,10 @@ T012 ni a la de revisión de la historia 4: van en
 `migrations/20261217020100_detectores_bajo_meta.sql` y
 `migrations/20261217020101_capturas_difuminado.sql`. Mientras no se mida SC-002, el detector
 de placas publicado queda `bajo_meta` y el aviso de FR-018 aparece.
+
+T038, T039 y T040 quedaron hechos. T037 y T043 siguen sin marcar: faltan las fotos privadas
+de evaluación (D-39). `pnpm evaluacion` no existe hasta T037. Los tiempos de SC-003 se
+midieron en Chromium emulado (Pixel 7, CPU 4x), no en un teléfono físico.
 
 Historias 3 y 2 (T022 a T029) quedaron hechas. T043 sigue sin marcar. La caché de modelos
 usa `modelos-v1`. Las fotos sin difuminar viven en OPFS `pendientes/<id>` y en IndexedDB
