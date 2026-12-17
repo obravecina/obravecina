@@ -112,9 +112,8 @@ describe('SC-007: el 95% de las fotos enviadas pesa 700 KB o menos', () => {
     }
 
     const dentro = pesos.filter((bytes) => bytes <= TOPE_SC007_BYTES).length;
-    expect(
-      dentro / pesos.length,
-      `pesos (bytes): ${pesos.join(', ')}`,
-    ).toBeGreaterThanOrEqual(0.95);
+    expect(dentro / pesos.length, `pesos (bytes): ${pesos.join(', ')}`).toBeGreaterThanOrEqual(
+      0.95,
+    );
   }, 180_000);
 });
