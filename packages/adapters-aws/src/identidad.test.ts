@@ -310,3 +310,37 @@ probarIdentidadFuncionarios('Amplify simulado', async () => {
     sesionesGuardadas: () => servicio.sesiones.size,
   };
 });
+
+it('FR-035 SC-010: la purga de Amplify no salta filas al revocar la primera página', async () => {
+  const ahora = new Date();
+  const sesiones = Array.from({ length: 102 }, (_, i) => ({
+    id: String(i),
+    token: String(i),
+    userId: 'a',
+    createdAt: new Date(ahora.getTime() - 43200000).toISOString(),
+    expiresAt: new Date(ahora.getTime() + (i === 1 ? 60000 : 0)).toISOString(),
+  }));
+  const identidad = new IdentidadAmplify({
+    urlBackend: URL,
+    clavePublicable: CLAVE_PRUEBA,
+    duracionSesionSegundos: DURACION_SESION_S,
+    fetch: async (input, init) => {
+      const req = new Request(input, init);
+      const url = new globalThis.URL(req.url);
+      if (url.pathname.endsWith('/list-sessions')) {
+        const offset = Number(url.searchParams.get('offset'));
+        return Response.json({
+          sessions: sesiones.slice(offset, offset + 100),
+          total: sesiones.length,
+        });
+      }
+      const { token } = (await req.json()) as { token: string };
+      const i = sesiones.findIndex((s) => s.token === token);
+      if (i === -1) throw new Error('Sesión desconocida');
+      sesiones.splice(i, 1);
+      return Response.json({ success: true });
+    },
+  });
+  expect(await identidad.purgarSesionesVencidas(ahora)).toBe(101);
+  expect(sesiones.map((s) => s.id)).toEqual(['1']);
+});
