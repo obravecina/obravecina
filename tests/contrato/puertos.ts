@@ -6,12 +6,20 @@
 import { describe, expect, it } from 'vitest';
 import type {
   AlmacenFotos,
+  GrupoSospechoso,
+  HuellaOpinion,
   NuevaCaptura,
+  NuevaOpinion,
   ProveedorClaves,
   RegistroCron,
   RepositorioCapturas,
+  RepositorioGrupos,
+  RepositorioHuellas,
+  RepositorioOpiniones,
   RepositorioPuntos,
+  RepositorioTemas,
   SubidaFirmada,
+  Tema,
   TipoFoto,
 } from '@obravecina/ports';
 
@@ -473,6 +481,209 @@ export function probarRegistroCron(
       expect(await registro.registrarLlamada(actual)).toBe(2);
       expect(await registro.reservarTarea(tarea, vieja)).toBe(true);
       expect(await registro.reservarTarea(tarea, actual)).toBe(false);
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Opinión (003, T004). Los datos guardados no llevan token, captura ni dirección de red.
+
+export interface ContextoTemas {
+  readonly repo: RepositorioTemas;
+  readonly municipalidadId: string;
+}
+
+function temaDePrueba(municipalidadId: string, orden: number, estado: Tema['estado']): Tema {
+  return {
+    id: crypto.randomUUID(),
+    municipalidadId,
+    textoEs: `Tema ${orden}`,
+    textoEn: `Topic ${orden}`,
+    orden,
+    estado,
+  };
+}
+
+export function probarRepositorioTemas(
+  nombre: string,
+  preparar: () => Promise<ContextoTemas>,
+  opciones: OpcionesBateria = {},
+): void {
+  const t = opcionesDePrueba(opciones);
+  describe.skipIf(opciones.saltar)(`RepositorioTemas: ${nombre}`, () => {
+    it('FR-005: lista solo los temas activos, en orden', t, async () => {
+      const { repo, municipalidadId } = await preparar();
+      const tarde = temaDePrueba(municipalidadId, 2, 'activo');
+      const temprano = temaDePrueba(municipalidadId, 1, 'activo');
+      const retirado = temaDePrueba(municipalidadId, 3, 'retirado');
+      await repo.guardar(tarde);
+      await repo.guardar(temprano);
+      await repo.guardar(retirado);
+      const activos = await repo.activosDe(municipalidadId);
+      expect(activos.map((tema) => tema.id)).toEqual([temprano.id, tarde.id]);
+      expect(activos.every((tema) => tema.estado === 'activo')).toBe(true);
+      expect(activos[0]).toMatchObject({ textoEs: temprano.textoEs, textoEn: temprano.textoEn });
+    });
+
+    it('FR-005: otra municipalidad no ve estos temas', t, async () => {
+      const { repo, municipalidadId } = await preparar();
+      await repo.guardar(temaDePrueba(municipalidadId, 1, 'activo'));
+      expect(await repo.activosDe(crypto.randomUUID())).toEqual([]);
+    });
+  });
+}
+
+export interface ContextoOpiniones {
+  readonly repo: RepositorioOpiniones;
+  readonly puntoId: string;
+  readonly obraId: string;
+}
+
+function nuevaOpinion(puntoId: string, obraId: string): NuevaOpinion {
+  return {
+    puntoId,
+    obraId,
+    semana: '2026-12-14',
+    calificacion: 4,
+    temas: [],
+    comentario: null,
+    comentarioTuvoOcultamiento: false,
+    estadoComentario: null,
+    idAnonimoSemana: `s${hexAlAzar(21)}`,
+  };
+}
+
+export function probarRepositorioOpiniones(
+  nombre: string,
+  preparar: () => Promise<ContextoOpiniones>,
+  opciones: OpcionesBateria = {},
+): void {
+  const t = opcionesDePrueba(opciones);
+  describe.skipIf(opciones.saltar)(`RepositorioOpiniones: ${nombre}`, () => {
+    it('FR-006: guarda una opinión y rechaza la segunda con el mismo id semanal', t, async () => {
+      const { repo, puntoId, obraId } = await preparar();
+      const datos = nuevaOpinion(puntoId, obraId);
+      const primera = await repo.registrar(datos);
+      expect(primera.ok).toBe(true);
+      if (!primera.ok) throw new Error('la primera opinión debía guardarse');
+      expect(primera.opinion).toMatchObject({
+        puntoId,
+        obraId,
+        semana: datos.semana,
+        calificacion: 4,
+        idAnonimoSemana: datos.idAnonimoSemana,
+        estado: 'valida',
+      });
+      const segunda = await repo.registrar({ ...datos, calificacion: 1 });
+      expect(segunda).toEqual({ ok: false, motivo: 'ya_opino_esta_semana' });
+      expect(await repo.contarPorPunto(puntoId)).toBe(1);
+    });
+
+    it('FR-007: la fila guardada no tiene captura, token, IP ni huella de red', t, async () => {
+      const { repo, puntoId, obraId } = await preparar();
+      const r = await repo.registrar(nuevaOpinion(puntoId, obraId));
+      if (!r.ok) throw new Error('la opinión debía guardarse');
+      const guardada = await repo.obtener(r.opinion.id);
+      expect(guardada).toBeDefined();
+      const claves = Object.keys(guardada ?? {});
+      for (const prohibida of [
+        'capturaId',
+        'captura_id',
+        'token',
+        'tokenDispositivo',
+        'ip',
+        'huellaRed',
+        'huella_red',
+      ]) {
+        expect(claves).not.toContain(prohibida);
+      }
+      expect(JSON.stringify(guardada)).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b/);
+    });
+
+    it('FR-010: contarPorPunto cuenta las opiniones guardadas de ese punto', t, async () => {
+      const { repo, puntoId, obraId } = await preparar();
+      expect(await repo.contarPorPunto(puntoId)).toBe(0);
+      expect((await repo.registrar(nuevaOpinion(puntoId, obraId))).ok).toBe(true);
+      expect((await repo.registrar(nuevaOpinion(puntoId, obraId))).ok).toBe(true);
+      expect(await repo.contarPorPunto(puntoId)).toBe(2);
+      expect(await repo.contarPorPunto(crypto.randomUUID())).toBe(0);
+    });
+  });
+}
+
+export interface ContextoHuellas {
+  readonly repo: RepositorioHuellas;
+}
+
+export function probarRepositorioHuellas(
+  nombre: string,
+  preparar: () => Promise<ContextoHuellas>,
+  opciones: OpcionesBateria = {},
+): void {
+  const t = opcionesDePrueba(opciones);
+  describe.skipIf(opciones.saltar)(`RepositorioHuellas: ${nombre}`, () => {
+    it('FR-019: guarda la huella y la borra cuando vence, sin dirección en claro', t, async () => {
+      const { repo } = await preparar();
+      const opinionId = crypto.randomUUID();
+      const huella: HuellaOpinion = {
+        opinionId,
+        huellaRed: `h${hexAlAzar(21)}`,
+        idAnonimoSemana: `s${hexAlAzar(21)}`,
+        borrarDespuesDe: new Date(Date.now() - 1000),
+      };
+      await repo.guardar(huella);
+      expect(await repo.obtener(opinionId)).toMatchObject({
+        opinionId,
+        huellaRed: huella.huellaRed,
+      });
+      expect(JSON.stringify(await repo.obtener(opinionId))).not.toMatch(
+        /\b\d{1,3}(?:\.\d{1,3}){3}\b/,
+      );
+      expect(await repo.borrarVencidas(new Date())).toBeGreaterThanOrEqual(1);
+      expect(await repo.obtener(opinionId)).toBeUndefined();
+    });
+  });
+}
+
+export interface ContextoGrupos {
+  readonly repo: RepositorioGrupos;
+  readonly puntoId: string;
+}
+
+export function probarRepositorioGrupos(
+  nombre: string,
+  preparar: () => Promise<ContextoGrupos>,
+  opciones: OpcionesBateria = {},
+): void {
+  const t = opcionesDePrueba(opciones);
+  describe.skipIf(opciones.saltar)(`RepositorioGrupos: ${nombre}`, () => {
+    it('FR-012: decidir reintegra o mantiene fuera y no borra el grupo', t, async () => {
+      const { repo, puntoId } = await preparar();
+      const grupo: GrupoSospechoso = {
+        id: crypto.randomUUID(),
+        puntoId,
+        dia: '2026-12-16',
+        calificacion: 2,
+        temas: [],
+        cantidad: 25,
+        redes: 2,
+        telefonos: 2,
+        estado: 'separado',
+        decididoPor: null,
+        decididoEn: null,
+      };
+      const guardado = await repo.guardar(grupo);
+      expect(guardado.estado).toBe('separado');
+      expect(await repo.decidir(guardado.id, 'reintegrado', 'func-demo', new Date())).toBe(true);
+      const despues = (await repo.delPunto(puntoId)).find((g) => g.id === guardado.id);
+      expect(despues?.estado).toBe('reintegrado');
+      expect(despues?.cantidad).toBe(25);
+      expect(await repo.decidir(guardado.id, 'mantenido_fuera', 'func-demo', new Date())).toBe(
+        true,
+      );
+      expect((await repo.delPunto(puntoId)).find((g) => g.id === guardado.id)?.estado).toBe(
+        'mantenido_fuera',
+      );
     });
   });
 }
