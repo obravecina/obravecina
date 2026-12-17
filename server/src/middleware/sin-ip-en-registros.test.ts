@@ -30,10 +30,12 @@ describe('sin IP en los registros (FR-019)', () => {
         claves: m.claves,
         almacen: m.almacen,
         reloj: m.reloj,
-        detectores: undefined,
         temas: m.temas,
         opiniones: m.opiniones,
         resultados: m.resultados,
+        huellas: m.huellas,
+        grupos: m.grupos,
+        origen: m.origen,
       },
     });
 

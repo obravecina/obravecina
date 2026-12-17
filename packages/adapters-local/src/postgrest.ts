@@ -13,10 +13,15 @@ import type {
   RepositorioCapturas,
   RepositorioDetectores,
   RectanguloMapa,
+  RepositorioGrupos,
+  RepositorioHuellas,
   RepositorioOpiniones,
   RepositorioPuntos,
   RepositorioResultados,
   RepositorioTemas,
+  GrupoSospechoso,
+  HuellaOpinion,
+  EstadoGrupo,
   ResultadoObra,
   ResultadoPublico,
   SemanaResultado,
@@ -855,6 +860,34 @@ export class RepositorioOpinionesPostgrest implements RepositorioOpiniones {
     const [fila] = filas<FilaOpinion>(r.cuerpo);
     return fila ? aOpinion(fila) : undefined;
   }
+
+  async listarDelPunto(puntoId: string): Promise<readonly Opinion[]> {
+    if (!UUID.test(puntoId)) return [];
+    const r = await this.#cliente.pedir(
+      'GET',
+      'opiniones',
+      consulta({ select: COLUMNAS_OPINION, punto_id: `eq.${puntoId}` }),
+    );
+    if (!r.ok) throw new ErrorDatos('el listado de opiniones del punto', codigoError(r.cuerpo));
+    return filas<FilaOpinion>(r.cuerpo).map(aOpinion);
+  }
+
+  async asignarGrupo(
+    ids: readonly string[],
+    grupoId: string | null,
+    estado: EstadoOpinion,
+  ): Promise<void> {
+    const validos = ids.filter((id) => UUID.test(id));
+    if (validos.length === 0) return;
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'opiniones',
+      consulta({ id: `in.(${validos.join(',')})` }),
+      { grupo_id: grupoId, estado },
+      'return=minimal',
+    );
+    if (!r.ok) throw new ErrorDatos('la marca del grupo de opiniones', codigoError(r.cuerpo));
+  }
 }
 
 interface FilaResultado {
@@ -981,5 +1014,172 @@ export class RepositorioResultadosPostgrest implements RepositorioResultados {
     if (!r.ok) throw new ErrorDatos('la obra por CUI', codigoError(r.cuerpo));
     const [fila] = filas<{ id: string }>(r.cuerpo);
     return fila?.id;
+  }
+}
+
+interface FilaHuella {
+  opinion_id: string;
+  huella_red: string;
+  id_anonimo_semana: string;
+  borrar_despues_de: string;
+}
+
+/** Tabla `huellas_opinion`: solo `service_role` (FR-019). */
+export class RepositorioHuellasPostgrest implements RepositorioHuellas {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async guardar(huella: HuellaOpinion): Promise<void> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'huellas_opinion',
+      consulta({ on_conflict: 'opinion_id' }),
+      {
+        opinion_id: huella.opinionId,
+        huella_red: huella.huellaRed,
+        id_anonimo_semana: huella.idAnonimoSemana,
+        borrar_despues_de: huella.borrarDespuesDe.toISOString(),
+      },
+      'resolution=merge-duplicates,return=minimal',
+    );
+    if (!r.ok) throw new ErrorDatos('el guardado de la huella', codigoError(r.cuerpo));
+  }
+
+  async obtener(opinionId: string): Promise<HuellaOpinion | undefined> {
+    if (!UUID.test(opinionId)) return undefined;
+    const r = await this.#cliente.pedir(
+      'GET',
+      'huellas_opinion',
+      consulta({
+        select: 'opinion_id,huella_red,id_anonimo_semana,borrar_despues_de',
+        opinion_id: `eq.${opinionId}`,
+        limit: '1',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura de la huella', codigoError(r.cuerpo));
+    const [fila] = filas<FilaHuella>(r.cuerpo);
+    if (!fila) return undefined;
+    return {
+      opinionId: fila.opinion_id,
+      huellaRed: fila.huella_red,
+      idAnonimoSemana: fila.id_anonimo_semana,
+      borrarDespuesDe: new Date(fila.borrar_despues_de),
+    };
+  }
+
+  async borrarVencidas(ahora: Date): Promise<number> {
+    const r = await this.#cliente.pedir(
+      'DELETE',
+      'huellas_opinion',
+      consulta({ borrar_despues_de: `lte.${ahora.toISOString()}`, select: 'opinion_id' }),
+      undefined,
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el borrado de huellas vencidas', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length;
+  }
+}
+
+interface FilaGrupo {
+  id: string;
+  punto_id: string;
+  dia: string;
+  calificacion: Calificacion;
+  temas: string[] | null;
+  cantidad: number;
+  redes: number;
+  telefonos: number;
+  estado: EstadoGrupo;
+  decidido_por: string | null;
+  decidido_en: string | null;
+}
+
+function aGrupo(f: FilaGrupo): GrupoSospechoso {
+  return {
+    id: f.id,
+    puntoId: f.punto_id,
+    dia: f.dia,
+    calificacion: f.calificacion,
+    temas: f.temas ?? [],
+    cantidad: f.cantidad,
+    redes: f.redes,
+    telefonos: f.telefonos,
+    estado: f.estado,
+    decididoPor: f.decidido_por,
+    decididoEn: f.decidido_en ? new Date(f.decidido_en) : null,
+  };
+}
+
+const COLUMNAS_GRUPO =
+  'id,punto_id,dia,calificacion,temas,cantidad,redes,telefonos,estado,decidido_por,decidido_en';
+
+/** Tabla `grupos_sospechosos` (FR-011, FR-012). */
+export class RepositorioGruposPostgrest implements RepositorioGrupos {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async guardar(grupo: GrupoSospechoso): Promise<GrupoSospechoso> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'grupos_sospechosos',
+      consulta({ on_conflict: 'id', select: COLUMNAS_GRUPO }),
+      {
+        id: grupo.id,
+        punto_id: grupo.puntoId,
+        dia: grupo.dia,
+        calificacion: grupo.calificacion,
+        temas: [...grupo.temas],
+        cantidad: grupo.cantidad,
+        redes: grupo.redes,
+        telefonos: grupo.telefonos,
+        estado: grupo.estado,
+        decidido_por: grupo.decididoPor,
+        decidido_en: grupo.decididoEn?.toISOString() ?? null,
+      },
+      'resolution=merge-duplicates,return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el guardado del grupo', codigoError(r.cuerpo));
+    const [fila] = filas<FilaGrupo>(r.cuerpo);
+    if (!fila) throw new ErrorDatos('el guardado del grupo', codigoError(r.cuerpo));
+    return aGrupo(fila);
+  }
+
+  async delPunto(puntoId: string): Promise<readonly GrupoSospechoso[]> {
+    if (!UUID.test(puntoId)) return [];
+    const r = await this.#cliente.pedir(
+      'GET',
+      'grupos_sospechosos',
+      consulta({ select: COLUMNAS_GRUPO, punto_id: `eq.${puntoId}` }),
+    );
+    if (!r.ok) throw new ErrorDatos('el listado de grupos', codigoError(r.cuerpo));
+    return filas<FilaGrupo>(r.cuerpo).map(aGrupo);
+  }
+
+  async decidir(
+    id: string,
+    estado: Exclude<EstadoGrupo, 'separado'>,
+    decididoPor: string,
+    decididoEn: Date,
+  ): Promise<boolean> {
+    if (!UUID.test(id)) return false;
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'grupos_sospechosos',
+      consulta({ id: `eq.${id}`, select: 'id' }),
+      {
+        estado,
+        decidido_por: decididoPor,
+        decidido_en: decididoEn.toISOString(),
+      },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('la decisión del grupo', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
   }
 }

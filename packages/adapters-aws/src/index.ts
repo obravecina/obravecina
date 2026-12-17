@@ -3,3 +3,4 @@
 export * from './backend.js';
 export * from './fotos.js';
 export * from './ia-bedrock.js';
+export * from './origen.js';

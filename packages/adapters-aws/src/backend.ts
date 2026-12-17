@@ -14,10 +14,15 @@ import type {
   RepositorioCapturas,
   RepositorioDetectores,
   RectanguloMapa,
+  RepositorioGrupos,
+  RepositorioHuellas,
   RepositorioOpiniones,
   RepositorioPuntos,
   RepositorioResultados,
   RepositorioTemas,
+  GrupoSospechoso,
+  HuellaOpinion,
+  EstadoGrupo,
   ResultadoObra,
   ResultadoPublico,
   SemanaResultado,
@@ -685,6 +690,30 @@ export class RepositorioOpinionesAmplify implements RepositorioOpiniones {
     if (error) throw new ErrorDatos('la búsqueda de la opinión semanal', error.code);
     return data ? aOpinion(data) : undefined;
   }
+
+  async listarDelPunto(puntoId: string): Promise<readonly Opinion[]> {
+    if (!UUID.test(puntoId)) return [];
+    const { data, error } = await this.#cliente
+      .from('opiniones')
+      .select(COLUMNAS_OPINION)
+      .eq('punto_id', puntoId);
+    if (error) throw new ErrorDatos('el listado de opiniones del punto', error.code);
+    return ((data ?? []) as FilaOpinion[]).map(aOpinion);
+  }
+
+  async asignarGrupo(
+    ids: readonly string[],
+    grupoId: string | null,
+    estado: EstadoOpinion,
+  ): Promise<void> {
+    const validos = ids.filter((id) => UUID.test(id));
+    if (validos.length === 0) return;
+    const { error } = await this.#cliente
+      .from('opiniones')
+      .update({ grupo_id: grupoId, estado })
+      .in('id', validos);
+    if (error) throw new ErrorDatos('la marca del grupo de opiniones', error.code);
+  }
 }
 
 interface FilaResultado {
@@ -794,5 +823,151 @@ export class RepositorioResultadosAmplify implements RepositorioResultados {
       .maybeSingle<{ id: string }>();
     if (error) throw new ErrorDatos('la obra por CUI', error.code);
     return data?.id;
+  }
+}
+
+interface FilaHuella {
+  opinion_id: string;
+  huella_red: string;
+  id_anonimo_semana: string;
+  borrar_despues_de: string;
+}
+
+/** Tabla `huellas_opinion`: solo `service_role` (FR-019). */
+export class RepositorioHuellasAmplify implements RepositorioHuellas {
+  readonly #cliente: ClienteServicio;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async guardar(huella: HuellaOpinion): Promise<void> {
+    const { error } = await this.#cliente.from('huellas_opinion').upsert({
+      opinion_id: huella.opinionId,
+      huella_red: huella.huellaRed,
+      id_anonimo_semana: huella.idAnonimoSemana,
+      borrar_despues_de: huella.borrarDespuesDe.toISOString(),
+    });
+    if (error) throw new ErrorDatos('el guardado de la huella', error.code);
+  }
+
+  async obtener(opinionId: string): Promise<HuellaOpinion | undefined> {
+    if (!UUID.test(opinionId)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('huellas_opinion')
+      .select('opinion_id, huella_red, id_anonimo_semana, borrar_despues_de')
+      .eq('opinion_id', opinionId)
+      .maybeSingle<FilaHuella>();
+    if (error) throw new ErrorDatos('la lectura de la huella', error.code);
+    if (!data) return undefined;
+    return {
+      opinionId: data.opinion_id,
+      huellaRed: data.huella_red,
+      idAnonimoSemana: data.id_anonimo_semana,
+      borrarDespuesDe: new Date(data.borrar_despues_de),
+    };
+  }
+
+  async borrarVencidas(ahora: Date): Promise<number> {
+    const { count, error } = await this.#cliente
+      .from('huellas_opinion')
+      .delete({ count: 'exact' })
+      .lte('borrar_despues_de', ahora.toISOString());
+    if (error) throw new ErrorDatos('el borrado de huellas vencidas', error.code);
+    return count ?? 0;
+  }
+}
+
+interface FilaGrupo {
+  id: string;
+  punto_id: string;
+  dia: string;
+  calificacion: Calificacion;
+  temas: string[] | null;
+  cantidad: number;
+  redes: number;
+  telefonos: number;
+  estado: EstadoGrupo;
+  decidido_por: string | null;
+  decidido_en: string | null;
+}
+
+function aGrupo(f: FilaGrupo): GrupoSospechoso {
+  return {
+    id: f.id,
+    puntoId: f.punto_id,
+    dia: f.dia,
+    calificacion: f.calificacion,
+    temas: f.temas ?? [],
+    cantidad: f.cantidad,
+    redes: f.redes,
+    telefonos: f.telefonos,
+    estado: f.estado,
+    decididoPor: f.decidido_por,
+    decididoEn: f.decidido_en ? new Date(f.decidido_en) : null,
+  };
+}
+
+const COLUMNAS_GRUPO =
+  'id, punto_id, dia, calificacion, temas, cantidad, redes, telefonos, estado, decidido_por, decidido_en';
+
+/** Tabla `grupos_sospechosos` (FR-011, FR-012). */
+export class RepositorioGruposAmplify implements RepositorioGrupos {
+  readonly #cliente: ClienteServicio;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async guardar(grupo: GrupoSospechoso): Promise<GrupoSospechoso> {
+    const { data, error } = await this.#cliente
+      .from('grupos_sospechosos')
+      .upsert({
+        id: grupo.id,
+        punto_id: grupo.puntoId,
+        dia: grupo.dia,
+        calificacion: grupo.calificacion,
+        temas: [...grupo.temas],
+        cantidad: grupo.cantidad,
+        redes: grupo.redes,
+        telefonos: grupo.telefonos,
+        estado: grupo.estado,
+        decidido_por: grupo.decididoPor,
+        decidido_en: grupo.decididoEn?.toISOString() ?? null,
+      })
+      .select(COLUMNAS_GRUPO)
+      .single<FilaGrupo>();
+    if (error || !data) throw new ErrorDatos('el guardado del grupo', error?.code);
+    return aGrupo(data);
+  }
+
+  async delPunto(puntoId: string): Promise<readonly GrupoSospechoso[]> {
+    if (!UUID.test(puntoId)) return [];
+    const { data, error } = await this.#cliente
+      .from('grupos_sospechosos')
+      .select(COLUMNAS_GRUPO)
+      .eq('punto_id', puntoId);
+    if (error) throw new ErrorDatos('el listado de grupos', error.code);
+    return ((data ?? []) as FilaGrupo[]).map(aGrupo);
+  }
+
+  async decidir(
+    id: string,
+    estado: Exclude<EstadoGrupo, 'separado'>,
+    decididoPor: string,
+    decididoEn: Date,
+  ): Promise<boolean> {
+    if (!UUID.test(id)) return false;
+    const { data, error } = await this.#cliente
+      .from('grupos_sospechosos')
+      .update({
+        estado,
+        decidido_por: decididoPor,
+        decidido_en: decididoEn.toISOString(),
+      })
+      .eq('id', id)
+      .select('id');
+    if (error) throw new ErrorDatos('la decisión del grupo', error.code);
+    return (data ?? []).length === 1;
   }
 }

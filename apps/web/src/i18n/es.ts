@@ -25,6 +25,8 @@ export const es = {
       difuminado: 'Las caras y las placas se difuminan en tu teléfono antes de enviar la foto.',
       identificador:
         'Un identificador anónimo que cambia cada día limita las fotos a una por punto y día. No sirve para saber quién eres.',
+      huellaRed:
+        'Para detectar opiniones coordinadas usamos una huella temporal de tu red. Se borra a las {{horas}} horas y nunca bloquea tu opinión.',
       politica: 'Lee la política de privacidad completa (Ley 29733).',
       aceptar: 'Acepto',
     },

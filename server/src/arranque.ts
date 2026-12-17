@@ -2,6 +2,7 @@ import type { OpcionesApp } from './app.js';
 import { crearContenedor, ErrorConfiguracion, type Contenedor } from './contenedor.js';
 import {
   tareaClavesVencidas,
+  tareaHuellasVencidas,
   tareaReservasVencidas,
   tareaRevisionesPendientes,
 } from './rutas/cron.js';
@@ -49,6 +50,9 @@ export function opcionesDeArranque(
       temas: contenedor.repositorioTemas(),
       opiniones: contenedor.repositorioOpiniones(),
       resultados: contenedor.repositorioResultados(),
+      huellas: contenedor.repositorioHuellas(),
+      grupos: contenedor.repositorioGrupos(),
+      origen: contenedor.origenPedido(),
       claves: contenedor.proveedorClaves(),
       almacen: contenedor.almacenFotos(),
       reloj: contenedor.reloj(),
@@ -75,6 +79,7 @@ export function opcionesDeArranque(
         registro: contenedor.registroCron(),
         tareas: [
           tareaClavesVencidas(v1.claves),
+          ...(v1.huellas ? [tareaHuellasVencidas(v1.huellas, v1.claves)] : []),
           tareaReservasVencidas(v1.capturas),
           tareaRevisionesPendientes({
             capturas: v1.capturas,

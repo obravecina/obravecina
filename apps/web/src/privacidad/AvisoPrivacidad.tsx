@@ -1,15 +1,17 @@
-import { parametro } from '@obravecina/domain';
+import { numeroVigente, parametro } from '@obravecina/domain';
 import { useTranslation } from 'react-i18next';
 import { Enlace } from '../componentes/Enlace.js';
 
 function Puntos({ horas }: { horas: number }) {
   const { t } = useTranslation();
+  const horasHuella = numeroVigente('opinion.huella_red_horas');
   return (
     <ul>
       <li>{t('privacidad.aviso.ubicacion')}</li>
       <li>{t('privacidad.aviso.cola', { horas })}</li>
       <li>{t('privacidad.aviso.difuminado')}</li>
       <li>{t('privacidad.aviso.identificador')}</li>
+      <li>{t('privacidad.aviso.huellaRed', { horas: horasHuella })}</li>
     </ul>
   );
 }

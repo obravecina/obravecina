@@ -2,9 +2,11 @@ import { serve } from '@hono/node-server';
 import { crearApp } from './app.js';
 import { opcionesDeArranque } from './arranque.js';
 import { registradorConsola } from './middleware/sin-registro-de-cuerpo.js';
+import { instalarSinIpEnRegistros } from './middleware/sin-ip-en-registros.js';
 
 // En Amplify, el adaptador de Node.js define HOST y PORT, y la deployment trae
 // AMPLIFY_BACKEND_URL (001/research.md D-01). Los adaptadores salen del contenedor (D-05; T078).
+instalarSinIpEnRegistros();
 const puerto = Number(process.env.PORT ?? 8787);
 const host = process.env.HOST ?? '127.0.0.1';
 const { opciones, avisos } = opcionesDeArranque(process.env);

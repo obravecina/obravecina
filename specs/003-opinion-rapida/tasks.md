@@ -138,19 +138,19 @@ advierten, sin bloquear ni borrar nada; las huellas viven `opinion.huella_red_ho
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T027 [P] [US5] Pruebas en `packages/domain/src/grupos-coordinados.test.ts` con los nombres `FR-011` y `FR-020` y SC-006 y SC-007: 25 iguales desde 2 redes y 2 teléfonos forman un grupo; 30 teléfonos distintos en una red con calificaciones variadas no; 25 iguales desde 1 red y 25 teléfonos (reunión) no; la detección nunca cambia la respuesta al vecino.
-- [ ] T028 [P] [US5] Prueba pgTAP en `tests/db/huellas.test.sql` con el nombre `FR-019` y SC-008: `huellas_opinion` y `claves_rotativas` de `huella_red_dia` solo las lee `service_role`; después de 48 h (reloj adelantado) la tarea de limpieza no deja ninguna.
-- [ ] T029 [P] [US5] Prueba de Hono en `server/src/middleware/sin-ip-en-registros.test.ts` con el nombre `FR-019`: ninguna línea de registro de la app contiene la IP del cliente.
-- [ ] T030 [P] [US5] Prueba pgTAP en `tests/db/grupos.test.sql` con el nombre `FR-012`: reintegrar o mantener fuera un grupo cambia el estado de sus opiniones sin borrar ninguna; solo los funcionarios de la municipalidad pueden decidir.
+- [x] T027 [P] [US5] Pruebas en `packages/domain/src/grupos-coordinados.test.ts` con los nombres `FR-011` y `FR-020` y SC-006 y SC-007: 25 iguales desde 2 redes y 2 teléfonos forman un grupo; 30 teléfonos distintos en una red con calificaciones variadas no; 25 iguales desde 1 red y 25 teléfonos (reunión) no; la detección nunca cambia la respuesta al vecino.
+- [x] T028 [P] [US5] Prueba pgTAP en `tests/db/huellas.test.sql` con el nombre `FR-019` y SC-008: `huellas_opinion` y `claves_rotativas` de `huella_red_dia` solo las lee `service_role`; después de 48 h (reloj adelantado) la tarea de limpieza no deja ninguna.
+- [x] T029 [P] [US5] Prueba de Hono en `server/src/middleware/sin-ip-en-registros.test.ts` con el nombre `FR-019`: ninguna línea de registro de la app contiene la IP del cliente.
+- [x] T030 [P] [US5] Prueba pgTAP en `tests/db/grupos.test.sql` con el nombre `FR-012`: reintegrar o mantener fuera un grupo cambia el estado de sus opiniones sin borrar ninguna; solo los funcionarios de la municipalidad pueden decidir.
 
 ### Implementation for User Story 5
 
-- [ ] T031 [US5] Migración `migrations/0011_huellas_y_grupos.sql`: tablas de data-model.md `huellas_opinion` (`opinion_id`, `huella_red`, `id_anonimo_semana`, `borrar_despues_de`) y `grupos_sospechosos` (`punto_id`, `dia`, `calificacion`, `temas`, `cantidad`, `redes`, `telefonos`, `estado`, `decidido_por`, `decidido_en`), con grants y RLS, hasta que pasen T028 y T030.
-- [ ] T032 [US5] Implementar `packages/domain/src/grupos-coordinados.ts` (umbrales de research.md D-44 como constantes), hasta que pase T027.
-- [ ] T033 [US5] Implementar `server/src/middleware/sin-ip-en-registros.ts`, hasta que pase T029, y en `server/src/rutas/v1/opiniones.ts` el cálculo de la huella con la clave `huella_red_dia` (research.md D-43) y la detección después de cada opinión, sin cambiar la respuesta.
-- [ ] T034 [US5] Agregar a `server/src/rutas/cron.ts` el borrado de huellas y claves más viejas que `opinion.huella_red_horas` (FR-019).
-- [ ] T035 [US5] Agregar a `packages/adapters-aws` y `packages/adapters-local` la lectura de la IP del cliente desde el encabezado correcto de cada nube, detrás de un puerto `OrigenPedido`, y probarla en la batería de contrato. `OrigenPedido` está atado al alojamiento: sigue solo a `OBRAVECINA_NUBE`, sin variable propia, y el de GCP llega después del 20 de diciembre (001/research.md D-05).
-- [ ] T036 [US5] Actualizar en `apps/web/src/i18n/es.ts` y `en.ts` el texto del aviso de privacidad con la huella temporal de red (FR-021), de modo que cambie su versión y vuelva a mostrarse (001, FR-019), y agregar la prueba `FR-021` en `apps/web/src/privacidad/aviso.test.ts`.
+- [x] T031 [US5] Migración `migrations/0011_huellas_y_grupos.sql`: tablas de data-model.md `huellas_opinion` (`opinion_id`, `huella_red`, `id_anonimo_semana`, `borrar_despues_de`) y `grupos_sospechosos` (`punto_id`, `dia`, `calificacion`, `temas`, `cantidad`, `redes`, `telefonos`, `estado`, `decidido_por`, `decidido_en`), con grants y RLS, hasta que pasen T028 y T030.
+- [x] T032 [US5] Implementar `packages/domain/src/grupos-coordinados.ts` (umbrales de research.md D-44 como constantes), hasta que pase T027.
+- [x] T033 [US5] Implementar `server/src/middleware/sin-ip-en-registros.ts`, hasta que pase T029, y en `server/src/rutas/v1/opiniones.ts` el cálculo de la huella con la clave `huella_red_dia` (research.md D-43) y la detección después de cada opinión, sin cambiar la respuesta.
+- [x] T034 [US5] Agregar a `server/src/rutas/cron.ts` el borrado de huellas y claves más viejas que `opinion.huella_red_horas` (FR-019).
+- [x] T035 [US5] Agregar a `packages/adapters-aws` y `packages/adapters-local` la lectura de la IP del cliente desde el encabezado correcto de cada nube, detrás de un puerto `OrigenPedido`, y probarla en la batería de contrato. `OrigenPedido` está atado al alojamiento: sigue solo a `OBRAVECINA_NUBE`, sin variable propia, y el de GCP llega después del 20 de diciembre (001/research.md D-05).
+- [x] T036 [US5] Actualizar en `apps/web/src/i18n/es.ts` y `en.ts` el texto del aviso de privacidad con la huella temporal de red (FR-021), de modo que cambie su versión y vuelva a mostrarse (001, FR-019), y agregar la prueba `FR-021` en `apps/web/src/privacidad/aviso.test.ts`.
 
 La pantalla del panel que muestra la advertencia y los botones para reintegrar o mantener fuera
 un grupo (FR-012) es de la especificación 004; aquí quedan la regla, la base y la auditoría que
@@ -168,8 +168,8 @@ pantalla pide un correo.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T037 [P] Prueba de carga en `tests/carga/opiniones.test.ts`: 1000 opiniones en una semana de demostración, con registro más detección en menos de 300 ms en el percentil 95 (plan.md, Performance Goals).
-- [ ] T038 Correr la guía de [quickstart.md](./quickstart.md), anotar el resultado en `docs/build-log.md` y revisar que FR-001 a FR-025 tengan su prueba (FR-024 se cubre en las tareas de 004).
+- [x] T037 [P] Prueba de carga en `tests/carga/opiniones.test.ts`: 1000 opiniones en una semana de demostración, con registro más detección en menos de 300 ms en el percentil 95 (plan.md, Performance Goals).
+- [x] T038 Correr la guía de [quickstart.md](./quickstart.md), anotar el resultado en `docs/build-log.md` y revisar que FR-001 a FR-025 tengan su prueba (FR-024 se cubre en las tareas de 004).
 
 ---
 

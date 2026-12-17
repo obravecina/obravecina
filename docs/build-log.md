@@ -1274,3 +1274,43 @@ desplegó nada. US5 sigue sin empezar.
   `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
   (36 pasan). La primera corrida e2e falló en axe de la captura por una navegación en curso;
   la repetición de la suite pasó las 36.
+
+## 2026-12-17 — US5 de la 003 (T027 a T038)
+
+Rama `feat/003-us5-grupos-cierre`. Ejecutado por Grok Build. Pruebas primero. No se desplegó
+nada.
+
+- **Vistas:** `migrations/20261217161000_huellas_y_grupos.sql` (el nombre
+  `0011_huellas_y_grupos.sql` de tasks.md solo marca el orden) pone `security_invoker = true`
+  en `v_resultado_punto`, `v_resultado_obra` y `v_tendencia_semanal`. `anon` y `authenticated`
+  dejan de leer esas vistas; `anon` sigue sin leer `opiniones`. El servidor las consulta como
+  `service_role`.
+- **Pruebas primero:** `grupos-coordinados.test.ts` (FR-011, FR-020, SC-006, SC-007),
+  `tests/db/huellas.test.sql` (FR-019, SC-008), `sin-ip-en-registros.test.ts` (FR-019),
+  `tests/db/grupos.test.sql` (FR-012) y `tests/carga/opiniones.test.ts`.
+- **T031:** tablas `huellas_opinion` y `grupos_sospechosos`, RLS, grants y sin
+  `SECURITY DEFINER`. Reintegrar o mantener fuera cambia el estado de las opiniones y no
+  borra ninguna. El funcionario solo actualiza `estado` y `grupo_id`.
+- **T032:** `detectarGruposCoordinados` y `huellaRedDia`. Los umbrales por defecto de D-44
+  quedan como constantes leídas del catálogo; la detección usa el valor vigente.
+- **T033:** la opinión guarda la huella HMAC del día y detecta grupos después de guardarla.
+  La respuesta al vecino sigue siendo solo `comentarioTuvoOcultamiento`. Ningún registro
+  deja la IP en claro.
+- **T034:** la tarea de cron `huellas_vencidas` borra huellas y claves más viejas que
+  `opinion.huella_red_horas`.
+- **T035:** `OrigenPedido` en los adaptadores de AWS y local, elegido solo por
+  `OBRAVECINA_NUBE`. El de GCP queda para después.
+- **T036:** el aviso y la política de privacidad explican la huella temporal de red en
+  español y en inglés. La versión del aviso cambia con ese texto.
+- **T038 / quickstart:** `pnpm test` filtrado con `-t` (Vitest 5 ya no acepta `--grep`)
+  cubrió FR-006, FR-008, FR-011, FR-020, FR-004 y FR-017. `pnpm evaluacion:comentarios`
+  dio SC-004: DNI 60/60, teléfonos 91/91, nombres 70/70. La suite e2e completa pasó los
+  escenarios 1, 2, 7 y 8. `pnpm test:db` incluye FR-009, FR-010, FR-019, FR-022 y FR-023.
+  FR-015 a FR-017 siguen fuera del MVP: no hay `adopciones` ni rutas. FR-018 queda
+  cubierto porque las pruebas de FR-006 y FR-008 existían antes de esta implementación.
+  FR-024 se cubre en la 004. FR-001 a FR-023 y FR-025 tienen prueba con su ID.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (619 pasan, 62 omitidas),
+  `pnpm test:db` (17 archivos, 283 pruebas), build del servidor, build de la web con
+  `VITE_DIFUMINADO_FALSO=1` y `tests/despliegue/sin-difuminado-falso.sh`, y `pnpm test:e2e`
+  (36 pasan). `aws amplifygen3` no está instalado en esta máquina, así que la preparación
+  del stack local de Amplify no se corrió; las e2e usan la API falsa de siempre.

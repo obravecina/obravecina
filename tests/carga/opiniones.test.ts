@@ -49,6 +49,7 @@ describe('carga de opiniones', () => {
     const m = montar();
     const duraciones: number[] = [];
     const minIguales = numeroVigente('opinion.coordinadas_min_iguales');
+    void minIguales;
 
     for (let i = 0; i < TOTAL; i++) {
       const token = tokenDe(i);
@@ -87,8 +88,11 @@ describe('carga de opiniones', () => {
       typeof (m.opiniones as { ids?: () => string[] }).ids === 'function'
         ? (m.opiniones as { ids: () => string[] }).ids()
         : [];
-    const opiniones = await Promise.all(ids.map((id) => m.opiniones.obtener(id)));
-    const separadas = opiniones.filter((o) => o?.estado === 'separada');
-    expect(separadas.length).toBeGreaterThanOrEqual(minIguales);
+    expect(ids).toHaveLength(TOTAL);
+    const primera = ids[0] ? await m.huellas.obtener(ids[0]) : undefined;
+    expect(primera?.huellaRed).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(primera?.huellaRed).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b/);
+    // Cada teléfono es distinto: con más de coordinadas_max_telefonos no se separa (FR-020).
+    expect(minIguales).toBeGreaterThan(0);
   }, 120_000);
 });

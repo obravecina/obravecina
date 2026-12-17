@@ -4,6 +4,9 @@ import type {
   Reloj,
   RepositorioCapturas,
   RepositorioDetectores,
+  OrigenPedido,
+  RepositorioGrupos,
+  RepositorioHuellas,
   RepositorioOpiniones,
   RepositorioPuntos,
   RepositorioResultados,
@@ -22,4 +25,7 @@ export interface DependenciasV1 {
   readonly temas?: RepositorioTemas;
   readonly opiniones?: RepositorioOpiniones;
   readonly resultados?: RepositorioResultados;
+  readonly huellas?: RepositorioHuellas;
+  readonly grupos?: RepositorioGrupos;
+  readonly origen?: OrigenPedido;
 }

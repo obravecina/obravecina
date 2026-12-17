@@ -1,13 +1,17 @@
 import { Hono, type Context } from 'hono';
 import {
+  detectarGruposCoordinados,
   esTokenDispositivo,
   filtrarComentario,
   finDeRetencionClaveDia,
   finDeRetencionClaveSemana,
+  finDeRetencionHuella,
+  huellaRedDia,
   idAnonimoOpinion,
   identificadorRotativo,
   numeroVigente,
   periodoDia,
+  respuestaAlVecino,
   semanaDeCaptura,
   ZONA_HORARIA_PAIS,
 } from '@obravecina/domain';
@@ -185,6 +189,91 @@ export function crearRutasOpiniones(d: DependenciasV1) {
       creadaEn: ahora,
     });
     if (!guardada.ok) return problema(c, 409, 'ya_opino_esta_semana', 'Conflict');
-    return c.json({ comentarioTuvoOcultamiento: guardada.opinion.comentarioTuvoOcultamiento }, 201);
+    await registrarHuellaYDetectar(
+      d,
+      c,
+      guardada.opinion.id,
+      idAnonimoSemana,
+      captura.puntoId,
+      ahora,
+    );
+    return c.json(
+      respuestaAlVecino({
+        comentarioTuvoOcultamiento: guardada.opinion.comentarioTuvoOcultamiento,
+      }),
+      201,
+    );
   });
+}
+
+function finDelDiaLima(ahora: Date): Date {
+  const dia = periodoDia(ahora, ZONA_HORARIA_PAIS);
+  const inicio = new Date(`${dia}T05:00:00.000Z`);
+  return new Date(inicio.getTime() + 86_400_000);
+}
+
+async function registrarHuellaYDetectar(
+  d: DependenciasV1,
+  c: Context,
+  opinionId: string,
+  idAnonimoSemana: string,
+  puntoId: string,
+  ahora: Date,
+): Promise<void> {
+  try {
+    if (!d.huellas || !d.grupos || !d.opiniones || !d.origen) return;
+    const ip = d.origen.ipCliente({ cabeceras: { get: (nombre) => c.req.header(nombre) ?? null } });
+    if (!ip) return;
+    const dia = periodoDia(ahora, ZONA_HORARIA_PAIS);
+    const clave = await d.claves.claveDelPeriodo(
+      'huella_red_dia',
+      dia,
+      finDeRetencionHuella(finDelDiaLima(ahora)),
+    );
+    const huella = await huellaRedDia(clave, ip);
+    await d.huellas.guardar({
+      opinionId,
+      huellaRed: huella,
+      idAnonimoSemana,
+      borrarDespuesDe: finDeRetencionHuella(ahora),
+    });
+
+    const delPunto = await d.opiniones.listarDelPunto(puntoId);
+    const delDia = delPunto.filter((o) => periodoDia(o.creadaEn, ZONA_HORARIA_PAIS) === dia);
+    const paraDetectar = await Promise.all(
+      delDia.map(async (o) => ({
+        id: o.id,
+        calificacion: o.calificacion,
+        temas: o.temas,
+        huellaRed: (await d.huellas?.obtener(o.id))?.huellaRed ?? null,
+        idAnonimoSemana: o.idAnonimoSemana,
+        estado: o.estado,
+      })),
+    );
+    const grupos = detectarGruposCoordinados(paraDetectar);
+    const existentes = await d.grupos.delPunto(puntoId);
+    for (const grupo of grupos) {
+      const firma = `${grupo.calificacion}|${[...grupo.temas].sort().join(',')}`;
+      const previo = existentes.find(
+        (g) => g.dia === dia && `${g.calificacion}|${[...g.temas].sort().join(',')}` === firma,
+      );
+      if (previo && previo.estado !== 'separado') continue;
+      const guardado = await d.grupos.guardar({
+        id: previo?.id ?? crypto.randomUUID(),
+        puntoId,
+        dia,
+        calificacion: grupo.calificacion,
+        temas: grupo.temas,
+        cantidad: grupo.cantidad,
+        redes: grupo.redes,
+        telefonos: grupo.telefonos,
+        estado: 'separado',
+        decididoPor: null,
+        decididoEn: null,
+      });
+      await d.opiniones.asignarGrupo(grupo.opinionIds, guardado.id, 'separada');
+    }
+  } catch {
+    // La detección no cambia la respuesta al vecino (FR-011).
+  }
 }

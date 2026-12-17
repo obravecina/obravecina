@@ -7,10 +7,13 @@ import {
   RelojFijo,
   RepositorioCapturasEnMemoria,
   RepositorioDetectoresEnMemoria,
+  RepositorioGruposEnMemoria,
+  RepositorioHuellasEnMemoria,
   RepositorioOpinionesEnMemoria,
   RepositorioPuntosEnMemoria,
   RepositorioResultadosEnMemoria,
   RepositorioTemasEnMemoria,
+  crearOrigenPedidoLocal,
 } from '@obravecina/adapters-local';
 import { crearApp } from './app.js';
 import { opcionesDeArranque } from './arranque.js';
@@ -189,6 +192,9 @@ describe('arranque del servidor (T078)', () => {
           [],
           new RelojFijo(new Date('2026-12-15T13:00:00Z')),
         ),
+      repositorioHuellas: () => new RepositorioHuellasEnMemoria(),
+      repositorioGrupos: () => new RepositorioGruposEnMemoria(),
+      origenPedido: () => crearOrigenPedidoLocal(),
       proveedorClaves: () => new ProveedorClavesEnMemoria(),
       registroCron: () => new RegistroCronEnMemoria(),
       almacenFotos: () => new AlmacenFotosEnMemoria(),
@@ -223,7 +229,7 @@ describe('arranque del servidor (T078)', () => {
     expect(avisos).toEqual([expect.stringContaining('CRON_SECRET')]);
   });
 
-  it('con la nube y CRON_SECRET monta /api/cron con sus tres tareas', async () => {
+  it('con la nube y CRON_SECRET monta /api/cron con sus tareas', async () => {
     const { a, avisos } = appDe({ OBRAVECINA_NUBE: 'aws', CRON_SECRET: SECRETO });
     expect(avisos).toEqual([]);
     expect((await a.request('/api/cron', { method: 'POST' })).status).toBe(401);
@@ -235,6 +241,7 @@ describe('arranque del servidor (T078)', () => {
     const { tareas } = (await res.json()) as { tareas: { tarea: string; estado: string }[] };
     expect(tareas.map((t) => [t.tarea, t.estado])).toEqual([
       ['claves_vencidas', 'hecha'],
+      ['huellas_vencidas', 'hecha'],
       ['reservas_vencidas', 'hecha'],
       ['revisiones_pendientes', 'hecha'],
     ]);

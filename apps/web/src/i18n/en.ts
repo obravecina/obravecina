@@ -22,6 +22,8 @@ export const en: Catalogo = {
       difuminado: 'Faces and license plates are blurred on your phone before the photo is sent.',
       identificador:
         'An anonymous identifier that changes every day limits photos to one per point per day. It cannot be used to find out who you are.',
+      huellaRed:
+        'To detect coordinated opinions we use a temporary fingerprint of your network. It is deleted after {{horas}} hours and never blocks your opinion.',
       politica: 'Read the full privacy policy (Law 29733).',
       aceptar: 'I accept',
     },

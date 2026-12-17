@@ -25,23 +25,23 @@ select ok(
   'huellas_opinion no tiene políticas para anon ni authenticated');
 
 insert into public.municipalidades (id, nombre) values
-  ('00000000-0000-4000-8000-0000000000h1', 'Municipalidad de prueba de huellas');
+  ('00000000-0000-4000-8000-0000000000b1', 'Municipalidad de prueba de huellas');
 insert into public.obras (id, municipalidad_id, cui, nombre, estado) values
-  ('00000000-0000-4000-8000-0000000000h2', '00000000-0000-4000-8000-0000000000h1',
+  ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000b1',
    'HUEL-001', 'Obra de prueba de huellas', 'activa');
 insert into public.puntos_foto
   (id, obra_id, codigo, nombre_publico, lat, lng, radio_m, rumbo_ref, inclinacion_ref, estado)
 values
-  ('00000000-0000-4000-8000-0000000000h3', '00000000-0000-4000-8000-0000000000h2',
-   'HUEL2345', 'Punto de prueba de huellas', -12.1, -77.03, 25, 45, 0, 'activo');
+  ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000b2',
+   'HBRA2345', 'Punto de prueba de huellas', -12.1, -77.03, 25, 45, 0, 'activo');
 
 set local role service_role;
 insert into public.opiniones
   (id, punto_id, obra_id, semana, calificacion, temas, comentario_tuvo_ocultamiento,
    id_anonimo_semana, estado)
-select '00000000-0000-4000-8000-0000000000h4',
-       '00000000-0000-4000-8000-0000000000h3',
-       '00000000-0000-4000-8000-0000000000h2',
+select '00000000-0000-4000-8000-0000000000b4',
+       '00000000-0000-4000-8000-0000000000b3',
+       '00000000-0000-4000-8000-0000000000b2',
        date_trunc('week', timezone('America/Lima', now()))::date,
        3, '{}', false, 'huella-id-semanal-aaaaaaaaaaaaaaaaaaaaaaa', 'valida';
 
@@ -49,7 +49,7 @@ select lives_ok(
   $$insert into public.huellas_opinion
       (opinion_id, huella_red, id_anonimo_semana, borrar_despues_de)
     values
-      ('00000000-0000-4000-8000-0000000000h4',
+      ('00000000-0000-4000-8000-0000000000b4',
        'huella-hmac-sin-ip-bbbbbbbbbbbbbbbbbbbbbbb',
        'huella-id-semanal-aaaaaaaaaaaaaaaaaaaaaaa',
        now() + ((public.parametro_vigente('opinion.huella_red_horas') #>> '{}')::int
