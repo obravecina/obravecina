@@ -37,6 +37,7 @@
 }
 .panel-acceso input,
 .panel-acceso select,
+.panel-acceso textarea,
 .panel-acceso button {
   box-sizing: border-box;
   width: 100%;
@@ -250,4 +251,10 @@
 .panel-funcionario-controles label {
   margin: 0;
   min-width: 12rem;
+}
+.panel-cita {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 0.25rem solid #507369;
+  background: #f5faf8;
 }

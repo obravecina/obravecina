@@ -2,6 +2,13 @@ import type {
   ActividadPanel,
   ActorPanel,
   CambioRol,
+  CambiosRespuestaPanel,
+  CapturaAprobadaPanel,
+  ComentarioAprobadoPanel,
+  EstadoRespuestaPanel,
+  NuevaRespuestaPanel,
+  PublicacionRespuesta,
+  RespuestaPanelDatos,
   CapturaParaModerar,
   ComentarioParaModerar,
   ComentarioPendiente,
@@ -1510,4 +1517,218 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
     if (error) throw new ErrorDatos('baja de funcionario', error.code);
     return Array.isArray(data) && data.length === 1;
   }
+  async respuestas(
+    municipalidadId: string,
+    obraId: string,
+    soloPublicadas: boolean,
+  ): Promise<readonly RespuestaPanelDatos[]> {
+    let consulta = this.#cliente
+      .from('v_panel_respuestas')
+      .select(COLUMNAS_RESPUESTA)
+      .eq('municipalidad_id', municipalidadId)
+      .eq('obra_id', obraId)
+      .order('creada_en', { ascending: false });
+    if (soloPublicadas) consulta = consulta.eq('estado', 'publicada');
+    const { data, error } = await consulta;
+    if (error) throw new ErrorDatos('respuestas del panel', error.code);
+    return ((data ?? []) as unknown as FilaRespuesta[]).map(respuestaDesdeFila);
+  }
+  async respuesta(municipalidadId: string, respuestaId: string) {
+    const { data, error } = await this.#cliente
+      .from('v_panel_respuestas')
+      .select(COLUMNAS_RESPUESTA)
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', respuestaId)
+      .maybeSingle<FilaRespuesta>();
+    if (error) throw new ErrorDatos('respuesta del panel', error.code);
+    return data ? respuestaDesdeFila(data) : null;
+  }
+  async crearRespuesta(actor: ActorPanel, nueva: NuevaRespuestaPanel) {
+    const { error } = await this.#clienteActor(actor).from('respuestas').insert({
+      id: nueva.id,
+      obra_id: nueva.obraId,
+      texto_es: nueva.textoEs,
+      cita_opinion_id: nueva.citaOpinionId,
+      cita_fragmento: nueva.citaFragmento,
+      captura_id: nueva.capturaId,
+      creada_por: nueva.creadaPor,
+      creada_en: nueva.creadaEn.toISOString(),
+    });
+    if (error) throw new ErrorDatos('borrador de respuesta', error.code);
+    const { data, error: errLectura } = await this.#cliente
+      .from('v_panel_respuestas')
+      .select(COLUMNAS_RESPUESTA)
+      .eq('id', nueva.id)
+      .maybeSingle<FilaRespuesta>();
+    if (errLectura) throw new ErrorDatos('borrador de respuesta', errLectura.code);
+    if (!data) throw new ErrorDatos('borrador de respuesta', 'PGRST116');
+    return respuestaDesdeFila(data);
+  }
+  async actualizarRespuesta(
+    actor: ActorPanel,
+    respuestaId: string,
+    cambios: CambiosRespuestaPanel,
+    estadosEsperados: readonly EstadoRespuestaPanel[],
+  ): Promise<boolean> {
+    const { data, error } = await this.#clienteActor(actor)
+      .from('respuestas')
+      .update(columnasDeCambios(cambios))
+      .eq('id', respuestaId)
+      .in('estado', [...estadosEsperados])
+      .select('id');
+    if (error) throw new ErrorDatos('edición de respuesta', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+  async publicarRespuesta(
+    actor: ActorPanel,
+    respuestaId: string,
+    datos: PublicacionRespuesta,
+  ): Promise<boolean> {
+    const { data, error } = await this.#clienteActor(actor).rpc('publicar_respuesta', {
+      p_id: respuestaId,
+      p_publicada_en: datos.publicadaEn.toISOString(),
+      p_aprobar_ingles_por: datos.aprobarInglesPor ?? null,
+      p_municipalidad_id: datos.municipalidadId,
+      p_clave: datos.claveIdempotencia,
+      p_cuerpo: datos.cuerpoEvento,
+    });
+    if (error) throw new ErrorDatos('publicación de respuesta', error.code);
+    return data === true;
+  }
+  async retirarRespuesta(
+    actor: ActorPanel,
+    respuestaId: string,
+    datos: { readonly motivo: string; readonly retiradaEn: Date },
+  ): Promise<boolean> {
+    const { data, error } = await this.#clienteActor(actor)
+      .from('respuestas')
+      .update({
+        estado: 'retirada',
+        retirada_en: datos.retiradaEn.toISOString(),
+        motivo_retiro: datos.motivo,
+      })
+      .eq('id', respuestaId)
+      .eq('estado', 'publicada')
+      .select('id');
+    if (error) throw new ErrorDatos('retiro de respuesta', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+  async comentariosAprobados(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly ComentarioAprobadoPanel[]> {
+    const { data: obra, error: errObra } = await this.#cliente
+      .from('v_panel_obras')
+      .select('id')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', obraId)
+      .maybeSingle<{ id: string }>();
+    if (errObra) throw new ErrorDatos('obra de comentarios aprobados', errObra.code);
+    if (!obra) return [];
+    const { data, error } = await this.#cliente
+      .from('opiniones')
+      .select('id,comentario')
+      .eq('obra_id', obraId)
+      .eq('estado_comentario', 'aprobado')
+      .not('comentario', 'is', null)
+      .order('creada_en', { ascending: false });
+    if (error) throw new ErrorDatos('comentarios aprobados', error.code);
+    return ((data ?? []) as { id: string; comentario: string }[]).map((f) => ({
+      id: f.id,
+      comentario: f.comentario,
+    }));
+  }
+  async capturasAprobadas(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly CapturaAprobadaPanel[]> {
+    const { data, error } = await this.#cliente
+      .from('v_panel_capturas_aprobadas')
+      .select('id,punto_nombre')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('obra_id', obraId);
+    if (error) throw new ErrorDatos('capturas aprobadas', error.code);
+    return ((data ?? []) as { id: string; punto_nombre: string | null }[]).map((f) => ({
+      id: f.id,
+      ...(f.punto_nombre && { puntoNombre: f.punto_nombre }),
+    }));
+  }
+  async publicarEnIngles(municipalidadId: string): Promise<boolean> {
+    const { data, error } = await this.#cliente
+      .from('municipalidades')
+      .select('publicar_en_ingles')
+      .eq('id', municipalidadId)
+      .maybeSingle<{ publicar_en_ingles: boolean }>();
+    if (error) throw new ErrorDatos('publicación en inglés', error.code);
+    return data?.publicar_en_ingles === true;
+  }
+  async fijarPublicarEnIngles(municipalidadId: string, valor: boolean): Promise<void> {
+    const { error } = await this.#cliente
+      .from('municipalidades')
+      .update({ publicar_en_ingles: valor })
+      .eq('id', municipalidadId);
+    if (error) throw new ErrorDatos('publicación en inglés', error.code);
+  }
+}
+
+const COLUMNAS_RESPUESTA =
+  'id,obra_id,municipalidad_id,obra_cui,texto_es,texto_en,texto_en_estado,texto_en_aprobada_por,' +
+  'estado,editada,publicada_en,retirada_en,motivo_retiro,creada_por,cita_opinion_id,' +
+  'cita_fragmento,captura_id,creada_en';
+
+interface FilaRespuesta {
+  id: string;
+  obra_id: string;
+  municipalidad_id: string;
+  obra_cui: string;
+  texto_es: string;
+  texto_en: string | null;
+  texto_en_estado: RespuestaPanelDatos['textoEnEstado'];
+  texto_en_aprobada_por: string | null;
+  estado: EstadoRespuestaPanel;
+  editada: boolean;
+  publicada_en: string | null;
+  retirada_en: string | null;
+  motivo_retiro: string | null;
+  creada_por: string;
+  cita_opinion_id: string | null;
+  cita_fragmento: string | null;
+  captura_id: string | null;
+  creada_en: string;
+}
+
+function respuestaDesdeFila(f: FilaRespuesta): RespuestaPanelDatos {
+  return {
+    id: f.id,
+    obraId: f.obra_id,
+    municipalidadId: f.municipalidad_id,
+    obraCui: f.obra_cui,
+    textoEs: f.texto_es,
+    textoEn: f.texto_en,
+    textoEnEstado: f.texto_en_estado,
+    textoEnAprobadaPor: f.texto_en_aprobada_por,
+    estado: f.estado,
+    editada: Boolean(f.editada),
+    publicadaEn: f.publicada_en ? new Date(f.publicada_en) : null,
+    retiradaEn: f.retirada_en ? new Date(f.retirada_en) : null,
+    motivoRetiro: f.motivo_retiro,
+    creadaPor: f.creada_por,
+    citaOpinionId: f.cita_opinion_id,
+    citaFragmento: f.cita_fragmento,
+    capturaId: f.captura_id,
+    creadaEn: new Date(f.creada_en),
+  };
+}
+
+function columnasDeCambios(c: CambiosRespuestaPanel): Record<string, unknown> {
+  return {
+    ...(c.textoEs !== undefined && { texto_es: c.textoEs }),
+    ...(c.textoEn !== undefined && { texto_en: c.textoEn }),
+    ...(c.textoEnEstado !== undefined && { texto_en_estado: c.textoEnEstado }),
+    ...(c.textoEnAprobadaPor !== undefined && { texto_en_aprobada_por: c.textoEnAprobadaPor }),
+    ...(c.editada !== undefined && { editada: c.editada }),
+    ...(c.citaOpinionId !== undefined && { cita_opinion_id: c.citaOpinionId }),
+    ...(c.citaFragmento !== undefined && { cita_fragmento: c.citaFragmento }),
+    ...(c.capturaId !== undefined && { captura_id: c.capturaId }),
+  };
 }

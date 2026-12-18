@@ -184,6 +184,13 @@ export function Obra({ obraId, rol }: { readonly obraId: string; readonly rol: R
         </ul>
       </section>
 
+      <section aria-label={t('panel.obra.respuestasTitulo')}>
+        <h2>{t('panel.obra.respuestasTitulo')}</h2>
+        <p>
+          <Enlace href={`${baseUrl}/respuestas`}>{t('panel.obra.verRespuestas')}</Enlace>
+        </p>
+      </section>
+
       <section aria-label={t('panel.obra.preocupaciones')}>
         <h2>{t('panel.obra.preocupaciones')}</h2>
         {hayCifras && vista.promedio !== null && vista.promedio !== undefined ? (

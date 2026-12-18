@@ -12,6 +12,11 @@ const ACCIONES_AUDITORIA = [
   ['funcionario.baja', 'panel.auditoriaVista.acciones.funcionario_baja'],
   ['rol.cambiado', 'panel.auditoriaVista.acciones.rol_cambiado'],
   ['segundo_factor.reiniciado', 'panel.auditoriaVista.acciones.segundo_factor_reiniciado'],
+  ['respuesta.publicada', 'panel.auditoriaVista.acciones.respuesta_publicada'],
+  ['respuesta.editada', 'panel.auditoriaVista.acciones.respuesta_editada'],
+  ['respuesta.retirada', 'panel.auditoriaVista.acciones.respuesta_retirada'],
+  ['respuesta.ingles_aprobado', 'panel.auditoriaVista.acciones.respuesta_ingles_aprobado'],
+  ['configuracion.ingles_cambiado', 'panel.auditoriaVista.acciones.configuracion_ingles_cambiado'],
 ] as const;
 
 /** T036 (US6): consulta de auditoría solo-lectura con filtros por obra, persona y acción (FR-015). */

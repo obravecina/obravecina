@@ -766,6 +766,74 @@ export interface CambioRol {
   readonly asignadoEn: Date;
 }
 
+export type EstadoRespuestaPanel = 'borrador' | 'publicada' | 'retirada';
+export type EstadoTextoEnPanel = 'ausente' | 'propuesta' | 'aprobada';
+
+/** Fila de data-model.md `respuestas`, con el CUI de la obra para el cuerpo del evento. */
+export interface RespuestaPanelDatos {
+  readonly id: string;
+  readonly obraId: string;
+  readonly municipalidadId: string;
+  readonly obraCui: string;
+  readonly textoEs: string;
+  readonly textoEn: string | null;
+  readonly textoEnEstado: EstadoTextoEnPanel;
+  readonly textoEnAprobadaPor: string | null;
+  readonly estado: EstadoRespuestaPanel;
+  readonly editada: boolean;
+  readonly publicadaEn: Date | null;
+  readonly retiradaEn: Date | null;
+  readonly motivoRetiro: string | null;
+  readonly creadaPor: string;
+  readonly citaOpinionId: string | null;
+  readonly citaFragmento: string | null;
+  readonly capturaId: string | null;
+  readonly creadaEn: Date;
+}
+
+export interface NuevaRespuestaPanel {
+  readonly id: string;
+  readonly obraId: string;
+  readonly textoEs: string;
+  readonly citaOpinionId: string | null;
+  readonly citaFragmento: string | null;
+  readonly capturaId: string | null;
+  readonly creadaPor: string;
+  readonly creadaEn: Date;
+}
+
+/** Campos que una acción cambia. `undefined` deja el valor como está. */
+export interface CambiosRespuestaPanel {
+  readonly textoEs?: string;
+  readonly textoEn?: string | null;
+  readonly textoEnEstado?: EstadoTextoEnPanel;
+  readonly textoEnAprobadaPor?: string | null;
+  readonly editada?: boolean;
+  readonly citaOpinionId?: string | null;
+  readonly citaFragmento?: string | null;
+  readonly capturaId?: string | null;
+}
+
+/** Datos de la publicación: el evento sale en la misma acción (FR-036, D-53). */
+export interface PublicacionRespuesta {
+  readonly publicadaEn: Date;
+  /** Si viene, la versión en inglés queda aprobada por esa persona en la misma acción. */
+  readonly aprobarInglesPor?: string;
+  readonly municipalidadId: string;
+  readonly claveIdempotencia: string;
+  readonly cuerpoEvento: Readonly<Record<string, unknown>>;
+}
+
+export interface ComentarioAprobadoPanel {
+  readonly id: string;
+  readonly comentario: string;
+}
+
+export interface CapturaAprobadaPanel {
+  readonly id: string;
+  readonly puntoNombre?: string;
+}
+
 export interface RepositorioPanel {
   perfil(id: string): Promise<PerfilPanel | null>;
   actividad(id: string): Promise<ActividadPanel | null>;
@@ -822,6 +890,51 @@ export interface RepositorioPanel {
     grupoId: string,
     datos: { readonly decision: 'reintegrado' | 'mantenido_fuera'; readonly decididoEn: Date },
   ): Promise<boolean>;
+  respuestas(
+    municipalidadId: string,
+    obraId: string,
+    soloPublicadas: boolean,
+  ): Promise<readonly RespuestaPanelDatos[]>;
+  respuesta(municipalidadId: string, respuestaId: string): Promise<RespuestaPanelDatos | null>;
+  /** Guarda un borrador con la credencial del funcionario. No escribe en `eventos_salida`. */
+  crearRespuesta(actor: ActorPanel, nueva: NuevaRespuestaPanel): Promise<RespuestaPanelDatos>;
+  /**
+   * Cambia una respuesta solo si sigue en uno de los estados esperados. `false` si otra acción
+   * llegó antes. No escribe en `eventos_salida`.
+   */
+  actualizarRespuesta(
+    actor: ActorPanel,
+    respuestaId: string,
+    cambios: CambiosRespuestaPanel,
+    estadosEsperados: readonly EstadoRespuestaPanel[],
+  ): Promise<boolean>;
+  /**
+   * `borrador → publicada` y la fila `respuesta.publicada` de `eventos_salida` en una sola
+   * acción atómica. `false` si ya no era un borrador.
+   */
+  publicarRespuesta(
+    actor: ActorPanel,
+    respuestaId: string,
+    datos: PublicacionRespuesta,
+  ): Promise<boolean>;
+  /** `publicada → retirada`. No escribe en `eventos_salida`. */
+  retirarRespuesta(
+    actor: ActorPanel,
+    respuestaId: string,
+    datos: { readonly motivo: string; readonly retiradaEn: Date },
+  ): Promise<boolean>;
+  /** Comentarios aprobados de la obra, para citarlos. Sin hora, calificación ni autor. */
+  comentariosAprobados(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly ComentarioAprobadoPanel[]>;
+  capturasAprobadas(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly CapturaAprobadaPanel[]>;
+  /** Opción de la municipalidad de publicar también en inglés (FR-028). */
+  publicarEnIngles(municipalidadId: string): Promise<boolean>;
+  fijarPublicarEnIngles(municipalidadId: string, valor: boolean): Promise<void>;
 }
 
 export interface OrigenSesion {
