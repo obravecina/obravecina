@@ -165,13 +165,13 @@ se va el nombre.
 
 ### Tests for User Story 6
 
-- [ ] T033 [P] [US6] Ampliar `tests/db/panel_auditoria.test.sql` con los nombres `FR-014`, `FR-031`, `FR-032`, `SC-003` y `SC-009`: aprobar una foto, rechazarla y cambiar un rol dejan entrada. La entrada de una respuesta publicada se afirma en T042, cuando exista esa acción. Con el reloj adelantado el nombre desaparece y la acción se queda; un cambio de plazo no reescribe lo ya vencido.
-- [ ] T034 [P] [US6] Prueba de ruta en `server/src/rutas/v1/panel.auditoria.test.ts` con el nombre `FR-015`: administración filtra por obra, persona y acción, solo de su municipalidad; moderación y lectura reciben 403; no hay ruta de edición ni de baja.
+- [x] T033 [P] [US6] Ampliar `tests/db/panel_auditoria.test.sql` con los nombres `FR-014`, `FR-031`, `FR-032`, `SC-003` y `SC-009`: aprobar una foto, rechazarla y cambiar un rol dejan entrada. La entrada de una respuesta publicada se afirma en T042, cuando exista esa acción. Con el reloj adelantado el nombre desaparece y la acción se queda; un cambio de plazo no reescribe lo ya vencido.
+- [x] T034 [P] [US6] Prueba de ruta en `server/src/rutas/v1/panel.auditoria.test.ts` con el nombre `FR-015`: administración filtra por obra, persona y acción, solo de su municipalidad; moderación y lectura reciben 403; no hay ruta de edición ni de baja.
 
 ### Implementation for User Story 6
 
-- [ ] T035 [US6] Implementar el anonimizado en `server/src/rutas/cron.ts`: solo anula `auditoria.persona_id` y `auditoria.persona_nombre` cuando vence `auditoria.anonimizar_en`, hasta que pase T033.
-- [ ] T036 [US6] Implementar `GET /v1/panel/auditoria` en `server/src/rutas/v1/panel.ts` y `apps/web/src/panel/Auditoria.tsx`, con textos en `apps/web/src/i18n/es.ts` y `en.ts`, hasta que pase T034.
+- [x] T035 [US6] Implementar el anonimizado en `server/src/rutas/cron.ts`: solo anula `auditoria.persona_id` y `auditoria.persona_nombre` cuando vence `auditoria.anonimizar_en`, hasta que pase T033.
+- [x] T036 [US6] Implementar `GET /v1/panel/auditoria` en `server/src/rutas/v1/panel.ts` y `apps/web/src/panel/Auditoria.tsx`, con textos en `apps/web/src/i18n/es.ts` y `en.ts`, hasta que pase T034.
 
 **Checkpoint**: La auditoría se consulta y no se reescribe.
 
@@ -186,13 +186,13 @@ siguiente. La credencial no trae el rol.
 
 ### Tests for User Story 7
 
-- [ ] T037 [P] [US7] Prueba pgTAP en `tests/db/panel_aislamiento.test.sql` con los nombres `FR-016`, `FR-017`, `FR-018` y `SC-001`: un funcionario de A no lee ni escribe datos de B por las tablas del panel; `roles_funcionario` no se copia a la credencial.
-- [ ] T038 [P] [US7] Prueba de ruta en `server/src/rutas/v1/panel.roles.test.ts` con los nombres `FR-002`, `FR-017`, `FR-018` y `SC-006`: quitar el rol de moderación rechaza la siguiente moderación sin cerrar la sesión; administración puede moderar; lectura no.
+- [x] T037 [P] [US7] Prueba pgTAP en `tests/db/panel_aislamiento.test.sql` con los nombres `FR-016`, `FR-017`, `FR-018` y `SC-001`: un funcionario de A no lee ni escribe datos de B por las tablas del panel; `roles_funcionario` no se copia a la credencial.
+- [x] T038 [P] [US7] Prueba de ruta en `server/src/rutas/v1/panel.roles.test.ts` con los nombres `FR-002`, `FR-017`, `FR-018` y `SC-006`: quitar el rol de moderación rechaza la siguiente moderación sin cerrar la sesión; administración puede moderar; lectura no.
 
 ### Implementation for User Story 7
 
-- [ ] T039 [US7] Completar invitación, baja y cambio de rol en `server/src/rutas/v1/panel.ts`, leyendo `roles_funcionario` en cada acción, hasta que pasen T037 y T038.
-- [ ] T040 [US7] Crear `apps/web/src/panel/Funcionarios.tsx` según `contracts/pantallas.md`, con textos en `apps/web/src/i18n/es.ts` y `en.ts`. El botón de demostración no llega a esta pantalla (FR-025).
+- [x] T039 [US7] Completar invitación, baja y cambio de rol en `server/src/rutas/v1/panel.ts`, leyendo `roles_funcionario` en cada acción, hasta que pasen T037 y T038.
+- [x] T040 [US7] Crear `apps/web/src/panel/Funcionarios.tsx` según `contracts/pantallas.md`, con textos en `apps/web/src/i18n/es.ts` y `en.ts`. El botón de demostración no llega a esta pantalla (FR-025).
 
 **Checkpoint**: Dos municipalidades no se ven entre sí.
 
@@ -312,13 +312,16 @@ parten antes de empezar.
 
 ## Notas de relevo
 
-T001–T032 y T049 están marcadas. El lote D cierra US4 (moderación de fotos, comentarios y decisión
-de grupos sospechosos): códigos cerrados `MOTIVOS_RECHAZO` (incl. `borrosa_o_mal_encuadrada`),
-migraciones `20261218121000_parametros_panel_moderacion.sql` (`fotos.cuarentena_max_dias` y
-`fotos.aviso_por_vencer_dias`) y `20261218121100_panel_moderacion.sql` (columnas y políticas RLS de
-`capturas`, grant de `opiniones.estado_comentario` y vistas `v_panel_*`), métodos de moderación en
-`RepositorioPanel` ejecutados con credencial del funcionario (`authenticated`, D-55) y auditoría
-posterior como `service_role`, rutas `/api/v1/panel` (incl. borrado previo al rechazo y proxy de
-imagen), y pantallas `Fotos.tsx` y `Comentarios.tsx` (más controles de decisión de grupo en
-`Obra.tsx`) con atajos de teclado y claves bilingües. El siguiente lote (E) empieza en `T033` (US6
-registro de auditoría y US7 aislamiento municipal y roles).
+T001–T040 y T049 están marcadas. El lote E cierra US6 (registro de auditoría y anonimización
+programada) y US7 (aislamiento municipal y gestión de funcionarios/roles): migración
+`20261218123500_panel_auditoria_funcionarios.sql` (`anonimizar_auditoria(timestamptz)` sin
+`SECURITY DEFINER`, índice parcial de pendientes y vistas `v_panel_auditoria` y
+`v_panel_funcionarios` con `security_invoker = true` solo para `service_role`), tarea
+`tareaAnonimizarAuditoria` en `server/src/rutas/cron.ts` y `server/src/arranque.ts`, ampliación de
+`RepositorioPanel` en `packages/ports` y adaptadores (`RepositorioPanelPostgrest` y
+`RepositorioPanelAmplify`), rutas `GET /auditoria`, `GET /funcionarios`, `POST /funcionarios`,
+`PATCH /funcionarios/:id/rol` y `POST /funcionarios/:id/baja` en `server/src/rutas/v1/panel.ts`
+(más `obraId` en `detalle` de las auditorías de moderación), pantallas `Auditoria.tsx` y
+`Funcionarios.tsx` con claves bilingües y pruebas pgTAP/Vitest (`T033`, `T034`, `T037`, `T038`).
+El siguiente lote (F) empieza en `T041` (US5 respuestas «nos dijeron, hicimos» y cierre Polish
+`T047–T050`).
