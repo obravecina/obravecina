@@ -1,11 +1,17 @@
 import { Hono } from 'hono';
 import {
+  esMotivoRechazo,
   esRolPanel,
   numeroVigente,
   puedeAdministrar,
+  puedeDecidirGrupo,
+  puedeModerar,
   puedePublicarResultado,
 } from '@obravecina/domain';
+import type { Rect } from '@obravecina/edge-blur';
 import type {
+  ActorPanel,
+  AlmacenFotos,
   IdentidadFuncionarios,
   OrigenPedido,
   PerfilPanel,
@@ -14,6 +20,7 @@ import type {
   RepositorioResultados,
   RepositorioTemas,
   SesionFuncionario,
+  TipoFoto,
   VistaObra,
 } from '@obravecina/ports';
 import {
@@ -33,9 +40,81 @@ export interface OpcionesPanel {
   readonly datos: RepositorioPanel;
   readonly identidad: IdentidadFuncionarios;
   readonly reloj: Reloj;
+  readonly almacen?: AlmacenFotos;
   readonly origen?: OrigenPedido;
   readonly resultados?: RepositorioResultados;
   readonly temas?: RepositorioTemas;
+}
+
+function anonimizarEn(ahora: Date, actor: PerfilPanel): string {
+  const fin = new Date(ahora);
+  fin.setUTCFullYear(
+    fin.getUTCFullYear() +
+      numeroVigente('auditoria.conservacion_anios', { municipalidad: actor.conservacionAnios }),
+  );
+  return fin.toISOString();
+}
+
+function actorActual(perfil: PerfilPanel, sesion: SesionFuncionario): ActorPanel {
+  return {
+    funcionarioId: perfil.id,
+    ...(sesion.credencial && { credencial: sesion.credencial }),
+  };
+}
+
+function tipoDesdeObjeto(objeto: string): TipoFoto {
+  return /\.jpe?g$/i.test(objeto) ? 'image/jpeg' : 'image/webp';
+}
+
+function validarZonasExtra(raw: unknown): readonly Rect[] | undefined | null {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) return null;
+  const zonas: Rect[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') return null;
+    const { x, y, ancho, alto } = item as Record<string, unknown>;
+    if (
+      typeof x !== 'number' ||
+      typeof y !== 'number' ||
+      typeof ancho !== 'number' ||
+      typeof alto !== 'number' ||
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      !Number.isFinite(ancho) ||
+      !Number.isFinite(alto) ||
+      x < 0 ||
+      y < 0 ||
+      ancho <= 0 ||
+      alto <= 0
+    ) {
+      return null;
+    }
+    zonas.push({ x, y, ancho, alto });
+  }
+  return zonas;
+}
+
+async function aplicarZonasExtra(
+  bytes: Uint8Array,
+  zonas: readonly Rect[],
+  tipo: TipoFoto,
+): Promise<{ archivo: Uint8Array; tipo: TipoFoto }> {
+  const [{ difuminar }, { LienzoSharp, rgbaDesdeBytes }] = await Promise.all([
+    import('@obravecina/edge-blur'),
+    import('../../difuminado/lienzo-sharp.js'),
+  ]);
+  const imagen = await rgbaDesdeBytes(bytes);
+  const lienzo = new LienzoSharp();
+  difuminar(imagen, zonas, lienzo, {
+    margenPct: numeroVigente('difuminado.margen_pct'),
+    ladoMaxPx: numeroVigente('difuminado.lado_max_px'),
+    pesoObjetivoKb: numeroVigente('difuminado.peso_objetivo_kb'),
+    umbralCaras: numeroVigente('difuminado.umbral_caras'),
+    umbralPlacas: numeroVigente('difuminado.umbral_placas'),
+  });
+  const formato = tipo === 'image/jpeg' ? 'jpeg' : 'webp';
+  const archivo = await lienzo.codificar(imagen, formato, 0.8);
+  return { archivo, tipo };
 }
 
 function publica(p: PerfilPanel, s: SesionFuncionario, ahora: Date) {
@@ -225,6 +304,297 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
     };
     return c.json(vista);
   });
+  app.get('/obras/:obraId/fotos', async (c) => {
+    const actor = c.get('perfil');
+    const obraId = c.req.param('obraId');
+    if (!esUuid(obraId)) return problema(c, 404, 'no_encontrado', 'Not Found');
+    const ahora = reloj.ahora().getTime();
+    const elementos = await datos.colaFotos(actor.municipalidadId, obraId);
+    const ordenados = elementos
+      .map((item) => {
+        const cuarentenaDias = numeroVigente('fotos.cuarentena_max_dias', {
+          municipalidad: item.cuarentenaMaxDias,
+        });
+        const avisoDias = numeroVigente('fotos.aviso_por_vencer_dias', {
+          municipalidad: item.avisoPorVencerDias,
+        });
+        const borrarMs = item.capturadaEn.getTime() + cuarentenaDias * DIA_MS;
+        const porVencer = borrarMs - ahora <= avisoDias * DIA_MS;
+        return {
+          id: item.id,
+          puntoId: item.puntoId,
+          ...(item.puntoNombre && { puntoNombre: item.puntoNombre }),
+          capturadaEn: item.capturadaEn.toISOString(),
+          capturadaMs: item.capturadaEn.getTime(),
+          capturaManual: item.capturaManual,
+          ubicacionImprecisa: item.ubicacionImprecisa,
+          corregidaEnServidor: item.corregidaEnServidor,
+          porVencer,
+          borrarDespuesDe: new Date(borrarMs).toISOString(),
+        };
+      })
+      .sort((a, b) => {
+        if (a.porVencer !== b.porVencer) return a.porVencer ? -1 : 1;
+        if (a.corregidaEnServidor !== b.corregidaEnServidor) return a.corregidaEnServidor ? -1 : 1;
+        if (a.capturadaMs !== b.capturadaMs) return a.capturadaMs - b.capturadaMs;
+        return a.id.localeCompare(b.id);
+      })
+      .map((item) => ({
+        id: item.id,
+        puntoId: item.puntoId,
+        ...(item.puntoNombre && { puntoNombre: item.puntoNombre }),
+        capturadaEn: item.capturadaEn,
+        capturaManual: item.capturaManual,
+        ubicacionImprecisa: item.ubicacionImprecisa,
+        corregidaEnServidor: item.corregidaEnServidor,
+        porVencer: item.porVencer,
+        borrarDespuesDe: item.borrarDespuesDe,
+      }));
+    return c.json(ordenados);
+  });
+
+  app.get('/fotos/:capturaId/imagen', async (c) => {
+    const actor = c.get('perfil');
+    const capturaId = c.req.param('capturaId');
+    if (!esUuid(capturaId) || !opciones.almacen)
+      return problema(c, 404, 'no_encontrado', 'Not Found');
+    const cap = await datos.capturaParaModerar(actor.municipalidadId, capturaId);
+    if (!cap || cap.estado !== 'revisada' || cap.revisadaEn === null)
+      return problema(c, 404, 'no_encontrado', 'Not Found');
+    const bytes = await opciones.almacen.leer(cap.objeto);
+    if (!bytes) return problema(c, 404, 'no_encontrado', 'Not Found');
+    return new Response(Buffer.from(bytes), {
+      status: 200,
+      headers: { 'Content-Type': tipoDesdeObjeto(cap.objeto), 'Cache-Control': 'no-store' },
+    });
+  });
+
+  app.post('/fotos/:capturaId/aprobar', async (c) => {
+    const actor = c.get('perfil');
+    const sesion = c.get('sesion');
+    if (!puedeModerar(actor.rol)) return problema(c, 403, 'prohibido', 'Forbidden');
+    const capturaId = c.req.param('capturaId');
+    if (!esUuid(capturaId)) return problema(c, 404, 'no_encontrado', 'Not Found');
+    let zonasExtra: readonly Rect[] | undefined;
+    if (c.req.header('content-type')?.split(';')[0] === 'application/json') {
+      const cuerpo: unknown = await c.req.json().catch(() => null);
+      if (cuerpo !== null && typeof cuerpo === 'object') {
+        const validadas = validarZonasExtra((cuerpo as Record<string, unknown>)['zonasExtra']);
+        if (validadas === null) return problema(c, 422, 'zonas_invalidas', 'Unprocessable Entity');
+        zonasExtra = validadas;
+      }
+    }
+    const cap = await datos.capturaParaModerar(actor.municipalidadId, capturaId);
+    if (!cap) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (cap.estado !== 'revisada') return problema(c, 409, 'ya_moderado', 'Conflict');
+    if (!opciones.almacen) return problema(c, 422, 'almacen_no_disponible', 'Unprocessable Entity');
+    const bytes = await opciones.almacen.leer(cap.objeto);
+    if (!bytes) return problema(c, 422, 'archivo_no_encontrado', 'Unprocessable Entity');
+
+    const tipoOrig = tipoDesdeObjeto(cap.objeto);
+    let archivo = bytes;
+    let tipo = tipoOrig;
+    if (zonasExtra && zonasExtra.length > 0) {
+      try {
+        ({ archivo, tipo } = await aplicarZonasExtra(bytes, zonasExtra, tipoOrig));
+      } catch {
+        return problema(c, 422, 'error_difuminado', 'Unprocessable Entity');
+      }
+    }
+    const ext = tipo === 'image/jpeg' ? 'jpg' : 'webp';
+    const nuevoObjeto = `aprobadas/${capturaId}.${ext}`;
+    await opciones.almacen.guardar(nuevoObjeto, archivo, tipo);
+
+    const ahora = reloj.ahora();
+    const ok = await datos.aprobarCaptura(actorActual(actor, sesion), capturaId, {
+      objeto: nuevoObjeto,
+      moderadaEn: ahora,
+    });
+    if (!ok) {
+      if (nuevoObjeto !== cap.objeto) {
+        await opciones.almacen.borrar(nuevoObjeto).catch(() => {});
+      }
+      return problema(c, 409, 'ya_moderado', 'Conflict');
+    }
+    if (cap.objeto !== nuevoObjeto) {
+      await opciones.almacen.borrar(cap.objeto).catch(() => {});
+    }
+    await datos.auditar({
+      municipalidad_id: actor.municipalidadId,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: 'foto.aprobada',
+      elemento_tipo: 'foto',
+      elemento_id: capturaId,
+      ...(zonasExtra && zonasExtra.length > 0 && { detalle: { zonasExtra: zonasExtra.length } }),
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, actor),
+    });
+    return c.json({ id: capturaId, estado: 'aprobada', objeto: nuevoObjeto });
+  });
+
+  app.post('/fotos/:capturaId/rechazar', async (c) => {
+    const actor = c.get('perfil');
+    const sesion = c.get('sesion');
+    if (!puedeModerar(actor.rol)) return problema(c, 403, 'prohibido', 'Forbidden');
+    const capturaId = c.req.param('capturaId');
+    if (!esUuid(capturaId)) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (c.req.header('content-type')?.split(';')[0] !== 'application/json')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const cuerpo: unknown = await c.req.json().catch(() => null);
+    if (!cuerpo || typeof cuerpo !== 'object')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const { motivo, notaInterna } = cuerpo as Record<string, unknown>;
+    if (typeof motivo !== 'string' || !esMotivoRechazo(motivo))
+      return problema(c, 422, 'motivo_invalido', 'Unprocessable Entity');
+    if (notaInterna !== undefined && notaInterna !== null && typeof notaInterna !== 'string')
+      return problema(c, 422, 'nota_invalida', 'Unprocessable Entity');
+
+    const cap = await datos.capturaParaModerar(actor.municipalidadId, capturaId);
+    if (!cap) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (cap.estado !== 'revisada') return problema(c, 409, 'ya_moderado', 'Conflict');
+
+    const nota = typeof notaInterna === 'string' && notaInterna.length > 0 ? notaInterna : null;
+    const maxNota = numeroVigente('panel.nota_rechazo_max_caracteres', {
+      municipalidad: cap.notaRechazoMax,
+    });
+    if (nota !== null && nota.length > maxNota)
+      return problema(c, 422, 'nota_muy_larga', 'Unprocessable Entity');
+
+    if (!opciones.almacen) return problema(c, 422, 'almacen_no_disponible', 'Unprocessable Entity');
+    // FR-008 / D-52: borrar el objeto (y cualquier resto en cuarentena/revisadas) antes de confirmar.
+    const porBorrar = new Set<string>([cap.objeto]);
+    if (cap.objeto.startsWith('revisadas/')) {
+      porBorrar.add(`cuarentena/${cap.objeto.slice('revisadas/'.length)}`);
+    } else if (cap.objeto.startsWith('cuarentena/')) {
+      porBorrar.add(`revisadas/${cap.objeto.slice('cuarentena/'.length)}`);
+    }
+    try {
+      for (const obj of porBorrar) {
+        await opciones.almacen.borrar(obj);
+      }
+    } catch {
+      return problema(c, 422, 'error_borrado', 'Unprocessable Entity');
+    }
+
+    const ahora = reloj.ahora();
+    const ok = await datos.rechazarCaptura(actorActual(actor, sesion), capturaId, {
+      motivo,
+      notaInterna: nota,
+      moderadaEn: ahora,
+    });
+    if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+
+    await datos.auditar({
+      municipalidad_id: actor.municipalidadId,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: 'foto.rechazada',
+      elemento_tipo: 'foto',
+      elemento_id: capturaId,
+      motivo,
+      nota_interna: nota,
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, actor),
+    });
+    return c.json({ id: capturaId, estado: 'rechazada', motivo });
+  });
+
+  app.get('/obras/:obraId/comentarios', async (c) => {
+    const actor = c.get('perfil');
+    const obraId = c.req.param('obraId');
+    if (!esUuid(obraId)) return problema(c, 404, 'no_encontrado', 'Not Found');
+    const items = await datos.comentariosPendientes(actor.municipalidadId, obraId);
+    return c.json(
+      items.map((item) => ({
+        id: item.id,
+        puntoId: item.puntoId,
+        ...(item.puntoNombre && { puntoNombre: item.puntoNombre }),
+        semana: item.semana,
+        calificacion: item.calificacion,
+        comentario: item.comentario,
+        comentarioTuvoOcultamiento: item.comentarioTuvoOcultamiento,
+        creadaEn: item.creadaEn.toISOString(),
+      })),
+    );
+  });
+
+  app.post('/comentarios/:opinionId/decidir', async (c) => {
+    const actor = c.get('perfil');
+    const sesion = c.get('sesion');
+    if (!puedeModerar(actor.rol)) return problema(c, 403, 'prohibido', 'Forbidden');
+    const opinionId = c.req.param('opinionId');
+    if (!esUuid(opinionId)) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (c.req.header('content-type')?.split(';')[0] !== 'application/json')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const cuerpo: unknown = await c.req.json().catch(() => null);
+    if (!cuerpo || typeof cuerpo !== 'object')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const { decision } = cuerpo as Record<string, unknown>;
+    if (decision !== 'aprobado' && decision !== 'rechazado')
+      return problema(c, 422, 'decision_invalida', 'Unprocessable Entity');
+
+    const op = await datos.comentarioParaModerar(actor.municipalidadId, opinionId);
+    if (!op) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (op.estadoComentario !== 'pendiente') return problema(c, 409, 'ya_moderado', 'Conflict');
+
+    const ok = await datos.decidirComentario(actorActual(actor, sesion), opinionId, decision);
+    if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+
+    const ahora = reloj.ahora();
+    await datos.auditar({
+      municipalidad_id: actor.municipalidadId,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: decision === 'aprobado' ? 'comentario.aprobado' : 'comentario.rechazado',
+      elemento_tipo: 'comentario',
+      elemento_id: opinionId,
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, actor),
+    });
+    return c.json({ id: opinionId, decision });
+  });
+
+  app.post('/grupos/:grupoId/decidir', async (c) => {
+    const actor = c.get('perfil');
+    const sesion = c.get('sesion');
+    if (!puedeDecidirGrupo(actor.rol)) return problema(c, 403, 'prohibido', 'Forbidden');
+    const grupoId = c.req.param('grupoId');
+    if (!esUuid(grupoId)) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (c.req.header('content-type')?.split(';')[0] !== 'application/json')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const cuerpo: unknown = await c.req.json().catch(() => null);
+    if (!cuerpo || typeof cuerpo !== 'object')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const { decision } = cuerpo as Record<string, unknown>;
+    if (decision !== 'reintegrado' && decision !== 'mantenido_fuera')
+      return problema(c, 422, 'decision_invalida', 'Unprocessable Entity');
+
+    const grupo = await datos.grupoParaDecidir(actor.municipalidadId, grupoId);
+    if (!grupo) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (grupo.estado !== 'separado') return problema(c, 409, 'ya_moderado', 'Conflict');
+
+    const ahora = reloj.ahora();
+    const ok = await datos.decidirGrupo(actorActual(actor, sesion), grupoId, {
+      decision,
+      decididoEn: ahora,
+    });
+    if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+
+    await datos.auditar({
+      municipalidad_id: actor.municipalidadId,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: 'grupo.decidido',
+      elemento_tipo: 'grupo',
+      elemento_id: grupoId,
+      motivo: decision,
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, actor),
+    });
+    return c.json({ id: grupoId, decision });
+  });
+
   app.post('/funcionarios/:id/reiniciar-segundo-factor', async (c) => {
     const actor = c.get('perfil');
     const id = c.req.param('id');
@@ -244,11 +614,6 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
     )
       return problema(c, 404, 'no_encontrado', 'Not Found');
     const ahora = reloj.ahora();
-    const fin = new Date(ahora);
-    fin.setUTCFullYear(
-      fin.getUTCFullYear() +
-        numeroVigente('auditoria.conservacion_anios', { municipalidad: actor.conservacionAnios }),
-    );
     await identidad.reiniciarSegundoFactor(id);
     await datos.auditar({
       municipalidad_id: actor.municipalidadId,
@@ -258,7 +623,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       elemento_tipo: 'funcionario',
       elemento_id: id,
       creada_en: ahora.toISOString(),
-      anonimizar_en: fin.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, actor),
     });
     return c.body(null, 204);
   });

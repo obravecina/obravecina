@@ -78,10 +78,9 @@ select throws_ok(
 reset role;
 
 set local role authenticated;
-select throws_ok(
-  $$select id from public.capturas where estado = 'en_cuarentena'$$,
-  '42501',
-  null,
+select is(
+  (select count(*)::int from public.capturas where estado = 'en_cuarentena'),
+  0,
   'FR-009: authenticated no lee capturas en cuarentena'
 );
 reset role;

@@ -51,8 +51,46 @@ export interface VistaObraWeb {
     readonly propuestas: number;
   };
   readonly puntosSinFotos: readonly PuntoSinFotosWeb[];
-  readonly grupoAdvertencia?: { readonly cantidad: number; readonly dia: string } | null;
+  readonly grupoAdvertencia?: {
+    readonly id?: string;
+    readonly cantidad: number;
+    readonly dia: string;
+  } | null;
+}
+
+export interface FotoColaWeb {
+  readonly id: string;
+  readonly puntoId: string;
+  readonly puntoNombre?: string;
+  readonly capturadaEn: string;
+  readonly capturaManual: boolean;
+  readonly ubicacionImprecisa: boolean;
+  readonly corregidaEnServidor: boolean;
+  readonly porVencer: boolean;
+  readonly borrarDespuesDe: string;
+}
+
+export interface ComentarioPendienteWeb {
+  readonly id: string;
+  readonly puntoId: string;
+  readonly puntoNombre?: string;
+  readonly semana: string;
+  readonly calificacion: number;
+  readonly comentario: string;
+  readonly comentarioTuvoOcultamiento: boolean;
+  readonly creadaEn: string;
 }
 
 export type ErrorPanelWeb =
-  'credenciales_invalidas' | 'sin_sesion' | 'conexion' | 'demo_no_disponible';
+  | 'credenciales_invalidas'
+  | 'sin_sesion'
+  | 'conexion'
+  | 'demo_no_disponible'
+  | 'prohibido'
+  | 'ya_moderado'
+  | 'motivo_invalido'
+  | 'nota_muy_larga'
+  | 'error_borrado'
+  | 'error_difuminado'
+  | 'decision_invalida'
+  | 'archivo_no_encontrado';

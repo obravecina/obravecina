@@ -90,6 +90,8 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
       demostracion,
       inicio,
       venceEn,
+      ...(typeof data.session.access_token === 'string' &&
+        data.session.access_token && { credencial: data.session.access_token }),
     };
   }
 

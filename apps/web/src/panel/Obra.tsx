@@ -17,6 +17,8 @@ export function Obra({ obraId, rol }: { readonly obraId: string; readonly rol: R
   const { t, i18n } = useTranslation();
   const [vista, setVista] = useState<VistaObraWeb>();
   const [error, setError] = useState<'noEncontrada' | 'conexion'>();
+  const [grupoOcupado, setGrupoOcupado] = useState(false);
+  const [grupoAviso, setGrupoAviso] = useState<string>();
   const esEspanol = i18n.language.startsWith('es');
   const dias = numeroVigente('panel.punto_sin_fotos_dias');
 
@@ -79,12 +81,45 @@ export function Obra({ obraId, rol }: { readonly obraId: string; readonly rol: R
   const baseUrl = `/panel/obras/${encodeURIComponent(vista.obra.id)}`;
   const hayCifras = vista.pocasOpiniones === false && typeof vista.promedio === 'number';
 
+  async function decidirGrupo(grupoId: string, decision: 'reintegrado' | 'mantenido_fuera') {
+    if (grupoOcupado) return;
+    setGrupoOcupado(true);
+    setGrupoAviso(undefined);
+    try {
+      const r = await fetch(`/api/v1/panel/grupos/${encodeURIComponent(grupoId)}/decidir`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      });
+      if (r.status === 409) {
+        setVista((prev) => (prev ? { ...prev, grupoAdvertencia: null } : prev));
+        setGrupoAviso(t('errores.panel.ya_moderado'));
+        return;
+      }
+      if (!r.ok) {
+        setGrupoAviso(t('errores.panel.conexion'));
+        return;
+      }
+      setVista((prev) => (prev ? { ...prev, grupoAdvertencia: null } : prev));
+      setGrupoAviso(
+        decision === 'reintegrado'
+          ? t('panel.obra.grupoReintegrado')
+          : t('panel.obra.grupoMantenidoFuera'),
+      );
+    } catch {
+      setGrupoAviso(t('errores.panel.conexion'));
+    } finally {
+      setGrupoOcupado(false);
+    }
+  }
+
   return (
     <article className="panel-obra">
       <p>
         <Enlace href="/panel">{t('panel.volverObras')}</Enlace>
       </p>
       <h1>{vista.obra.nombre}</h1>
+      {grupoAviso && <p role="status">{grupoAviso}</p>}
 
       {vista.grupoAdvertencia && (
         <section className="panel-alerta-grupo" aria-label={t('panel.obra.grupoTitulo')}>
@@ -95,7 +130,31 @@ export function Obra({ obraId, rol }: { readonly obraId: string; readonly rol: R
               dia: vista.grupoAdvertencia.dia,
             })}
           </p>
-          {!puedeDecidirGrupo(rol) && <p>{t('panel.obra.grupoSoloLectura')}</p>}
+          {(() => {
+            const grupoId = vista.grupoAdvertencia.id;
+            if (puedeDecidirGrupo(rol) && grupoId) {
+              return (
+                <div className="panel-acciones-fila">
+                  <button
+                    type="button"
+                    disabled={grupoOcupado}
+                    onClick={() => void decidirGrupo(grupoId, 'reintegrado')}
+                  >
+                    {t('panel.obra.grupoReintegrar')}
+                  </button>
+                  <button
+                    type="button"
+                    className="secundario"
+                    disabled={grupoOcupado}
+                    onClick={() => void decidirGrupo(grupoId, 'mantenido_fuera')}
+                  >
+                    {t('panel.obra.grupoMantenerFuera')}
+                  </button>
+                </div>
+              );
+            }
+            return !puedeDecidirGrupo(rol) ? <p>{t('panel.obra.grupoSoloLectura')}</p> : null;
+          })()}
         </section>
       )}
 

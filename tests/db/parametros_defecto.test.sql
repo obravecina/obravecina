@@ -2,9 +2,9 @@
 -- No editar a mano (principio XIII; 001/research.md D-17).
 
 begin;
-select plan(40);
+select plan(42);
 
-select is((select count(*)::int from public.parametros_defecto), 35,
+select is((select count(*)::int from public.parametros_defecto), 37,
   'parametros_defecto tiene exactamente las claves del catálogo');
 select is(public.parametro_vigente('no.existe'), null::jsonb, 'una clave desconocida no tiene valor');
 
@@ -25,6 +25,8 @@ select is(public.parametro_vigente('difuminado.pendiente_max_horas'), '24'::json
 select is(public.parametro_vigente('difuminado.peso_objetivo_kb'), '500'::jsonb, 'difuminado.peso_objetivo_kb: defecto del catálogo');
 select is(public.parametro_vigente('difuminado.umbral_caras'), '0.35'::jsonb, 'difuminado.umbral_caras: defecto del catálogo');
 select is(public.parametro_vigente('difuminado.umbral_placas'), '0.3'::jsonb, 'difuminado.umbral_placas: defecto del catálogo');
+select is(public.parametro_vigente('fotos.aviso_por_vencer_dias'), '3'::jsonb, 'fotos.aviso_por_vencer_dias: defecto del catálogo');
+select is(public.parametro_vigente('fotos.cuarentena_max_dias'), '14'::jsonb, 'fotos.cuarentena_max_dias: defecto del catálogo');
 select is(public.parametro_vigente('ia.modelo_bedrock'), '"us.amazon.nova-2-lite-v1:0"'::jsonb, 'ia.modelo_bedrock: defecto del catálogo');
 select is(public.parametro_vigente('ia.modelo_vertex'), '"gemini-3.1-flash-lite"'::jsonb, 'ia.modelo_vertex: defecto del catálogo');
 select is(public.parametro_vigente('ia.tiempo_max_s'), '30'::jsonb, 'ia.tiempo_max_s: defecto del catálogo');

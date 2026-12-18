@@ -71,6 +71,7 @@ export function opcionesDeArranque(
         identidad,
         datos: contenedor.repositorioPanel(),
         reloj: v1.reloj,
+        almacen: v1.almacen,
         origen: contenedor.origenPedido(),
         ...(v1.resultados && { resultados: v1.resultados }),
         ...(v1.temas && { temas: v1.temas }),

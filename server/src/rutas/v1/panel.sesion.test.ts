@@ -49,6 +49,15 @@ function preparar() {
     reiniciarDemostracion: async () => 0,
     obras: async () => [],
     obra: async () => null,
+    colaFotos: async () => [],
+    capturaParaModerar: async () => null,
+    aprobarCaptura: async () => false,
+    rechazarCaptura: async () => false,
+    comentariosPendientes: async () => [],
+    comentarioParaModerar: async () => null,
+    decidirComentario: async () => false,
+    grupoParaDecidir: async () => null,
+    decidirGrupo: async () => false,
   };
   const app = crearApp({
     panel: { identidad, reloj: { ahora }, datos },
