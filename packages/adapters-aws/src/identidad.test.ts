@@ -311,6 +311,50 @@ probarIdentidadFuncionarios('Amplify simulado', async () => {
   };
 });
 
+it('FR-035: el correo demo configurado cuenta como demostración aunque user.demostracion falte o sea false', async () => {
+  const ahora = () => new Date('2026-12-17T15:00:00Z');
+  const servicio = servicioFalso(ahora);
+  servicio.usuarios.set('func-demo', {
+    id: 'func-demo',
+    email: 'demostracion-aws@example.test',
+    name: 'Demostración',
+    clave: CLAVE_DEMO,
+    twoFactorEnabled: false,
+    demostracion: false,
+    banned: false,
+  });
+  servicio.usuarios.set('func-otra', {
+    id: 'func-otra',
+    email: 'otra@example.test',
+    name: 'Otra',
+    clave: CLAVE_PRUEBA,
+    twoFactorEnabled: false,
+    demostracion: false,
+    banned: false,
+  });
+  const identidad = new IdentidadAmplify({
+    urlBackend: URL,
+    clavePublicable: 'clave-publica-de-prueba',
+    duracionSesionSegundos: DURACION_SESION_S,
+    ahora,
+    fetch: servicio.fetchFalso,
+    demostracion: { correo: 'Demostracion-AWS@Example.test', contrasena: CLAVE_DEMO },
+  });
+  const entrar = async (correo: string, clave: string) => {
+    const r = await servicio.fetchFalso(`${URL}/auth/sign-in/email`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: cuerpoInicio(correo, clave),
+    });
+    const token = /amplifygen3\.session_token=([^;]+)/.exec(r.headers.get('set-cookie') ?? '')?.[1];
+    return new Headers({ cookie: `amplifygen3.session_token=${token}` });
+  };
+  const demo = await identidad.sesion(await entrar('demostracion-aws@example.test', CLAVE_DEMO));
+  expect(demo).toMatchObject({ demostracion: true, segundoFactor: false });
+  const otra = await identidad.sesion(await entrar('otra@example.test', CLAVE_PRUEBA));
+  expect(otra).toMatchObject({ demostracion: false, segundoFactor: false });
+});
+
 it('FR-035 SC-010: la purga de Amplify no salta filas al revocar la primera página', async () => {
   const ahora = new Date();
   const sesiones = Array.from({ length: 102 }, (_, i) => ({
