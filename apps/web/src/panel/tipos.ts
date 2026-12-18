@@ -81,12 +81,41 @@ export interface ComentarioPendienteWeb {
   readonly creadaEn: string;
 }
 
+export interface EntradaAuditoriaWeb {
+  readonly id: string;
+  readonly personaId: string | null;
+  readonly personaNombre: string | null;
+  readonly accion: string;
+  readonly elementoTipo: string;
+  readonly elementoId: string | null;
+  readonly motivo: string | null;
+  readonly notaInterna: string | null;
+  readonly creadaEn: string;
+}
+
+export interface FuncionarioWeb {
+  readonly id: string;
+  readonly correo: string;
+  readonly nombre: string;
+  readonly estado: 'invitado' | 'activo' | 'de_baja';
+  readonly rol: RolPanel;
+  readonly cuentaDemo: boolean;
+  readonly funcionarioPrueba: boolean;
+  readonly creadoEn: string;
+  readonly asignadoEn: string | null;
+}
+
 export type ErrorPanelWeb =
   | 'credenciales_invalidas'
   | 'sin_sesion'
   | 'conexion'
   | 'demo_no_disponible'
   | 'prohibido'
+  | 'no_encontrado'
+  | 'pedido_invalido'
+  | 'rol_invalido'
+  | 'ya_existe'
+  | 'dado_de_baja'
   | 'ya_moderado'
   | 'motivo_invalido'
   | 'nota_muy_larga'

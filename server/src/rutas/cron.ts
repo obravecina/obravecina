@@ -80,6 +80,16 @@ export function tareaReinicioDemostracion(
   };
 }
 
+/** Anula persona_id y persona_nombre de entradas de auditoría vencidas (FR-032, SC-009). */
+export function tareaAnonimizarAuditoria(
+  datos: Pick<RepositorioPanel, 'anonimizarAuditoria'>,
+): TareaCron {
+  return {
+    nombre: 'anonimizar_auditoria',
+    correr: (ahora) => datos.anonimizarAuditoria(ahora),
+  };
+}
+
 /** Borra las claves de los identificadores anónimos cuyo plazo pasó (D-07; FR-017). */
 export function tareaClavesVencidas(claves: ProveedorClaves): TareaCron {
   return { nombre: 'claves_vencidas', correr: (ahora) => claves.borrarVencidas(ahora) };

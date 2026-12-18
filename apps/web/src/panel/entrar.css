@@ -36,6 +36,7 @@
   overflow-wrap: anywhere;
 }
 .panel-acceso input,
+.panel-acceso select,
 .panel-acceso button {
   box-sizing: border-box;
   width: 100%;
@@ -220,4 +221,33 @@
   border-radius: 0.4rem;
   padding: 0.55rem;
   margin-top: 0.35rem;
+}
+.panel-acceso select {
+  background: white;
+  color: #132f29;
+}
+.panel-filtros {
+  border: 1px solid #c5dbd3;
+  border-radius: 0.5rem;
+  padding: 0.9rem 1rem;
+  margin: 1rem 0;
+  background: #f5faf8;
+}
+.panel-filtros h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+.panel-tarjeta-simple {
+  display: block;
+}
+.panel-tarjeta-simple h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.panel-funcionario-controles {
+  align-items: flex-end;
+}
+.panel-funcionario-controles label {
+  margin: 0;
+  min-width: 12rem;
 }

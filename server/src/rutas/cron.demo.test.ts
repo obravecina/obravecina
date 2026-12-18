@@ -124,6 +124,14 @@ function crearEstado() {
     decidirComentario: async () => false,
     grupoParaDecidir: async () => null,
     decidirGrupo: async () => false,
+    anonimizarAuditoria: async () => 0,
+    auditoria: async () => [],
+    funcionarios: async () => [],
+    crearFuncionario: async () => {
+      throw new Error('no usado');
+    },
+    cambiarRol: async () => false,
+    darDeBajaFuncionario: async () => false,
     reiniciarDemostracion: async () => {
       let borradas = 0;
       for (const [id, o] of [...obras.entries()]) {

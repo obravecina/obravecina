@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { numeroVigente, puedeAdministrar, puedeConsultarAuditoria } from '@obravecina/domain';
 import { Enlace, navegar } from '../componentes/Enlace.js';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
+import { Auditoria } from './Auditoria.js';
 import { Comentarios } from './Comentarios.js';
 import { Entrar } from './Entrar.js';
 import { Fotos } from './Fotos.js';
+import { Funcionarios } from './Funcionarios.js';
 import { Obra } from './Obra.js';
 import { Preguntas } from './Preguntas.js';
 import { Propuestas } from './Propuestas.js';
@@ -186,22 +188,12 @@ export function Panel({ ruta }: { readonly ruta: string }) {
 
     if (ruta === '/panel/funcionarios' || ruta === '/panel/funcionarios/') {
       if (!veFuncionarios) return <p>{t('panel.noDisponible')}</p>;
-      return (
-        <section>
-          <h1>{t('panel.funcionarios')}</h1>
-          <p>{t('panel.proximamente')}</p>
-        </section>
-      );
+      return <Funcionarios actualId={actual.funcionarioId} />;
     }
 
     if (ruta === '/panel/auditoria' || ruta === '/panel/auditoria/') {
       if (!veAuditoria) return <p>{t('panel.noDisponible')}</p>;
-      return (
-        <section>
-          <h1>{t('panel.auditoria')}</h1>
-          <p>{t('panel.proximamente')}</p>
-        </section>
-      );
+      return <Auditoria />;
     }
 
     return <p>{t('panel.noDisponible')}</p>;

@@ -58,6 +58,14 @@ function preparar() {
     decidirComentario: async () => false,
     grupoParaDecidir: async () => null,
     decidirGrupo: async () => false,
+    anonimizarAuditoria: async () => 0,
+    auditoria: async () => [],
+    funcionarios: async () => [],
+    crearFuncionario: async () => {
+      throw new Error('no usado');
+    },
+    cambiarRol: async () => false,
+    darDeBajaFuncionario: async () => false,
   };
   const app = crearApp({
     panel: { identidad, reloj: { ahora }, datos },
