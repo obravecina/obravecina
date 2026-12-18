@@ -1,4 +1,4 @@
-import { Entrar } from './panel/Entrar.js';
+import { Panel } from './panel/Panel.js';
 import { numeroVigente } from '@obravecina/domain';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +27,7 @@ const enviar = async (entrada: EntradaCola) =>
 
 export function App() {
   const ruta = useRuta();
-  return /^\/panel(?:\/|$)/.test(ruta) ? <Entrar /> : <Vecinos ruta={ruta} />;
+  return /^\/panel(?:\/|$)/.test(ruta) ? <Panel ruta={ruta} /> : <Vecinos ruta={ruta} />;
 }
 function Vecinos({ ruta }: { ruta: string }) {
   const { t } = useTranslation();

@@ -53,6 +53,8 @@ const CLAVES_PANEL = [
   'auditoria.conservacion_anios',
   'panel.nota_rechazo_max_caracteres',
   'panel.respuesta_max_caracteres',
+  'panel.punto_sin_fotos_dias',
+  'demo.reinicio_horas',
 ];
 
 describe('catálogo frente al inventario de la 009 (principio XIII)', () => {

@@ -74,3 +74,65 @@
   background: #465c55;
   color: white;
 }
+.panel-marco {
+  max-width: 52rem;
+}
+.panel-cabecera-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.panel-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.75rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #c5dbd3;
+}
+.panel-nav a,
+.panel-obra a,
+.panel-cola a,
+.panel-lista-obras a {
+  color: #09583c;
+  font-weight: 600;
+}
+.panel-demo-bloque {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #c5dbd3;
+}
+.panel-demo-nota {
+  font-size: 0.875rem;
+  color: #32544b;
+  margin: 0.5rem 0 0;
+}
+.panel-demo-aviso {
+  background: #fff6dc;
+  border-left: 0.25rem solid #9a6700;
+  color: #4a3200;
+  padding: 0.65rem 0.9rem;
+  font-weight: 600;
+  margin: 0.75rem 0;
+}
+.panel-alerta-grupo {
+  background: #fff6dc;
+  border-left: 0.25rem solid #9a6700;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+.panel-contadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+.panel-contadores li a {
+  display: block;
+  border: 1px solid #507369;
+  border-radius: 0.4rem;
+  padding: 0.75rem;
+  text-decoration: none;
+  background: #f5faf8;
+}

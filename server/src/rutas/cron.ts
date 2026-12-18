@@ -70,6 +70,16 @@ export function tareaSesionesVencidas(
   };
 }
 
+/** Reinicia la municipalidad de demostración cada `demo.reinicio_horas` (FR-026, FR-038). */
+export function tareaReinicioDemostracion(
+  datos: Pick<RepositorioPanel, 'reiniciarDemostracion'>,
+): TareaCron {
+  return {
+    nombre: 'reinicio_demostracion',
+    correr: () => datos.reiniciarDemostracion(),
+  };
+}
+
 /** Borra las claves de los identificadores anónimos cuyo plazo pasó (D-07; FR-017). */
 export function tareaClavesVencidas(claves: ProveedorClaves): TareaCron {
   return { nombre: 'claves_vencidas', correr: (ahora) => claves.borrarVencidas(ahora) };

@@ -46,6 +46,9 @@ function preparar() {
       perfiles.set(id, perfil(id));
     },
     auditar,
+    reiniciarDemostracion: async () => 0,
+    obras: async () => [],
+    obra: async () => null,
   };
   const app = crearApp({
     panel: { identidad, reloj: { ahora }, datos },

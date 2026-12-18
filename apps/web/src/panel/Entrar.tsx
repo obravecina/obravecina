@@ -1,47 +1,34 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { numeroVigente } from '@obravecina/domain';
-import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
+import type { ErrorPanelWeb, SesionWeb } from './tipos.js';
 import './entrar.css';
 
 const api = '/api/v1/panel/sesion';
+const apiDemo = '/api/v1/panel/sesion/demostracion';
 type Paso = 'cuenta' | 'configurar' | 'codigo' | 'recuperacion';
-type Sesion = { venceEn: string; codigos?: string[] | undefined; inactivaEn?: string };
-type ErrorPanel = 'credenciales_invalidas' | 'sin_sesion' | 'conexion';
 
-export function Entrar() {
+export interface PropsEntrar {
+  readonly ocupadoInicial?: boolean;
+  readonly errorInicial?: ErrorPanelWeb | undefined;
+  readonly onSesion: (sesion: SesionWeb) => void;
+}
+
+export function Entrar({ ocupadoInicial = false, errorInicial, onSesion }: PropsEntrar) {
   const { t } = useTranslation();
   const [paso, cambiarPaso] = useState<Paso>('cuenta');
   const [secreto, guardarSecreto] = useState('');
-  const [sesion, mostrarSesion] = useState<Sesion>();
-  const [error, avisar] = useState<ErrorPanel>();
-  const [ocupado, esperar] = useState(true);
+  const [error, avisar] = useState<ErrorPanelWeb | undefined>(errorInicial);
+  const [ocupado, esperar] = useState(ocupadoInicial);
   const campo = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const control = new AbortController();
-    void (async () => {
-      try {
-        const r = await fetch(api, { signal: control.signal, cache: 'no-store' });
-        if (r.ok) mostrarSesion((await r.json()) as Sesion);
-      } catch {
-        if (!control.signal.aborted) avisar('conexion');
-      } finally {
-        if (!control.signal.aborted) esperar(false);
-      }
-    })();
-    return () => control.abort();
-  }, []);
+    esperar(ocupadoInicial);
+  }, [ocupadoInicial]);
 
   useEffect(() => {
-    if (!sesion) return;
-    const hasta = Date.parse(sesion.inactivaEn ?? sesion.venceEn);
-    const timer = window.setTimeout(() => {
-      mostrarSesion(undefined);
-      avisar('sin_sesion');
-    }, hasta - Date.now());
-    return () => window.clearTimeout(timer);
-  }, [sesion]);
+    if (errorInicial !== undefined) avisar(errorInicial);
+  }, [errorInicial]);
 
   useEffect(() => {
     if (!ocupado) campo.current?.focus();
@@ -74,7 +61,7 @@ export function Entrar() {
         cambiarPaso(alta.paso);
         return;
       }
-      mostrarSesion((await r.json()) as Sesion);
+      onSesion((await r.json()) as SesionWeb);
       volver();
     } catch {
       avisar('conexion');
@@ -83,16 +70,16 @@ export function Entrar() {
     }
   }
 
-  async function cerrar() {
+  async function entrarDemo() {
     esperar(true);
+    avisar(undefined);
     try {
-      const r = await fetch(api, { method: 'DELETE' });
+      const r = await fetch(apiDemo, { method: 'POST' });
       if (!r.ok) {
-        avisar('conexion');
+        avisar(r.status === 404 ? 'demo_no_disponible' : 'conexion');
         return;
       }
-      mostrarSesion(undefined);
-      volver();
+      onSesion((await r.json()) as SesionWeb);
     } catch {
       avisar('conexion');
     } finally {
@@ -101,127 +88,102 @@ export function Entrar() {
   }
 
   return (
-    <div className="panel-acceso">
-      <header>
-        <strong>{t('app.nombre')}</strong>
-        <SelectorIdioma />
-      </header>
-      <main>
-        <h1>{t('panel.titulo')}</h1>
-        {sesion ? (
-          <section>
-            <p role="status">{t('panel.activa')}</p>
-            {sesion.codigos && (
+    <>
+      <h1>{t('panel.titulo')}</h1>
+      <aside role="note">
+        <strong>{t('panel.privacidad')}</strong>
+        <p>
+          {t('panel.aviso', {
+            horas: numeroVigente('panel.sesion_max_horas'),
+            intervalo: numeroVigente('cron.intervalo_horas'),
+          })}
+        </p>
+      </aside>
+      <form aria-label={t('panel.titulo')} onSubmit={(e) => void enviar(e)}>
+        <div hidden={paso !== 'cuenta'}>
+          <label>
+            {t('panel.correo')}
+            <input name="correo" type="email" autoComplete="username" required />
+          </label>
+          <label>
+            {t('panel.contrasena')}
+            <input name="contrasena" type="password" autoComplete="current-password" required />
+          </label>
+        </div>
+        {paso !== 'cuenta' && (
+          <>
+            {paso === 'configurar' && (
               <>
-                <h2>{t('panel.codigos')}</h2>
-                <p>{t('panel.guardar')}</p>
-                <ul>
-                  {sesion.codigos.map((c) => (
-                    <li key={c}>
-                      <code>{c}</code>
-                    </li>
-                  ))}
-                </ul>
-                <button onClick={() => mostrarSesion({ ...sesion, codigos: undefined })}>
-                  {t('panel.guardados')}
-                </button>
+                <p>{t('panel.configurar')}</p>
+                <code>{secreto}</code>
               </>
             )}
-            <button disabled={ocupado} onClick={() => void cerrar()}>
-              {t('panel.cerrar')}
-            </button>
-          </section>
-        ) : (
-          <>
-            <aside role="note">
-              <strong>{t('panel.privacidad')}</strong>
-              <p>
-                {t('panel.aviso', {
-                  horas: numeroVigente('panel.sesion_max_horas'),
-                  intervalo: numeroVigente('cron.intervalo_horas'),
-                })}
-              </p>
-            </aside>
-            <form aria-label={t('panel.titulo')} onSubmit={(e) => void enviar(e)}>
-              <div hidden={paso !== 'cuenta'}>
-                <label>
-                  {t('panel.correo')}
-                  <input name="correo" type="email" autoComplete="username" required />
-                </label>
-                <label>
-                  {t('panel.contrasena')}
-                  <input
-                    name="contrasena"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                  />
-                </label>
-              </div>
-              {paso !== 'cuenta' && (
-                <>
-                  {paso === 'configurar' && (
-                    <>
-                      <p>{t('panel.configurar')}</p>
-                      <code>{secreto}</code>
-                    </>
-                  )}
-                  {paso === 'codigo' && <p>{t('panel.verificar')}</p>}
-                  {paso === 'recuperacion' ? (
-                    <label>
-                      {t('panel.recuperacion')}
-                      <input
-                        key="recuperacion"
-                        name="recuperacion"
-                        ref={campo}
-                        autoComplete="off"
-                        required
-                      />
-                    </label>
-                  ) : (
-                    <label>
-                      {t('panel.codigo')}
-                      <input
-                        key="codigo"
-                        name="codigo"
-                        ref={campo}
-                        inputMode="numeric"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
-                        autoComplete="one-time-code"
-                        required
-                      />
-                    </label>
-                  )}
-                </>
-              )}
-              <button disabled={ocupado} type="submit">
-                {t(paso === 'cuenta' ? 'panel.continuar' : 'panel.entrar')}
-              </button>
-              {paso === 'codigo' && (
-                <button
-                  disabled={ocupado}
-                  type="button"
-                  className="secundario"
-                  onClick={() => {
-                    avisar(undefined);
-                    cambiarPaso('recuperacion');
-                  }}
-                >
-                  {t('panel.recuperar')}
-                </button>
-              )}
-              {paso !== 'cuenta' && (
-                <button disabled={ocupado} type="button" className="secundario" onClick={volver}>
-                  {t('panel.volver')}
-                </button>
-              )}
-            </form>
+            {paso === 'codigo' && <p>{t('panel.verificar')}</p>}
+            {paso === 'recuperacion' ? (
+              <label>
+                {t('panel.recuperacion')}
+                <input
+                  key="recuperacion"
+                  name="recuperacion"
+                  ref={campo}
+                  autoComplete="off"
+                  required
+                />
+              </label>
+            ) : (
+              <label>
+                {t('panel.codigo')}
+                <input
+                  key="codigo"
+                  name="codigo"
+                  ref={campo}
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  required
+                />
+              </label>
+            )}
           </>
         )}
-        {ocupado && <p role="status">{t('panel.espera')}</p>}
-        {error && <p role="alert">{t(`errores.panel.${error}`)}</p>}
-      </main>
-    </div>
+        <button disabled={ocupado} type="submit">
+          {t(paso === 'cuenta' ? 'panel.continuar' : 'panel.entrar')}
+        </button>
+        {paso === 'codigo' && (
+          <button
+            disabled={ocupado}
+            type="button"
+            className="secundario"
+            onClick={() => {
+              avisar(undefined);
+              cambiarPaso('recuperacion');
+            }}
+          >
+            {t('panel.recuperar')}
+          </button>
+        )}
+        {paso !== 'cuenta' && (
+          <button disabled={ocupado} type="button" className="secundario" onClick={volver}>
+            {t('panel.volver')}
+          </button>
+        )}
+      </form>
+      <div className="panel-demo-bloque">
+        <button
+          disabled={ocupado}
+          type="button"
+          className="secundario"
+          onClick={() => void entrarDemo()}
+        >
+          {t('panel.entrarDemo')}
+        </button>
+        <p className="panel-demo-nota">
+          {t('panel.demoAviso', { horas: numeroVigente('demo.reinicio_horas') })}
+        </p>
+      </div>
+      {ocupado && <p role="status">{t('panel.espera')}</p>}
+      {error && <p role="alert">{t(`errores.panel.${error}`)}</p>}
+    </>
   );
 }

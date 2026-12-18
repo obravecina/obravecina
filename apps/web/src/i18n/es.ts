@@ -30,6 +30,59 @@ export const es = {
     privacidad: 'Privacidad de la sesión',
     aviso:
       'El servicio de inicio de sesión guarda tu dirección IP y tu navegador solo para la seguridad de tu cuenta. Solo el personal autorizado de seguridad tiene acceso. La sesión dura hasta {{horas}} horas. Los datos se borran al cerrar sesión o, si vence, a más tardar en la siguiente limpieza, cada {{intervalo}} horas. No se usan para analítica ni se copian a la auditoría.',
+    entrarDemo: 'Entrar como funcionario de demostración',
+    demoAviso:
+      'La municipalidad de demostración se reinicia cada {{horas}} horas. No puedes invitar personas ni cambiar roles.',
+    demoBanner: 'Modo demostración: los datos se reinician cada {{horas}} horas',
+    nav: 'Navegación del panel',
+    obras: 'Obras',
+    funcionarios: 'Funcionarios',
+    auditoria: 'Auditoría',
+    sinObras: 'No hay obras registradas en tu municipalidad.',
+    cargando: 'Cargando…',
+    noDisponible: 'Esta pantalla no está disponible.',
+    proximamente: 'Esta sección estará disponible en la siguiente actualización.',
+    volverObras: 'Volver a obras',
+    volverObra: 'Volver a la obra',
+    obra: {
+      noEncontrada: 'No encontramos esta obra.',
+      preocupaciones: 'Preocupaciones',
+      pocasOpiniones: 'Aún hay pocas opiniones para mostrar cifras.',
+      promedio: 'Promedio: {{valor}} / 5 ({{base}} opiniones)',
+      distribucion: 'Distribución de calificaciones',
+      estrella: '{{n}} estrella: {{cantidad}}',
+      temas: 'Temas más marcados',
+      temaConteo: '{{nombre}}: {{cantidad}}',
+      sinTemas: 'Todavía no hay temas marcados.',
+      tendencia: 'Tendencia semanal',
+      semanaSinDatos: '{{semana}}: pocas opiniones',
+      semanaConDatos: '{{semana}}: {{valor}} / 5 ({{base}} opiniones)',
+      sinTendencia: 'Todavía no hay semanas con opiniones.',
+      puntosSinFotos: 'Puntos sin fotos',
+      todosConFotos:
+        'Todos los puntos activos tienen una foto aprobada en los últimos {{dias}} días.',
+      ultimaFoto: 'Última foto aprobada: {{fecha}}',
+      sinFotoAprobada: 'Sin foto aprobada',
+      pendientes: 'Pendientes de revisión',
+      colaFotos: 'Fotos: {{n}}',
+      colaComentarios: 'Comentarios: {{n}}',
+      colaPreguntas: 'Preguntas: {{n}}',
+      colaPropuestas: 'Puntos propuestos: {{n}}',
+      grupoTitulo: 'Advertencia de opiniones separadas',
+      grupoTexto:
+        'Se separó un grupo de {{cantidad}} opiniones el {{dia}} por posible coordinación.',
+      grupoSoloLectura: 'Tu rol solo permite ver esta advertencia.',
+    },
+    preguntas: {
+      titulo: 'Preguntas pendientes',
+      pendientes: 'Hay {{n}} preguntas pendientes.',
+      aviso: 'La revisión y respuesta de preguntas llega con la especificación 006.',
+    },
+    propuestas: {
+      titulo: 'Puntos propuestos pendientes',
+      pendientes: 'Hay {{n}} puntos propuestos pendientes.',
+      aviso: 'La revisión y decisión sobre puntos propuestos llega con la especificación 005.',
+    },
   },
   inicio: {
     instrucciones: 'Toma una foto desde un punto fijo y cuéntanos qué te parece la obra.',
@@ -133,6 +186,7 @@ export const es = {
       credenciales_invalidas: 'Revisa el correo, la contraseña y el código.',
       sin_sesion: 'La sesión venció. Vuelve a entrar.',
       conexion: 'No pudimos conectar con el panel. Inténtalo de nuevo.',
+      demo_no_disponible: 'El acceso de demostración no está disponible en esta instalación.',
     },
     difuminado: {
       modelo_no_carga: 'No pudimos cargar los modelos para difuminar la foto.',
@@ -241,6 +295,10 @@ export const es = {
         'Largo máximo de la nota interna de un rechazo, en caracteres. Solo puede bajar.',
       respuesta_max_caracteres:
         'Largo máximo de una respuesta de la municipalidad, en caracteres. Solo puede bajar.',
+      punto_sin_fotos_dias: 'Días sin fotos aprobadas para marcar un punto como pendiente.',
+    },
+    demo: {
+      reinicio_horas: 'Horas entre cada reinicio automático de la municipalidad de demostración.',
     },
     ia: {
       tiempo_max_s: 'Segundos que se espera una respuesta de la IA antes de seguir sin borrador.',

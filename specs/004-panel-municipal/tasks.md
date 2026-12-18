@@ -100,13 +100,13 @@ de demostración se reinician y la cuenta de prueba permanece.
 
 ### Tests for User Story 2
 
-- [ ] T018 [P] [US2] Prueba e2e en `tests/e2e/panel-demostracion.spec.ts` con los nombres `FR-024`, `FR-025`, `FR-038` y `SC-008`: el botón entra sin contraseña, no puede invitar y no lee otra municipalidad; el funcionario de prueba entra con contraseña y código, con rol de moderación, y no consulta la auditoría. El secreto del código se genera en la prueba y no se escribe en el repositorio.
-- [ ] T019 [P] [US2] Prueba de ruta y de cron en `server/src/rutas/cron.demo.test.ts` con los nombres `FR-026`, `FR-027` y `SC-008`: el reinicio deja el estado inicial, conserva la cuenta de prueba, no toca otra municipalidad y el panel no puede poner ni quitar la marca de demostración.
+- [x] T018 [P] [US2] Prueba e2e en `tests/e2e/panel-demostracion.spec.ts` con los nombres `FR-024`, `FR-025`, `FR-038` y `SC-008`: el botón entra sin contraseña, no puede invitar y no lee otra municipalidad; el funcionario de prueba entra con contraseña y código, con rol de moderación, y no consulta la auditoría. El secreto del código se genera en la prueba y no se escribe en el repositorio.
+- [x] T019 [P] [US2] Prueba de ruta y de cron en `server/src/rutas/cron.demo.test.ts` con los nombres `FR-026`, `FR-027` y `SC-008`: el reinicio deja el estado inicial, conserva la cuenta de prueba, no toca otra municipalidad y el panel no puede poner ni quitar la marca de demostración.
 
 ### Implementation for User Story 2
 
-- [ ] T020 [US2] Implementar `POST /v1/panel/sesion/demostracion` en `server/src/rutas/v1/panel.ts` y el reinicio en `server/src/rutas/cron.ts`, hasta que pasen T018 y T019.
-- [ ] T021 [US2] Mostrar el aviso de reinicio en `apps/web/src/panel/Entrar.tsx` y en el resto del panel, con sus claves en `apps/web/src/i18n/es.ts` y `en.ts`.
+- [x] T020 [US2] Implementar `POST /v1/panel/sesion/demostracion` en `server/src/rutas/v1/panel.ts` y el reinicio en `server/src/rutas/cron.ts`, hasta que pasen T018 y T019.
+- [x] T021 [US2] Mostrar el aviso de reinicio en `apps/web/src/panel/Entrar.tsx` y en el resto del panel, con sus claves en `apps/web/src/i18n/es.ts` y `en.ts`.
 
 **Checkpoint**: Quien evalúa puede usar el botón o la cuenta con código, solo en la demostración.
 
@@ -120,13 +120,13 @@ de demostración se reinician y la cuenta de prueba permanece.
 
 ### Tests for User Story 3
 
-- [ ] T022 [P] [US3] Prueba de contrato de `GET /v1/panel/obras` y `GET /v1/panel/obras/{obraId}` contra `contracts/panel.openapi.yaml` en `tests/contrato/panel.obra.api.test.ts`, con los nombres `FR-005`, `FR-006` y `FR-011`.
-- [ ] T023 [P] [US3] Prueba e2e en `tests/e2e/panel-obra.spec.ts` con los nombres `FR-005`, `FR-006`, `FR-019` y `SC-005`: con menos de 10 opiniones no hay cifra; un punto sin foto en 14 días aparece; los cuatro contadores enlazan su cola; la vista local responde en menos de 3 s.
+- [x] T022 [P] [US3] Prueba de contrato de `GET /v1/panel/obras` y `GET /v1/panel/obras/{obraId}` contra `contracts/panel.openapi.yaml` en `tests/contrato/panel.obra.api.test.ts`, con los nombres `FR-005`, `FR-006` y `FR-011`.
+- [x] T023 [P] [US3] Prueba e2e en `tests/e2e/panel-obra.spec.ts` con los nombres `FR-005`, `FR-006`, `FR-019` y `SC-005`: con menos de 10 opiniones no hay cifra; un punto sin foto en 14 días aparece; los cuatro contadores enlazan su cola; la vista local responde en menos de 3 s.
 
 ### Implementation for User Story 3
 
-- [ ] T024 [US3] Implementar la vista de obra en `server/src/rutas/v1/panel.ts`, leyendo las vistas de la 003 y `panel.punto_sin_fotos_dias`, hasta que pase T022.
-- [ ] T025 [US3] Crear `apps/web/src/panel/Obra.tsx`, `apps/web/src/panel/Preguntas.tsx` y `apps/web/src/panel/Propuestas.tsx`. Preguntas y propuestas muestran el pendiente y dicen que la decisión llega con las especificaciones 006 y 005 (research.md D-57). Textos en `apps/web/src/i18n/es.ts` y `en.ts`, hasta que pase T023.
+- [x] T024 [US3] Implementar la vista de obra en `server/src/rutas/v1/panel.ts`, leyendo las vistas de la 003 y `panel.punto_sin_fotos_dias`, hasta que pase T022.
+- [x] T025 [US3] Crear `apps/web/src/panel/Obra.tsx`, `apps/web/src/panel/Preguntas.tsx` y `apps/web/src/panel/Propuestas.tsx`. Preguntas y propuestas muestran el pendiente y dicen que la decisión llega con las especificaciones 006 y 005 (research.md D-57). Textos en `apps/web/src/i18n/es.ts` y `en.ts`, hasta que pase T023.
 
 **Checkpoint**: La obra se entiende sin abrir cada foto.
 
@@ -312,7 +312,8 @@ parten antes de empezar.
 
 ## Notas de relevo
 
-T001–T017 y T049 están marcadas. El lote B termina en US1. La sesión se prueba en
-`/panel/entrar` con una cuenta invitada y su rol. En local, el panel usa `DATABASE_URL`
-y `BETTER_AUTH_SECRET` y las tablas de `platform/docker/identidad.sql`. El botón de
-demostración y las obras quedan para las siguientes historias.
+T001–T025 y T049 están marcadas. El lote C cierra US2 (botón de demostración, reinicio cada
+`demo.reinicio_horas` conservando la cuenta de prueba y marca `es_demostracion` inmutable) y US3
+(listado y vista de obra con preocupaciones, tendencia semanal, puntos sin fotos y los cuatro
+contadores hacia sus colas). Las colas de preguntas y propuestas muestran el pendiente y remiten a
+006 y 005. El siguiente lote empieza en `T026` (US4 moderación de fotos y comentarios).

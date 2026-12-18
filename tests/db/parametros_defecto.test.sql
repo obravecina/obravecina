@@ -2,9 +2,9 @@
 -- No editar a mano (principio XIII; 001/research.md D-17).
 
 begin;
-select plan(38);
+select plan(40);
 
-select is((select count(*)::int from public.parametros_defecto), 33,
+select is((select count(*)::int from public.parametros_defecto), 35,
   'parametros_defecto tiene exactamente las claves del catálogo');
 select is(public.parametro_vigente('no.existe'), null::jsonb, 'una clave desconocida no tiene valor');
 
@@ -18,6 +18,7 @@ select is(public.parametro_vigente('captura.tolerancia_inclinacion_grados'), '5'
 select is(public.parametro_vigente('captura.tolerancia_rumbo_grados'), '10'::jsonb, 'captura.tolerancia_rumbo_grados: defecto del catálogo');
 select is(public.parametro_vigente('cron.intervalo_horas'), '6'::jsonb, 'cron.intervalo_horas: defecto del catálogo');
 select is(public.parametro_vigente('cron.llamadas_max_ventana'), '3'::jsonb, 'cron.llamadas_max_ventana: defecto del catálogo');
+select is(public.parametro_vigente('demo.reinicio_horas'), '6'::jsonb, 'demo.reinicio_horas: defecto del catálogo');
 select is(public.parametro_vigente('difuminado.lado_max_px'), '2048'::jsonb, 'difuminado.lado_max_px: defecto del catálogo');
 select is(public.parametro_vigente('difuminado.margen_pct'), '25'::jsonb, 'difuminado.margen_pct: defecto del catálogo');
 select is(public.parametro_vigente('difuminado.pendiente_max_horas'), '24'::jsonb, 'difuminado.pendiente_max_horas: defecto del catálogo');
@@ -38,6 +39,7 @@ select is(public.parametro_vigente('opinion.temas_max_activos'), '8'::jsonb, 'op
 select is(public.parametro_vigente('opinion.temas_max_por_opinion'), '3'::jsonb, 'opinion.temas_max_por_opinion: defecto del catálogo');
 select is(public.parametro_vigente('opinion.ventana_semanas'), '4'::jsonb, 'opinion.ventana_semanas: defecto del catálogo');
 select is(public.parametro_vigente('panel.nota_rechazo_max_caracteres'), '280'::jsonb, 'panel.nota_rechazo_max_caracteres: defecto del catálogo');
+select is(public.parametro_vigente('panel.punto_sin_fotos_dias'), '14'::jsonb, 'panel.punto_sin_fotos_dias: defecto del catálogo');
 select is(public.parametro_vigente('panel.respuesta_max_caracteres'), '1000'::jsonb, 'panel.respuesta_max_caracteres: defecto del catálogo');
 select is(public.parametro_vigente('panel.sesion_inactividad_min'), '30'::jsonb, 'panel.sesion_inactividad_min: defecto del catálogo');
 select is(public.parametro_vigente('panel.sesion_max_horas'), '12'::jsonb, 'panel.sesion_max_horas: defecto del catálogo');

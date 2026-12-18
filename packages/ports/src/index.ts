@@ -602,12 +602,70 @@ export interface AuditoriaReinicio {
   readonly anonimizar_en: string;
 }
 
+export interface ObraPanel {
+  readonly id: string;
+  readonly nombre: string;
+}
+
+export interface ContadoresObra {
+  readonly fotos: number;
+  readonly comentarios: number;
+  readonly preguntas: number;
+  readonly propuestas: number;
+}
+
+export interface PuntoSinFotos {
+  readonly puntoId: string;
+  readonly nombre?: string;
+  readonly ultimaFoto: string | null;
+}
+
+export interface GrupoAdvertencia {
+  readonly cantidad: number;
+  readonly dia: string;
+}
+
+export interface VistaObra {
+  readonly obra: ObraPanel;
+  readonly base?: number;
+  readonly pocasOpiniones: boolean;
+  readonly promedio: number | null;
+  readonly distribucion?: readonly number[] | null;
+  readonly temasTop?:
+    | readonly {
+        readonly temaId: string;
+        readonly textoEs?: string;
+        readonly textoEn?: string;
+        readonly cantidad: number;
+      }[]
+    | null;
+  readonly tendencia?: readonly SemanaResultado[];
+  readonly contadores: ContadoresObra;
+  readonly puntosSinFotos: readonly PuntoSinFotos[];
+  readonly grupoAdvertencia: GrupoAdvertencia | null;
+}
+
+export interface DatosObraPanel {
+  readonly obra: ObraPanel;
+  readonly diasSinFotos: number;
+  readonly contadores: ContadoresObra;
+  readonly puntos: readonly {
+    readonly id: string;
+    readonly nombre?: string;
+    readonly ultimaFoto: Date | null;
+  }[];
+  readonly grupoAdvertencia: GrupoAdvertencia | null;
+}
+
 export interface RepositorioPanel {
   perfil(id: string): Promise<PerfilPanel | null>;
   actividad(id: string): Promise<ActividadPanel | null>;
   registrar(id: string, actividad: ActividadPanel): Promise<void>;
   activar(id: string): Promise<void>;
   auditar(entrada: AuditoriaReinicio): Promise<void>;
+  reiniciarDemostracion(): Promise<number>;
+  obras(municipalidadId: string): Promise<readonly ObraPanel[]>;
+  obra(municipalidadId: string, obraId: string): Promise<DatosObraPanel | null>;
 }
 
 export interface OrigenSesion {

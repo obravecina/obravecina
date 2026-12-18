@@ -1,0 +1,90 @@
+-- Generado por tools/parametros/generar-migracion.ts desde el catálogo de parámetros.
+-- No editar a mano (principio XIII; 001/research.md D-17).
+
+-- Valores por defecto del catálogo. Son públicos (no hay datos personales): anon y authenticated
+-- los leen; nadie los escribe por la Data API. Los valores por nivel llegan con la 009.
+create table if not exists public.parametros_defecto (
+  clave        text primary key,
+  tipo         text not null check (tipo in ('entero', 'decimal', 'texto')),
+  valor        jsonb not null,
+  minimo       numeric,
+  maximo       numeric,
+  permitidos   jsonb,
+  cambia_desde text not null
+    check (cambia_desde in ('pais', 'instalacion', 'municipalidad', 'obra', 'solo_codigo')),
+  privacidad   text check (privacidad in ('solo_bajar', 'solo_subir'))
+);
+
+alter table public.parametros_defecto enable row level security;
+
+drop policy if exists "parametros_defecto_select_publico" on public.parametros_defecto;
+create policy "parametros_defecto_select_publico" on public.parametros_defecto for select
+  to anon, authenticated using (true);
+
+grant select on public.parametros_defecto to anon, authenticated;
+
+insert into public.parametros_defecto
+  (clave, tipo, valor, minimo, maximo, permitidos, cambia_desde, privacidad)
+values
+  ('auditoria.conservacion_anios', 'entero', '5'::jsonb, 2, 10, null, 'municipalidad', null),
+  ('captura.disparo_manual_tras_s', 'entero', '20'::jsonb, 10, 60, null, 'municipalidad', null),
+  ('captura.envio_pendiente_max_horas', 'entero', '24'::jsonb, 1, 24, null, 'instalacion', 'solo_bajar'),
+  ('captura.espera_gps_s', 'entero', '30'::jsonb, 10, 60, null, 'municipalidad', null),
+  ('captura.fotos_por_telefono_punto_dia', 'entero', '1'::jsonb, 1, 1, null, 'solo_codigo', null),
+  ('captura.radio_validacion_m', 'entero', '25'::jsonb, 20, 30, null, 'obra', null),
+  ('captura.tolerancia_inclinacion_grados', 'entero', '5'::jsonb, 2, 10, null, 'obra', null),
+  ('captura.tolerancia_rumbo_grados', 'entero', '10'::jsonb, 5, 20, null, 'obra', null),
+  ('cron.intervalo_horas', 'entero', '6'::jsonb, 6, 6, null, 'solo_codigo', null),
+  ('cron.llamadas_max_ventana', 'entero', '3'::jsonb, 3, 3, null, 'solo_codigo', null),
+  ('demo.reinicio_horas', 'entero', '6'::jsonb, 6, 6, null, 'solo_codigo', null),
+  ('difuminado.lado_max_px', 'entero', '2048'::jsonb, 1024, 2048, null, 'instalacion', 'solo_bajar'),
+  ('difuminado.margen_pct', 'entero', '25'::jsonb, 25, 50, null, 'instalacion', 'solo_subir'),
+  ('difuminado.pendiente_max_horas', 'entero', '24'::jsonb, 1, 24, null, 'instalacion', 'solo_bajar'),
+  ('difuminado.peso_objetivo_kb', 'entero', '500'::jsonb, 200, 700, null, 'instalacion', null),
+  ('difuminado.umbral_caras', 'decimal', '0.35'::jsonb, 0.2, 0.5, null, 'pais', 'solo_bajar'),
+  ('difuminado.umbral_placas', 'decimal', '0.3'::jsonb, 0.2, 0.5, null, 'pais', 'solo_bajar'),
+  ('ia.modelo_bedrock', 'texto', '"us.amazon.nova-2-lite-v1:0"'::jsonb, null, null, '["us.amazon.nova-2-lite-v1:0"]'::jsonb, 'instalacion', null),
+  ('ia.modelo_vertex', 'texto', '"gemini-3.1-flash-lite"'::jsonb, null, null, '["gemini-3.1-flash-lite"]'::jsonb, 'instalacion', null),
+  ('ia.tiempo_max_s', 'entero', '30'::jsonb, 10, 50, null, 'instalacion', null),
+  ('opinion.comentario_max_caracteres', 'entero', '280'::jsonb, 140, 500, null, 'municipalidad', 'solo_bajar'),
+  ('opinion.coordinadas_max_redes', 'entero', '3'::jsonb, 1, 10, null, 'municipalidad', null),
+  ('opinion.coordinadas_max_telefonos', 'entero', '5'::jsonb, 1, 20, null, 'municipalidad', null),
+  ('opinion.coordinadas_min_iguales', 'entero', '20'::jsonb, 10, 100, null, 'municipalidad', null),
+  ('opinion.huella_red_horas', 'entero', '48'::jsonb, 24, 48, null, 'instalacion', 'solo_bajar'),
+  ('opinion.minimo_publicar', 'entero', '10'::jsonb, 10, 50, null, 'municipalidad', 'solo_subir'),
+  ('opinion.por_telefono_punto_semana', 'entero', '1'::jsonb, 1, 1, null, 'solo_codigo', null),
+  ('opinion.temas_max_activos', 'entero', '8'::jsonb, 3, 12, null, 'municipalidad', null),
+  ('opinion.temas_max_por_opinion', 'entero', '3'::jsonb, 1, 5, null, 'municipalidad', null),
+  ('opinion.ventana_semanas', 'entero', '4'::jsonb, 2, 12, null, 'municipalidad', null),
+  ('panel.nota_rechazo_max_caracteres', 'entero', '280'::jsonb, 0, 500, null, 'municipalidad', 'solo_bajar'),
+  ('panel.punto_sin_fotos_dias', 'entero', '14'::jsonb, 7, 60, null, 'municipalidad', null),
+  ('panel.respuesta_max_caracteres', 'entero', '1000'::jsonb, 280, 2000, null, 'municipalidad', 'solo_bajar'),
+  ('panel.sesion_inactividad_min', 'entero', '30'::jsonb, 5, 30, null, 'municipalidad', 'solo_bajar'),
+  ('panel.sesion_max_horas', 'entero', '12'::jsonb, 1, 12, null, 'municipalidad', 'solo_bajar')
+on conflict (clave) do update set
+  tipo = excluded.tipo,
+  valor = excluded.valor,
+  minimo = excluded.minimo,
+  maximo = excluded.maximo,
+  permitidos = excluded.permitidos,
+  cambia_desde = excluded.cambia_desde,
+  privacidad = excluded.privacidad;
+
+-- Valor vigente de un parámetro. Las vistas y las políticas la usan en lugar de literales. Por
+-- ahora devuelve el defecto; con la 009 también lee los valores de instalación, municipalidad,
+-- obra y punto, sin cambiar su firma. De solo lectura y sin SECURITY DEFINER.
+create or replace function public.parametro_vigente(
+  p_clave text,
+  p_municipalidad uuid default null,
+  p_obra uuid default null,
+  p_punto uuid default null
+) returns jsonb
+  language sql
+  stable
+  set search_path = ''
+as $$
+  select d.valor from public.parametros_defecto d where d.clave = p_clave
+$$;
+
+grant execute on function public.parametro_vigente(text, uuid, uuid, uuid)
+  to anon, authenticated, service_role;

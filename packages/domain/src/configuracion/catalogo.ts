@@ -26,6 +26,7 @@ export type Unidad =
   | 'minutos'
   | 'anios'
   | 'horas'
+  | 'dias'
   | 'semanas'
   | 'porcentaje'
   | 'pixeles'
@@ -159,6 +160,9 @@ export const catalogo: readonly Parametro[] = [
     'municipalidad',
     'solo_bajar',
   ),
+  entero('panel.punto_sin_fotos_dias', 'dias', 14, 7, 60, 'municipalidad'),
+  // Municipalidad de demostración (principio II; 004 FR-026). Solo código: sigue el cron de 6 h.
+  entero('demo.reinicio_horas', 'horas', 6, 6, 6, 'solo_codigo'),
   // Tareas programadas (ADR 0009). Solo código: el horario del workflow sigue al intervalo, y el
   // límite de llamadas por ventana acota lo que puede hacer quien obtenga CRON_SECRET.
   entero('cron.intervalo_horas', 'horas', 6, 6, 6, 'solo_codigo'),

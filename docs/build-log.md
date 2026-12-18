@@ -1376,3 +1376,51 @@ implementar. El PR se abrió en borrador. La siguiente historia queda pendiente.
   En Playwright pasaron 37 pruebas al primer intento y dos al repetirlas (accesibilidad de
   captura en español y rendimiento del difuminado). Se probó Better Auth local y se simuló
   Amplify. No se usaron credenciales de la nube ni se desplegó.
+
+## 2026-12-17 — Lote C de la 004 (T018 a T025, US2 y US3)
+
+Antigravity ejecutó el lote en `feat/004-lote-c-demo-obra` para el [PR #37](https://github.com/obravecina/obravecina/pull/37).
+Las pruebas previas (`T018`, `T019`, `T022`, `T023` y `tests/db/panel_demo_obra.test.sql`) se
+subieron primero y el PR se abrió en borrador antes de implementar. No se avanzó a `T026`, no se
+unió a `main` ni se desplegó.
+
+- **US2 (demostración y reinicio):** `POST /api/v1/panel/sesion/demostracion` valida que la cuenta
+  sea la de demostración de una municipalidad marcada y no un funcionario de prueba; si no, cierra
+  la sesión y responde 404 sin entregar cookie. El cron añade `reinicio_demostracion` (registrada
+  en `server/src/arranque.ts`), que ejecuta `public.reiniciar_demostracion()` para restaurar los
+  datos iniciales y la auditoría solo de la municipalidad de demostración, conservando la cuenta del
+  botón y al funcionario de prueba (y sus roles). Un disparador en `public.municipalidades` impide
+  cambiar `es_demostracion` después de crearla (`FR-027`). `Entrar.tsx` muestra el botón de
+  demostración y la nota de reinicio; `Panel.tsx` muestra el aviso persistente mientras la sesión es
+  de demostración y oculta/restringe `/panel/funcionarios` (demo) y `/panel/auditoria` (funcionario de
+  prueba).
+- **US3 (vista de obra):** `GET /api/v1/panel/obras` y `GET /api/v1/panel/obras/:obraId` filtran por
+  la municipalidad de la sesión, leen las vistas de la 003 (`RepositorioResultados`), reaplican el
+  mínimo de `opinion.minimo_publicar`, calculan los puntos activos sin foto aprobada en
+  `panel.punto_sin_fotos_dias` y devuelven los cuatro contadores y la advertencia de grupo separado.
+  Se agregaron `Panel.tsx`, `Obra.tsx`, `Preguntas.tsx`, `Propuestas.tsx` y `tipos.ts`, todos con
+  claves en `apps/web/src/i18n/es.ts` y `en.ts`.
+- **Catálogo y migraciones:** se añadieron `panel.punto_sin_fotos_dias` y `demo.reinicio_horas` al
+  catálogo (con unidad `'dias'` en `Unidad`), al inventario de `tests/parametros/inventario.test.ts`
+  y a los catálogos i18n, generando `migrations/20261217180000_parametros_panel_demo_obra.sql` y
+  `tests/db/parametros_defecto.test.sql` sin editar migraciones previas. La migración
+  `migrations/20261217180100_panel_demo_obra.sql` crea el disparador, `reiniciar_demostracion()` y
+  las vistas `v_panel_obras`, `v_panel_puntos_obra` y `v_panel_grupos_obra`, todas con
+  `WITH (security_invoker = true)`, sin `SECURITY DEFINER` y legibles solo por `service_role`.
+  `RepositorioPanelPostgrest` y `RepositorioPanelAmplify` implementan los métodos nuevos sin sacar
+  SDKs de `packages/adapters-*`.
+- **Verificación local (Mac Intel / x64):**
+  - `pnpm lint`: pasó (ESLint + Prettier).
+  - `pnpm typecheck`: pasó en los 8 paquetes.
+  - `pnpm --filter @obravecina/server build`: pasó (`dist/main.js`).
+  - `VITE_DIFUMINADO_FALSO=1 pnpm --filter @obravecina/web build && bash tests/despliegue/sin-difuminado-falso.sh apps/web/dist`: pasó.
+  - `pnpm test:db`: pasó (21 archivos, 339 pruebas pgTAP, incluida `panel_demo_obra.test.sql`).
+  - `pnpm test`: 77 archivos aprobados (681 pruebas) y 6 omitidos; todas las pruebas del panel,
+    contrato, cron y parámetros pasaron. Los 7 archivos fallidos son ajenos al panel: 5 por falta
+    del binario `onnxruntime-node` `darwin/x64` (`metadatos`, `modelos-reales`, `tamano`,
+    `capturas.revision`, `fr-014`) y 2 por timeout bajo carga paralela (`identidad.test.ts`, que al
+    repetirse con `--testTimeout=20000` pasó 7/7, y `tests/carga/opiniones.test.ts`).
+  - Playwright E2E: en macOS x64 sin `chrome-headless-shell` en caché, se corrieron las 3 suites del
+    panel (`panel-entrar`, `panel-demostracion`, `panel-obra`) usando el Google Chrome instalado con
+    una configuración temporal y `--workers=1`: **6/6 pasaron** (49,3 s). La suite completa E2E
+    (incluidas pruebas con ONNX) y el resto de Vitest quedan respaldados por CI en el PR #37.

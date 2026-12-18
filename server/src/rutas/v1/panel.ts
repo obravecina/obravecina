@@ -1,12 +1,20 @@
 import { Hono } from 'hono';
-import { esRolPanel, numeroVigente, puedeAdministrar } from '@obravecina/domain';
+import {
+  esRolPanel,
+  numeroVigente,
+  puedeAdministrar,
+  puedePublicarResultado,
+} from '@obravecina/domain';
 import type {
   IdentidadFuncionarios,
   OrigenPedido,
   PerfilPanel,
   Reloj,
   RepositorioPanel,
+  RepositorioResultados,
+  RepositorioTemas,
   SesionFuncionario,
+  VistaObra,
 } from '@obravecina/ports';
 import {
   cabecerasPanel,
@@ -17,12 +25,17 @@ import {
 } from '../../middleware/segundo-factor.js';
 import { sinRegistroDeCuerpo } from '../../middleware/sin-registro-de-cuerpo.js';
 import { problema } from '../../problema.js';
+import { esUuid } from './validacion.js';
+
+const DIA_MS = 86_400_000;
 
 export interface OpcionesPanel {
   readonly datos: RepositorioPanel;
   readonly identidad: IdentidadFuncionarios;
   readonly reloj: Reloj;
   readonly origen?: OrigenPedido;
+  readonly resultados?: RepositorioResultados;
+  readonly temas?: RepositorioTemas;
 }
 
 function publica(p: PerfilPanel, s: SesionFuncionario, ahora: Date) {
@@ -50,6 +63,38 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
     if (c.req.method !== 'GET' && c.req.header('Sec-Fetch-Site') === 'cross-site')
       return problema(c, 403, 'prohibido', 'Forbidden');
     await next();
+  });
+
+  app.post('/sesion/demostracion', async (c) => {
+    const noDisponible = () => problema(c, 404, 'demo_no_disponible', 'Not Found');
+    const inicio = await identidad.entrarComoDemostracion();
+    if (inicio.tipo !== 'sesion') return noDisponible();
+    const { cookie, sesion } = inicio;
+    let entregada = false;
+    try {
+      const p = await datos.perfil(sesion.funcionarioId);
+      if (
+        !p ||
+        !esRolPanel(p.rol) ||
+        p.estado !== 'activo' ||
+        !p.cuentaDemo ||
+        !p.municipioDemo ||
+        p.funcionarioPrueba ||
+        !sesion.demostracion ||
+        !cookie
+      )
+        return noDisponible();
+      const ahora = reloj.ahora();
+      const vista = publica(p, sesion, ahora);
+      const segundos = Math.floor((Date.parse(vista.venceEn) - ahora.getTime()) / 1000);
+      if (segundos <= 0) return noDisponible();
+      await datos.registrar(p.id, { inicio: sesion.inicio, ultimoUso: ahora });
+      cookiePanel(c, cookie, segundos);
+      entregada = true;
+      return c.json(vista);
+    } finally {
+      if (!entregada) await identidad.cerrarSesion(new Headers({ cookie }));
+    }
   });
 
   app.post('/sesion', async (c) => {
@@ -124,6 +169,62 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
 
   app.use('*', exigirSegundoFactor(opciones));
   app.get('/sesion', (c) => c.json(publica(c.get('perfil'), c.get('sesion'), reloj.ahora())));
+  app.get('/obras', async (c) => {
+    const actor = c.get('perfil');
+    return c.json(await datos.obras(actor.municipalidadId));
+  });
+  app.get('/obras/:obraId', async (c) => {
+    const actor = c.get('perfil');
+    const obraId = c.req.param('obraId');
+    if (!esUuid(obraId)) return problema(c, 404, 'no_encontrado', 'Not Found');
+    const info = await datos.obra(actor.municipalidadId, obraId);
+    if (!info) return problema(c, 404, 'no_encontrado', 'Not Found');
+    const dias = numeroVigente('panel.punto_sin_fotos_dias', {
+      municipalidad: info.diasSinFotos,
+    });
+    const corte = reloj.ahora().getTime() - dias * DIA_MS;
+    const puntosSinFotos = info.puntos
+      .filter((p) => p.ultimaFoto === null || p.ultimaFoto.getTime() < corte)
+      .map((p) => ({
+        puntoId: p.id,
+        ...(p.nombre && { nombre: p.nombre }),
+        ultimaFoto: p.ultimaFoto ? p.ultimaFoto.toISOString() : null,
+      }));
+    const resultado = await opciones.resultados?.porObra(obraId);
+    const temasLista = await opciones.temas?.activosDe(actor.municipalidadId);
+    const mapaTemas = new Map((temasLista ?? []).map((t) => [t.id, t]));
+    const visible =
+      resultado !== undefined &&
+      puedePublicarResultado(resultado.base) &&
+      !resultado.pocasOpiniones;
+    const vista: VistaObra = {
+      obra: info.obra,
+      base: resultado?.base ?? 0,
+      pocasOpiniones: !visible,
+      promedio: visible ? resultado.promedio : null,
+      distribucion: visible ? resultado.distribucion : null,
+      temasTop:
+        visible && resultado.temasTop
+          ? resultado.temasTop.map((item) => {
+              const tema = mapaTemas.get(item.temaId);
+              return {
+                temaId: item.temaId,
+                cantidad: item.cantidad,
+                ...(tema && { textoEs: tema.textoEs, textoEn: tema.textoEn }),
+              };
+            })
+          : null,
+      tendencia: (resultado?.tendencia ?? []).map((s) =>
+        puedePublicarResultado(s.base) && !s.pocasOpiniones
+          ? s
+          : { ...s, pocasOpiniones: true, promedio: null },
+      ),
+      contadores: info.contadores,
+      puntosSinFotos,
+      grupoAdvertencia: info.grupoAdvertencia,
+    };
+    return c.json(vista);
+  });
   app.post('/funcionarios/:id/reiniciar-segundo-factor', async (c) => {
     const actor = c.get('perfil');
     const id = c.req.param('id');

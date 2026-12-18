@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import type { Parametro } from '../../packages/domain/src/configuracion/catalogo.js';
 
 export const ARCHIVOS = {
-  migracion: 'migrations/20261217173916_parametros_sesion.sql',
+  migracion: 'migrations/20261217180000_parametros_panel_demo_obra.sql',
   prueba: 'tests/db/parametros_defecto.test.sql',
 } as const;
 

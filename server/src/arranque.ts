@@ -1,6 +1,7 @@
 import type { OpcionesApp } from './app.js';
 import { crearContenedor, ErrorConfiguracion, type Contenedor } from './contenedor.js';
 import {
+  tareaReinicioDemostracion,
   tareaSesionesVencidas,
   tareaClavesVencidas,
   tareaHuellasVencidas,
@@ -71,6 +72,8 @@ export function opcionesDeArranque(
         datos: contenedor.repositorioPanel(),
         reloj: v1.reloj,
         origen: contenedor.origenPedido(),
+        ...(v1.resultados && { resultados: v1.resultados }),
+        ...(v1.temas && { temas: v1.temas }),
       }
     : undefined;
   if (!panel) avisos.push('Sin BETTER_AUTH_SECRET o DATABASE_URL no se monta el panel.');
@@ -89,7 +92,12 @@ export function opcionesDeArranque(
         reloj: v1.reloj,
         registro: contenedor.registroCron(),
         tareas: [
-          ...(panel ? [tareaSesionesVencidas(panel.identidad, panel.datos)] : []),
+          ...(panel
+            ? [
+                tareaSesionesVencidas(panel.identidad, panel.datos),
+                tareaReinicioDemostracion(panel.datos),
+              ]
+            : []),
           tareaClavesVencidas(v1.claves),
           ...(v1.huellas ? [tareaHuellasVencidas(v1.huellas, v1.claves)] : []),
           tareaReservasVencidas(v1.capturas),
