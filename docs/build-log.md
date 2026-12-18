@@ -1453,3 +1453,53 @@ unió a `main` ni se desplegó.
 - **Límite de agente (principio XII; ADR 0006):** el script `scripts/desplegar-preview.sh` solo se
   editó y validó con `bash -n` y pruebas estáticas en `tests/despliegue/desplegar-preview.test.ts`;
   no se ejecutó ni se desplegó desde el agente.
+
+## 2026-12-18: Panel municipal — Lote D (US4, T026–T032)
+
+- **Dominio y catálogo (T026, T030):** se agregó `packages/domain/src/motivos-rechazo.ts` con la
+  lista cerrada `MOTIVOS_RECHAZO` (`no_muestra_la_obra`, `datos_personales_visibles`,
+  `contenido_inapropiado`, `duplicada`, `borrosa_o_mal_encuadrada`) y su prueba en
+  `motivos-rechazo.test.ts`. Se añadieron `fotos.cuarentena_max_dias` (14, 7–14, municipalidad,
+  `solo_bajar`) y `fotos.aviso_por_vencer_dias` (3, 1–7, municipalidad) al catálogo, a
+  `tests/parametros/inventario.test.ts` y a los catálogos i18n, generando
+  `migrations/20261218121000_parametros_panel_moderacion.sql` y `tests/db/parametros_defecto.test.sql`.
+- **Base de datos y RLS (T028, T029):** se agregó `migrations/20261218121100_panel_moderacion.sql`
+  con `capturas.motivo_rechazo`, `nota_interna`, `moderada_por` y `moderada_en`, la transición
+  `aprobada -> retirada`, la validación de `nota_interna` frente a `panel.nota_rechazo_max_caracteres`,
+  políticas RLS sobre `capturas` con `(select auth.uid())` y sin `SECURITY DEFINER` (`SELECT` para
+  los tres roles de la municipalidad en `revisada` o recién moderada por el mismo funcionario;
+  `UPDATE` solo para `moderacion` y `administracion`), el `GRANT UPDATE (estado_comentario)` en
+  `opiniones` y las vistas `v_panel_cola_fotos`, `v_panel_captura` y `v_panel_grupo`
+  (`security_invoker = true`, solo `service_role`). Para preservar el invariante de `003 FR-009`
+  (`comentarios.test.sql`, ninguna vista de `public` expone columnas de comentario), los comentarios
+  se leen directo de `public.opiniones` verificando la municipalidad por `v_panel_obras`.
+- **Puertos, adaptadores y API (T027, T031):** se amplió `RepositorioPanel` en `packages/ports` (y
+  `SesionFuncionario.credencial`, que nunca se serializa al cliente) y se implementaron los métodos
+  de moderación en `RepositorioPanelPostgrest` (JWT HS256 `role: authenticated`, sin `rol`) y
+  `RepositorioPanelAmplify` (cliente con `webTokenProvider` del funcionario, D-55). En
+  `server/src/rutas/v1/panel.ts` se agregaron `GET /obras/:obraId/fotos` (orden FR-007),
+  `GET /fotos/:capturaId/imagen` (proxy autenticado solo para `revisada`, respetando CSP
+  `img-src 'self'`), `POST /fotos/:capturaId/aprobar` (con difuminado extra opcional vía
+  `LienzoSharp` y limpieza de `aprobadas/` si pierde carrera 409), `POST /fotos/:capturaId/rechazar`
+  (borrado previo con `AlmacenFotos.borrar` en `revisadas/` y `cuarentena/`; si falla devuelve 422
+  sin confirmar ni auditar), `GET /obras/:obraId/comentarios`,
+  `POST /comentarios/:opinionId/decidir` y `POST /grupos/:grupoId/decidir`. Todas las acciones
+  exitosas insertan su entrada en `auditoria` vía `service_role`.
+- **Interfaz bilingüe (T032):** se crearon `apps/web/src/panel/Fotos.tsx` (atajos `A`/`R`/`1`–`5`/`Esc`,
+  5 motivos, nota interna con tope del catálogo y selección opcional de zonas extra) y
+  `Comentarios.tsx`, se añadieron controles de decisión de grupo en `Obra.tsx` y se enlazaron en
+  `Panel.tsx`, con estilos en `entrar.css` y todas las claves en `es.ts` y `en.ts`.
+- **Verificación local (Mac Intel / x64):**
+  - `pnpm typecheck`: pasó en los 8 paquetes.
+  - `pnpm lint`: pasó (ESLint + Prettier).
+  - `pnpm --filter @obravecina/server build`: pasó (`dist/main.js`).
+  - `VITE_DIFUMINADO_FALSO=1 pnpm --filter @obravecina/web build && bash tests/despliegue/sin-difuminado-falso.sh apps/web/dist`: pasó.
+  - `pnpm test:db`: pasó (**22 archivos, 354 pruebas pgTAP**, incluida `panel_capturas_roles.test.sql` y `comentarios.test.sql`).
+  - Vitest (suites relevantes): `packages/domain/` + `apps/web/src/i18n/` (15/15 archivos, 224
+    pruebas), `panel.moderacion.test.ts` (11/11), `panel.sesion.test.ts` (6/6), `cron.demo.test.ts`
+    (5/5), `app.test.ts` (22/22), `segundo-factor.test.ts` (9/9), `sin-textos-fijos.test.ts` +
+    `App.test.tsx` (9/9), `tests/parametros/` (3/3 archivos, 43 pruebas), `tests/despliegue/` +
+    `tests/contrato/` (10/10 archivos, 69 pruebas), `packages/adapters-aws/` +
+    `packages/adapters-local/` (12/12 archivos activos pasados, 5 omitidos por entorno). La suite
+    completa y los 5 archivos dependientes de `onnxruntime-node` `darwin/x64` quedan respaldados por
+    CI en el PR.
