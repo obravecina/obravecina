@@ -4,6 +4,7 @@ import {
   esRolPanel,
   numeroVigente,
   puedeAdministrar,
+  puedeConsultarAuditoria,
   puedeDecidirGrupo,
   puedeModerar,
   puedePublicarResultado,
@@ -426,7 +427,10 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       accion: 'foto.aprobada',
       elemento_tipo: 'foto',
       elemento_id: capturaId,
-      ...(zonasExtra && zonasExtra.length > 0 && { detalle: { zonasExtra: zonasExtra.length } }),
+      detalle: {
+        obraId: cap.obraId,
+        ...(zonasExtra && zonasExtra.length > 0 && { zonasExtra: zonasExtra.length }),
+      },
       creada_en: ahora.toISOString(),
       anonimizar_en: anonimizarEn(ahora, actor),
     });
@@ -494,6 +498,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       elemento_id: capturaId,
       motivo,
       nota_interna: nota,
+      detalle: { obraId: cap.obraId },
       creada_en: ahora.toISOString(),
       anonimizar_en: anonimizarEn(ahora, actor),
     });
@@ -549,6 +554,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       accion: decision === 'aprobado' ? 'comentario.aprobado' : 'comentario.rechazado',
       elemento_tipo: 'comentario',
       elemento_id: opinionId,
+      detalle: { obraId: op.obraId },
       creada_en: ahora.toISOString(),
       anonimizar_en: anonimizarEn(ahora, actor),
     });
@@ -589,10 +595,209 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       elemento_tipo: 'grupo',
       elemento_id: grupoId,
       motivo: decision,
+      detalle: { obraId: grupo.obraId },
       creada_en: ahora.toISOString(),
       anonimizar_en: anonimizarEn(ahora, actor),
     });
     return c.json({ id: grupoId, decision });
+  });
+
+  app.get('/auditoria', async (c) => {
+    const actor = c.get('perfil');
+    if ((!puedeConsultarAuditoria(actor.rol) && !actor.cuentaDemo) || actor.funcionarioPrueba)
+      return problema(c, 403, 'prohibido', 'Forbidden');
+    const obraId = c.req.query('obraId')?.trim() || undefined;
+    const personaId = c.req.query('personaId')?.trim() || undefined;
+    const accion = c.req.query('accion')?.trim() || undefined;
+    if (obraId !== undefined && !esUuid(obraId))
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const entradas = await datos.auditoria(actor.municipalidadId, {
+      ...(obraId && { obraId }),
+      ...(personaId && { personaId }),
+      ...(accion && { accion }),
+    });
+    return c.json(
+      entradas.map((e) => ({
+        id: e.id,
+        personaId: e.personaId,
+        personaNombre: e.personaNombre,
+        accion: e.accion,
+        elementoTipo: e.elementoTipo,
+        elementoId: e.elementoId,
+        motivo: e.motivo,
+        notaInterna: e.notaInterna,
+        creadaEn: e.creadaEn.toISOString(),
+      })),
+    );
+  });
+
+  app.get('/funcionarios', async (c) => {
+    const actor = c.get('perfil');
+    if (!puedeAdministrar(actor.rol) || actor.cuentaDemo || actor.funcionarioPrueba)
+      return problema(c, 403, 'prohibido', 'Forbidden');
+    const lista = await datos.funcionarios(actor.municipalidadId);
+    return c.json(
+      lista.map((f) => ({
+        id: f.id,
+        correo: f.correo,
+        nombre: f.nombre,
+        estado: f.estado,
+        rol: f.rol,
+        cuentaDemo: f.cuentaDemo,
+        funcionarioPrueba: f.funcionarioPrueba,
+        creadoEn: f.creadoEn.toISOString(),
+        asignadoEn: f.asignadoEn ? f.asignadoEn.toISOString() : null,
+      })),
+    );
+  });
+
+  app.post('/funcionarios', async (c) => {
+    const actor = c.get('perfil');
+    if (!puedeAdministrar(actor.rol) || actor.cuentaDemo || actor.funcionarioPrueba)
+      return problema(c, 403, 'prohibido', 'Forbidden');
+    if (c.req.header('content-type')?.split(';')[0] !== 'application/json')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const cuerpo: unknown = await c.req.json().catch(() => null);
+    if (!cuerpo || typeof cuerpo !== 'object')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const { correo: correoRaw, nombre: nombreRaw, rol } = cuerpo as Record<string, unknown>;
+    if (typeof correoRaw !== 'string' || typeof nombreRaw !== 'string' || typeof rol !== 'string')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const correo = correoRaw.trim().toLowerCase();
+    const nombre = nombreRaw.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || correo.length > 254)
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    if (nombre.length < 1 || nombre.length > 120)
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    if (!esRolPanel(rol)) return problema(c, 422, 'rol_invalido', 'Unprocessable Entity');
+
+    const existentes = await datos.funcionarios(actor.municipalidadId);
+    if (existentes.some((f) => f.correo.toLowerCase() === correo))
+      return problema(c, 409, 'ya_existe', 'Conflict');
+
+    let invitado: { readonly id: string; readonly correo: string };
+    try {
+      invitado = await identidad.invitar({ correo, nombre });
+    } catch {
+      return problema(c, 409, 'ya_existe', 'Conflict');
+    }
+    const ahora = reloj.ahora();
+    let creado;
+    try {
+      creado = await datos.crearFuncionario({
+        id: invitado.id,
+        municipalidadId: actor.municipalidadId,
+        correo,
+        nombre,
+        rol,
+        asignadoPor: actor.id,
+        asignadoEn: ahora,
+      });
+    } catch (err) {
+      if (err && typeof err === 'object' && 'codigo' in err && err.codigo === '23505')
+        return problema(c, 409, 'ya_existe', 'Conflict');
+      throw err;
+    }
+    await datos.auditar({
+      municipalidad_id: actor.municipalidadId,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: 'funcionario.invitado',
+      elemento_tipo: 'funcionario',
+      elemento_id: creado.id,
+      detalle: { rol },
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, actor),
+    });
+    return c.json(
+      {
+        id: creado.id,
+        correo: creado.correo,
+        nombre: creado.nombre,
+        estado: creado.estado,
+        rol: creado.rol,
+        cuentaDemo: creado.cuentaDemo,
+        funcionarioPrueba: creado.funcionarioPrueba,
+        creadoEn: creado.creadoEn.toISOString(),
+        asignadoEn: creado.asignadoEn ? creado.asignadoEn.toISOString() : null,
+      },
+      201,
+    );
+  });
+
+  app.patch('/funcionarios/:id/rol', async (c) => {
+    const actor = c.get('perfil');
+    const id = c.req.param('id');
+    if (
+      !puedeAdministrar(actor.rol) ||
+      actor.cuentaDemo ||
+      actor.funcionarioPrueba ||
+      actor.id === id
+    )
+      return problema(c, 403, 'prohibido', 'Forbidden');
+    if (c.req.header('content-type')?.split(';')[0] !== 'application/json')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const cuerpo: unknown = await c.req.json().catch(() => null);
+    if (!cuerpo || typeof cuerpo !== 'object')
+      return problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
+    const { rol } = cuerpo as Record<string, unknown>;
+    if (typeof rol !== 'string' || !esRolPanel(rol))
+      return problema(c, 422, 'rol_invalido', 'Unprocessable Entity');
+    const destino = await datos.perfil(id);
+    if (!destino || destino.municipalidadId !== actor.municipalidadId || destino.cuentaDemo)
+      return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (destino.estado === 'de_baja') return problema(c, 409, 'dado_de_baja', 'Conflict');
+    if (destino.rol === rol) return c.json({ id, rol });
+    const ahora = reloj.ahora();
+    const ok = await datos.cambiarRol(actor.municipalidadId, id, {
+      rol,
+      asignadoPor: actor.id,
+      asignadoEn: ahora,
+    });
+    if (!ok) return problema(c, 404, 'no_encontrado', 'Not Found');
+    await datos.auditar({
+      municipalidad_id: actor.municipalidadId,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: 'rol.cambiado',
+      elemento_tipo: 'rol',
+      elemento_id: id,
+      detalle: { anterior: destino.rol, nuevo: rol },
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, actor),
+    });
+    return c.json({ id, rol });
+  });
+
+  app.post('/funcionarios/:id/baja', async (c) => {
+    const actor = c.get('perfil');
+    const id = c.req.param('id');
+    if (
+      !puedeAdministrar(actor.rol) ||
+      actor.cuentaDemo ||
+      actor.funcionarioPrueba ||
+      actor.id === id
+    )
+      return problema(c, 403, 'prohibido', 'Forbidden');
+    const destino = await datos.perfil(id);
+    if (!destino || destino.municipalidadId !== actor.municipalidadId || destino.cuentaDemo)
+      return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (destino.estado === 'de_baja') return problema(c, 409, 'dado_de_baja', 'Conflict');
+    await identidad.darDeBaja(id);
+    const ok = await datos.darDeBajaFuncionario(actor.municipalidadId, id);
+    if (!ok) return problema(c, 409, 'dado_de_baja', 'Conflict');
+    const ahora = reloj.ahora();
+    await datos.auditar({
+      municipalidad_id: actor.municipalidadId,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: 'funcionario.baja',
+      elemento_tipo: 'funcionario',
+      elemento_id: id,
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, actor),
+    });
+    return c.body(null, 204);
   });
 
   app.post('/funcionarios/:id/reiniciar-segundo-factor', async (c) => {

@@ -1,13 +1,18 @@
 import type {
   ActividadPanel,
   ActorPanel,
+  CambioRol,
   CapturaParaModerar,
   ComentarioParaModerar,
   ComentarioPendiente,
   DatosObraPanel,
   ElementoColaFotos,
+  EntradaAuditoria,
   EntradaAuditoriaNueva,
+  FiltrosAuditoria,
+  FuncionarioPanel,
   GrupoParaDecidir,
+  NuevoFuncionario,
   ObraPanel,
   PerfilPanel,
   RepositorioPanel,
@@ -1569,6 +1574,158 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
       },
       'return=representation',
       actor.funcionarioId,
+    );
+    return filas(cuerpo).length === 1;
+  }
+  async anonimizarAuditoria(ahora: Date): Promise<number> {
+    const cuerpo = await this.#pedir(
+      'POST',
+      'rpc/anonimizar_auditoria',
+      {},
+      {
+        p_ahora: ahora.toISOString(),
+      },
+    );
+    return typeof cuerpo === 'number' ? cuerpo : 0;
+  }
+  async auditoria(
+    municipalidadId: string,
+    filtros: FiltrosAuditoria,
+  ): Promise<readonly EntradaAuditoria[]> {
+    const params: Record<string, string> = {
+      municipalidad_id: 'eq.' + municipalidadId,
+      select:
+        'id,persona_id,persona_nombre,accion,elemento_tipo,elemento_id,motivo,nota_interna,creada_en',
+      order: 'creada_en.desc',
+      limit: '200',
+    };
+    if (filtros.obraId) params['obra_id'] = 'eq.' + filtros.obraId;
+    if (filtros.personaId) params['persona_id'] = 'eq.' + filtros.personaId;
+    if (filtros.accion) params['accion'] = 'eq.' + filtros.accion;
+    const cuerpo = await this.#pedir('GET', 'v_panel_auditoria', params);
+    return filas<{
+      id: string;
+      persona_id: string | null;
+      persona_nombre: string | null;
+      accion: string;
+      elemento_tipo: EntradaAuditoria['elementoTipo'];
+      elemento_id: string | null;
+      motivo: string | null;
+      nota_interna: string | null;
+      creada_en: string;
+    }>(cuerpo).map((f) => ({
+      id: f.id,
+      personaId: f.persona_id,
+      personaNombre: f.persona_nombre,
+      accion: f.accion,
+      elementoTipo: f.elemento_tipo,
+      elementoId: f.elemento_id,
+      motivo: f.motivo,
+      notaInterna: f.nota_interna,
+      creadaEn: new Date(f.creada_en),
+    }));
+  }
+  async funcionarios(municipalidadId: string): Promise<readonly FuncionarioPanel[]> {
+    const cuerpo = await this.#pedir('GET', 'v_panel_funcionarios', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      select:
+        'id,correo,nombre,estado,es_cuenta_demostracion,es_funcionario_prueba,creado_en,rol,asignado_en',
+      order: 'creado_en.asc',
+    });
+    return filas<{
+      id: string;
+      correo: string;
+      nombre: string;
+      estado: FuncionarioPanel['estado'];
+      es_cuenta_demostracion: boolean;
+      es_funcionario_prueba: boolean;
+      creado_en: string;
+      rol: FuncionarioPanel['rol'];
+      asignado_en: string | null;
+    }>(cuerpo).map((f) => ({
+      id: f.id,
+      correo: f.correo,
+      nombre: f.nombre,
+      estado: f.estado,
+      rol: f.rol,
+      cuentaDemo: Boolean(f.es_cuenta_demostracion),
+      funcionarioPrueba: Boolean(f.es_funcionario_prueba),
+      creadoEn: new Date(f.creado_en),
+      asignadoEn: f.asignado_en ? new Date(f.asignado_en) : null,
+    }));
+  }
+  async crearFuncionario(datos: NuevoFuncionario): Promise<FuncionarioPanel> {
+    await this.#pedir(
+      'POST',
+      'funcionarios',
+      {},
+      {
+        id: datos.id,
+        municipalidad_id: datos.municipalidadId,
+        correo: datos.correo,
+        nombre: datos.nombre,
+        estado: 'invitado',
+        creado_en: datos.asignadoEn.toISOString(),
+      },
+    );
+    await this.#pedir(
+      'POST',
+      'roles_funcionario',
+      {},
+      {
+        funcionario_id: datos.id,
+        municipalidad_id: datos.municipalidadId,
+        rol: datos.rol,
+        asignado_por: datos.asignadoPor,
+        asignado_en: datos.asignadoEn.toISOString(),
+      },
+    );
+    return {
+      id: datos.id,
+      correo: datos.correo,
+      nombre: datos.nombre,
+      estado: 'invitado',
+      rol: datos.rol,
+      cuentaDemo: false,
+      funcionarioPrueba: false,
+      creadoEn: datos.asignadoEn,
+      asignadoEn: datos.asignadoEn,
+    };
+  }
+  async cambiarRol(
+    municipalidadId: string,
+    funcionarioId: string,
+    datos: CambioRol,
+  ): Promise<boolean> {
+    const cuerpo = await this.#pedir(
+      'PATCH',
+      'roles_funcionario',
+      {
+        municipalidad_id: 'eq.' + municipalidadId,
+        funcionario_id: 'eq.' + funcionarioId,
+        select: 'funcionario_id',
+      },
+      {
+        rol: datos.rol,
+        asignado_por: datos.asignadoPor,
+        asignado_en: datos.asignadoEn.toISOString(),
+      },
+      'return=representation',
+    );
+    return filas(cuerpo).length === 1;
+  }
+  async darDeBajaFuncionario(municipalidadId: string, funcionarioId: string): Promise<boolean> {
+    const cuerpo = await this.#pedir(
+      'PATCH',
+      'funcionarios',
+      {
+        municipalidad_id: 'eq.' + municipalidadId,
+        id: 'eq.' + funcionarioId,
+        estado: 'neq.de_baja',
+        select: 'id',
+      },
+      { estado: 'de_baja' },
+      'return=representation',
     );
     return filas(cuerpo).length === 1;
   }

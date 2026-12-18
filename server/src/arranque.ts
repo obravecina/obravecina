@@ -1,6 +1,7 @@
 import type { OpcionesApp } from './app.js';
 import { crearContenedor, ErrorConfiguracion, type Contenedor } from './contenedor.js';
 import {
+  tareaAnonimizarAuditoria,
   tareaReinicioDemostracion,
   tareaSesionesVencidas,
   tareaClavesVencidas,
@@ -97,6 +98,7 @@ export function opcionesDeArranque(
             ? [
                 tareaSesionesVencidas(panel.identidad, panel.datos),
                 tareaReinicioDemostracion(panel.datos),
+                tareaAnonimizarAuditoria(panel.datos),
               ]
             : []),
           tareaClavesVencidas(v1.claves),

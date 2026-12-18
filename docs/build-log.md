@@ -1503,3 +1503,51 @@ unió a `main` ni se desplegó.
     `packages/adapters-local/` (12/12 archivos activos pasados, 5 omitidos por entorno). La suite
     completa y los 5 archivos dependientes de `onnxruntime-node` `darwin/x64` quedan respaldados por
     CI en el PR.
+
+## 2026-12-18: Panel municipal — Lote E (US6 + US7, T033–T040)
+
+- **Base de datos y RLS (T033, T035, T037):** se agregó
+  `migrations/20261218123500_panel_auditoria_funcionarios.sql` con
+  `public.anonimizar_auditoria(p_ahora timestamptz default now())` (sin `SECURITY DEFINER`,
+  `set search_path = ''`, ejecución solo para `service_role`), el índice parcial
+  `auditoria_pendiente_anonimizar_idx` y las vistas `v_panel_auditoria` y `v_panel_funcionarios`
+  (`security_invoker = true`, solo `service_role`). `v_panel_auditoria` resuelve `obra_id` desde
+  `detalle->>'obraId'` o mediante `left join` a `capturas`, `opiniones` y `grupos_sospechosos` sin
+  exponer ninguna columna de comentario (`003 FR-009`). Se amplió `tests/db/panel_auditoria.test.sql`
+  (27 pruebas: `FR-014`, `FR-015`, `FR-031`, `FR-032`, `SC-003`, `SC-009`) y se creó
+  `tests/db/panel_aislamiento.test.sql` (21 pruebas: `FR-016`, `FR-017`, `FR-018`, `SC-001`,
+  incluyendo reclamos `rol` falsificados en `request.jwt.claims`).
+- **Puertos, adaptadores, cron y API (T034–T036, T038–T039):** se amplió `RepositorioPanel` en
+  `packages/ports/src/index.ts` con `anonimizarAuditoria`, `auditoria`, `funcionarios`,
+  `crearFuncionario`, `cambiarRol` y `darDeBajaFuncionario`, implementados en
+  `RepositorioPanelPostgrest` y `RepositorioPanelAmplify` (y sus dobles en pruebas). Se exportó
+  `tareaAnonimizarAuditoria` en `server/src/rutas/cron.ts` y se registró en `server/src/arranque.ts`.
+  En `server/src/rutas/v1/panel.ts` se agregaron `GET /auditoria` (filtros `obraId`, `personaId`,
+  `accion`; solo `administracion` o botón demo; sin rutas de edición ni baja),
+  `GET /funcionarios`, `POST /funcionarios` (invitación), `PATCH /funcionarios/:id/rol` y
+  `POST /funcionarios/:id/baja` (solo `administracion`, nunca demo ni `funcionarioPrueba`, ni sobre
+  la propia cuenta; otra municipalidad responde 404; cada acción deja entrada de auditoría y los
+  roles se leen de `roles_funcionario` en cada pedido), además de incluir `obraId` en `detalle` de
+  las auditorías de moderación. Se escribieron primero las pruebas `panel.auditoria.test.ts` y
+  `panel.roles.test.ts` (6 fallos iniciales esperados antes de implementar).
+- **Interfaz bilingüe (T036, T040):** se crearon `apps/web/src/panel/Auditoria.tsx` (solo lectura,
+  filtros por obra, persona y acción, soporte para entradas anonimizadas) y
+  `apps/web/src/panel/Funcionarios.tsx` (listado, invitación, cambio de rol, reinicio de segundo
+  factor y baja; oculta para la cuenta de demostración), enlazadas en `Panel.tsx`, con tipos en
+  `tipos.ts`, estilos en `entrar.css` y todas las claves nuevas en `es.ts` y `en.ts`.
+- **Verificación local (Mac Intel / x64):**
+  - `pnpm typecheck`: pasó en los 8 paquetes.
+  - `pnpm lint`: pasó (ESLint + Prettier).
+  - `pnpm --filter @obravecina/server build`: pasó (`dist/main.js`).
+  - `VITE_DIFUMINADO_FALSO=1 pnpm --filter @obravecina/web build && bash tests/despliegue/sin-difuminado-falso.sh apps/web/dist`: pasó.
+  - `pnpm test:db`: pasó (**23 archivos, 389 pruebas pgTAP**, incluidas `panel_auditoria.test.sql` y
+    `panel_aislamiento.test.sql`).
+  - Vitest (suites relevantes): `panel.auditoria.test.ts`, `panel.roles.test.ts`,
+    `panel.moderacion.test.ts`, `panel.sesion.test.ts`, `cron.demo.test.ts`, `app.test.ts`,
+    `segundo-factor.test.ts`, `apps/web/src/i18n/`, `App.test.tsx`, `sin-textos-fijos.test.ts`,
+    `tests/despliegue/`, `tests/contrato/`, `tests/parametros/`, `packages/domain/`,
+    `packages/adapters-aws/` y `packages/adapters-local/` pasaron todos los archivos activos
+    (`identidad.test.ts` e `identidad-sesion.test.ts` pasaron en corrida secuencial tras agotar el
+    timeout de 5 s durante ejecución paralela con Docker; 5 archivos de contrato AWS/GCP omitidos por
+    entorno). Los 5 archivos dependientes de `onnxruntime-node` `darwin/x64` quedan respaldados por
+    CI en el PR.

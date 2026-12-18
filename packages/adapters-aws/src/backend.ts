@@ -1,13 +1,18 @@
 import type {
   ActividadPanel,
   ActorPanel,
+  CambioRol,
   CapturaParaModerar,
   ComentarioParaModerar,
   ComentarioPendiente,
   DatosObraPanel,
   ElementoColaFotos,
+  EntradaAuditoria,
   EntradaAuditoriaNueva,
+  FiltrosAuditoria,
+  FuncionarioPanel,
   GrupoParaDecidir,
+  NuevoFuncionario,
   ObraPanel,
   PerfilPanel,
   RepositorioPanel,
@@ -1363,6 +1368,146 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
       .eq('estado', 'separado')
       .select('id');
     if (error) throw new ErrorDatos('decisión de grupo', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+  async anonimizarAuditoria(ahora: Date): Promise<number> {
+    const { data, error } = await this.#cliente.rpc('anonimizar_auditoria', {
+      p_ahora: ahora.toISOString(),
+    });
+    if (error) throw new ErrorDatos('anonimización de auditoría', error.code);
+    return typeof data === 'number' ? data : 0;
+  }
+  async auditoria(
+    municipalidadId: string,
+    filtros: FiltrosAuditoria,
+  ): Promise<readonly EntradaAuditoria[]> {
+    let consulta = this.#cliente
+      .from('v_panel_auditoria')
+      .select(
+        'id,persona_id,persona_nombre,accion,elemento_tipo,elemento_id,motivo,nota_interna,creada_en',
+      )
+      .eq('municipalidad_id', municipalidadId)
+      .order('creada_en', { ascending: false })
+      .limit(200);
+    if (filtros.obraId) consulta = consulta.eq('obra_id', filtros.obraId);
+    if (filtros.personaId) consulta = consulta.eq('persona_id', filtros.personaId);
+    if (filtros.accion) consulta = consulta.eq('accion', filtros.accion);
+    const { data, error } = await consulta;
+    if (error) throw new ErrorDatos('auditoría del panel', error.code);
+    return (
+      (data ?? []) as {
+        id: string;
+        persona_id: string | null;
+        persona_nombre: string | null;
+        accion: string;
+        elemento_tipo: EntradaAuditoria['elementoTipo'];
+        elemento_id: string | null;
+        motivo: string | null;
+        nota_interna: string | null;
+        creada_en: string;
+      }[]
+    ).map((f) => ({
+      id: f.id,
+      personaId: f.persona_id,
+      personaNombre: f.persona_nombre,
+      accion: f.accion,
+      elementoTipo: f.elemento_tipo,
+      elementoId: f.elemento_id,
+      motivo: f.motivo,
+      notaInterna: f.nota_interna,
+      creadaEn: new Date(f.creada_en),
+    }));
+  }
+  async funcionarios(municipalidadId: string): Promise<readonly FuncionarioPanel[]> {
+    const { data, error } = await this.#cliente
+      .from('v_panel_funcionarios')
+      .select(
+        'id,correo,nombre,estado,es_cuenta_demostracion,es_funcionario_prueba,creado_en,rol,asignado_en',
+      )
+      .eq('municipalidad_id', municipalidadId)
+      .order('creado_en', { ascending: true });
+    if (error) throw new ErrorDatos('funcionarios del panel', error.code);
+    return (
+      (data ?? []) as {
+        id: string;
+        correo: string;
+        nombre: string;
+        estado: FuncionarioPanel['estado'];
+        es_cuenta_demostracion: boolean;
+        es_funcionario_prueba: boolean;
+        creado_en: string;
+        rol: FuncionarioPanel['rol'];
+        asignado_en: string | null;
+      }[]
+    ).map((f) => ({
+      id: f.id,
+      correo: f.correo,
+      nombre: f.nombre,
+      estado: f.estado,
+      rol: f.rol,
+      cuentaDemo: Boolean(f.es_cuenta_demostracion),
+      funcionarioPrueba: Boolean(f.es_funcionario_prueba),
+      creadoEn: new Date(f.creado_en),
+      asignadoEn: f.asignado_en ? new Date(f.asignado_en) : null,
+    }));
+  }
+  async crearFuncionario(datos: NuevoFuncionario): Promise<FuncionarioPanel> {
+    const { error: errFunc } = await this.#cliente.from('funcionarios').insert({
+      id: datos.id,
+      municipalidad_id: datos.municipalidadId,
+      correo: datos.correo,
+      nombre: datos.nombre,
+      estado: 'invitado',
+      creado_en: datos.asignadoEn.toISOString(),
+    });
+    if (errFunc) throw new ErrorDatos('alta de funcionario', errFunc.code);
+    const { error: errRol } = await this.#cliente.from('roles_funcionario').insert({
+      funcionario_id: datos.id,
+      municipalidad_id: datos.municipalidadId,
+      rol: datos.rol,
+      asignado_por: datos.asignadoPor,
+      asignado_en: datos.asignadoEn.toISOString(),
+    });
+    if (errRol) throw new ErrorDatos('rol de funcionario', errRol.code);
+    return {
+      id: datos.id,
+      correo: datos.correo,
+      nombre: datos.nombre,
+      estado: 'invitado',
+      rol: datos.rol,
+      cuentaDemo: false,
+      funcionarioPrueba: false,
+      creadoEn: datos.asignadoEn,
+      asignadoEn: datos.asignadoEn,
+    };
+  }
+  async cambiarRol(
+    municipalidadId: string,
+    funcionarioId: string,
+    datos: CambioRol,
+  ): Promise<boolean> {
+    const { data, error } = await this.#cliente
+      .from('roles_funcionario')
+      .update({
+        rol: datos.rol,
+        asignado_por: datos.asignadoPor,
+        asignado_en: datos.asignadoEn.toISOString(),
+      })
+      .eq('municipalidad_id', municipalidadId)
+      .eq('funcionario_id', funcionarioId)
+      .select('funcionario_id');
+    if (error) throw new ErrorDatos('cambio de rol', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+  async darDeBajaFuncionario(municipalidadId: string, funcionarioId: string): Promise<boolean> {
+    const { data, error } = await this.#cliente
+      .from('funcionarios')
+      .update({ estado: 'de_baja' })
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', funcionarioId)
+      .neq('estado', 'de_baja')
+      .select('id');
+    if (error) throw new ErrorDatos('baja de funcionario', error.code);
     return Array.isArray(data) && data.length === 1;
   }
 }

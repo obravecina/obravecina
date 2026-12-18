@@ -199,6 +199,14 @@ function preparar(opts?: {
       gruposMap.set(id, { ...g, estado: decision });
       return true;
     },
+    anonimizarAuditoria: async () => 0,
+    auditoria: async () => [],
+    funcionarios: async () => [],
+    crearFuncionario: async () => {
+      throw new Error('no usado');
+    },
+    cambiarRol: async () => false,
+    darDeBajaFuncionario: async () => false,
   };
 
   const opiniones = new RepositorioOpinionesEnMemoria();

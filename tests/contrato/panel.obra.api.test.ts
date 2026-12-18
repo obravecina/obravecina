@@ -159,6 +159,14 @@ async function montar(cantidadOpiniones: number) {
     decidirComentario: async () => false,
     grupoParaDecidir: async () => null,
     decidirGrupo: async () => false,
+    anonimizarAuditoria: async () => 0,
+    auditoria: async () => [],
+    funcionarios: async () => [],
+    crearFuncionario: async () => {
+      throw new Error('no usado');
+    },
+    cambiarRol: async () => false,
+    darDeBajaFuncionario: async () => false,
   };
 
   const opiniones = new RepositorioOpinionesEnMemoria();

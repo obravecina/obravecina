@@ -720,6 +720,52 @@ export interface GrupoParaDecidir {
   readonly estado: EstadoGrupo;
 }
 
+export interface FiltrosAuditoria {
+  readonly obraId?: string;
+  readonly personaId?: string;
+  readonly accion?: string;
+}
+
+export interface EntradaAuditoria {
+  readonly id: string;
+  readonly personaId: string | null;
+  readonly personaNombre: string | null;
+  readonly accion: string;
+  readonly elementoTipo: EntradaAuditoriaNueva['elemento_tipo'];
+  readonly elementoId: string | null;
+  readonly motivo: string | null;
+  readonly notaInterna: string | null;
+  readonly creadaEn: Date;
+}
+
+export interface FuncionarioPanel {
+  readonly id: string;
+  readonly correo: string;
+  readonly nombre: string;
+  readonly estado: 'invitado' | 'activo' | 'de_baja';
+  readonly rol: 'administracion' | 'moderacion' | 'lectura';
+  readonly cuentaDemo: boolean;
+  readonly funcionarioPrueba: boolean;
+  readonly creadoEn: Date;
+  readonly asignadoEn: Date | null;
+}
+
+export interface NuevoFuncionario {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly correo: string;
+  readonly nombre: string;
+  readonly rol: 'administracion' | 'moderacion' | 'lectura';
+  readonly asignadoPor: string;
+  readonly asignadoEn: Date;
+}
+
+export interface CambioRol {
+  readonly rol: 'administracion' | 'moderacion' | 'lectura';
+  readonly asignadoPor: string;
+  readonly asignadoEn: Date;
+}
+
 export interface RepositorioPanel {
   perfil(id: string): Promise<PerfilPanel | null>;
   actividad(id: string): Promise<ActividadPanel | null>;
@@ -727,6 +773,15 @@ export interface RepositorioPanel {
   activar(id: string): Promise<void>;
   auditar(entrada: EntradaAuditoriaNueva): Promise<void>;
   reiniciarDemostracion(): Promise<number>;
+  anonimizarAuditoria(ahora: Date): Promise<number>;
+  auditoria(
+    municipalidadId: string,
+    filtros: FiltrosAuditoria,
+  ): Promise<readonly EntradaAuditoria[]>;
+  funcionarios(municipalidadId: string): Promise<readonly FuncionarioPanel[]>;
+  crearFuncionario(datos: NuevoFuncionario): Promise<FuncionarioPanel>;
+  cambiarRol(municipalidadId: string, funcionarioId: string, datos: CambioRol): Promise<boolean>;
+  darDeBajaFuncionario(municipalidadId: string, funcionarioId: string): Promise<boolean>;
   obras(municipalidadId: string): Promise<readonly ObraPanel[]>;
   obra(municipalidadId: string, obraId: string): Promise<DatosObraPanel | null>;
   colaFotos(municipalidadId: string, obraId: string): Promise<readonly ElementoColaFotos[]>;
