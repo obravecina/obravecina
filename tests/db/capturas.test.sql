@@ -16,12 +16,13 @@ select columns_are('public', 'capturas', ARRAY[
   'id', 'punto_id', 'capturada_en', 'enviada_en', 'modo_guia', 'captura_manual',
   'ubicacion_imprecisa', 'enviada_desde_cola', 'id_anonimo_dia', 'estado', 'objeto',
   'zonas_auto', 'zonas_vecino', 'version_detectores_tel', 'placas_bajo_meta',
-  'zonas_servidor', 'corregida_en_servidor', 'version_detectores_srv', 'revisada_en'],
+  'zonas_servidor', 'corregida_en_servidor', 'version_detectores_srv', 'revisada_en',
+  'motivo_rechazo', 'nota_interna', 'moderada_por', 'moderada_en'],
   'FR-004: capturas tiene solo las columnas de data-model.md');
 select table_privs_are('public', 'capturas', 'anon', ARRAY[]::text[],
   'anon no tiene privilegios en capturas');
-select table_privs_are('public', 'capturas', 'authenticated', ARRAY[]::text[],
-  'authenticated no tiene privilegios en capturas');
+select table_privs_are('public', 'capturas', 'authenticated', ARRAY['SELECT']::text[],
+  'authenticated solo tiene privilegio SELECT a nivel tabla en capturas (UPDATE por columna + RLS)');
 select fk_ok('public', 'puntos_foto', 'foto_referencia_id', 'public', 'capturas', 'id',
   'la foto de referencia de un punto es una captura');
 select has_index('public', 'puntos_foto', 'puntos_foto_foto_referencia_idx',
@@ -105,8 +106,8 @@ select throws_ok(
 reset role;
 
 set local role authenticated;
-select throws_ok($$select id from public.capturas$$, '42501', null,
-  'authenticated no puede leer capturas');
+select is((select count(*)::int from public.capturas), 0,
+  'authenticated sin rol municipal no ve capturas por RLS');
 reset role;
 
 select * from finish();

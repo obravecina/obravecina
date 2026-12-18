@@ -161,6 +161,9 @@ export const catalogo: readonly Parametro[] = [
     'solo_bajar',
   ),
   entero('panel.punto_sin_fotos_dias', 'dias', 14, 7, 60, 'municipalidad'),
+  // Plazos de cola de moderación de fotos (009 FR-019; 004 FR-007).
+  entero('fotos.cuarentena_max_dias', 'dias', 14, 7, 14, 'municipalidad', 'solo_bajar'),
+  entero('fotos.aviso_por_vencer_dias', 'dias', 3, 1, 7, 'municipalidad'),
   // Municipalidad de demostración (principio II; 004 FR-026). Solo código: sigue el cron de 6 h.
   entero('demo.reinicio_horas', 'horas', 6, 6, 6, 'solo_codigo'),
   // Tareas programadas (ADR 0009). Solo código: el horario del workflow sigue al intervalo, y el

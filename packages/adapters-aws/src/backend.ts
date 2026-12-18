@@ -1,7 +1,13 @@
 import type {
   ActividadPanel,
-  AuditoriaReinicio,
+  ActorPanel,
+  CapturaParaModerar,
+  ComentarioParaModerar,
+  ComentarioPendiente,
   DatosObraPanel,
+  ElementoColaFotos,
+  EntradaAuditoriaNueva,
+  GrupoParaDecidir,
   ObraPanel,
   PerfilPanel,
   RepositorioPanel,
@@ -58,6 +64,8 @@ import type {
 export interface OpcionesBackendAmplify {
   /** `AMPLIFY_BACKEND_URL`, tal cual, sin ruta. */
   readonly urlBackend: string;
+  /** `AMPLIFY_BACKEND_PUBLISHABLE_KEY`, para clientes con JWT del funcionario (D-55). */
+  readonly clavePublicable?: string;
   /** Por defecto, la cadena de credenciales de Node (el rol del entorno al desplegar). */
   readonly credenciales?: AwsCredentialsProvider;
   /** Para las pruebas: reemplaza el `fetch` después de firmar. */
@@ -70,7 +78,8 @@ export function opcionesBackendDesdeEntorno(
 ): OpcionesBackendAmplify {
   const urlBackend = entorno['AMPLIFY_BACKEND_URL'];
   if (!urlBackend) throw new Error('Falta la variable AMPLIFY_BACKEND_URL');
-  return { urlBackend };
+  const clavePublicable = entorno['AMPLIFY_BACKEND_PUBLISHABLE_KEY'] || undefined;
+  return { urlBackend, ...(clavePublicable && { clavePublicable }) };
 }
 
 type ClienteServicio = ReturnType<typeof crearClienteServicio>;
@@ -983,8 +992,21 @@ export class RepositorioGruposAmplify implements RepositorioGrupos {
 /** Solo el servidor accede a la vista y a las dos fechas de actividad. */
 export class RepositorioPanelAmplify implements RepositorioPanel {
   readonly #cliente: ClienteServicio;
+  readonly #opciones: OpcionesBackendAmplify;
   constructor(opciones: OpcionesBackendAmplify) {
+    this.#opciones = opciones;
     this.#cliente = crearClienteServicio(opciones);
+  }
+  #clienteActor(actor: ActorPanel) {
+    const clave = this.#opciones.clavePublicable;
+    if (!clave || !actor.credencial) {
+      throw new ErrorDatos('credencial del funcionario', '401');
+    }
+    const token = actor.credencial;
+    return createClient(this.#opciones.urlBackend, clave, {
+      webTokenProvider: () => token,
+      ...(this.#opciones.fetch && { global: { fetch: this.#opciones.fetch } }),
+    });
   }
   async perfil(id: string) {
     const { data, error } = await this.#cliente
@@ -1023,9 +1045,9 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
       .eq('estado', 'invitado');
     if (error) throw new ErrorDatos('activación del funcionario', error.code);
   }
-  async auditar(entrada: AuditoriaReinicio) {
+  async auditar(entrada: EntradaAuditoriaNueva) {
     const { error } = await this.#cliente.from('auditoria').insert({ ...entrada });
-    if (error) throw new ErrorDatos('auditoría del reinicio', error.code);
+    if (error) throw new ErrorDatos('auditoría del panel', error.code);
   }
   async reiniciarDemostracion(): Promise<number> {
     const { data, error } = await this.#cliente.rpc('reiniciar_demostracion');
@@ -1072,13 +1094,14 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
     }));
     const { data: gruposData, error: errorGrupos } = await this.#cliente
       .from('v_panel_grupos_obra')
-      .select('cantidad,dia')
+      .select('id,cantidad,dia')
       .eq('municipalidad_id', municipalidadId)
       .eq('obra_id', obraId)
       .order('dia', { ascending: false })
       .limit(1);
     if (errorGrupos) throw new ErrorDatos('grupos de la obra', errorGrupos.code);
-    const grupo = ((gruposData ?? []) as { cantidad: number; dia: string }[])[0] ?? null;
+    const grupo =
+      ((gruposData ?? []) as { id: string; cantidad: number; dia: string }[])[0] ?? null;
     return {
       obra: { id: fila.id, nombre: fila.nombre },
       diasSinFotos: Number(fila.dias_sin_fotos),
@@ -1091,5 +1114,255 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
       puntos,
       grupoAdvertencia: grupo,
     };
+  }
+  async colaFotos(municipalidadId: string, obraId: string): Promise<readonly ElementoColaFotos[]> {
+    const { data, error } = await this.#cliente
+      .from('v_panel_cola_fotos')
+      .select(
+        'id,punto_id,punto_nombre,capturada_en,captura_manual,ubicacion_imprecisa,corregida_en_servidor,objeto,cuarentena_max_dias,aviso_por_vencer_dias',
+      )
+      .eq('municipalidad_id', municipalidadId)
+      .eq('obra_id', obraId);
+    if (error) throw new ErrorDatos('cola de fotos', error.code);
+    return (
+      (data ?? []) as {
+        id: string;
+        punto_id: string;
+        punto_nombre: string | null;
+        capturada_en: string;
+        captura_manual: boolean;
+        ubicacion_imprecisa: boolean;
+        corregida_en_servidor: boolean;
+        objeto: string;
+        cuarentena_max_dias: number;
+        aviso_por_vencer_dias: number;
+      }[]
+    ).map((f) => ({
+      id: f.id,
+      puntoId: f.punto_id,
+      ...(f.punto_nombre && { puntoNombre: f.punto_nombre }),
+      capturadaEn: new Date(f.capturada_en),
+      capturaManual: Boolean(f.captura_manual),
+      ubicacionImprecisa: Boolean(f.ubicacion_imprecisa),
+      corregidaEnServidor: Boolean(f.corregida_en_servidor),
+      objeto: f.objeto,
+      cuarentenaMaxDias: Number(f.cuarentena_max_dias),
+      avisoPorVencerDias: Number(f.aviso_por_vencer_dias),
+    }));
+  }
+  async capturaParaModerar(
+    municipalidadId: string,
+    capturaId: string,
+  ): Promise<CapturaParaModerar | null> {
+    const { data: f, error } = await this.#cliente
+      .from('v_panel_captura')
+      .select('id,obra_id,municipalidad_id,punto_id,estado,objeto,revisada_en,nota_rechazo_max')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', capturaId)
+      .maybeSingle<{
+        id: string;
+        obra_id: string;
+        municipalidad_id: string;
+        punto_id: string;
+        estado: CapturaParaModerar['estado'];
+        objeto: string;
+        revisada_en: string | null;
+        nota_rechazo_max: number;
+      }>();
+    if (error) throw new ErrorDatos('captura para moderar', error.code);
+    if (!f) return null;
+    return {
+      id: f.id,
+      obraId: f.obra_id,
+      municipalidadId: f.municipalidad_id,
+      puntoId: f.punto_id,
+      estado: f.estado,
+      objeto: f.objeto,
+      revisadaEn: f.revisada_en ? new Date(f.revisada_en) : null,
+      notaRechazoMax: Number(f.nota_rechazo_max),
+    };
+  }
+  async aprobarCaptura(
+    actor: ActorPanel,
+    capturaId: string,
+    datos: { readonly objeto: string; readonly moderadaEn: Date },
+  ): Promise<boolean> {
+    const { data, error } = await this.#clienteActor(actor)
+      .from('capturas')
+      .update({
+        estado: 'aprobada',
+        objeto: datos.objeto,
+        moderada_por: actor.funcionarioId,
+        moderada_en: datos.moderadaEn.toISOString(),
+      })
+      .eq('id', capturaId)
+      .eq('estado', 'revisada')
+      .select('id');
+    if (error) throw new ErrorDatos('aprobación de captura', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+  async rechazarCaptura(
+    actor: ActorPanel,
+    capturaId: string,
+    datos: {
+      readonly motivo: string;
+      readonly notaInterna: string | null;
+      readonly moderadaEn: Date;
+    },
+  ): Promise<boolean> {
+    const { data, error } = await this.#clienteActor(actor)
+      .from('capturas')
+      .update({
+        estado: 'rechazada',
+        motivo_rechazo: datos.motivo,
+        nota_interna: datos.notaInterna,
+        moderada_por: actor.funcionarioId,
+        moderada_en: datos.moderadaEn.toISOString(),
+      })
+      .eq('id', capturaId)
+      .eq('estado', 'revisada')
+      .select('id');
+    if (error) throw new ErrorDatos('rechazo de captura', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+  async comentariosPendientes(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly ComentarioPendiente[]> {
+    const { data: obra, error: errObra } = await this.#cliente
+      .from('v_panel_obras')
+      .select('id')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', obraId)
+      .maybeSingle<{ id: string }>();
+    if (errObra) throw new ErrorDatos('obra de comentarios', errObra.code);
+    if (!obra) return [];
+    const { data, error } = await this.#cliente
+      .from('opiniones')
+      .select('id,punto_id,semana,calificacion,comentario,comentario_tuvo_ocultamiento,creada_en')
+      .eq('obra_id', obraId)
+      .eq('estado_comentario', 'pendiente')
+      .not('comentario', 'is', null)
+      .order('creada_en', { ascending: true });
+    if (error) throw new ErrorDatos('comentarios pendientes', error.code);
+    const lista = (data ?? []) as {
+      id: string;
+      punto_id: string;
+      semana: string;
+      calificacion: Calificacion;
+      comentario: string;
+      comentario_tuvo_ocultamiento: boolean;
+      creada_en: string;
+    }[];
+    if (lista.length === 0) return [];
+    const { data: puntosData, error: errPuntos } = await this.#cliente
+      .from('v_panel_puntos_obra')
+      .select('id,nombre')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('obra_id', obraId);
+    if (errPuntos) throw new ErrorDatos('puntos de comentarios', errPuntos.code);
+    const nombres = new Map(
+      ((puntosData ?? []) as { id: string; nombre: string }[]).map((p) => [p.id, p.nombre]),
+    );
+    return lista.map((f) => {
+      const puntoNombre = nombres.get(f.punto_id);
+      return {
+        id: f.id,
+        puntoId: f.punto_id,
+        ...(puntoNombre && { puntoNombre }),
+        semana: f.semana,
+        calificacion: f.calificacion,
+        comentario: f.comentario,
+        comentarioTuvoOcultamiento: Boolean(f.comentario_tuvo_ocultamiento),
+        creadaEn: new Date(f.creada_en),
+      };
+    });
+  }
+  async comentarioParaModerar(
+    municipalidadId: string,
+    opinionId: string,
+  ): Promise<ComentarioParaModerar | null> {
+    const { data: f, error } = await this.#cliente
+      .from('opiniones')
+      .select('id,obra_id,estado_comentario')
+      .eq('id', opinionId)
+      .not('comentario', 'is', null)
+      .maybeSingle<{
+        id: string;
+        obra_id: string;
+        estado_comentario: EstadoComentario | null;
+      }>();
+    if (error) throw new ErrorDatos('comentario para moderar', error.code);
+    if (!f) return null;
+    const { data: obra, error: errObra } = await this.#cliente
+      .from('v_panel_obras')
+      .select('id')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', f.obra_id)
+      .maybeSingle<{ id: string }>();
+    if (errObra) throw new ErrorDatos('obra del comentario', errObra.code);
+    if (!obra) return null;
+    return {
+      id: f.id,
+      obraId: f.obra_id,
+      municipalidadId,
+      estadoComentario: f.estado_comentario,
+    };
+  }
+  async decidirComentario(
+    actor: ActorPanel,
+    opinionId: string,
+    decision: 'aprobado' | 'rechazado',
+  ): Promise<boolean> {
+    const { data, error } = await this.#clienteActor(actor)
+      .from('opiniones')
+      .update({ estado_comentario: decision })
+      .eq('id', opinionId)
+      .eq('estado_comentario', 'pendiente')
+      .select('id');
+    if (error) throw new ErrorDatos('decisión de comentario', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+  async grupoParaDecidir(
+    municipalidadId: string,
+    grupoId: string,
+  ): Promise<GrupoParaDecidir | null> {
+    const { data: f, error } = await this.#cliente
+      .from('v_panel_grupo')
+      .select('id,obra_id,municipalidad_id,estado')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', grupoId)
+      .maybeSingle<{
+        id: string;
+        obra_id: string;
+        municipalidad_id: string;
+        estado: EstadoGrupo;
+      }>();
+    if (error) throw new ErrorDatos('grupo para decidir', error.code);
+    if (!f) return null;
+    return {
+      id: f.id,
+      obraId: f.obra_id,
+      municipalidadId: f.municipalidad_id,
+      estado: f.estado,
+    };
+  }
+  async decidirGrupo(
+    actor: ActorPanel,
+    grupoId: string,
+    datos: { readonly decision: 'reintegrado' | 'mantenido_fuera'; readonly decididoEn: Date },
+  ): Promise<boolean> {
+    const { data, error } = await this.#clienteActor(actor)
+      .from('grupos_sospechosos')
+      .update({
+        estado: datos.decision,
+        decidido_por: actor.funcionarioId,
+        decidido_en: datos.decididoEn.toISOString(),
+      })
+      .eq('id', grupoId)
+      .eq('estado', 'separado')
+      .select('id');
+    if (error) throw new ErrorDatos('decisión de grupo', error.code);
+    return Array.isArray(data) && data.length === 1;
   }
 }

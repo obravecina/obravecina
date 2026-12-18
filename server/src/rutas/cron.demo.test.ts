@@ -115,6 +115,15 @@ function crearEstado() {
         grupoAdvertencia: null,
       };
     },
+    colaFotos: async () => [],
+    capturaParaModerar: async () => null,
+    aprobarCaptura: async () => false,
+    rechazarCaptura: async () => false,
+    comentariosPendientes: async () => [],
+    comentarioParaModerar: async () => null,
+    decidirComentario: async () => false,
+    grupoParaDecidir: async () => null,
+    decidirGrupo: async () => false,
     reiniciarDemostracion: async () => {
       let borradas = 0;
       for (const [id, o] of [...obras.entries()]) {

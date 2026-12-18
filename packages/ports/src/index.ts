@@ -332,6 +332,8 @@ export interface SesionFuncionario {
   /** Alta de la sesión. El uso no la mueve (FR-034). */
   readonly inicio: Date;
   readonly venceEn: Date;
+  /** Credencial (JWT) del funcionario para aplicar RLS como `authenticated` (D-55). Nunca sale al cliente. */
+  readonly credencial?: string;
 }
 
 /**
@@ -591,16 +593,22 @@ export interface ActividadPanel {
   readonly ultimoUso: Date;
 }
 
-export interface AuditoriaReinicio {
+export interface EntradaAuditoriaNueva {
   readonly municipalidad_id: string;
   readonly persona_id: string;
   readonly persona_nombre: string;
-  readonly accion: 'segundo_factor.reiniciado';
-  readonly elemento_tipo: 'funcionario';
+  readonly accion: string;
+  readonly elemento_tipo:
+    'foto' | 'comentario' | 'grupo' | 'respuesta' | 'rol' | 'funcionario' | 'configuracion';
   readonly elemento_id: string;
+  readonly motivo?: string | null;
+  readonly nota_interna?: string | null;
+  readonly detalle?: Readonly<Record<string, unknown>>;
   readonly creada_en: string;
   readonly anonimizar_en: string;
 }
+
+export type AuditoriaReinicio = EntradaAuditoriaNueva;
 
 export interface ObraPanel {
   readonly id: string;
@@ -621,6 +629,7 @@ export interface PuntoSinFotos {
 }
 
 export interface GrupoAdvertencia {
+  readonly id?: string;
   readonly cantidad: number;
   readonly dia: string;
 }
@@ -657,15 +666,107 @@ export interface DatosObraPanel {
   readonly grupoAdvertencia: GrupoAdvertencia | null;
 }
 
+export interface ActorPanel {
+  readonly funcionarioId: string;
+  readonly credencial?: string;
+}
+
+export interface ElementoColaFotos {
+  readonly id: string;
+  readonly puntoId: string;
+  readonly puntoNombre?: string;
+  readonly capturadaEn: Date;
+  readonly capturaManual: boolean;
+  readonly ubicacionImprecisa: boolean;
+  readonly corregidaEnServidor: boolean;
+  readonly objeto: string;
+  readonly cuarentenaMaxDias: number;
+  readonly avisoPorVencerDias: number;
+}
+
+export interface CapturaParaModerar {
+  readonly id: string;
+  readonly obraId: string;
+  readonly municipalidadId: string;
+  readonly puntoId: string;
+  readonly estado: EstadoCaptura | 'retirada';
+  readonly objeto: string;
+  readonly revisadaEn: Date | null;
+  readonly notaRechazoMax: number;
+}
+
+export interface ComentarioPendiente {
+  readonly id: string;
+  readonly puntoId: string;
+  readonly puntoNombre?: string;
+  readonly semana: string;
+  readonly calificacion: Calificacion;
+  readonly comentario: string;
+  readonly comentarioTuvoOcultamiento: boolean;
+  readonly creadaEn: Date;
+}
+
+export interface ComentarioParaModerar {
+  readonly id: string;
+  readonly obraId: string;
+  readonly municipalidadId: string;
+  readonly estadoComentario: EstadoComentario | null;
+}
+
+export interface GrupoParaDecidir {
+  readonly id: string;
+  readonly obraId: string;
+  readonly municipalidadId: string;
+  readonly estado: EstadoGrupo;
+}
+
 export interface RepositorioPanel {
   perfil(id: string): Promise<PerfilPanel | null>;
   actividad(id: string): Promise<ActividadPanel | null>;
   registrar(id: string, actividad: ActividadPanel): Promise<void>;
   activar(id: string): Promise<void>;
-  auditar(entrada: AuditoriaReinicio): Promise<void>;
+  auditar(entrada: EntradaAuditoriaNueva): Promise<void>;
   reiniciarDemostracion(): Promise<number>;
   obras(municipalidadId: string): Promise<readonly ObraPanel[]>;
   obra(municipalidadId: string, obraId: string): Promise<DatosObraPanel | null>;
+  colaFotos(municipalidadId: string, obraId: string): Promise<readonly ElementoColaFotos[]>;
+  capturaParaModerar(
+    municipalidadId: string,
+    capturaId: string,
+  ): Promise<CapturaParaModerar | null>;
+  aprobarCaptura(
+    actor: ActorPanel,
+    capturaId: string,
+    datos: { readonly objeto: string; readonly moderadaEn: Date },
+  ): Promise<boolean>;
+  rechazarCaptura(
+    actor: ActorPanel,
+    capturaId: string,
+    datos: {
+      readonly motivo: string;
+      readonly notaInterna: string | null;
+      readonly moderadaEn: Date;
+    },
+  ): Promise<boolean>;
+  comentariosPendientes(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly ComentarioPendiente[]>;
+  comentarioParaModerar(
+    municipalidadId: string,
+    opinionId: string,
+  ): Promise<ComentarioParaModerar | null>;
+  decidirComentario(
+    actor: ActorPanel,
+    opinionId: string,
+    decision: 'aprobado' | 'rechazado',
+  ): Promise<boolean>;
+  grupoParaDecidir(municipalidadId: string, grupoId: string): Promise<GrupoParaDecidir | null>;
+  decidirGrupo(
+    actor: ActorPanel,
+    grupoId: string,
+    datos: { readonly decision: 'reintegrado' | 'mantenido_fuera'; readonly decididoEn: Date },
+  ): Promise<boolean>;
 }
 
 export interface OrigenSesion {

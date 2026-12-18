@@ -1,7 +1,13 @@
 import type {
   ActividadPanel,
-  AuditoriaReinicio,
+  ActorPanel,
+  CapturaParaModerar,
+  ComentarioParaModerar,
+  ComentarioPendiente,
   DatosObraPanel,
+  ElementoColaFotos,
+  EntradaAuditoriaNueva,
+  GrupoParaDecidir,
   ObraPanel,
   PerfilPanel,
   RepositorioPanel,
@@ -100,6 +106,20 @@ export function jwtServicio(secreto: string, ahoraS = Math.floor(Date.now() / 10
   return `${cabecera}.${carga}.${firma}`;
 }
 
+/** JWT HS256 con `role: authenticated` y `sub` del funcionario (sin `rol`, D-55 / FR-017). */
+function jwtFuncionario(
+  secreto: string,
+  funcionarioId: string,
+  ahoraS = Math.floor(Date.now() / 1000),
+): string {
+  const cabecera = base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const carga = base64url(
+    JSON.stringify({ role: 'authenticated', sub: funcionarioId, exp: ahoraS + 60 }),
+  );
+  const firma = createHmac('sha256', secreto).update(`${cabecera}.${carga}`).digest('base64url');
+  return `${cabecera}.${carga}.${firma}`;
+}
+
 interface RespuestaPostgrest {
   readonly ok: boolean;
   readonly estado: number;
@@ -133,12 +153,15 @@ class ClientePostgrest {
     consulta: URLSearchParams,
     cuerpo?: unknown,
     prefer?: string,
+    actorId?: string,
   ): Promise<RespuestaPostgrest> {
     const url = new URL(`${this.#url}/${tabla}`);
     url.search = consulta.toString();
     const cabeceras: Record<string, string> = {
       Accept: 'application/json',
-      Authorization: this.#autorizacion(),
+      Authorization: actorId
+        ? `Bearer ${jwtFuncionario(this.#secreto, actorId)}`
+        : this.#autorizacion(),
     };
     if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
     if (prefer) cabeceras['Prefer'] = prefer;
@@ -1203,6 +1226,7 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
     filtros: Record<string, string>,
     cuerpo?: unknown,
     prefer?: string,
+    actorId?: string,
   ) {
     const r = await this.#cliente.pedir(
       metodo,
@@ -1210,6 +1234,7 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
       new URLSearchParams(filtros),
       cuerpo,
       prefer,
+      actorId,
     );
     if (!r.ok) throw new ErrorDatos(tabla, codigoError(r.cuerpo));
     return r.cuerpo;
@@ -1243,7 +1268,7 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
       { estado: 'activo' },
     );
   }
-  async auditar(entrada: AuditoriaReinicio) {
+  async auditar(entrada: EntradaAuditoriaNueva) {
     await this.#pedir('POST', 'auditoria', {}, entrada);
   }
   async reiniciarDemostracion(): Promise<number> {
@@ -1288,11 +1313,11 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
     const gruposCuerpo = await this.#pedir('GET', 'v_panel_grupos_obra', {
       municipalidad_id: 'eq.' + municipalidadId,
       obra_id: 'eq.' + obraId,
-      select: 'cantidad,dia',
+      select: 'id,cantidad,dia',
       order: 'dia.desc',
       limit: '1',
     });
-    const grupo = filas<{ cantidad: number; dia: string }>(gruposCuerpo)[0] ?? null;
+    const grupo = filas<{ id: string; cantidad: number; dia: string }>(gruposCuerpo)[0] ?? null;
     return {
       obra: { id: fila.id, nombre: fila.nombre },
       diasSinFotos: Number(fila.dias_sin_fotos),
@@ -1305,5 +1330,246 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
       puntos,
       grupoAdvertencia: grupo,
     };
+  }
+  async colaFotos(municipalidadId: string, obraId: string): Promise<readonly ElementoColaFotos[]> {
+    const cuerpo = await this.#pedir('GET', 'v_panel_cola_fotos', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      obra_id: 'eq.' + obraId,
+      select:
+        'id,punto_id,punto_nombre,capturada_en,captura_manual,ubicacion_imprecisa,corregida_en_servidor,objeto,cuarentena_max_dias,aviso_por_vencer_dias',
+    });
+    return filas<{
+      id: string;
+      punto_id: string;
+      punto_nombre: string | null;
+      capturada_en: string;
+      captura_manual: boolean;
+      ubicacion_imprecisa: boolean;
+      corregida_en_servidor: boolean;
+      objeto: string;
+      cuarentena_max_dias: number;
+      aviso_por_vencer_dias: number;
+    }>(cuerpo).map((f) => ({
+      id: f.id,
+      puntoId: f.punto_id,
+      ...(f.punto_nombre && { puntoNombre: f.punto_nombre }),
+      capturadaEn: new Date(f.capturada_en),
+      capturaManual: Boolean(f.captura_manual),
+      ubicacionImprecisa: Boolean(f.ubicacion_imprecisa),
+      corregidaEnServidor: Boolean(f.corregida_en_servidor),
+      objeto: f.objeto,
+      cuarentenaMaxDias: Number(f.cuarentena_max_dias),
+      avisoPorVencerDias: Number(f.aviso_por_vencer_dias),
+    }));
+  }
+  async capturaParaModerar(
+    municipalidadId: string,
+    capturaId: string,
+  ): Promise<CapturaParaModerar | null> {
+    const cuerpo = await this.#pedir('GET', 'v_panel_captura', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      id: 'eq.' + capturaId,
+      select: 'id,obra_id,municipalidad_id,punto_id,estado,objeto,revisada_en,nota_rechazo_max',
+    });
+    const f = filas<{
+      id: string;
+      obra_id: string;
+      municipalidad_id: string;
+      punto_id: string;
+      estado: CapturaParaModerar['estado'];
+      objeto: string;
+      revisada_en: string | null;
+      nota_rechazo_max: number;
+    }>(cuerpo)[0];
+    if (!f) return null;
+    return {
+      id: f.id,
+      obraId: f.obra_id,
+      municipalidadId: f.municipalidad_id,
+      puntoId: f.punto_id,
+      estado: f.estado,
+      objeto: f.objeto,
+      revisadaEn: f.revisada_en ? new Date(f.revisada_en) : null,
+      notaRechazoMax: Number(f.nota_rechazo_max),
+    };
+  }
+  async aprobarCaptura(
+    actor: ActorPanel,
+    capturaId: string,
+    datos: { readonly objeto: string; readonly moderadaEn: Date },
+  ): Promise<boolean> {
+    const cuerpo = await this.#pedir(
+      'PATCH',
+      'capturas',
+      { id: 'eq.' + capturaId, estado: 'eq.revisada', select: 'id' },
+      {
+        estado: 'aprobada',
+        objeto: datos.objeto,
+        moderada_por: actor.funcionarioId,
+        moderada_en: datos.moderadaEn.toISOString(),
+      },
+      'return=representation',
+      actor.funcionarioId,
+    );
+    return filas(cuerpo).length === 1;
+  }
+  async rechazarCaptura(
+    actor: ActorPanel,
+    capturaId: string,
+    datos: {
+      readonly motivo: string;
+      readonly notaInterna: string | null;
+      readonly moderadaEn: Date;
+    },
+  ): Promise<boolean> {
+    const cuerpo = await this.#pedir(
+      'PATCH',
+      'capturas',
+      { id: 'eq.' + capturaId, estado: 'eq.revisada', select: 'id' },
+      {
+        estado: 'rechazada',
+        motivo_rechazo: datos.motivo,
+        nota_interna: datos.notaInterna,
+        moderada_por: actor.funcionarioId,
+        moderada_en: datos.moderadaEn.toISOString(),
+      },
+      'return=representation',
+      actor.funcionarioId,
+    );
+    return filas(cuerpo).length === 1;
+  }
+  async comentariosPendientes(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly ComentarioPendiente[]> {
+    const obraCuerpo = await this.#pedir('GET', 'v_panel_obras', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      id: 'eq.' + obraId,
+      select: 'id',
+    });
+    if (filas(obraCuerpo).length === 0) return [];
+    const cuerpo = await this.#pedir('GET', 'opiniones', {
+      obra_id: 'eq.' + obraId,
+      estado_comentario: 'eq.pendiente',
+      comentario: 'not.is.null',
+      select: 'id,punto_id,semana,calificacion,comentario,comentario_tuvo_ocultamiento,creada_en',
+      order: 'creada_en.asc',
+    });
+    const lista = filas<{
+      id: string;
+      punto_id: string;
+      semana: string;
+      calificacion: Calificacion;
+      comentario: string;
+      comentario_tuvo_ocultamiento: boolean;
+      creada_en: string;
+    }>(cuerpo);
+    if (lista.length === 0) return [];
+    const puntosCuerpo = await this.#pedir('GET', 'v_panel_puntos_obra', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      obra_id: 'eq.' + obraId,
+      select: 'id,nombre',
+    });
+    const nombres = new Map(
+      filas<{ id: string; nombre: string }>(puntosCuerpo).map((p) => [p.id, p.nombre]),
+    );
+    return lista.map((f) => {
+      const puntoNombre = nombres.get(f.punto_id);
+      return {
+        id: f.id,
+        puntoId: f.punto_id,
+        ...(puntoNombre && { puntoNombre }),
+        semana: f.semana,
+        calificacion: f.calificacion,
+        comentario: f.comentario,
+        comentarioTuvoOcultamiento: Boolean(f.comentario_tuvo_ocultamiento),
+        creadaEn: new Date(f.creada_en),
+      };
+    });
+  }
+  async comentarioParaModerar(
+    municipalidadId: string,
+    opinionId: string,
+  ): Promise<ComentarioParaModerar | null> {
+    const cuerpo = await this.#pedir('GET', 'opiniones', {
+      id: 'eq.' + opinionId,
+      comentario: 'not.is.null',
+      select: 'id,obra_id,estado_comentario',
+    });
+    const f = filas<{
+      id: string;
+      obra_id: string;
+      estado_comentario: EstadoComentario | null;
+    }>(cuerpo)[0];
+    if (!f) return null;
+    const obraCuerpo = await this.#pedir('GET', 'v_panel_obras', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      id: 'eq.' + f.obra_id,
+      select: 'id',
+    });
+    if (filas(obraCuerpo).length === 0) return null;
+    return {
+      id: f.id,
+      obraId: f.obra_id,
+      municipalidadId,
+      estadoComentario: f.estado_comentario,
+    };
+  }
+  async decidirComentario(
+    actor: ActorPanel,
+    opinionId: string,
+    decision: 'aprobado' | 'rechazado',
+  ): Promise<boolean> {
+    const cuerpo = await this.#pedir(
+      'PATCH',
+      'opiniones',
+      { id: 'eq.' + opinionId, estado_comentario: 'eq.pendiente', select: 'id' },
+      { estado_comentario: decision },
+      'return=representation',
+      actor.funcionarioId,
+    );
+    return filas(cuerpo).length === 1;
+  }
+  async grupoParaDecidir(
+    municipalidadId: string,
+    grupoId: string,
+  ): Promise<GrupoParaDecidir | null> {
+    const cuerpo = await this.#pedir('GET', 'v_panel_grupo', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      id: 'eq.' + grupoId,
+      select: 'id,obra_id,municipalidad_id,estado',
+    });
+    const f = filas<{
+      id: string;
+      obra_id: string;
+      municipalidad_id: string;
+      estado: EstadoGrupo;
+    }>(cuerpo)[0];
+    if (!f) return null;
+    return {
+      id: f.id,
+      obraId: f.obra_id,
+      municipalidadId: f.municipalidad_id,
+      estado: f.estado,
+    };
+  }
+  async decidirGrupo(
+    actor: ActorPanel,
+    grupoId: string,
+    datos: { readonly decision: 'reintegrado' | 'mantenido_fuera'; readonly decididoEn: Date },
+  ): Promise<boolean> {
+    const cuerpo = await this.#pedir(
+      'PATCH',
+      'grupos_sospechosos',
+      { id: 'eq.' + grupoId, estado: 'eq.separado', select: 'id' },
+      {
+        estado: datos.decision,
+        decidido_por: actor.funcionarioId,
+        decidido_en: datos.decididoEn.toISOString(),
+      },
+      'return=representation',
+      actor.funcionarioId,
+    );
+    return filas(cuerpo).length === 1;
   }
 }

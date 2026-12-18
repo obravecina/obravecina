@@ -54,6 +54,8 @@ const CLAVES_PANEL = [
   'panel.nota_rechazo_max_caracteres',
   'panel.respuesta_max_caracteres',
   'panel.punto_sin_fotos_dias',
+  'fotos.cuarentena_max_dias',
+  'fotos.aviso_por_vencer_dias',
   'demo.reinicio_horas',
 ];
 

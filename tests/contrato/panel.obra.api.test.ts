@@ -150,6 +150,15 @@ async function montar(cantidadOpiniones: number) {
         grupoAdvertencia: { cantidad: 21, dia: '2026-12-14' },
       };
     },
+    colaFotos: async () => [],
+    capturaParaModerar: async () => null,
+    aprobarCaptura: async () => false,
+    rechazarCaptura: async () => false,
+    comentariosPendientes: async () => [],
+    comentarioParaModerar: async () => null,
+    decidirComentario: async () => false,
+    grupoParaDecidir: async () => null,
+    decidirGrupo: async () => false,
   };
 
   const opiniones = new RepositorioOpinionesEnMemoria();

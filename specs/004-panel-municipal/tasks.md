@@ -141,16 +141,16 @@ antes de confirmar. Lectura no actúa.
 
 ### Tests for User Story 4
 
-- [ ] T026 [P] [US4] Prueba en `packages/domain/src/motivos-rechazo.test.ts` con el nombre `FR-008`: los cinco códigos, incluido `borrosa_o_mal_encuadrada`, y ningún otro.
-- [ ] T027 [P] [US4] Pruebas de ruta en `server/src/rutas/v1/panel.moderacion.test.ts` con los nombres `FR-007`, `FR-008`, `FR-009`, `FR-010` y `SC-012`: el orden de la cola; el objeto se borra antes de confirmar; si el borrado falla no hay rechazo ni auditoría; la nota interna no sale en una respuesta pública; la segunda persona recibe 409; lectura recibe 403.
-- [ ] T028 [P] [US4] Prueba pgTAP en `tests/db/panel_capturas_roles.test.sql` con el nombre `FR-008`: solo `moderacion` y `administracion` actualizan una captura `revisada`.
+- [x] T026 [P] [US4] Prueba en `packages/domain/src/motivos-rechazo.test.ts` con el nombre `FR-008`: los cinco códigos, incluido `borrosa_o_mal_encuadrada`, y ningún otro.
+- [x] T027 [P] [US4] Pruebas de ruta en `server/src/rutas/v1/panel.moderacion.test.ts` con los nombres `FR-007`, `FR-008`, `FR-009`, `FR-010` y `SC-012`: el orden de la cola; el objeto se borra antes de confirmar; si el borrado falla no hay rechazo ni auditoría; la nota interna no sale en una respuesta pública; la segunda persona recibe 409; lectura recibe 403.
+- [x] T028 [P] [US4] Prueba pgTAP en `tests/db/panel_capturas_roles.test.sql` con el nombre `FR-008`: solo `moderacion` y `administracion` actualizan una captura `revisada`.
 
 ### Implementation for User Story 4
 
-- [ ] T029 [US4] Migración `migrations/0013_panel_moderacion.sql` con las columnas de data-model.md `capturas.motivo_rechazo`, `capturas.nota_interna`, `capturas.moderada_por` y `capturas.moderada_en`, y sus políticas, hasta que pase T028.
-- [ ] T030 [US4] Implementar `packages/domain/src/motivos-rechazo.ts` hasta que pase T026.
-- [ ] T031 [US4] Implementar aprobar, rechazar, comentarios y decidir grupo en `server/src/rutas/v1/panel.ts`. El cambio de fila usa la credencial del funcionario (research.md D-55) y el borrado usa `AlmacenFotos.borrar`. La auditoría se inserta después, como `service_role`. Hasta que pase T027.
-- [ ] T032 [US4] Crear `apps/web/src/panel/Fotos.tsx` y `apps/web/src/panel/Comentarios.tsx`, con teclado para aprobar o rechazar en una acción desde la fila (SC-004) y las claves en `apps/web/src/i18n/es.ts` y `en.ts`.
+- [x] T029 [US4] Migración `migrations/0013_panel_moderacion.sql` con las columnas de data-model.md `capturas.motivo_rechazo`, `capturas.nota_interna`, `capturas.moderada_por` y `capturas.moderada_en`, y sus políticas, hasta que pase T028.
+- [x] T030 [US4] Implementar `packages/domain/src/motivos-rechazo.ts` hasta que pase T026.
+- [x] T031 [US4] Implementar aprobar, rechazar, comentarios y decidir grupo en `server/src/rutas/v1/panel.ts`. El cambio de fila usa la credencial del funcionario (research.md D-55) y el borrado usa `AlmacenFotos.borrar`. La auditoría se inserta después, como `service_role`. Hasta que pase T027.
+- [x] T032 [US4] Crear `apps/web/src/panel/Fotos.tsx` y `apps/web/src/panel/Comentarios.tsx`, con teclado para aprobar o rechazar en una acción desde la fila (SC-004) y las claves en `apps/web/src/i18n/es.ts` y `en.ts`.
 
 **Checkpoint**: Una foto rechazada ya no está en el almacén y lectura no pudo decidir el grupo.
 
@@ -312,8 +312,13 @@ parten antes de empezar.
 
 ## Notas de relevo
 
-T001–T025 y T049 están marcadas. El lote C cierra US2 (botón de demostración, reinicio cada
-`demo.reinicio_horas` conservando la cuenta de prueba y marca `es_demostracion` inmutable) y US3
-(listado y vista de obra con preocupaciones, tendencia semanal, puntos sin fotos y los cuatro
-contadores hacia sus colas). Las colas de preguntas y propuestas muestran el pendiente y remiten a
-006 y 005. El siguiente lote empieza en `T026` (US4 moderación de fotos y comentarios).
+T001–T032 y T049 están marcadas. El lote D cierra US4 (moderación de fotos, comentarios y decisión
+de grupos sospechosos): códigos cerrados `MOTIVOS_RECHAZO` (incl. `borrosa_o_mal_encuadrada`),
+migraciones `20261218121000_parametros_panel_moderacion.sql` (`fotos.cuarentena_max_dias` y
+`fotos.aviso_por_vencer_dias`) y `20261218121100_panel_moderacion.sql` (columnas y políticas RLS de
+`capturas`, grant de `opiniones.estado_comentario` y vistas `v_panel_*`), métodos de moderación en
+`RepositorioPanel` ejecutados con credencial del funcionario (`authenticated`, D-55) y auditoría
+posterior como `service_role`, rutas `/api/v1/panel` (incl. borrado previo al rechazo y proxy de
+imagen), y pantallas `Fotos.tsx` y `Comentarios.tsx` (más controles de decisión de grupo en
+`Obra.tsx`) con atajos de teclado y claves bilingües. El siguiente lote (E) empieza en `T033` (US6
+registro de auditoría y US7 aislamiento municipal y roles).

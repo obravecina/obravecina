@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { numeroVigente, puedeAdministrar, puedeConsultarAuditoria } from '@obravecina/domain';
 import { Enlace, navegar } from '../componentes/Enlace.js';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
+import { Comentarios } from './Comentarios.js';
 import { Entrar } from './Entrar.js';
+import { Fotos } from './Fotos.js';
 import { Obra } from './Obra.js';
 import { Preguntas } from './Preguntas.js';
 import { Propuestas } from './Propuestas.js';
@@ -166,6 +168,8 @@ export function Panel({ ruta }: { readonly ruta: string }) {
       const obraId = decodeURIComponent(obraCoincide[1]);
       const cola = obraCoincide[2];
       if (!cola) return <Obra obraId={obraId} rol={actual.rol} />;
+      if (cola === 'fotos') return <Fotos obraId={obraId} rol={actual.rol} />;
+      if (cola === 'comentarios') return <Comentarios obraId={obraId} rol={actual.rol} />;
       if (cola === 'preguntas') return <Preguntas obraId={obraId} />;
       if (cola === 'propuestas') return <Propuestas obraId={obraId} />;
       return (
