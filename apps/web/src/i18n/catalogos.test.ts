@@ -101,4 +101,61 @@ describe('catálogos de mensajes (principio IX)', () => {
     const presentes = new Set(claves(es));
     for (const clave of obligatorias) expect(presentes.has(clave), clave).toBe(true);
   });
+
+  it('FR-019 FR-030: toda clave nueva del panel existe en es.ts y en.ts, y las etiquetas de inglés están en el catálogo', () => {
+    const obligatoriasPanel = [
+      'panel.entrar',
+      'panel.entrarDemo',
+      'panel.demoBanner',
+      'panel.privacidad',
+      'panel.aviso',
+      'panel.obra.preocupaciones',
+      'panel.obra.tendencia',
+      'panel.obra.puntosSinFotos',
+      'panel.obra.respuestasTitulo',
+      'panel.obra.verRespuestas',
+      'panel.fotos.titulo',
+      'panel.fotos.motivos.no_muestra_la_obra',
+      'panel.fotos.motivos.datos_personales_visibles',
+      'panel.fotos.motivos.contenido_inapropiado',
+      'panel.fotos.motivos.duplicada',
+      'panel.fotos.motivos.borrosa_o_mal_encuadrada',
+      'panel.comentarios.titulo',
+      'panel.auditoriaVista.titulo',
+      'panel.auditoriaVista.acciones.respuesta_publicada',
+      'panel.auditoriaVista.acciones.respuesta_editada',
+      'panel.auditoriaVista.acciones.respuesta_retirada',
+      'panel.auditoriaVista.acciones.respuesta_ingles_aprobado',
+      'panel.auditoriaVista.acciones.configuracion_ingles_cambiado',
+      'panel.funcionariosVista.titulo',
+      'panel.respuestas.titulo',
+      'panel.respuestas.guardarBorrador',
+      'panel.respuestas.proponerIngles',
+      'panel.respuestas.aprobarIngles',
+      'panel.respuestas.publicar',
+      'panel.respuestas.retirar',
+      'panel.respuestas.etiquetaTraduccionAprobada',
+      'panel.respuestas.etiquetaPublicadoEspanol',
+      ...[
+        'texto_muy_largo',
+        'cita_invalida',
+        'captura_invalida',
+        'ingles_desactivado',
+        'ingles_sin_aprobacion',
+        'traduccion_no_disponible',
+        'traduccion_fallida',
+        'ya_publicada',
+      ].map((codigo) => `errores.panel.${codigo}`),
+    ];
+    const clavesEs = new Set(claves(es));
+    const clavesEn = new Set(claves(en));
+    for (const clave of obligatoriasPanel) {
+      expect(clavesEs.has(clave), `es: ${clave}`).toBe(true);
+      expect(clavesEn.has(clave), `en: ${clave}`).toBe(true);
+    }
+    expect(en.panel.respuestas.etiquetaTraduccionAprobada).toBe(
+      'Machine translation approved by the municipality',
+    );
+    expect(en.panel.respuestas.etiquetaPublicadoEspanol).toBe('Published in Spanish');
+  });
 });
