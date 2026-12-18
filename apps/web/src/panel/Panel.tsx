@@ -11,6 +11,7 @@ import { Funcionarios } from './Funcionarios.js';
 import { Obra } from './Obra.js';
 import { Preguntas } from './Preguntas.js';
 import { Propuestas } from './Propuestas.js';
+import { Respuestas } from './Respuestas.js';
 import type { ErrorPanelWeb, ObraResumen, SesionWeb } from './tipos.js';
 import './entrar.css';
 
@@ -128,7 +129,9 @@ export function Panel({ ruta }: { readonly ruta: string }) {
   const veAuditoria = sesion !== undefined && (puedeConsultarAuditoria(sesion.rol) || esDemo);
 
   const obraCoincide =
-    /^\/panel\/obras\/([^/]+)(?:\/(fotos|comentarios|preguntas|propuestas))?\/?$/.exec(ruta);
+    /^\/panel\/obras\/([^/]+)(?:\/(fotos|comentarios|preguntas|propuestas|respuestas))?\/?$/.exec(
+      ruta,
+    );
 
   function contenidoAutenticado(actual: SesionWeb) {
     if (actual.codigos) {
@@ -174,6 +177,14 @@ export function Panel({ ruta }: { readonly ruta: string }) {
       if (cola === 'comentarios') return <Comentarios obraId={obraId} rol={actual.rol} />;
       if (cola === 'preguntas') return <Preguntas obraId={obraId} />;
       if (cola === 'propuestas') return <Propuestas obraId={obraId} />;
+      if (cola === 'respuestas')
+        return (
+          <Respuestas
+            obraId={obraId}
+            rol={actual.rol}
+            puedeConfigurarIngles={veFuncionarios && !actual.funcionarioPrueba}
+          />
+        );
       return (
         <section>
           <p>

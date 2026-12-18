@@ -105,6 +105,33 @@ export interface FuncionarioWeb {
   readonly asignadoEn: string | null;
 }
 
+export interface RespuestaWeb {
+  readonly id: string;
+  readonly obraId: string;
+  readonly estado: 'borrador' | 'publicada' | 'retirada';
+  readonly textoEs: string;
+  readonly textoEn: string | null;
+  readonly textoEnEstado: 'ausente' | 'propuesta' | 'aprobada';
+  readonly editada: boolean;
+  readonly publicadaEn: string | null;
+  readonly retiradaEn: string | null;
+  readonly motivoRetiro: string | null;
+  readonly citaOpinionId: string | null;
+  readonly citaFragmento: string | null;
+  readonly capturaId: string | null;
+  readonly creadaEn: string;
+}
+
+export interface ComentarioAprobadoWeb {
+  readonly id: string;
+  readonly comentario: string;
+}
+
+export interface CapturaAprobadaWeb {
+  readonly id: string;
+  readonly puntoNombre?: string;
+}
+
 export type ErrorPanelWeb =
   | 'credenciales_invalidas'
   | 'sin_sesion'
@@ -122,4 +149,12 @@ export type ErrorPanelWeb =
   | 'error_borrado'
   | 'error_difuminado'
   | 'decision_invalida'
-  | 'archivo_no_encontrado';
+  | 'archivo_no_encontrado'
+  | 'texto_muy_largo'
+  | 'cita_invalida'
+  | 'captura_invalida'
+  | 'ingles_desactivado'
+  | 'ingles_sin_aprobacion'
+  | 'traduccion_no_disponible'
+  | 'traduccion_fallida'
+  | 'ya_publicada';

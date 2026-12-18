@@ -2,6 +2,13 @@ import type {
   ActividadPanel,
   ActorPanel,
   CambioRol,
+  CambiosRespuestaPanel,
+  CapturaAprobadaPanel,
+  ComentarioAprobadoPanel,
+  EstadoRespuestaPanel,
+  NuevaRespuestaPanel,
+  PublicacionRespuesta,
+  RespuestaPanelDatos,
   CapturaParaModerar,
   ComentarioParaModerar,
   ComentarioPendiente,
@@ -1729,4 +1736,228 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
     );
     return filas(cuerpo).length === 1;
   }
+  async respuestas(
+    municipalidadId: string,
+    obraId: string,
+    soloPublicadas: boolean,
+  ): Promise<readonly RespuestaPanelDatos[]> {
+    const filtros: Record<string, string> = {
+      municipalidad_id: 'eq.' + municipalidadId,
+      obra_id: 'eq.' + obraId,
+      select: COLUMNAS_RESPUESTA,
+      order: 'creada_en.desc',
+    };
+    if (soloPublicadas) filtros['estado'] = 'eq.publicada';
+    const cuerpo = await this.#pedir('GET', 'v_panel_respuestas', filtros);
+    return filas<FilaRespuesta>(cuerpo).map(respuestaDesdeFila);
+  }
+  async respuesta(municipalidadId: string, respuestaId: string) {
+    const cuerpo = await this.#pedir('GET', 'v_panel_respuestas', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      id: 'eq.' + respuestaId,
+      select: COLUMNAS_RESPUESTA,
+    });
+    const fila = filas<FilaRespuesta>(cuerpo)[0];
+    return fila ? respuestaDesdeFila(fila) : null;
+  }
+  async crearRespuesta(actor: ActorPanel, nueva: NuevaRespuestaPanel) {
+    await this.#pedir(
+      'POST',
+      'respuestas',
+      {},
+      {
+        id: nueva.id,
+        obra_id: nueva.obraId,
+        texto_es: nueva.textoEs,
+        cita_opinion_id: nueva.citaOpinionId,
+        cita_fragmento: nueva.citaFragmento,
+        captura_id: nueva.capturaId,
+        creada_por: nueva.creadaPor,
+        creada_en: nueva.creadaEn.toISOString(),
+      },
+      'return=minimal',
+      actor.funcionarioId,
+    );
+    const cuerpo = await this.#pedir('GET', 'v_panel_respuestas', {
+      id: 'eq.' + nueva.id,
+      select: COLUMNAS_RESPUESTA,
+    });
+    const fila = filas<FilaRespuesta>(cuerpo)[0];
+    if (!fila) throw new ErrorDatos('respuestas', 'PGRST116');
+    return respuestaDesdeFila(fila);
+  }
+  async actualizarRespuesta(
+    actor: ActorPanel,
+    respuestaId: string,
+    cambios: CambiosRespuestaPanel,
+    estadosEsperados: readonly EstadoRespuestaPanel[],
+  ): Promise<boolean> {
+    const cuerpo = await this.#pedir(
+      'PATCH',
+      'respuestas',
+      {
+        id: 'eq.' + respuestaId,
+        estado: `in.(${estadosEsperados.join(',')})`,
+        select: 'id',
+      },
+      columnasDeCambios(cambios),
+      'return=representation',
+      actor.funcionarioId,
+    );
+    return filas(cuerpo).length === 1;
+  }
+  async publicarRespuesta(
+    actor: ActorPanel,
+    respuestaId: string,
+    datos: PublicacionRespuesta,
+  ): Promise<boolean> {
+    const cuerpo = await this.#pedir(
+      'POST',
+      'rpc/publicar_respuesta',
+      {},
+      {
+        p_id: respuestaId,
+        p_publicada_en: datos.publicadaEn.toISOString(),
+        p_aprobar_ingles_por: datos.aprobarInglesPor ?? null,
+        p_municipalidad_id: datos.municipalidadId,
+        p_clave: datos.claveIdempotencia,
+        p_cuerpo: datos.cuerpoEvento,
+      },
+      undefined,
+      actor.funcionarioId,
+    );
+    return cuerpo === true;
+  }
+  async retirarRespuesta(
+    actor: ActorPanel,
+    respuestaId: string,
+    datos: { readonly motivo: string; readonly retiradaEn: Date },
+  ): Promise<boolean> {
+    const cuerpo = await this.#pedir(
+      'PATCH',
+      'respuestas',
+      { id: 'eq.' + respuestaId, estado: 'eq.publicada', select: 'id' },
+      {
+        estado: 'retirada',
+        retirada_en: datos.retiradaEn.toISOString(),
+        motivo_retiro: datos.motivo,
+      },
+      'return=representation',
+      actor.funcionarioId,
+    );
+    return filas(cuerpo).length === 1;
+  }
+  async comentariosAprobados(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly ComentarioAprobadoPanel[]> {
+    const obra = await this.#pedir('GET', 'v_panel_obras', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      id: 'eq.' + obraId,
+      select: 'id',
+    });
+    if (filas(obra).length === 0) return [];
+    const cuerpo = await this.#pedir('GET', 'opiniones', {
+      obra_id: 'eq.' + obraId,
+      estado_comentario: 'eq.aprobado',
+      comentario: 'not.is.null',
+      select: 'id,comentario',
+      order: 'creada_en.desc',
+    });
+    return filas<{ id: string; comentario: string }>(cuerpo).map((f) => ({
+      id: f.id,
+      comentario: f.comentario,
+    }));
+  }
+  async capturasAprobadas(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly CapturaAprobadaPanel[]> {
+    const cuerpo = await this.#pedir('GET', 'v_panel_capturas_aprobadas', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      obra_id: 'eq.' + obraId,
+      select: 'id,punto_nombre',
+    });
+    return filas<{ id: string; punto_nombre: string | null }>(cuerpo).map((f) => ({
+      id: f.id,
+      ...(f.punto_nombre && { puntoNombre: f.punto_nombre }),
+    }));
+  }
+  async publicarEnIngles(municipalidadId: string): Promise<boolean> {
+    const cuerpo = await this.#pedir('GET', 'municipalidades', {
+      id: 'eq.' + municipalidadId,
+      select: 'publicar_en_ingles',
+    });
+    return filas<{ publicar_en_ingles: boolean }>(cuerpo)[0]?.publicar_en_ingles === true;
+  }
+  async fijarPublicarEnIngles(municipalidadId: string, valor: boolean): Promise<void> {
+    await this.#pedir(
+      'PATCH',
+      'municipalidades',
+      { id: 'eq.' + municipalidadId },
+      { publicar_en_ingles: valor },
+    );
+  }
+}
+
+const COLUMNAS_RESPUESTA =
+  'id,obra_id,municipalidad_id,obra_cui,texto_es,texto_en,texto_en_estado,texto_en_aprobada_por,' +
+  'estado,editada,publicada_en,retirada_en,motivo_retiro,creada_por,cita_opinion_id,' +
+  'cita_fragmento,captura_id,creada_en';
+
+interface FilaRespuesta {
+  id: string;
+  obra_id: string;
+  municipalidad_id: string;
+  obra_cui: string;
+  texto_es: string;
+  texto_en: string | null;
+  texto_en_estado: RespuestaPanelDatos['textoEnEstado'];
+  texto_en_aprobada_por: string | null;
+  estado: EstadoRespuestaPanel;
+  editada: boolean;
+  publicada_en: string | null;
+  retirada_en: string | null;
+  motivo_retiro: string | null;
+  creada_por: string;
+  cita_opinion_id: string | null;
+  cita_fragmento: string | null;
+  captura_id: string | null;
+  creada_en: string;
+}
+
+function respuestaDesdeFila(f: FilaRespuesta): RespuestaPanelDatos {
+  return {
+    id: f.id,
+    obraId: f.obra_id,
+    municipalidadId: f.municipalidad_id,
+    obraCui: f.obra_cui,
+    textoEs: f.texto_es,
+    textoEn: f.texto_en,
+    textoEnEstado: f.texto_en_estado,
+    textoEnAprobadaPor: f.texto_en_aprobada_por,
+    estado: f.estado,
+    editada: Boolean(f.editada),
+    publicadaEn: f.publicada_en ? new Date(f.publicada_en) : null,
+    retiradaEn: f.retirada_en ? new Date(f.retirada_en) : null,
+    motivoRetiro: f.motivo_retiro,
+    creadaPor: f.creada_por,
+    citaOpinionId: f.cita_opinion_id,
+    citaFragmento: f.cita_fragmento,
+    capturaId: f.captura_id,
+    creadaEn: new Date(f.creada_en),
+  };
+}
+
+function columnasDeCambios(c: CambiosRespuestaPanel): Record<string, unknown> {
+  return {
+    ...(c.textoEs !== undefined && { texto_es: c.textoEs }),
+    ...(c.textoEn !== undefined && { texto_en: c.textoEn }),
+    ...(c.textoEnEstado !== undefined && { texto_en_estado: c.textoEnEstado }),
+    ...(c.textoEnAprobadaPor !== undefined && { texto_en_aprobada_por: c.textoEnAprobadaPor }),
+    ...(c.editada !== undefined && { editada: c.editada }),
+    ...(c.citaOpinionId !== undefined && { cita_opinion_id: c.citaOpinionId }),
+    ...(c.citaFragmento !== undefined && { cita_fragmento: c.citaFragmento }),
+    ...(c.capturaId !== undefined && { captura_id: c.capturaId }),
+  };
 }

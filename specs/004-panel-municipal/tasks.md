@@ -207,15 +207,15 @@ Editar o retirar no escriben otro.
 
 ### Tests for User Story 5
 
-- [ ] T041 [P] [US5] Prueba en `packages/domain/src/respuestas.test.ts` con los nombres `FR-012` y `FR-036`: borrador no público; publicar una vez; editar y retirar no piden otro evento; `retirada` no vuelve a borrador.
-- [ ] T042 [P] [US5] Pruebas de ruta en `server/src/rutas/v1/panel.respuestas.test.ts` con los nombres `FR-012`, `FR-013`, `FR-014`, `FR-028`, `FR-029`, `FR-030`, `FR-036` y `SC-013`: un borrador no escribe en `eventos_salida`; publicar escribe exactamente una fila `respuesta.publicada` y su entrada de auditoría; editar marca `editada`, guarda la versión anterior y no escribe otro evento; el inglés solo entra al cuerpo si estaba aprobado.
+- [x] T041 [P] [US5] Prueba en `packages/domain/src/respuestas.test.ts` con los nombres `FR-012` y `FR-036`: borrador no público; publicar una vez; editar y retirar no piden otro evento; `retirada` no vuelve a borrador.
+- [x] T042 [P] [US5] Pruebas de ruta en `server/src/rutas/v1/panel.respuestas.test.ts` con los nombres `FR-012`, `FR-013`, `FR-014`, `FR-028`, `FR-029`, `FR-030`, `FR-036` y `SC-013`: un borrador no escribe en `eventos_salida`; publicar escribe exactamente una fila `respuesta.publicada` y su entrada de auditoría; editar marca `editada`, guarda la versión anterior y no escribe otro evento; el inglés solo entra al cuerpo si estaba aprobado.
 
 ### Implementation for User Story 5
 
-- [ ] T043 [US5] Migración `migrations/0014_panel_respuestas.sql` con data-model.md `respuestas.id`, `respuestas.obra_id`, `respuestas.texto_es`, `respuestas.texto_en`, `respuestas.texto_en_estado`, `respuestas.texto_en_aprobada_por`, `respuestas.estado`, `respuestas.editada`, `respuestas.publicada_en`, `respuestas.retirada_en`, `respuestas.motivo_retiro`, `respuestas.creada_por`, `respuestas.cita_opinion_id`, `respuestas.cita_fragmento`, `respuestas.captura_id`, `respuestas.creada_en`, `eventos_salida.id`, `eventos_salida.municipalidad_id`, `eventos_salida.tipo`, `eventos_salida.clave_idempotencia`, `eventos_salida.cuerpo` y `eventos_salida.creado_en`. T042 se escribe antes y sigue en rojo hasta T045.
-- [ ] T044 [US5] Implementar `packages/domain/src/respuestas.ts` hasta que pase T041.
-- [ ] T045 [US5] Implementar borrador, publicar, editar y retirar en `server/src/rutas/v1/panel.ts`. La fila de `eventos_salida` se inserta en la misma acción que el paso a `publicada` (research.md D-53). La propuesta en inglés usa `LlmProvider` y no se pide al guardar un borrador. Hasta que pase T042.
-- [ ] T046 [US5] Crear `apps/web/src/panel/Respuestas.tsx` y las claves de "Machine translation approved by the municipality" y "Published in Spanish" en `apps/web/src/i18n/es.ts` y `en.ts` (FR-030).
+- [x] T043 [US5] Migración `migrations/0014_panel_respuestas.sql` con data-model.md `respuestas.id`, `respuestas.obra_id`, `respuestas.texto_es`, `respuestas.texto_en`, `respuestas.texto_en_estado`, `respuestas.texto_en_aprobada_por`, `respuestas.estado`, `respuestas.editada`, `respuestas.publicada_en`, `respuestas.retirada_en`, `respuestas.motivo_retiro`, `respuestas.creada_por`, `respuestas.cita_opinion_id`, `respuestas.cita_fragmento`, `respuestas.captura_id`, `respuestas.creada_en`, `eventos_salida.id`, `eventos_salida.municipalidad_id`, `eventos_salida.tipo`, `eventos_salida.clave_idempotencia`, `eventos_salida.cuerpo` y `eventos_salida.creado_en`. T042 se escribe antes y sigue en rojo hasta T045.
+- [x] T044 [US5] Implementar `packages/domain/src/respuestas.ts` hasta que pase T041.
+- [x] T045 [US5] Implementar borrador, publicar, editar y retirar en `server/src/rutas/v1/panel.ts`. La fila de `eventos_salida` se inserta en la misma acción que el paso a `publicada` (research.md D-53). La propuesta en inglés usa `LlmProvider` y no se pide al guardar un borrador. Hasta que pase T042.
+- [x] T046 [US5] Crear `apps/web/src/panel/Respuestas.tsx` y las claves de "Machine translation approved by the municipality" y "Published in Spanish" en `apps/web/src/i18n/es.ts` y `en.ts` (FR-030).
 
 **Checkpoint**: Publicar avisa una vez. Un borrador no se ve fuera del panel.
 
@@ -225,10 +225,10 @@ Editar o retirar no escriben otro.
 
 **Purpose**: Accesibilidad, catálogo bilingüe y la guía de validación.
 
-- [ ] T047 [P] Prueba e2e en `tests/e2e/panel-a11y.spec.ts` con el nombre `FR-020`: el panel se recorre con teclado y axe no reporta errores críticos, en español y en inglés.
-- [ ] T048 [P] Confirmar en `apps/web/src/i18n/catalogos.test.ts` que toda clave nueva del panel existe en `es.ts` y en `en.ts` (FR-019).
+- [x] T047 [P] Prueba e2e en `tests/e2e/panel-a11y.spec.ts` con el nombre `FR-020`: el panel se recorre con teclado y axe no reporta errores críticos, en español y en inglés.
+- [x] T048 [P] Confirmar en `apps/web/src/i18n/catalogos.test.ts` que toda clave nueva del panel existe en `es.ts` y en `en.ts` (FR-019).
 - [x] T049 [P] Agregar `panel.nota_rechazo_max_caracteres` y `panel.respuesta_max_caracteres` al inventario de `specs/009-configuracion-instalacion/spec.md`, con los mismos valores que T001 (research.md D-58).
-- [ ] T050 Recorrer [quickstart.md](./quickstart.md). `SC-004` y `SC-007` se anotan con personas sobre la semilla; no se convierten en un temporizador de CI. No desplegar.
+- [x] T050 Recorrer [quickstart.md](./quickstart.md). `SC-004` y `SC-007` se anotan con personas sobre la semilla; no se convierten en un temporizador de CI. No desplegar. _(Comprobaciones automáticas locales pasadas —typecheck, lint, builds, `sin-difuminado-falso.sh`, `pnpm test:db` y Vitest no-ONNX—; Playwright e2e y pruebas ONNX quedan respaldadas por CI; `SC-004` y `SC-007` quedan pendientes de validación manual con personas.)_
 
 ---
 
@@ -312,16 +312,5 @@ parten antes de empezar.
 
 ## Notas de relevo
 
-T001–T040 y T049 están marcadas. El lote E cierra US6 (registro de auditoría y anonimización
-programada) y US7 (aislamiento municipal y gestión de funcionarios/roles): migración
-`20261218123500_panel_auditoria_funcionarios.sql` (`anonimizar_auditoria(timestamptz)` sin
-`SECURITY DEFINER`, índice parcial de pendientes y vistas `v_panel_auditoria` y
-`v_panel_funcionarios` con `security_invoker = true` solo para `service_role`), tarea
-`tareaAnonimizarAuditoria` en `server/src/rutas/cron.ts` y `server/src/arranque.ts`, ampliación de
-`RepositorioPanel` en `packages/ports` y adaptadores (`RepositorioPanelPostgrest` y
-`RepositorioPanelAmplify`), rutas `GET /auditoria`, `GET /funcionarios`, `POST /funcionarios`,
-`PATCH /funcionarios/:id/rol` y `POST /funcionarios/:id/baja` en `server/src/rutas/v1/panel.ts`
-(más `obraId` en `detalle` de las auditorías de moderación), pantallas `Auditoria.tsx` y
-`Funcionarios.tsx` con claves bilingües y pruebas pgTAP/Vitest (`T033`, `T034`, `T037`, `T038`).
-El siguiente lote (F) empieza en `T041` (US5 respuestas «nos dijeron, hicimos» y cierre Polish
-`T047–T050`).
+Todas las tareas automatizadas de `004-panel-municipal` (`T001`–`T050`) están marcadas como completadas. El lote F cierra US5 (respuestas «nos dijeron, hicimos» y evento `respuesta.publicada` único) y el cierre Polish (`T047`–`T050`): migración `20261218133000_panel_respuestas.sql` (`respuestas`, `eventos_salida`, `municipalidades.publicar_en_ingles`, `publicar_respuesta(...)` atómica sin `SECURITY DEFINER`, vistas `v_panel_respuestas` y `v_panel_capturas_aprobadas` con `security_invoker = true` solo para `service_role`, y actualización de `reiniciar_demostracion()`), dominio `packages/domain/src/respuestas.ts`, ampliación de `RepositorioPanel` y adaptadores (`RepositorioPanelPostgrest` y `RepositorioPanelAmplify`), rutas de respuestas y traducción con `LlmProvider` en `server/src/rutas/v1/panel.ts` (inyectado opcionalmente desde `server/src/arranque.ts`), pantalla `Respuestas.tsx` enlazada en `Obra.tsx`/`Panel.tsx`/`Auditoria.tsx` con las etiquetas literales de `FR-030` en `en.ts`/`es.ts`, prueba pgTAP `tests/db/panel_respuestas.test.sql`, prueba e2e `tests/e2e/panel-a11y.spec.ts` y cobertura bilingüe en `apps/web/src/i18n/catalogos.test.ts`.
+Quedan pendientes de confirmación en CI las corridas de Playwright e2e (binario Chromium no descargado en la caché local) y las 5 pruebas dependientes de `onnxruntime-node` en `darwin/x64`, además de la validación manual con personas para `SC-004` y `SC-007`.

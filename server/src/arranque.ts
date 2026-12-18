@@ -1,4 +1,6 @@
 import type { OpcionesApp } from './app.js';
+import { valorVigente } from '@obravecina/domain';
+import type { LlmProvider } from '@obravecina/ports';
 import { crearContenedor, ErrorConfiguracion, type Contenedor } from './contenedor.js';
 import {
   tareaAnonimizarAuditoria,
@@ -67,6 +69,14 @@ export function opcionesDeArranque(
   }
 
   const identidad = contenedor.identidad();
+  // La IA que propone el inglés es opcional: sin ella el panel sigue y solo la traducción falta.
+  let traductor: { llm: LlmProvider; modelo: string } | undefined;
+  try {
+    const clave = contenedor.eleccion.ia === 'vertex' ? 'ia.modelo_vertex' : 'ia.modelo_bedrock';
+    traductor = { llm: contenedor.llm(), modelo: String(valorVigente(clave)) };
+  } catch {
+    traductor = undefined;
+  }
   const panel = identidad
     ? {
         identidad,
@@ -76,6 +86,7 @@ export function opcionesDeArranque(
         origen: contenedor.origenPedido(),
         ...(v1.resultados && { resultados: v1.resultados }),
         ...(v1.temas && { temas: v1.temas }),
+        ...(traductor && { traductor }),
       }
     : undefined;
   if (!panel) avisos.push('Sin BETTER_AUTH_SECRET o DATABASE_URL no se monta el panel.');

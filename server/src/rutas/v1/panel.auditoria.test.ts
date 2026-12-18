@@ -179,6 +179,18 @@ function preparar(opts?: { demo?: boolean }) {
     decidirComentario: async () => false,
     grupoParaDecidir: async () => null,
     decidirGrupo: async () => false,
+    respuestas: async () => [],
+    respuesta: async () => null,
+    crearRespuesta: async () => {
+      throw new Error('no usado');
+    },
+    actualizarRespuesta: async () => false,
+    publicarRespuesta: async () => false,
+    retirarRespuesta: async () => false,
+    comentariosAprobados: async () => [],
+    capturasAprobadas: async () => [],
+    publicarEnIngles: async () => false,
+    fijarPublicarEnIngles: async () => {},
     anonimizarAuditoria: async (fecha) => {
       llamadasAnonimizar.push(fecha);
       return 3;

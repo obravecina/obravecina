@@ -206,6 +206,18 @@ describe('arranque del servidor (T078)', () => {
         grupoParaDecidir: async () => null,
         decidirGrupo: async () => false,
         anonimizarAuditoria: async () => 0,
+        respuestas: async () => [],
+        respuesta: async () => null,
+        crearRespuesta: async () => {
+          throw new Error('no usado');
+        },
+        actualizarRespuesta: async () => false,
+        publicarRespuesta: async () => false,
+        retirarRespuesta: async () => false,
+        comentariosAprobados: async () => [],
+        capturasAprobadas: async () => [],
+        publicarEnIngles: async () => false,
+        fijarPublicarEnIngles: async () => {},
         auditoria: async () => [],
         funcionarios: async () => [],
         crearFuncionario: async () => {

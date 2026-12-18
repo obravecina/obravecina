@@ -10,3 +10,4 @@ export * from './semana-lima.js';
 export * from './grupos-coordinados.js';
 export * from './panel-roles.js';
 export * from './motivos-rechazo.js';
+export * from './respuestas.js';
