@@ -1,5 +1,5 @@
 import { serve } from '@hono/node-server';
-import { crearApp } from './app.js';
+import { conFallbackSpa, crearApp, leerIndiceSpa } from './app.js';
 import { opcionesDeArranque } from './arranque.js';
 import { registradorConsola } from './middleware/sin-registro-de-cuerpo.js';
 import { instalarSinIpEnRegistros } from './middleware/sin-ip-en-registros.js';
@@ -11,6 +11,11 @@ const puerto = Number(process.env.PORT ?? 8787);
 const host = process.env.HOST ?? '127.0.0.1';
 const { opciones, avisos } = opcionesDeArranque(process.env);
 for (const aviso of avisos) console.warn(aviso);
-const app = crearApp({ ...opciones, registrador: registradorConsola });
+const api = crearApp({ ...opciones, registrador: registradorConsola });
+const htmlSpa = leerIndiceSpa(import.meta.url);
+if (htmlSpa === undefined) {
+  console.warn('Sin index.html de la SPA: solo se responde bajo /api.');
+}
+const app = htmlSpa === undefined ? api : conFallbackSpa(api, htmlSpa);
 serve({ fetch: app.fetch, port: puerto, hostname: host });
 console.log(`API en http://${host}:${puerto}/api`);

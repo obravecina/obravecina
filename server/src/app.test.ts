@@ -1,3 +1,7 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   AlmacenFotosEnMemoria,
@@ -16,7 +20,7 @@ import {
   RepositorioTemasEnMemoria,
   crearOrigenPedidoLocal,
 } from '@obravecina/adapters-local';
-import { crearApp } from './app.js';
+import { conFallbackSpa, crearApp, leerIndiceSpa } from './app.js';
 import { opcionesDeArranque } from './arranque.js';
 import { ErrorConfiguracion, type Contenedor } from './contenedor.js';
 import {
@@ -295,6 +299,83 @@ describe('arranque del servidor (T078)', () => {
       const texto = avisos.join(' ');
       expect(texto).not.toContain(SECRETO);
       expect(texto).not.toContain('backend-secreto');
+    }
+  });
+});
+
+describe('fallback SPA', () => {
+  const HTML = '<!doctype html><html><body><div id="root"></div></body></html>';
+
+  it('sirve index.html en rutas cliente GET y deja intactas las rutas /api', async () => {
+    const { app: api } = montar();
+    const servidor = conFallbackSpa(api, HTML);
+
+    const panel = await servidor.request('/panel/obras');
+    expect(panel.status).toBe(200);
+    expect(panel.headers.get('content-type')).toContain('text/html');
+    expect(panel.headers.get('cache-control')).toBe('no-cache');
+    expect(await panel.text()).toBe(HTML);
+
+    const panelHead = await servidor.request('/panel/obras', { method: 'HEAD' });
+    expect(panelHead.status).toBe(200);
+    expect(panelHead.headers.get('content-type')).toContain('text/html');
+    expect(await panelHead.text()).toBe('');
+
+    const detalle = await servidor.request('/panel/obras/123?tab=info');
+    expect(detalle.status).toBe(200);
+    expect(await detalle.text()).toBe(HTML);
+
+    const raiz = await servidor.request('/');
+    expect(raiz.status).toBe(200);
+    expect(await raiz.text()).toBe(HTML);
+
+    const salud = await servidor.request('/api/salud');
+    expect(salud.status).toBe(200);
+    expect(salud.headers.get('content-type')).toContain('application/json');
+    expect(await salud.json()).toEqual({ estado: 'ok' });
+
+    const detectores = await servidor.request('/api/v1/detectores');
+    expect(detectores.status).toBe(200);
+    expect(detectores.headers.get('content-type')).toContain('application/json');
+  });
+
+  it('mantiene 404 RFC 9457 para /api, /health, archivos con extensión y métodos no GET/HEAD', async () => {
+    const servidor = conFallbackSpa(app(), HTML);
+
+    for (const [ruta, init] of [
+      ['/api/no-existe', undefined],
+      ['/api', undefined],
+      ['/health', undefined],
+      ['/health/live', undefined],
+      ['/assets/faltante.js', undefined],
+      ['/panel/obras', { method: 'POST' }],
+    ] as const) {
+      const res = await servidor.request(ruta, init);
+      expect(res.status).toBe(404);
+      expect(res.headers.get('content-type')).toContain('application/problem+json');
+    }
+  });
+
+  it('resuelve index.html desde compute/default/static (cwd y Lambda) y .amplify/static', () => {
+    const base = mkdtempSync(join(tmpdir(), 'obravecina-spa-'));
+    try {
+      const computeDir = join(base, 'compute', 'default');
+      const mainLambda = join(computeDir, 'app', 'server', 'dist', 'main.js');
+      mkdirSync(join(computeDir, 'app', 'server', 'dist'), { recursive: true });
+      const baseUrl = pathToFileURL(mainLambda).href;
+      expect(leerIndiceSpa(baseUrl, computeDir)).toBeUndefined();
+
+      const staticHtml = '<html>static</html>';
+      mkdirSync(join(base, 'static'), { recursive: true });
+      writeFileSync(join(base, 'static', 'index.html'), staticHtml, 'utf8');
+      expect(leerIndiceSpa(baseUrl, computeDir)).toBe(staticHtml);
+
+      const computeHtml = '<html>compute-static</html>';
+      mkdirSync(join(computeDir, 'static'), { recursive: true });
+      writeFileSync(join(computeDir, 'static', 'index.html'), computeHtml, 'utf8');
+      expect(leerIndiceSpa(baseUrl, computeDir)).toBe(computeHtml);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
     }
   });
 });

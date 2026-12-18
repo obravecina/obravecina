@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { crearRutasPanel, type OpcionesPanel } from './rutas/v1/panel.js';
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
@@ -89,4 +92,48 @@ export function crearApp(opciones: OpcionesApp = {}) {
   app.onError((_error, c) => problema(c, 500, 'error_interno', 'Internal Server Error'));
 
   return app;
+}
+
+/**
+ * Busca y lee el `index.html` compilado de la SPA. Prioriza `static/index.html` respecto a
+ * `process.cwd()` (en Lambda, `.amplify/compute/default/static/index.html`), y recurre a rutas
+ * relativas a `baseUrl` para ejecuciones locales o desde el monorepo.
+ */
+export function leerIndiceSpa(baseUrl: string, cwd = process.cwd()): string | undefined {
+  const candidatas = [
+    resolve(cwd, 'static/index.html'),
+    fileURLToPath(new URL('../../../static/index.html', baseUrl)),
+    fileURLToPath(new URL('../../apps/web/dist/index.html', baseUrl)),
+    fileURLToPath(new URL('../../../../../static/index.html', baseUrl)),
+  ];
+  for (const ruta of candidatas) {
+    if (existsSync(ruta)) return readFileSync(ruta, 'utf8');
+  }
+  return undefined;
+}
+
+interface ServidorFetch {
+  readonly fetch: (request: Request, env?: unknown) => Response | Promise<Response>;
+}
+
+/**
+ * Envuelve la API `/api` con un fallback GET/HEAD para rutas de la SPA (p. ej. `/panel/obras`).
+ * Toda ruta bajo `/api` o `/health` (incluidas las inexistentes, 404 RFC 9457), los métodos
+ * distintos de GET/HEAD y las rutas cuyo último segmento tiene extensión (archivos estáticos
+ * faltantes) pasan a `api`.
+ */
+export function conFallbackSpa(api: ServidorFetch, htmlSpa: string): Hono {
+  const servidor = new Hono();
+  const delegar = (c: { req: { raw: Request }; env: unknown }) => api.fetch(c.req.raw, c.env);
+  servidor.all('/api', delegar);
+  servidor.all('/api/*', delegar);
+  servidor.all('/health', delegar);
+  servidor.all('/health/*', delegar);
+  servidor.get('*', (c) => {
+    const ultimoSegmento = c.req.path.slice(c.req.path.lastIndexOf('/') + 1);
+    if (ultimoSegmento.includes('.')) return api.fetch(c.req.raw, c.env);
+    return c.html(htmlSpa, 200, { 'Cache-Control': 'no-cache' });
+  });
+  servidor.all('*', delegar);
+  return servidor;
 }
