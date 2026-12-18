@@ -1551,3 +1551,51 @@ unió a `main` ni se desplegó.
     timeout de 5 s durante ejecución paralela con Docker; 5 archivos de contrato AWS/GCP omitidos por
     entorno). Los 5 archivos dependientes de `onnxruntime-node` `darwin/x64` quedan respaldados por
     CI en el PR.
+
+## 2026-12-18: Panel municipal — Lote F (US5 + Polish, T041–T048, T050)
+
+- **Dominio y base de datos (T041, T043, T044):** se creó `packages/domain/src/respuestas.ts` con
+  las transiciones (`borrador` → `publicada` → `retirada`, irreversible), emisión exclusiva de
+  `respuesta.publicada` al publicar, invalidación de la versión en inglés al editar el español,
+  selección de texto público según `FR-030` y constructor del cuerpo del evento (`schema_version`
+  1, sin nombre de funcionario), junto con `packages/domain/src/respuestas.test.ts` (16 pruebas).
+  Se agregó `migrations/20261218133000_panel_respuestas.sql` con `municipalidades.publicar_en_ingles`
+  (activa en demostración), las tablas `respuestas` y `eventos_salida` con RLS, el trigger
+  `validar_respuesta()`, la función `publicar_respuesta(...)` (sin `SECURITY DEFINER`, ejecutada
+  con la credencial del funcionario para que transición y evento queden en una sola acción atómica),
+  las vistas `v_panel_respuestas` y `v_panel_capturas_aprobadas` (`security_invoker = true`, solo
+  `service_role`) y la actualización de `reiniciar_demostracion()`, verificadas con 41 aserciones
+  pgTAP en `tests/db/panel_respuestas.test.sql`.
+- **Puertos, adaptadores y API (T042, T045):** se amplió `RepositorioPanel` en `packages/ports/src/index.ts`
+  y sus implementaciones en `RepositorioPanelPostgrest` y `RepositorioPanelAmplify` (más los dobles
+  de pruebas) con lectura/edición/publicación/retiro de respuestas, citas/capturas aprobadas y
+  configuración de inglés. En `server/src/rutas/v1/panel.ts` y `server/src/arranque.ts` se sumaron
+  las rutas `GET /obras/:obraId/respuestas`, `GET /obras/:obraId/respuestas/opciones`,
+  `POST /obras/:obraId/respuestas`, `PATCH /respuestas/:respuestaId`,
+  `POST /respuestas/:respuestaId/traducir` (con `LlmProvider` bajo demanda, nunca al guardar
+  borrador), `POST /respuestas/:respuestaId/aprobar-ingles`,
+  `POST /respuestas/:respuestaId/publicar`, `POST /respuestas/:respuestaId/retirar` y
+  `PATCH /configuracion/ingles`, respaldadas por `server/src/rutas/v1/panel.respuestas.test.ts`
+  (14 pruebas; 13 en rojo antes de implementar las rutas).
+- **Interfaz bilingüe y Polish (T046, T047, T048):** se creó `apps/web/src/panel/Respuestas.tsx`,
+  enlazada desde `Obra.tsx` y `Panel.tsx` (más las 5 nuevas acciones en `Auditoria.tsx`), estilos en
+  `entrar.css`, tipos en `tipos.ts` y todas las claves en `es.ts` y `en.ts` (incluyendo las
+  etiquetas exactas `"Machine translation approved by the municipality"` y `"Published in Spanish"`).
+  Se creó `tests/e2e/panel-a11y.spec.ts` (`FR-020`) y se amplió `apps/web/src/i18n/catalogos.test.ts`
+  (`FR-019`, `FR-030`).
+- **Verificación local (T050 automatizado, Mac Intel / x64):**
+  - `pnpm typecheck`: pasó en los 8 paquetes.
+  - `pnpm lint`: pasó (ESLint + Prettier).
+  - `pnpm --filter @obravecina/server build`: pasó (`dist/main.js`).
+  - `VITE_DIFUMINADO_FALSO=1 pnpm --filter @obravecina/web build && bash tests/despliegue/sin-difuminado-falso.sh apps/web/dist`: pasó.
+  - `pnpm test:db`: pasó (**24 archivos, 430 pruebas pgTAP**, incluida `panel_respuestas.test.sql`).
+  - Vitest (suites activas): 45 archivos / 494 pruebas pasaron en dominio, rutas del panel (incluida
+    `panel.respuestas.test.ts`), cron, middleware, `app.test.ts`, `contenedor.test.ts`, `i18n/`
+    (`catalogos.test.ts`), `App.test.tsx`, `sin-textos-fijos.test.ts`, `tests/contrato/`,
+    `tests/despliegue/` y `tests/parametros/`; en `packages/adapters-aws/` y
+    `packages/adapters-local/` pasaron 11 archivos activos (`identidad.test.ts` 7/7 e
+    `identidad-sesion.test.ts` 1/1 incluidos; 5 archivos de contrato AWS/Docker omitidos por entorno).
+  - Playwright e2e y pruebas dependientes de `onnxruntime-node` `darwin/x64`: en esta máquina no
+    estaba descargado el binario de Chromium en la caché de `ms-playwright`; ambas baterías quedan
+    respaldadas por CI en el PR. `SC-004` y `SC-007` quedan pendientes de anotación manual con
+    personas sobre la semilla.
