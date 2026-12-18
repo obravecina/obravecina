@@ -83,7 +83,12 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
     if (!inicio || !venceEn || venceEn <= this.#ahora()) return null;
     const usuario = data.session.user;
     if (usuarioDeBaja(cuerpo?.user) || usuarioDeBaja(camposExtra(usuario))) return null;
-    const demostracion = esDemostracion(cuerpo?.user) || esDemostracion(camposExtra(usuario));
+    const correoDemo = this.#opciones.demostracion?.correo.toLowerCase();
+    const correoSesion = (cuerpo?.user?.email ?? usuario.email)?.toLowerCase();
+    const demostracion =
+      esDemostracion(cuerpo?.user) ||
+      esDemostracion(camposExtra(usuario)) ||
+      (!!correoDemo && correoSesion === correoDemo);
     return {
       funcionarioId: usuario.id,
       segundoFactor: !demostracion && (claims?.aal === 'aal2' || segundoPorAmr(claims?.amr)),
