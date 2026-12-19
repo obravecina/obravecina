@@ -1,0 +1,97 @@
+/* Marco insertable (007 US5): CSS propio, sin fuentes externas (CSP `style-src 'self'`). */
+:root {
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 12px;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #1a1a1a;
+  background: #fff;
+}
+h1 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+h2 {
+  margin: 16px 0 4px;
+  font-size: 1rem;
+}
+p,
+ul {
+  margin: 4px 0;
+}
+[hidden] {
+  display: none !important;
+}
+label {
+  display: block;
+  font-weight: 600;
+}
+select {
+  width: 100%;
+  min-height: 44px;
+  margin: 4px 0 8px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #595959;
+  border-radius: 4px;
+}
+.marco-cuadros img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #e8e8e8;
+}
+.marco-controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.marco-controles button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  color: #1a1a1a;
+  background: #fff;
+  border: 1px solid #595959;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.marco-controles button:disabled {
+  color: #595959;
+  border-color: #8c8c8c;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #0b5d3b;
+  outline-offset: 2px;
+}
+a {
+  color: #0b5d3b;
+  font-weight: 600;
+}
+.marco-enlace {
+  margin-top: 16px;
+}
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

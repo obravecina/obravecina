@@ -10,7 +10,7 @@ const version = async (t: ReturnType<typeof prepararPublica>) =>
   (await t.paginaPublica.leer(CUI))?.version;
 
 describe('T057 frescura de la página pública (fotos)', () => {
-  it('FR-010: aprobar y retirar una foto suben la versión en la misma acción', async () => {
+  it('FR-010, SC-003: aprobar y retirar una foto suben la versión en la misma acción', async () => {
     const t = prepararPublica();
     await t.fotoPublicada(CAP_A);
     expect(await version(t)).toBe(1);

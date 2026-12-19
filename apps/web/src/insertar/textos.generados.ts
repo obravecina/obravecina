@@ -1,0 +1,52 @@
+// Generado por tools/i18n/extraer-insertar.ts desde las claves insertar.* de es.ts y en.ts.
+// No se edita a mano: corre `pnpm i18n:insertar`.
+export const textos = {
+  "es": {
+    "cargando": "Cargando la obra…",
+    "error": "No pudimos cargar la obra. Intenta de nuevo en unos minutos.",
+    "noEncontrada": "No encontramos esta obra",
+    "selectorPunto": "Punto de la obra",
+    "puntoConFotos": "{{punto}} ({{n}} fotos)",
+    "sinFotos": "Todavía no hay fotos de este punto",
+    "animoTitulo": "Cómo se siente el barrio",
+    "pocasOpiniones": "Todavía hay pocas opiniones",
+    "base": "{{base}} opiniones en las últimas {{semanas}} semanas",
+    "promedio": "Promedio: {{valor}} de 5",
+    "temasTitulo": "Lo que más marcan los vecinos",
+    "tema": "{{tema}}: {{cantidad}}",
+    "ultimaRespuesta": "Última respuesta de {{nombre}}",
+    "verObra": "Ver la obra completa",
+    "reproductor.etiqueta": "Time-lapse de {{punto}}",
+    "reproductor.reproducir": "Reproducir",
+    "reproductor.pausar": "Pausar",
+    "reproductor.anterior": "Foto anterior",
+    "reproductor.siguiente": "Foto siguiente",
+    "reproductor.posicion": "Foto {{n}} de {{total}}",
+    "reproductor.movimientoReducido": "Tu dispositivo pide menos movimiento: el time-lapse no se reproduce solo. Usa los botones para recorrerlo.",
+    "reproductor.cuadroAlt": "{{punto}}, {{fecha}}"
+  },
+  "en": {
+    "cargando": "Loading the work…",
+    "error": "We could not load the work. Please try again in a few minutes.",
+    "noEncontrada": "We could not find this work",
+    "selectorPunto": "Work spot",
+    "puntoConFotos": "{{punto}} ({{n}} photos)",
+    "sinFotos": "There are no photos of this spot yet",
+    "animoTitulo": "How the neighborhood feels",
+    "pocasOpiniones": "There are still few opinions",
+    "base": "{{base}} opinions in the last {{semanas}} weeks",
+    "promedio": "Average: {{valor}} out of 5",
+    "temasTitulo": "What neighbors mention most",
+    "tema": "{{tema}}: {{cantidad}}",
+    "ultimaRespuesta": "Latest answer from {{nombre}}",
+    "verObra": "See the full work page",
+    "reproductor.etiqueta": "Time-lapse of {{punto}}",
+    "reproductor.reproducir": "Play",
+    "reproductor.pausar": "Pause",
+    "reproductor.anterior": "Previous photo",
+    "reproductor.siguiente": "Next photo",
+    "reproductor.posicion": "Photo {{n}} of {{total}}",
+    "reproductor.movimientoReducido": "Your device asks for less motion: the time-lapse does not play by itself. Use the buttons to move through it.",
+    "reproductor.cuadroAlt": "{{punto}}, {{fecha}}"
+  }
+} as const;

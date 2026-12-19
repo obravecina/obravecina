@@ -6,8 +6,8 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -p . && vite build",
+    "dev": "pnpm --dir ../.. i18n:insertar && vite",
+    "build": "pnpm --dir ../.. i18n:insertar && tsc -p . && vite build && vite build -c vite.insertar.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc -p ."
   },

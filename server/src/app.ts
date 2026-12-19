@@ -3,6 +3,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crearRutasPanel, type OpcionesPanel } from './rutas/v1/panel.js';
 import { Hono } from 'hono';
+import { numeroVigente } from '@obravecina/domain';
+import type { RepositorioPaginaPublica } from '@obravecina/ports';
+import { conVistaPrevia } from './publica/og.js';
 import { secureHeaders } from 'hono/secure-headers';
 import { problema } from './problema.js';
 import { registrarPedidos, type Registrador } from './middleware/sin-registro-de-cuerpo.js';
@@ -115,16 +118,16 @@ export function crearApp(opciones: OpcionesApp = {}) {
 }
 
 /**
- * Busca y lee el `index.html` compilado de la SPA. Prioriza `static/index.html` respecto a
- * `process.cwd()` (en Lambda, `.amplify/compute/default/static/index.html`), y recurre a rutas
- * relativas a `baseUrl` para ejecuciones locales o desde el monorepo.
+ * Busca y lee un archivo HTML compilado de la web (`index.html` de la SPA, `insertar.html` del
+ * marco). Prioriza `static/` respecto a `process.cwd()` (en Lambda, `.amplify/compute/default/static/`),
+ * y recurre a rutas relativas a `baseUrl` para ejecuciones locales o desde el monorepo.
  */
-export function leerIndiceSpa(baseUrl: string, cwd = process.cwd()): string | undefined {
+function leerHtmlCompilado(nombre: string, baseUrl: string, cwd: string): string | undefined {
   const candidatas = [
-    resolve(cwd, 'static/index.html'),
-    fileURLToPath(new URL('../../../static/index.html', baseUrl)),
-    fileURLToPath(new URL('../../apps/web/dist/index.html', baseUrl)),
-    fileURLToPath(new URL('../../../../../static/index.html', baseUrl)),
+    resolve(cwd, 'static', nombre),
+    fileURLToPath(new URL(`../../../static/${nombre}`, baseUrl)),
+    fileURLToPath(new URL(`../../apps/web/dist/${nombre}`, baseUrl)),
+    fileURLToPath(new URL(`../../../../../static/${nombre}`, baseUrl)),
   ];
   for (const ruta of candidatas) {
     if (existsSync(ruta)) return readFileSync(ruta, 'utf8');
@@ -132,23 +135,87 @@ export function leerIndiceSpa(baseUrl: string, cwd = process.cwd()): string | un
   return undefined;
 }
 
+/** `index.html` compilado de la SPA. */
+export function leerIndiceSpa(baseUrl: string, cwd = process.cwd()): string | undefined {
+  return leerHtmlCompilado('index.html', baseUrl, cwd);
+}
+
+/** `insertar.html` compilado del marco insertable (007 US5). */
+export function leerIndiceInsertar(baseUrl: string, cwd = process.cwd()): string | undefined {
+  return leerHtmlCompilado('insertar.html', baseUrl, cwd);
+}
+
 interface ServidorFetch {
   readonly fetch: (request: Request, env?: unknown) => Response | Promise<Response>;
+}
+
+export interface OpcionesFallbackSpa {
+  /** Con él, `GET /obras/{cui}` lleva `og:*` y `twitter:card` de la instantánea (FR-016). */
+  readonly paginaPublica?: RepositorioPaginaPublica;
+  /** Origen absoluto para `og:image`; sin él, el origen del pedido. */
+  readonly origenPublico?: string;
+  /** `insertar.html`: con él se sirve `/insertar/obras/{cui}` con las cabeceras del marco (D-103). */
+  readonly htmlInsertar?: string;
+}
+
+/**
+ * Cabeceras del marco insertable (contracts/insertar.md). Sin `X-Frame-Options`, COOP, COEP ni
+ * cookies; solo archivos propios y `frame-ancestors *`. La caché sale de `publica.actualizacion_max_min`.
+ */
+function cabecerasMarco(): Record<string, string> {
+  return {
+    'Content-Security-Policy': [
+      "default-src 'none'",
+      "script-src 'self'",
+      "style-src 'self'",
+      "img-src 'self'",
+      "connect-src 'self'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      'frame-ancestors *',
+    ].join('; '),
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+    'Referrer-Policy': 'no-referrer',
+    'Cache-Control': `public, max-age=${numeroVigente('publica.actualizacion_max_min') * 60}`,
+  };
 }
 
 /**
  * Envuelve la API `/api` con un fallback GET/HEAD para rutas de la SPA (p. ej. `/panel/obras`).
  * Toda ruta bajo `/api` o `/health` (incluidas las inexistentes, 404 RFC 9457), los métodos
  * distintos de GET/HEAD y las rutas cuyo último segmento tiene extensión (archivos estáticos
- * faltantes) pasan a `api`.
+ * faltantes) pasan a `api`. `/insertar/obras/{cui}` sirve el marco insertable y `/obras/{cui}`
+ * agrega la vista previa en redes; sin instantánea, sirve el HTML de la SPA sin cambios.
  */
-export function conFallbackSpa(api: ServidorFetch, htmlSpa: string): Hono {
+export function conFallbackSpa(
+  api: ServidorFetch,
+  htmlSpa: string,
+  opciones: OpcionesFallbackSpa = {},
+): Hono {
   const servidor = new Hono();
   const delegar = (c: { req: { raw: Request }; env: unknown }) => api.fetch(c.req.raw, c.env);
   servidor.all('/api', delegar);
   servidor.all('/api/*', delegar);
   servidor.all('/health', delegar);
   servidor.all('/health/*', delegar);
+  const { htmlInsertar, paginaPublica } = opciones;
+  if (htmlInsertar !== undefined) {
+    servidor.get('/insertar/obras/:cui', (c) => c.html(htmlInsertar, 200, cabecerasMarco()));
+  }
+  if (paginaPublica) {
+    servidor.get('/obras/:cui', async (c) => {
+      const cabeceras = { 'Cache-Control': 'no-cache' };
+      try {
+        const fila = await paginaPublica.leer(c.req.param('cui'));
+        if (!fila) return c.html(htmlSpa, 200, cabeceras);
+        const origen = opciones.origenPublico ?? new URL(c.req.url).origin;
+        return c.html(conVistaPrevia(htmlSpa, fila.datos, origen), 200, cabeceras);
+      } catch {
+        // La vista previa es un extra: si el repositorio falla, la página sigue sirviéndose.
+        return c.html(htmlSpa, 200, cabeceras);
+      }
+    });
+  }
   servidor.get('*', (c) => {
     const ultimoSegmento = c.req.path.slice(c.req.path.lastIndexOf('/') + 1);
     if (ultimoSegmento.includes('.')) return api.fetch(c.req.raw, c.env);

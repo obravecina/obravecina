@@ -266,6 +266,28 @@ export function cuadrosDePunto(
   return inst.puntos.find((p) => p.codigo === codigo)?.cuadros;
 }
 
+/**
+ * Punto con el que abre el marco insertable (FR-012, Q5): el pedido si es de la obra; si no, el de
+ * la foto más reciente (o el primero si ninguno tiene fotos). `undefined` si la obra no tiene puntos.
+ */
+export function puntoPorDefecto(
+  inst: InstantaneaPublica,
+  codigo?: string,
+): PuntoPublico | undefined {
+  const pedido = codigo === undefined ? undefined : inst.puntos.find((p) => p.codigo === codigo);
+  if (pedido) return pedido;
+  let mejor: PuntoPublico | undefined;
+  let fechaMejor = -Infinity;
+  for (const p of inst.puntos) {
+    const f = p.cuadros[0] ? Date.parse(p.cuadros[0].capturadaEn) : -Infinity;
+    if (mejor === undefined || f > fechaMejor) {
+      mejor = p;
+      fechaMejor = f;
+    }
+  }
+  return mejor;
+}
+
 export type IdiomaPublico = 'es' | 'en';
 
 /** Texto en un idioma, con la nota de si es una traducción aprobada o el original (FR-005). */

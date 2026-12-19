@@ -40,7 +40,9 @@ jobs:
           pnpm test:docker
       - name: Build del servidor
         run: pnpm --filter @obravecina/server build
-      - name: Humo del servidor (arranca dist/main.js y pide /api/salud)
+      - name: Build de la web (el servidor lee su index.html e insertar.html)
+        run: pnpm --filter @obravecina/web build
+      - name: Humo del servidor (arranca dist/main.js y pide /api/salud, /insertar y la API pública)
         run: bash tests/despliegue/humo-servidor.sh
       - name: Build de la web sin el difuminado falso (con la variable puesta, el peor caso)
         run: |
