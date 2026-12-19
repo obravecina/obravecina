@@ -35,6 +35,25 @@
   MVP el vecino sigue su caso solo con el código y no deja ningún contacto. Los avisos de
   respuesta quedan para el piloto (historia 6).
 
+### Session 2026-12-18
+
+- Q: ¿Cuánto tiempo se conserva el texto de la pregunta y la respuesta de un caso cerrado? → A:
+  `caso.retencion_dias` (por defecto 90) después del cierre; luego se borra el caso completo. Las
+  preguntas frecuentes son un registro aparte y no se tocan.
+- Q: ¿Qué roles del panel pueden abrir los casos de denuncia, acoso o emergencia? → A: Solo
+  administración y moderación. El rol de lectura no los ve, ni siquiera el texto en la cola ni en
+  los conteos con detalle (solo ve totales sin texto).
+- Q: ¿Qué puede hacer un funcionario con una pregunta abusiva, de spam o ajena a la obra? → A:
+  Archivarla con un motivo, que queda en la auditoría. El vecino ve "No podemos responder esta
+  pregunta" con el canal municipal general, y el texto nunca se publica.
+- Q: ¿Qué pasa si el vecino toca "No me sirvió" otra vez, o reacciona tras el cierre? → A: Puede
+  tocarlo en cada respuesta mientras el caso esté abierto. Tras el cierre (manual o automático) el
+  caso es solo lectura: el vecino pregunta de nuevo, con enlace opcional a la pregunta anterior.
+- Q: ¿Qué pasa cuando un caso lleva demasiado tiempo sin respuesta aprobada? → A: El panel lo
+  marca como vencido pasados `caso.respuesta_objetivo_dias` y los casos de emergencia y denuncia
+  salen primero en la cola. El vecino ve "Tu caso sigue en revisión" con la fecha de la última
+  actualización. No hay avisos automáticos ni cierre por falta de respuesta.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Preguntar y recibir un código de caso (Priority: P1)
@@ -184,6 +203,10 @@ IA.
    borrador de la IA y escribe la respuesta.
 3. **Given** un caso con respuesta, **When** el vecino toca "Me sirvió", **Then** el caso se
    cierra.
+4. **Given** un caso con una segunda respuesta, **When** el vecino vuelve a tocar "No me sirvió",
+   **Then** el caso vuelve otra vez a "Atención personal".
+5. **Given** un caso cerrado, **When** el vecino lo abre, **Then** solo puede leerlo y ve la
+   opción de hacer una pregunta nueva.
 
 ---
 
@@ -247,6 +270,13 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   el funcionario ve la marca "idioma no soportado".
 - Una pregunta que no es sobre la obra (por ejemplo, sobre la recolección de basura): el borrador
   sugiere el canal municipal general y el funcionario decide.
+- Una pregunta abusiva, de spam o ajena a la obra: el funcionario la archiva con un motivo; el
+  vecino ve "No podemos responder esta pregunta" con el canal municipal general (FR-027).
+- Un caso sin respuesta aprobada pasado `caso.respuesta_objetivo_dias`: el panel lo marca como
+  vencido y el vecino ve "Tu caso sigue en revisión" con la fecha de la última actualización
+  (FR-029).
+- Un caso cerrado hace más de `caso.retencion_dias` días: se borra completo; el código deja de
+  existir y responde "No encontramos ese caso" (FR-026).
 - Un caso sin reacción del vecino `caso.cierre_sin_reaccion_dias` días después de la respuesta:
   se cierra solo.
 
@@ -279,12 +309,15 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   botones para llamar, antes de cualquier formulario. La pregunta MUST guardarse solo si el
   vecino decide seguir y enviarla, y en ese caso MUST ir a una persona.
 - **FR-010**: Si el vecino marca "No me sirvió", el caso MUST volver al panel como "Atención
-  personal", y la nueva respuesta MUST escribirla una persona sin borrador de la IA.
+  personal", y la nueva respuesta MUST escribirla una persona sin borrador de la IA. El vecino
+  MUST poder marcarlo en cada respuesta mientras el caso esté abierto.
 - **FR-011**: En el MVP, el sistema MUST NOT pedir, aceptar ni guardar correo, celular ni ningún
   otro contacto del vecino. El vecino sigue su caso solo con el código. Los avisos de respuesta
   quedan para el piloto.
 - **FR-012**: Un caso MUST cerrarse cuando el vecino marca "Me sirvió" o
   `caso.cierre_sin_reaccion_dias` días después de la última respuesta sin reacción del vecino.
+  Un caso cerrado MUST ser solo de lectura: el vecino MUST poder hacer una pregunta nueva, con
+  enlace opcional a la anterior, pero MUST NOT poder reabrirlo ni reaccionar.
 - **FR-013**: La pregunta MUST pasar por el filtro de nombres, DNI y teléfonos de la
   especificación 003 antes de guardarse y antes de llegar a la IA.
 - **FR-014**: Cada teléfono MUST poder enviar como máximo `caso.preguntas_por_telefono_dia`
@@ -324,11 +357,31 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   traducción y un funcionario la aprueba antes de publicarla; si no, o sin traducción aprobada, la
   página en inglés la muestra en español con la nota "Published in Spanish".
 
+- **FR-026**: Un caso cerrado (o archivado) MUST borrarse completo (pregunta, respuesta, borradores
+  y marcas) `caso.retencion_dias` días después de su cierre (por defecto 90, en la migración y
+  en el catálogo del principio XIII). Las preguntas frecuentes MUST NOT verse afectadas. Tras el
+  borrado, el código MUST responderse igual que uno inexistente (FR-003).
+- **FR-027**: Un funcionario con rol de moderación o de administración MUST poder archivar una
+  pregunta abusiva, de spam o ajena a la obra, con un motivo obligatorio que queda en la
+  auditoría. El vecino MUST ver "No podemos responder esta pregunta" con el canal municipal
+  general. El texto archivado MUST NOT publicarse ni usarse como pregunta frecuente.
+- **FR-028**: Los casos de denuncia, acoso y emergencia (los marcados como "sensible" o "peligro")
+  MUST poder abrirlos solo los roles de administración y moderación. El rol de lectura MUST ver
+  solo totales sin texto. Esto MUST aplicarse con row-level security y tener pruebas de permisos
+  escritas antes (principio VIII).
+- **FR-029**: El panel MUST marcar como "vencido" todo caso sin respuesta aprobada pasados
+  `caso.respuesta_objetivo_dias` días, y MUST ordenar primero los casos de emergencia y denuncia.
+  El vecino MUST ver "Tu caso sigue en revisión" con la fecha de la última actualización. El
+  sistema MUST NOT enviar avisos ni cerrar un caso por falta de respuesta.
+
 ### Key Entities
 
 - **Caso**: código, obra, botón elegido (emergencia, denuncia o consulta), pregunta filtrada,
   idioma, marca de sensible o de peligro con la barrera que la puso, estado
-  (abierto, en revisión, respondido, atención personal o cerrado), fecha de cierre.
+  (abierto, en revisión, respondido, atención personal, archivado o cerrado), fecha de cierre o
+  archivo con su motivo, fecha de la última actualización, marca de vencido y fecha de borrado
+  (cierre + `caso.retencion_dias`). Solo administración y moderación abren los marcados como
+  sensible o peligro.
 - **Borrador**: texto propuesto por la IA para un caso o un grupo, con la versión del modelo y las
   fuentes usadas. No se muestra al vecino.
 - **Respuesta aprobada**: texto final, quién lo aprobó, si partió de un borrador o lo escribió una
@@ -364,6 +417,9 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
   o menos en el piloto de demostración.
 - **SC-008**: El 100% de las preguntas frecuentes publicadas no contiene el código ni ningún
   vínculo con su caso de origen, y sigue visible después de cerrar ese caso.
+- **SC-009**: El 100% de los casos cerrados o archivados se borra al cumplirse
+  `caso.retencion_dias` y el 100% de los casos sensibles o de peligro es ilegible para el rol de
+  lectura (verificado con pruebas automáticas).
 
 ## Assumptions
 
