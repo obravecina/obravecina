@@ -1,0 +1,611 @@
+{
+  "version": 1,
+  "total": 40,
+  "nota": "Pares de punto y propuesta de demostración con coordenadas sintéticas alrededor de un punto inventado (principio X, SC-003). Duplicado: a menos de 15 m y con menos de 30° de diferencia de rumbo (D-63).",
+  "reglas": {
+    "distanciaMaxM": 15,
+    "rumboMaxGrados": 30
+  },
+  "pares": [
+    {
+      "id": "par00",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.04604,
+        "lng": -77.0428,
+        "rumbo": 0
+      },
+      "propuesta": {
+        "lat": -12.046031,
+        "lng": -77.0428,
+        "rumbo": 0
+      }
+    },
+    {
+      "id": "par01",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.046019,
+        "lng": -77.042507,
+        "rumbo": 47
+      },
+      "propuesta": {
+        "lat": -12.046019,
+        "lng": -77.042479,
+        "rumbo": 52
+      }
+    },
+    {
+      "id": "par02",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.046236,
+        "lng": -77.042217,
+        "rumbo": 94
+      },
+      "propuesta": {
+        "lat": -12.046281,
+        "lng": -77.042219,
+        "rumbo": 104
+      }
+    },
+    {
+      "id": "par03",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.046655,
+        "lng": -77.042122,
+        "rumbo": 141
+      },
+      "propuesta": {
+        "lat": -12.046652,
+        "lng": -77.042186,
+        "rumbo": 153
+      }
+    },
+    {
+      "id": "par04",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.047102,
+        "lng": -77.042352,
+        "rumbo": 188
+      },
+      "propuesta": {
+        "lat": -12.047021,
+        "lng": -77.042346,
+        "rumbo": 203
+      }
+    },
+    {
+      "id": "par05",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.047341,
+        "lng": -77.042884,
+        "rumbo": 235
+      },
+      "propuesta": {
+        "lat": -12.04735,
+        "lng": -77.042783,
+        "rumbo": 253
+      }
+    },
+    {
+      "id": "par06",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.047189,
+        "lng": -77.043526,
+        "rumbo": 282
+      },
+      "propuesta": {
+        "lat": -12.047296,
+        "lng": -77.043538,
+        "rumbo": 302
+      }
+    },
+    {
+      "id": "par07",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.046625,
+        "lng": -77.043983,
+        "rumbo": 329
+      },
+      "propuesta": {
+        "lat": -12.046611,
+        "lng": -77.044102,
+        "rumbo": 351
+      }
+    },
+    {
+      "id": "par08",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.045832,
+        "lng": -77.04399,
+        "rumbo": 16
+      },
+      "propuesta": {
+        "lat": -12.045707,
+        "lng": -77.043972,
+        "rumbo": 41
+      }
+    },
+    {
+      "id": "par09",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.045142,
+        "lng": -77.043455,
+        "rumbo": 63
+      },
+      "propuesta": {
+        "lat": -12.045148,
+        "lng": -77.043419,
+        "rumbo": 36
+      }
+    },
+    {
+      "id": "par10",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.044894,
+        "lng": -77.042529,
+        "rumbo": 110
+      },
+      "propuesta": {
+        "lat": -12.044965,
+        "lng": -77.042542,
+        "rumbo": 86
+      }
+    },
+    {
+      "id": "par11",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.045278,
+        "lng": -77.041569,
+        "rumbo": 157
+      },
+      "propuesta": {
+        "lat": -12.045268,
+        "lng": -77.041623,
+        "rumbo": 185
+      }
+    },
+    {
+      "id": "par12",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.046216,
+        "lng": -77.041008,
+        "rumbo": 204
+      },
+      "propuesta": {
+        "lat": -12.046198,
+        "lng": -77.041004,
+        "rumbo": 196
+      }
+    },
+    {
+      "id": "par13",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.047368,
+        "lng": -77.041153,
+        "rumbo": 251
+      },
+      "propuesta": {
+        "lat": -12.047388,
+        "lng": -77.041063,
+        "rumbo": 260
+      }
+    },
+    {
+      "id": "par14",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.048251,
+        "lng": -77.042035,
+        "rumbo": 298
+      },
+      "propuesta": {
+        "lat": -12.048255,
+        "lng": -77.042036,
+        "rumbo": 301
+      }
+    },
+    {
+      "id": "par15",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.048441,
+        "lng": -77.043359,
+        "rumbo": 345
+      },
+      "propuesta": {
+        "lat": -12.048412,
+        "lng": -77.04347,
+        "rumbo": 319
+      }
+    },
+    {
+      "id": "par16",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.047773,
+        "lng": -77.044597,
+        "rumbo": 32
+      },
+      "propuesta": {
+        "lat": -12.047656,
+        "lng": -77.044563,
+        "rumbo": 59
+      }
+    },
+    {
+      "id": "par17",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.046441,
+        "lng": -77.0452,
+        "rumbo": 79
+      },
+      "propuesta": {
+        "lat": -12.046466,
+        "lng": -77.045116,
+        "rumbo": 77
+      }
+    },
+    {
+      "id": "par18",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.044952,
+        "lng": -77.044838,
+        "rumbo": 126
+      },
+      "propuesta": {
+        "lat": -12.045016,
+        "lng": -77.044859,
+        "rumbo": 147
+      }
+    },
+    {
+      "id": "par19",
+      "duplicado": true,
+      "nota": "mismo lugar y mismo sentido",
+      "punto": {
+        "lat": -12.043932,
+        "lng": -77.043572,
+        "rumbo": 173
+      },
+      "propuesta": {
+        "lat": -12.043922,
+        "lng": -77.043602,
+        "rumbo": 154
+      }
+    },
+    {
+      "id": "par20",
+      "duplicado": false,
+      "nota": "cerca pero mirando al otro lado",
+      "punto": {
+        "lat": -12.043865,
+        "lng": -77.041856,
+        "rumbo": 220
+      },
+      "propuesta": {
+        "lat": -12.043848,
+        "lng": -77.04185,
+        "rumbo": 310
+      }
+    },
+    {
+      "id": "par21",
+      "duplicado": false,
+      "nota": "cerca pero mirando al otro lado",
+      "punto": {
+        "lat": -12.044867,
+        "lng": -77.040386,
+        "rumbo": 267
+      },
+      "propuesta": {
+        "lat": -12.044883,
+        "lng": -77.040343,
+        "rumbo": 87
+      }
+    },
+    {
+      "id": "par22",
+      "duplicado": false,
+      "nota": "cerca pero con rumbo distinto",
+      "punto": {
+        "lat": -12.046604,
+        "lng": -77.03981,
+        "rumbo": 314
+      },
+      "propuesta": {
+        "lat": -12.046671,
+        "lng": -77.039838,
+        "rumbo": 359
+      }
+    },
+    {
+      "id": "par23",
+      "duplicado": false,
+      "nota": "cerca pero con rumbo distinto",
+      "punto": {
+        "lat": -12.0484,
+        "lng": -77.040447,
+        "rumbo": 1
+      },
+      "propuesta": {
+        "lat": -12.048358,
+        "lng": -77.040549,
+        "rumbo": 61
+      }
+    },
+    {
+      "id": "par24",
+      "duplicado": false,
+      "nota": "mismo rumbo pero a 20 m",
+      "punto": {
+        "lat": -12.049496,
+        "lng": -77.042127,
+        "rumbo": 48
+      },
+      "propuesta": {
+        "lat": -12.049332,
+        "lng": -77.042052,
+        "rumbo": 48
+      }
+    },
+    {
+      "id": "par25",
+      "duplicado": false,
+      "nota": "mismo rumbo pero a 25 m",
+      "punto": {
+        "lat": -12.049375,
+        "lng": -77.044219,
+        "rumbo": 95
+      },
+      "propuesta": {
+        "lat": -12.04947,
+        "lng": -77.044011,
+        "rumbo": 100
+      }
+    },
+    {
+      "id": "par26",
+      "duplicado": false,
+      "nota": "mismo rumbo pero a 30 m",
+      "punto": {
+        "lat": -12.047996,
+        "lng": -77.045869,
+        "rumbo": 142
+      },
+      "propuesta": {
+        "lat": -12.048238,
+        "lng": -77.04599,
+        "rumbo": 152
+      }
+    },
+    {
+      "id": "par27",
+      "duplicado": false,
+      "nota": "mismo rumbo pero a 40 m",
+      "punto": {
+        "lat": -12.04585,
+        "lng": -77.046351,
+        "rumbo": 189
+      },
+      "propuesta": {
+        "lat": -12.045687,
+        "lng": -77.046679,
+        "rumbo": 179
+      }
+    },
+    {
+      "id": "par28",
+      "duplicado": false,
+      "nota": "mismo rumbo, otro lado de la obra",
+      "punto": {
+        "lat": -12.043786,
+        "lng": -77.045381,
+        "rumbo": 236
+      },
+      "propuesta": {
+        "lat": -12.04331,
+        "lng": -77.045122,
+        "rumbo": 236
+      }
+    },
+    {
+      "id": "par29",
+      "duplicado": false,
+      "nota": "mismo rumbo, otro lado de la obra",
+      "punto": {
+        "lat": -12.042678,
+        "lng": -77.043267,
+        "rumbo": 283
+      },
+      "propuesta": {
+        "lat": -12.043201,
+        "lng": -77.042302,
+        "rumbo": 283
+      }
+    },
+    {
+      "id": "par30",
+      "duplicado": false,
+      "nota": "justo fuera de la distancia",
+      "punto": {
+        "lat": -12.043051,
+        "lng": -77.040823,
+        "rumbo": 330
+      },
+      "propuesta": {
+        "lat": -12.043176,
+        "lng": -77.040897,
+        "rumbo": 330
+      }
+    },
+    {
+      "id": "par31",
+      "duplicado": false,
+      "nota": "justo fuera de la distancia",
+      "punto": {
+        "lat": -12.044843,
+        "lng": -77.03905,
+        "rumbo": 17
+      },
+      "propuesta": {
+        "lat": -12.04476,
+        "lng": -77.039192,
+        "rumbo": 29
+      }
+    },
+    {
+      "id": "par32",
+      "duplicado": false,
+      "nota": "justo fuera del rumbo",
+      "punto": {
+        "lat": -12.047392,
+        "lng": -77.038731,
+        "rumbo": 64
+      },
+      "propuesta": {
+        "lat": -12.047369,
+        "lng": -77.038716,
+        "rumbo": 99
+      }
+    },
+    {
+      "id": "par33",
+      "duplicado": false,
+      "nota": "justo fuera del rumbo",
+      "punto": {
+        "lat": -12.049678,
+        "lng": -77.040086,
+        "rumbo": 111
+      },
+      "propuesta": {
+        "lat": -12.049707,
+        "lng": -77.04004,
+        "rumbo": 151
+      }
+    },
+    {
+      "id": "par34",
+      "duplicado": false,
+      "nota": "justo fuera del rumbo",
+      "punto": {
+        "lat": -12.050732,
+        "lng": -77.042645,
+        "rumbo": 158
+      },
+      "propuesta": {
+        "lat": -12.050807,
+        "lng": -77.042696,
+        "rumbo": 125
+      }
+    },
+    {
+      "id": "par35",
+      "duplicado": false,
+      "nota": "lejos y con otro rumbo",
+      "punto": {
+        "lat": -12.050047,
+        "lng": -77.045411,
+        "rumbo": 205
+      },
+      "propuesta": {
+        "lat": -12.049015,
+        "lng": -77.046918,
+        "rumbo": 295
+      }
+    },
+    {
+      "id": "par36",
+      "duplicado": false,
+      "nota": "lejos y con otro rumbo",
+      "punto": {
+        "lat": -12.047812,
+        "lng": -77.047243,
+        "rumbo": 252
+      },
+      "propuesta": {
+        "lat": -12.045629,
+        "lng": -77.045621,
+        "rumbo": 72
+      }
+    },
+    {
+      "id": "par37",
+      "duplicado": false,
+      "nota": "lejos y con otro rumbo",
+      "punto": {
+        "lat": -12.044875,
+        "lng": -77.04733,
+        "rumbo": 299
+      },
+      "propuesta": {
+        "lat": -12.045146,
+        "lng": -77.046963,
+        "rumbo": 59
+      }
+    },
+    {
+      "id": "par38",
+      "duplicado": false,
+      "nota": "lejos y con otro rumbo",
+      "punto": {
+        "lat": -12.042419,
+        "lng": -77.045546,
+        "rumbo": 346
+      },
+      "propuesta": {
+        "lat": -12.042575,
+        "lng": -77.045671,
+        "rumbo": 301
+      }
+    },
+    {
+      "id": "par39",
+      "duplicado": false,
+      "nota": "lejos y con otro rumbo",
+      "punto": {
+        "lat": -12.041487,
+        "lng": -77.042537,
+        "rumbo": 33
+      },
+      "propuesta": {
+        "lat": -12.041289,
+        "lng": -77.042787,
+        "rumbo": 183
+      }
+    }
+  ]
+}

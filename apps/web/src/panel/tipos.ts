@@ -158,3 +158,43 @@ export type ErrorPanelWeb =
   | 'traduccion_no_disponible'
   | 'traduccion_fallida'
   | 'ya_publicada';
+
+/** Una propuesta de la cola del panel (005; contracts/propuestas.openapi.yaml `ColaPropuestas`). */
+export interface PropuestaColaWeb {
+  readonly id: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly rumbo: number;
+  readonly rumboOrigen: 'brujula' | 'mapa';
+  readonly motivo: string;
+  readonly fotoUrl?: string;
+  readonly creadaEn: string;
+  readonly duplicadoDe?: { readonly tipo: 'punto' | 'propuesta'; readonly id: string };
+  readonly areaNoCumple?: 'dentro' | 'lejos';
+  readonly motivoSugerido?: string;
+  readonly atrasada: boolean;
+  readonly porVencer?: string;
+  readonly fotoVencida: boolean;
+  readonly distanciaBordeM?: number;
+  readonly dentroDeLaObra?: boolean;
+}
+
+export interface PuntoActivoWeb {
+  readonly id: string;
+  readonly codigo: string;
+  readonly nombrePublico: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly rumbo: number;
+}
+
+export interface ColaPropuestasWeb {
+  readonly maximo: number;
+  readonly puntosActivos: readonly PuntoActivoWeb[];
+  readonly puntosInactivos?: readonly {
+    readonly id: string;
+    readonly codigo: string;
+    readonly nombrePublico: string;
+  }[];
+  readonly propuestas: readonly PropuestaColaWeb[];
+}

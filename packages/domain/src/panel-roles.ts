@@ -39,3 +39,13 @@ export function puedeConsultarAuditoria(rol: RolPanel): boolean {
 export function puedeAdministrar(rol: RolPanel): boolean {
   return rol === 'administracion';
 }
+
+/** Aprobar, ajustar, fusionar, rechazar y desactivar puntos: moderación y administración (005 FR-006). */
+export function puedeDecidirPropuesta(rol: RolPanel): boolean {
+  return rol === 'moderacion' || rol === 'administracion';
+}
+
+/** El máximo de puntos activos de una obra lo cambia solo administración (005 FR-026). */
+export function puedeCambiarMaximoPuntos(rol: RolPanel): boolean {
+  return rol === 'administracion';
+}

@@ -2,9 +2,9 @@
 -- No editar a mano (principio XIII; 001/research.md D-17).
 
 begin;
-select plan(42);
+select plan(51);
 
-select is((select count(*)::int from public.parametros_defecto), 37,
+select is((select count(*)::int from public.parametros_defecto), 46,
   'parametros_defecto tiene exactamente las claves del catálogo');
 select is(public.parametro_vigente('no.existe'), null::jsonb, 'una clave desconocida no tiene valor');
 
@@ -30,6 +30,7 @@ select is(public.parametro_vigente('fotos.cuarentena_max_dias'), '14'::jsonb, 'f
 select is(public.parametro_vigente('ia.modelo_bedrock'), '"us.amazon.nova-2-lite-v1:0"'::jsonb, 'ia.modelo_bedrock: defecto del catálogo');
 select is(public.parametro_vigente('ia.modelo_vertex'), '"gemini-3.1-flash-lite"'::jsonb, 'ia.modelo_vertex: defecto del catálogo');
 select is(public.parametro_vigente('ia.tiempo_max_s'), '30'::jsonb, 'ia.tiempo_max_s: defecto del catálogo');
+select is(public.parametro_vigente('obra.puntos_max_activos'), '12'::jsonb, 'obra.puntos_max_activos: defecto del catálogo');
 select is(public.parametro_vigente('opinion.comentario_max_caracteres'), '280'::jsonb, 'opinion.comentario_max_caracteres: defecto del catálogo');
 select is(public.parametro_vigente('opinion.coordinadas_max_redes'), '3'::jsonb, 'opinion.coordinadas_max_redes: defecto del catálogo');
 select is(public.parametro_vigente('opinion.coordinadas_max_telefonos'), '5'::jsonb, 'opinion.coordinadas_max_telefonos: defecto del catálogo');
@@ -45,6 +46,14 @@ select is(public.parametro_vigente('panel.punto_sin_fotos_dias'), '14'::jsonb, '
 select is(public.parametro_vigente('panel.respuesta_max_caracteres'), '1000'::jsonb, 'panel.respuesta_max_caracteres: defecto del catálogo');
 select is(public.parametro_vigente('panel.sesion_inactividad_min'), '30'::jsonb, 'panel.sesion_inactividad_min: defecto del catálogo');
 select is(public.parametro_vigente('panel.sesion_max_horas'), '12'::jsonb, 'panel.sesion_max_horas: defecto del catálogo');
+select is(public.parametro_vigente('propuesta.atrasada_dias'), '7'::jsonb, 'propuesta.atrasada_dias: defecto del catálogo');
+select is(public.parametro_vigente('propuesta.codigo_consulta_dias'), '90'::jsonb, 'propuesta.codigo_consulta_dias: defecto del catálogo');
+select is(public.parametro_vigente('propuesta.cupo_retencion_semanas'), '2'::jsonb, 'propuesta.cupo_retencion_semanas: defecto del catálogo');
+select is(public.parametro_vigente('propuesta.distancia_max_m'), '300'::jsonb, 'propuesta.distancia_max_m: defecto del catálogo');
+select is(public.parametro_vigente('propuesta.duplicado_distancia_m'), '15'::jsonb, 'propuesta.duplicado_distancia_m: defecto del catálogo');
+select is(public.parametro_vigente('propuesta.duplicado_rumbo_grados'), '30'::jsonb, 'propuesta.duplicado_rumbo_grados: defecto del catálogo');
+select is(public.parametro_vigente('propuesta.motivo_max_caracteres'), '200'::jsonb, 'propuesta.motivo_max_caracteres: defecto del catálogo');
+select is(public.parametro_vigente('propuesta.por_telefono_obra_semana'), '1'::jsonb, 'propuesta.por_telefono_obra_semana: defecto del catálogo');
 
 set local role anon;
 select is(public.parametro_vigente('auditoria.conservacion_anios'), '5'::jsonb,

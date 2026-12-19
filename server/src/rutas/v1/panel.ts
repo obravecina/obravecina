@@ -27,6 +27,7 @@ import {
   type PerfilPanel,
   type Reloj,
   type RepositorioPanel,
+  type RepositorioPropuestasPanel,
   type RepositorioResultados,
   type RepositorioTemas,
   type RespuestaPanelDatos,
@@ -43,6 +44,7 @@ import {
 } from '../../middleware/segundo-factor.js';
 import { sinRegistroDeCuerpo } from '../../middleware/sin-registro-de-cuerpo.js';
 import { problema } from '../../problema.js';
+import { registrarRutasPropuestasPanel } from './panel.propuestas.js';
 import { esUuid } from './validacion.js';
 
 const DIA_MS = 86_400_000;
@@ -55,6 +57,8 @@ export interface OpcionesPanel {
   readonly origen?: OrigenPedido;
   readonly resultados?: RepositorioResultados;
   readonly temas?: RepositorioTemas;
+  /** Cola y decisiones de propuestas de punto (005). Sin él, esas rutas no existen. */
+  readonly propuestas?: RepositorioPropuestasPanel;
   /**
    * IA que propone la versión en inglés de una respuesta (D-53). Sin ella, la traducción no
    * está disponible y el resto del panel sigue igual.
@@ -301,6 +305,13 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
   });
 
   app.use('*', exigirSegundoFactor(opciones));
+  if (opciones.propuestas)
+    registrarRutasPropuestasPanel(app, {
+      datos,
+      propuestas: opciones.propuestas,
+      reloj,
+      ...(opciones.almacen && { almacen: opciones.almacen }),
+    });
   app.get('/sesion', (c) => c.json(publica(c.get('perfil'), c.get('sesion'), reloj.ahora())));
   app.get('/obras', async (c) => {
     const actor = c.get('perfil');

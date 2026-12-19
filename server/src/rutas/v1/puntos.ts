@@ -20,7 +20,11 @@ async function puntoPublico(ficha: FichaPunto, almacen: AlmacenFotos) {
     inclinacionRef: ficha.inclinacionRef,
     estado: ficha.estado,
     siluetaUrl,
-    obra: { nombre: ficha.obraNombre, estado: ficha.obraEstado },
+    obra: {
+      nombre: ficha.obraNombre,
+      estado: ficha.obraEstado,
+      ...(ficha.obraCui !== undefined && { cui: ficha.obraCui }),
+    },
     ...(ficha.municipalidadId !== undefined && { municipalidadId: ficha.municipalidadId }),
     parametros: {
       esperaGpsS: numeroVigente('captura.espera_gps_s'),

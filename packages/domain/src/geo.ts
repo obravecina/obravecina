@@ -107,3 +107,75 @@ export function desplazar(origen: Coordenada, direccion: number, metros: number)
     );
   return { lat: aGrados(lat2), lng: ((aGrados(lng2) + 540) % 360) - 180 };
 }
+
+/** Anillo GeoJSON: pares `[lng, lat]`; el primero y el último son iguales. */
+export type AnilloGeoJson = readonly (readonly [number, number])[];
+/** Área de una obra (GeoJSON `Polygon` o `MultiPolygon`), como la guarda `obras.area` (D-60). */
+export type AreaGeoJson =
+  | { readonly type: 'Polygon'; readonly coordinates: readonly AnilloGeoJson[] }
+  | { readonly type: 'MultiPolygon'; readonly coordinates: readonly (readonly AnilloGeoJson[])[] };
+
+function poligonos(area: AreaGeoJson): readonly (readonly AnilloGeoJson[])[] {
+  return area.type === 'Polygon' ? [area.coordinates] : area.coordinates;
+}
+
+function dentroDelAnillo(c: Coordenada, anillo: AnilloGeoJson): boolean {
+  let dentro = false;
+  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+    const [xi = 0, yi = 0] = anillo[i] ?? [];
+    const [xj = 0, yj = 0] = anillo[j] ?? [];
+    if (yi > c.lat !== yj > c.lat && c.lng < ((xj - xi) * (c.lat - yi)) / (yj - yi) + xi)
+      dentro = !dentro;
+  }
+  return dentro;
+}
+
+/** Distancia en metros de `c` al segmento `a`-`b`, en una proyección local equirectangular. */
+function distanciaASegmentoM(c: Coordenada, a: readonly number[], b: readonly number[]): number {
+  const kLat = (Math.PI / 180) * RADIO_TIERRA_M;
+  const kLng = kLat * Math.cos(aRadianes(c.lat));
+  const ax = ((a[0] ?? 0) - c.lng) * kLng;
+  const ay = ((a[1] ?? 0) - c.lat) * kLat;
+  const bx = ((b[0] ?? 0) - c.lng) * kLng;
+  const by = ((b[1] ?? 0) - c.lat) * kLat;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const largo2 = dx * dx + dy * dy;
+  const t = largo2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / largo2));
+  return Math.hypot(ax + t * dx, ay + t * dy);
+}
+
+function areaValida(area: AreaGeoJson): boolean {
+  return poligonos(area).every((p) => p.length > 0 && p.every((anillo) => anillo.length >= 4));
+}
+
+/**
+ * Si la coordenada está dentro del área (D-60). Los huecos cuentan como fuera, como manda GeoJSON,
+ * y el borde cuenta como dentro. Con una coordenada o un área inválidas devuelve `false`.
+ */
+export function dentroDelArea(c: Coordenada, area: AreaGeoJson): boolean {
+  if (!esCoordenadaValida(c) || !areaValida(area)) return false;
+  for (const [exterior, ...huecos] of poligonos(area)) {
+    if (!exterior || !dentroDelAnillo(c, exterior)) continue;
+    if (!huecos.some((h) => dentroDelAnillo(c, h))) return true;
+  }
+  // El borde exacto cuenta como dentro.
+  return distanciaAlBordeM(c, area) === 0;
+}
+
+/**
+ * Distancia mínima en metros de la coordenada al borde del área, por dentro o por fuera (D-60).
+ * Con valores inválidos devuelve `Infinity`: nunca acerca un punto por error.
+ */
+export function distanciaAlBordeM(c: Coordenada, area: AreaGeoJson): number {
+  if (!esCoordenadaValida(c) || !areaValida(area)) return Number.POSITIVE_INFINITY;
+  let minima = Number.POSITIVE_INFINITY;
+  for (const poligono of poligonos(area))
+    for (const anillo of poligono)
+      for (let i = 0; i + 1 < anillo.length; i++) {
+        const a = anillo[i];
+        const b = anillo[i + 1];
+        if (a && b) minima = Math.min(minima, distanciaASegmentoM(c, a, b));
+      }
+  return minima;
+}

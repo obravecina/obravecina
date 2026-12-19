@@ -1,4 +1,23 @@
 import type {
+  AreaPorRevisar,
+  CapturaDePropuesta,
+  FotoPropuestaVencida,
+  CandidatoDuplicado,
+  DecisionPropuesta,
+  MarcaDePropuesta,
+  NuevaPropuesta,
+  ObraParaProponer,
+  PropuestaReservada,
+  RepositorioPropuestas,
+  ResultadoConfirmacionPropuesta,
+  EstadoPropuestaPorCodigo,
+  MaximoPuntos,
+  NuevoPuntoDePropuesta,
+  PropuestaPanel,
+  RepositorioPropuestasPanel,
+  ResultadoAltaPunto,
+  ResultadoCambioMaximo,
+  ResultadoEstadoPunto,
   ActividadPanel,
   ActorPanel,
   CambioRol,
@@ -153,7 +172,7 @@ function aPunto(f: FilaPunto): PuntoFoto {
 }
 
 const COLUMNAS_FICHA =
-  'codigo, nombre_publico, lat, lng, radio_m, rumbo_ref, inclinacion_ref, estado, obra_nombre, obra_estado, silueta_objeto, municipalidad_id';
+  'codigo, nombre_publico, lat, lng, radio_m, rumbo_ref, inclinacion_ref, estado, obra_nombre, obra_estado, silueta_objeto, municipalidad_id, obra_cui';
 
 interface FilaFicha {
   codigo: string;
@@ -168,6 +187,7 @@ interface FilaFicha {
   obra_estado: FichaPunto['obraEstado'];
   silueta_objeto: string | null;
   municipalidad_id?: string | null;
+  obra_cui?: string | null;
 }
 
 function aFicha(f: FilaFicha): FichaPunto {
@@ -184,6 +204,7 @@ function aFicha(f: FilaFicha): FichaPunto {
     obraEstado: f.obra_estado,
     siluetaObjeto: f.silueta_objeto,
     ...(f.municipalidad_id ? { municipalidadId: f.municipalidad_id } : {}),
+    ...(f.obra_cui ? { obraCui: f.obra_cui } : {}),
   };
 }
 
@@ -1731,4 +1752,717 @@ function columnasDeCambios(c: CambiosRespuestaPanel): Record<string, unknown> {
     ...(c.citaFragmento !== undefined && { cita_fragmento: c.citaFragmento }),
     ...(c.capturaId !== undefined && { captura_id: c.capturaId }),
   };
+}
+
+const COLUMNAS_PROPUESTA =
+  'id,obra_id,municipalidad_id,estado,lat,lng,rumbo,rumbo_origen,inclinacion,motivo_vecino,capturada_en,objeto,foto_estado,duplicado_punto_id,duplicado_punto_nombre,duplicado_propuesta_id,area_revisar,area_no_cumple,motivo_rechazo,punto_id,ajustada,decidida_por,decidida_en,archivada_en,creada_en,atrasada_dias,nota_rechazo_max';
+
+interface FilaPropuesta {
+  id: string;
+  obra_id: string;
+  municipalidad_id: string;
+  estado: PropuestaPanel['estado'];
+  lat: string | number | null;
+  lng: string | number | null;
+  rumbo: number | null;
+  rumbo_origen: 'brujula' | 'mapa';
+  inclinacion: number | null;
+  motivo_vecino: string | null;
+  capturada_en: string;
+  objeto: string | null;
+  foto_estado: PropuestaPanel['fotoEstado'];
+  duplicado_punto_id: string | null;
+  duplicado_punto_nombre: string | null;
+  duplicado_propuesta_id: string | null;
+  area_revisar: boolean;
+  area_no_cumple: 'dentro' | 'lejos' | null;
+  motivo_rechazo: string | null;
+  punto_id: string | null;
+  ajustada: boolean;
+  decidida_por: string | null;
+  decidida_en: string | null;
+  archivada_en: string | null;
+  creada_en: string;
+  atrasada_dias: number;
+  nota_rechazo_max: number;
+}
+
+function aPropuesta(f: FilaPropuesta): PropuestaPanel {
+  return {
+    id: f.id,
+    obraId: f.obra_id,
+    municipalidadId: f.municipalidad_id,
+    estado: f.estado,
+    lat: f.lat === null ? null : Number(f.lat),
+    lng: f.lng === null ? null : Number(f.lng),
+    rumbo: f.rumbo,
+    rumboOrigen: f.rumbo_origen,
+    inclinacion: f.inclinacion,
+    motivoVecino: f.motivo_vecino,
+    capturadaEn: new Date(f.capturada_en),
+    objeto: f.objeto,
+    fotoEstado: f.foto_estado,
+    duplicadoPuntoId: f.duplicado_punto_id,
+    duplicadoPuntoNombre: f.duplicado_punto_nombre,
+    duplicadoPropuestaId: f.duplicado_propuesta_id,
+    areaRevisar: Boolean(f.area_revisar),
+    areaNoCumple: f.area_no_cumple,
+    motivoRechazo: f.motivo_rechazo,
+    puntoId: f.punto_id,
+    ajustada: Boolean(f.ajustada),
+    decididaPor: f.decidida_por,
+    decididaEn: f.decidida_en ? new Date(f.decidida_en) : null,
+    archivadaEn: f.archivada_en ? new Date(f.archivada_en) : null,
+    creadaEn: new Date(f.creada_en),
+    atrasadaDias: Number(f.atrasada_dias),
+    notaRechazoMax: Number(f.nota_rechazo_max),
+  };
+}
+
+const CHECK_VIOLATION = '23514';
+
+/**
+ * Propuestas, puntos y máximo sobre la Data API de Amplify (005). Las decisiones, los puntos y el
+ * máximo van con la credencial del funcionario (D-64); la cola, el cupo y la consulta por código,
+ * como servicio. Los disparadores de la base hacen cumplir el máximo y las transiciones.
+ */
+export class RepositorioPropuestasAmplify implements RepositorioPropuestasPanel {
+  readonly #cliente: ClienteServicio;
+  readonly #opciones: OpcionesBackendAmplify;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#opciones = opciones;
+    this.#cliente = crearClienteServicio(opciones);
+  }
+  #clienteActor(actor: ActorPanel) {
+    const clave = this.#opciones.clavePublicable;
+    if (!clave || !actor.credencial) {
+      throw new ErrorDatos('credencial del funcionario', '401');
+    }
+    const token = actor.credencial;
+    return createClient(this.#opciones.urlBackend, clave, {
+      webTokenProvider: () => token,
+      ...(this.#opciones.fetch && { global: { fetch: this.#opciones.fetch } }),
+    });
+  }
+  async colaPropuestas(municipalidadId: string, obraId: string) {
+    const { data, error } = await this.#cliente
+      .from('v_panel_propuestas')
+      .select(COLUMNAS_PROPUESTA)
+      .eq('municipalidad_id', municipalidadId)
+      .eq('obra_id', obraId)
+      .eq('estado', 'en_revision')
+      .order('creada_en', { ascending: true });
+    if (error) throw new ErrorDatos('cola de propuestas', error.code);
+    return ((data ?? []) as unknown as FilaPropuesta[]).map(aPropuesta);
+  }
+  async propuestaParaDecidir(municipalidadId: string, propuestaId: string) {
+    const { data, error } = await this.#cliente
+      .from('v_panel_propuestas')
+      .select(COLUMNAS_PROPUESTA)
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', propuestaId)
+      .maybeSingle<FilaPropuesta>();
+    if (error) throw new ErrorDatos('propuesta', error.code);
+    return data ? aPropuesta(data) : null;
+  }
+  async contextoObra(municipalidadId: string, obraId: string) {
+    const { data: obra, error } = await this.#cliente
+      .from('obras')
+      .select('area')
+      .eq('id', obraId)
+      .eq('municipalidad_id', municipalidadId)
+      .maybeSingle<{ area: unknown }>();
+    if (error) throw new ErrorDatos('obra', error.code);
+    if (!obra) return null;
+    const { data: distancia, error: errDist } = await this.#cliente.rpc('parametro_vigente', {
+      p_clave: 'propuesta.distancia_max_m',
+      p_municipalidad: municipalidadId,
+      p_obra: obraId,
+    });
+    if (errDist) throw new ErrorDatos('distancia máxima', errDist.code);
+    const { data: puntos, error: errPuntos } = await this.#cliente
+      .from('puntos_foto')
+      .select('id,codigo,nombre_publico,lat,lng,rumbo_ref,estado')
+      .eq('obra_id', obraId)
+      .order('codigo', { ascending: true });
+    if (errPuntos) throw new ErrorDatos('puntos de la obra', errPuntos.code);
+    return {
+      area: obra.area ?? null,
+      distanciaMaxM: Number(distancia),
+      puntos: (
+        (puntos ?? []) as unknown as {
+          id: string;
+          codigo: string;
+          nombre_publico: string;
+          lat: string | number;
+          lng: string | number;
+          rumbo_ref: number;
+          estado: 'activo' | 'inactivo';
+        }[]
+      ).map((f) => ({
+        id: f.id,
+        codigo: f.codigo,
+        nombrePublico: f.nombre_publico,
+        lat: Number(f.lat),
+        lng: Number(f.lng),
+        rumbo: f.rumbo_ref,
+        estado: f.estado,
+      })),
+    };
+  }
+  async crearCapturaDePropuesta(actor: ActorPanel, c: CapturaDePropuesta): Promise<void> {
+    const { error } = await this.#clienteActor(actor).from('capturas').insert({
+      id: c.id,
+      punto_id: c.puntoId,
+      propuesta_id: c.propuestaId,
+      origen: 'propuesta',
+      estado: 'revisada',
+      capturada_en: c.capturadaEn.toISOString(),
+      enviada_en: c.enviadaEn.toISOString(),
+      revisada_en: c.revisadaEn.toISOString(),
+      modo_guia: 'sin_silueta',
+      objeto: c.objeto,
+    });
+    if (error) throw new ErrorDatos('captura de la propuesta', error.code);
+  }
+  async fijarAreaNoCumple(propuestaId: string, valor: 'dentro' | 'lejos' | null): Promise<void> {
+    const { error } = await this.#cliente
+      .from('propuestas_punto')
+      .update({ area_no_cumple: valor, area_revisar: false })
+      .eq('id', propuestaId);
+    if (error) throw new ErrorDatos('el área de la propuesta', error.code);
+  }
+  async crearPunto(actor: ActorPanel, punto: NuevoPuntoDePropuesta): Promise<ResultadoAltaPunto> {
+    const { error } = await this.#clienteActor(actor).from('puntos_foto').insert({
+      id: punto.id,
+      obra_id: punto.obraId,
+      codigo: punto.codigo,
+      nombre_publico: punto.nombrePublico,
+      lat: punto.lat,
+      lng: punto.lng,
+      radio_m: punto.radioM,
+      rumbo_ref: punto.rumboRef,
+      inclinacion_ref: punto.inclinacionRef,
+      estado: 'activo',
+    });
+    if (!error) return 'creado';
+    if (error.code === CHECK_VIOLATION) return 'obra_en_maximo';
+    throw new ErrorDatos('alta de punto', error.code);
+  }
+  async decidirPropuesta(actor: ActorPanel, propuestaId: string, d: DecisionPropuesta) {
+    const { data, error } = await this.#clienteActor(actor)
+      .from('propuestas_punto')
+      .update({
+        estado: d.estado,
+        punto_id: d.puntoId ?? null,
+        ajustada: d.estado === 'ajustada',
+        ...(d.ajuste && { lat: d.ajuste.lat, lng: d.ajuste.lng, rumbo: d.ajuste.rumbo }),
+        motivo_rechazo: d.motivoRechazo ?? null,
+        nota_interna: d.notaInterna ?? null,
+        decidida_por: actor.funcionarioId,
+        decidida_en: d.decididaEn.toISOString(),
+      })
+      .eq('id', propuestaId)
+      .eq('estado', 'en_revision')
+      .select('id');
+    if (error) throw new ErrorDatos('decisión de propuesta', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+  async cambiarEstadoPunto(
+    actor: ActorPanel,
+    puntoId: string,
+    estado: 'activo' | 'inactivo',
+  ): Promise<ResultadoEstadoPunto> {
+    const { data, error } = await this.#clienteActor(actor)
+      .from('puntos_foto')
+      .update({ estado })
+      .eq('id', puntoId)
+      .select('id');
+    if (error) {
+      if (error.code === CHECK_VIOLATION) return 'obra_en_maximo';
+      throw new ErrorDatos('estado del punto', error.code);
+    }
+    return Array.isArray(data) && data.length === 1 ? 'ok' : 'no_encontrado';
+  }
+  async maximoPuntos(municipalidadId: string, obraId: string): Promise<MaximoPuntos | null> {
+    const { data: obra, error: errObra } = await this.#cliente
+      .from('v_panel_obras')
+      .select('id')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', obraId)
+      .maybeSingle();
+    if (errObra) throw new ErrorDatos('obra', errObra.code);
+    if (!obra) return null;
+    const { data: maximo, error: errMax } = await this.#cliente.rpc('parametro_vigente', {
+      p_clave: 'obra.puntos_max_activos',
+      p_municipalidad: municipalidadId,
+      p_obra: obraId,
+    });
+    if (errMax) throw new ErrorDatos('máximo de puntos', errMax.code);
+    const { data: activos, error: errAct } = await this.#cliente
+      .from('puntos_foto')
+      .select('id')
+      .eq('obra_id', obraId)
+      .eq('estado', 'activo');
+    if (errAct) throw new ErrorDatos('puntos activos', errAct.code);
+    return { maximo: Number(maximo), activos: (activos ?? []).length };
+  }
+  async cambiarMaximoPuntos(
+    actor: ActorPanel,
+    municipalidadId: string,
+    obraId: string,
+    valor: number,
+  ): Promise<ResultadoCambioMaximo> {
+    const { error } = await this.#clienteActor(actor).from('valores_parametro').upsert(
+      {
+        nivel: 'obra',
+        municipalidad_id: municipalidadId,
+        obra_id: obraId,
+        clave: 'obra.puntos_max_activos',
+        valor,
+        cambiado_por: actor.funcionarioId,
+        cambiado_en: new Date().toISOString(),
+      },
+      { onConflict: 'nivel,obra_id,clave' },
+    );
+    if (!error) return 'ok';
+    if (error.code !== CHECK_VIOLATION) throw new ErrorDatos('máximo de puntos', error.code);
+    return String(error.message ?? '').includes('menor que los puntos activos')
+      ? 'maximo_bajo_activos'
+      : 'fuera_de_rango';
+  }
+  async cupoPropuestaUsado(idAnonimoSemana: string): Promise<boolean> {
+    const { data, error } = await this.#cliente
+      .from('cupos_propuesta')
+      .select('id_anonimo_semana')
+      .eq('id_anonimo_semana', idAnonimoSemana);
+    if (error) throw new ErrorDatos('cupo de propuesta', error.code);
+    return (data ?? []).length > 0;
+  }
+  async estadoPropuestasPorCodigo(
+    codigosHash: readonly string[],
+  ): Promise<readonly EstadoPropuestaPorCodigo[]> {
+    const pedidos = codigosHash.slice(0, 20);
+    if (pedidos.length === 0) return [];
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .select('codigo_hash,estado,motivo_rechazo,punto_id,archivada_en')
+      .in('codigo_hash', pedidos);
+    if (error) throw new ErrorDatos('estado por código', error.code);
+    return (
+      (data ?? []) as unknown as {
+        codigo_hash: string;
+        estado: EstadoPropuestaPorCodigo['estado'];
+        motivo_rechazo: string | null;
+        punto_id: string | null;
+        archivada_en: string | null;
+      }[]
+    ).map((f) => ({
+      codigoHash: f.codigo_hash,
+      estado: f.estado,
+      motivoRechazo: f.motivo_rechazo,
+      puntoId: f.punto_id,
+      archivada: f.archivada_en !== null,
+    }));
+  }
+}
+
+interface FilaReserva {
+  id: string;
+  obra_id: string;
+  estado: PropuestaReservada['estado'];
+  secreto_subida_hash: string | null;
+  lat: number | string;
+  lng: number | string;
+  rumbo: number;
+  capturada_en: string;
+  objeto: string | null;
+}
+
+const COLUMNAS_RESERVA = 'id,obra_id,estado,secreto_subida_hash,lat,lng,rumbo,capturada_en,objeto';
+
+function aReserva(f: FilaReserva): PropuestaReservada {
+  return {
+    id: f.id,
+    obraId: f.obra_id,
+    estado: f.estado,
+    secretoSubidaHash: f.secreto_subida_hash,
+    lat: Number(f.lat),
+    lng: Number(f.lng),
+    rumbo: f.rumbo,
+    capturadaEn: new Date(f.capturada_en),
+    objeto: f.objeto,
+  };
+}
+
+/**
+ * Lado público de las propuestas sobre el backend de Amplify (005 historias 1 y 2). Todo corre
+ * como servicio (001 D-04); la confirmación es la función `confirmar_propuesta`, una sola
+ * transacción (D-67).
+ */
+export class RepositorioPropuestasPublicoAmplify implements RepositorioPropuestas {
+  readonly #cliente: ClienteServicio;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async #vigente(clave: string, municipalidadId: string, obraId: string): Promise<number> {
+    const { data, error } = await this.#cliente.rpc('parametro_vigente', {
+      p_clave: clave,
+      p_municipalidad: municipalidadId,
+      p_obra: obraId,
+    });
+    if (error) throw new ErrorDatos('valor vigente', error.code);
+    return Number(data);
+  }
+
+  obraParaProponer(cui: string): Promise<ObraParaProponer | undefined> {
+    return this.#obra('cui', cui);
+  }
+
+  obraParaProponerPorId(id: string): Promise<ObraParaProponer | undefined> {
+    return this.#obra('id', id);
+  }
+
+  async descartarReserva(id: string): Promise<void> {
+    const { error } = await this.#cliente
+      .from('propuestas_punto')
+      .delete()
+      .eq('id', id)
+      .eq('estado', 'reservada');
+    // Un id que no es uuid no existe: no hay nada que descartar.
+    if (error && error.code !== '22P02')
+      throw new ErrorDatos('el descarte de la reserva', error.code);
+  }
+
+  async #obra(columna: 'cui' | 'id', valor: string): Promise<ObraParaProponer | undefined> {
+    const { data, error } = await this.#cliente
+      .from('obras')
+      .select('id,municipalidad_id,estado,area')
+      .eq(columna, valor)
+      .maybeSingle<{
+        id: string;
+        municipalidad_id: string;
+        estado: ObraParaProponer['estado'];
+        area: unknown;
+      }>();
+    if (error) {
+      if (error.code === '22P02') return undefined;
+      throw new ErrorDatos('la obra', error.code);
+    }
+    if (!data) return undefined;
+    const activos = await this.#cliente
+      .from('puntos_foto')
+      .select('id')
+      .eq('obra_id', data.id)
+      .eq('estado', 'activo');
+    if (activos.error) throw new ErrorDatos('puntos activos', activos.error.code);
+    return {
+      id: data.id,
+      municipalidadId: data.municipalidad_id,
+      estado: data.estado,
+      area: data.area ?? null,
+      distanciaMaxM: await this.#vigente(
+        'propuesta.distancia_max_m',
+        data.municipalidad_id,
+        data.id,
+      ),
+      puntosActivos: (activos.data ?? []).length,
+      maximo: await this.#vigente('obra.puntos_max_activos', data.municipalidad_id, data.id),
+    };
+  }
+
+  async cupoUsado(idAnonimoSemana: string): Promise<boolean> {
+    const { data, error } = await this.#cliente
+      .from('cupos_propuesta')
+      .select('id_anonimo_semana')
+      .eq('id_anonimo_semana', idAnonimoSemana);
+    if (error) throw new ErrorDatos('cupo de propuesta', error.code);
+    return (data ?? []).length > 0;
+  }
+
+  async reservar(p: NuevaPropuesta): Promise<PropuestaReservada> {
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .insert({
+        obra_id: p.obraId,
+        codigo_hash: p.codigoHash,
+        secreto_subida_hash: p.secretoSubidaHash,
+        estado: 'reservada',
+        lat: p.lat,
+        lng: p.lng,
+        rumbo: p.rumbo,
+        rumbo_origen: p.rumboOrigen,
+        inclinacion: p.inclinacion,
+        motivo_vecino: p.motivo,
+        capturada_en: p.capturadaEn.toISOString(),
+        objeto: p.objeto,
+        foto_estado: 'reservada',
+      })
+      .select(COLUMNAS_RESERVA)
+      .single<FilaReserva>();
+    if (error || !data) throw new ErrorDatos('la reserva de la propuesta', error?.code);
+    return aReserva(data);
+  }
+
+  async obtener(id: string): Promise<PropuestaReservada | undefined> {
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .select(COLUMNAS_RESERVA)
+      .eq('id', id)
+      .maybeSingle<FilaReserva>();
+    if (error) {
+      // Un id que no es uuid no existe; no es una falla del servicio.
+      if (error.code === '22P02') return undefined;
+      throw new ErrorDatos('la lectura de la propuesta', error.code);
+    }
+    return data ? aReserva(data) : undefined;
+  }
+
+  async candidatosDuplicado(obraId: string) {
+    const puntos = await this.#cliente
+      .from('puntos_foto')
+      .select('id,lat,lng,rumbo_ref')
+      .eq('obra_id', obraId)
+      .eq('estado', 'activo');
+    if (puntos.error) throw new ErrorDatos('puntos activos', puntos.error.code);
+    const propuestas = await this.#cliente
+      .from('propuestas_punto')
+      .select('id,lat,lng,rumbo')
+      .eq('obra_id', obraId)
+      .eq('estado', 'en_revision');
+    if (propuestas.error) throw new ErrorDatos('propuestas', propuestas.error.code);
+    const aCandidato = (f: {
+      id: string;
+      lat: number | string | null;
+      lng: number | string | null;
+      rumbo: number | null;
+    }): CandidatoDuplicado[] =>
+      f.lat === null || f.lng === null || f.rumbo === null
+        ? []
+        : [{ id: f.id, lat: Number(f.lat), lng: Number(f.lng), rumbo: f.rumbo }];
+    return {
+      puntos: (
+        (puntos.data ?? []) as unknown as {
+          id: string;
+          lat: number;
+          lng: number;
+          rumbo_ref: number;
+        }[]
+      ).flatMap((f) => aCandidato({ ...f, rumbo: f.rumbo_ref })),
+      propuestas: (
+        (propuestas.data ?? []) as unknown as {
+          id: string;
+          lat: number;
+          lng: number;
+          rumbo: number | null;
+        }[]
+      ).flatMap(aCandidato),
+    };
+  }
+
+  async confirmar(
+    id: string,
+    cupo: { idAnonimoSemana: string; obraId: string; semana: string },
+    marcas: readonly MarcaDePropuesta[],
+  ): Promise<ResultadoConfirmacionPropuesta> {
+    const { data, error } = await this.#cliente.rpc('confirmar_propuesta', {
+      p_id: id,
+      p_id_anonimo: cupo.idAnonimoSemana,
+      p_obra: cupo.obraId,
+      p_semana: cupo.semana,
+      p_marcas: marcas.map((m) => ({
+        id: m.id,
+        tipo: m.marca?.tipo ?? null,
+        ref: m.marca?.id ?? null,
+      })),
+    });
+    if (error) throw new ErrorDatos('la confirmación de la propuesta', error.code);
+    if (data === 'ok' || data === 'cupo_usado' || data === 'no_vigente') return data;
+    throw new ErrorDatos('la confirmación de la propuesta', 'respuesta');
+  }
+
+  async pendientesRevision() {
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .select('id,objeto')
+      .eq('estado', 'en_revision')
+      .eq('foto_estado', 'en_cuarentena')
+      .order('creada_en', { ascending: true });
+    if (error) throw new ErrorDatos('revisiones pendientes', error.code);
+    return ((data ?? []) as unknown as { id: string; objeto: string | null }[]).flatMap((f) =>
+      f.objeto ? [{ id: f.id, objeto: f.objeto }] : [],
+    );
+  }
+
+  async guardarRevision(id: string, objeto: string): Promise<boolean> {
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .update({ foto_estado: 'revisada', objeto })
+      .eq('id', id)
+      .eq('foto_estado', 'en_cuarentena')
+      .select('id');
+    if (error) throw new ErrorDatos('el guardado de la revisión', error.code);
+    return (data ?? []).length === 1;
+  }
+
+  async vencerReservas(antesDe: Date): Promise<readonly string[]> {
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .delete()
+      .eq('estado', 'reservada')
+      .lt('creada_en', antesDe.toISOString())
+      .select('objeto');
+    if (error) throw new ErrorDatos('el vencimiento de reservas', error.code);
+    return ((data ?? []) as unknown as { objeto: string | null }[]).flatMap((f) =>
+      f.objeto ? [f.objeto] : [],
+    );
+  }
+
+  async borrarCuposAnteriores(semana: string): Promise<number> {
+    const { data, error } = await this.#cliente
+      .from('cupos_propuesta')
+      .delete()
+      .lt('semana', semana)
+      .select('id_anonimo_semana');
+    if (error) throw new ErrorDatos('el borrado de cupos', error.code);
+    return (data ?? []).length;
+  }
+
+  async estadoPorCodigos(
+    codigosHash: readonly string[],
+  ): Promise<readonly EstadoPropuestaPorCodigo[]> {
+    const pedidos = codigosHash.slice(0, 20);
+    if (pedidos.length === 0) return [];
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .select('codigo_hash,estado,motivo_rechazo,punto_id,archivada_en')
+      .in('codigo_hash', pedidos);
+    if (error) throw new ErrorDatos('estado por código', error.code);
+    return (
+      (data ?? []) as unknown as {
+        codigo_hash: string;
+        estado: EstadoPropuestaPorCodigo['estado'];
+        motivo_rechazo: string | null;
+        punto_id: string | null;
+        archivada_en: string | null;
+      }[]
+    ).map((f) => ({
+      codigoHash: f.codigo_hash,
+      estado: f.estado,
+      motivoRechazo: f.motivo_rechazo,
+      puntoId: f.punto_id,
+      archivada: f.archivada_en !== null,
+    }));
+  }
+
+  async archivarDecididas(antesDe: Date, ahora: Date): Promise<number> {
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .update({
+        archivada_en: ahora.toISOString(),
+        lat: null,
+        lng: null,
+        rumbo: null,
+        inclinacion: null,
+        motivo_vecino: null,
+      })
+      .in('estado', ['aprobada', 'ajustada', 'fusionada', 'rechazada'])
+      .is('archivada_en', null)
+      .lt('decidida_en', antesDe.toISOString())
+      .select('id');
+    if (error) throw new ErrorDatos('el archivo de propuestas', error.code);
+    return (data ?? []).length;
+  }
+
+  async fotosPorVencer(antesDe: Date): Promise<readonly FotoPropuestaVencida[]> {
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .select('id,obra_id,objeto')
+      .eq('estado', 'en_revision')
+      .in('foto_estado', ['en_cuarentena', 'revisada'])
+      .not('objeto', 'is', null)
+      .lt('capturada_en', antesDe.toISOString());
+    if (error) throw new ErrorDatos('fotos de propuestas vencidas', error.code);
+    const municipalidades = new Map<string, string>();
+    const salida: FotoPropuestaVencida[] = [];
+    for (const f of (data ?? []) as unknown as { id: string; obra_id: string; objeto: string }[]) {
+      let muni = municipalidades.get(f.obra_id);
+      if (!muni) {
+        const o = await this.#cliente
+          .from('obras')
+          .select('municipalidad_id')
+          .eq('id', f.obra_id)
+          .maybeSingle<{ municipalidad_id: string }>();
+        if (o.error) throw new ErrorDatos('la obra', o.error.code);
+        if (!o.data) continue;
+        muni = o.data.municipalidad_id;
+        municipalidades.set(f.obra_id, muni);
+      }
+      salida.push({ id: f.id, obraId: f.obra_id, municipalidadId: muni, objeto: f.objeto });
+    }
+    return salida;
+  }
+
+  async marcarFotoVencida(id: string): Promise<void> {
+    const { error } = await this.#cliente
+      .from('propuestas_punto')
+      .update({ foto_estado: 'vencida', objeto: null })
+      .eq('id', id)
+      .eq('estado', 'en_revision');
+    if (error) throw new ErrorDatos('la foto vencida', error.code);
+  }
+
+  async areaPorRevisar(): Promise<readonly AreaPorRevisar[]> {
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .select('id,obra_id,lat,lng')
+      .eq('estado', 'en_revision')
+      .eq('area_revisar', true);
+    if (error) throw new ErrorDatos('propuestas por revisar', error.code);
+    const obras = new Map<string, { area: unknown; distanciaMaxM: number }>();
+    const resultado: AreaPorRevisar[] = [];
+    for (const f of (data ?? []) as unknown as {
+      id: string;
+      obra_id: string;
+      lat: number | string;
+      lng: number | string;
+    }[]) {
+      let obra = obras.get(f.obra_id);
+      if (!obra) {
+        const o = await this.#cliente
+          .from('obras')
+          .select('municipalidad_id,area')
+          .eq('id', f.obra_id)
+          .maybeSingle<{ municipalidad_id: string; area: unknown }>();
+        if (o.error) throw new ErrorDatos('la obra', o.error.code);
+        if (!o.data) continue;
+        obra = {
+          area: o.data.area ?? null,
+          distanciaMaxM: await this.#vigente(
+            'propuesta.distancia_max_m',
+            o.data.municipalidad_id,
+            f.obra_id,
+          ),
+        };
+        obras.set(f.obra_id, obra);
+      }
+      resultado.push({
+        id: f.id,
+        lat: Number(f.lat),
+        lng: Number(f.lng),
+        area: obra.area,
+        distanciaMaxM: obra.distanciaMaxM,
+      });
+    }
+    return resultado;
+  }
+
+  async fijarAreaNoCumple(id: string, valor: 'dentro' | 'lejos' | null): Promise<void> {
+    const { error } = await this.#cliente
+      .from('propuestas_punto')
+      .update({ area_no_cumple: valor, area_revisar: false })
+      .eq('id', id);
+    if (error) throw new ErrorDatos('el área de la propuesta', error.code);
+  }
 }

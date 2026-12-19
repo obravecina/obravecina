@@ -3,6 +3,8 @@ import {
   ErrorDatos,
   ProveedorClavesPostgrest,
   RepositorioCapturasPostgrest,
+  RepositorioPropuestasPostgrest,
+  RepositorioPropuestasPublicoPostgrest,
   RepositorioPuntosPostgrest,
   jwtServicio,
   opcionesPostgrestDesdeEntorno,
@@ -195,5 +197,287 @@ describe('ProveedorClavesPostgrest', () => {
       expect((e as Error).message).not.toContain('clave-secreta');
       return true;
     });
+  });
+});
+
+describe('RepositorioPropuestasPostgrest', () => {
+  const actor = { funcionarioId: 'func-moderacion' };
+  const decision = {
+    estado: 'rechazada' as const,
+    decididaEn: new Date('2026-12-19T10:00:00Z'),
+    motivoRechazo: 'otro',
+  };
+
+  it('FR-006: decide con la credencial del funcionario y solo desde en_revision', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [{ id: 'x' }] }));
+    const ok = await new RepositorioPropuestasPostgrest(opciones).decidirPropuesta(
+      actor,
+      'p1',
+      decision,
+    );
+    expect(ok).toBe(true);
+    const [p] = pedidos;
+    expect(p?.metodo).toBe('PATCH');
+    expect(p?.url.pathname).toBe('/propuestas_punto');
+    expect(p?.url.searchParams.get('estado')).toBe('eq.en_revision');
+    expect(p?.cuerpo).toMatchObject({ estado: 'rechazada', decidida_por: 'func-moderacion' });
+    const jwt = (p?.cabeceras.get('authorization') ?? '').replace('Bearer ', '');
+    const carga = JSON.parse(Buffer.from(jwt.split('.')[1] ?? '', 'base64url').toString()) as {
+      sub?: string;
+      role: string;
+    };
+    expect(carga.role).toBe('authenticated');
+    expect(carga.sub).toBe('func-moderacion');
+  });
+
+  it('FR-006: si otra persona decidió antes, devuelve false', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(
+      await new RepositorioPropuestasPostgrest(opciones).decidirPropuesta(actor, 'p1', decision),
+    ).toBe(false);
+  });
+
+  it('FR-012: el disparador del máximo se traduce a obra_en_maximo', async () => {
+    const { opciones } = transporteFalso(() => ({
+      estado: 400,
+      cuerpo: { code: '23514', message: 'máximo' },
+    }));
+    const repo = new RepositorioPropuestasPostgrest(opciones);
+    const punto = {
+      id: 'a',
+      obraId: 'o',
+      codigo: 'PRB2345A',
+      nombrePublico: 'Punto',
+      lat: -12.05,
+      lng: -77.04,
+      radioM: 25,
+      rumboRef: 90,
+      inclinacionRef: 0,
+    };
+    expect(await repo.crearPunto(actor, punto)).toBe('obra_en_maximo');
+    expect(await repo.cambiarEstadoPunto(actor, 'a', 'activo')).toBe('obra_en_maximo');
+  });
+
+  it('FR-022: desactivar un punto que no existe da no_encontrado', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(
+      await new RepositorioPropuestasPostgrest(opciones).cambiarEstadoPunto(actor, 'a', 'inactivo'),
+    ).toBe('no_encontrado');
+  });
+
+  it('FR-026: distingue máximo bajo los activos de un valor fuera de rango', async () => {
+    const bajo = transporteFalso(() => ({
+      estado: 400,
+      cuerpo: { code: '23514', message: 'el máximo no puede ser menor que los puntos activos (4)' },
+    }));
+    const rango = transporteFalso(() => ({
+      estado: 400,
+      cuerpo: { code: '23514', message: 'valor fuera del rango de obra.puntos_max_activos' },
+    }));
+    expect(
+      await new RepositorioPropuestasPostgrest(bajo.opciones).cambiarMaximoPuntos(
+        actor,
+        'm',
+        'o',
+        2,
+      ),
+    ).toBe('maximo_bajo_activos');
+    expect(
+      await new RepositorioPropuestasPostgrest(rango.opciones).cambiarMaximoPuntos(
+        actor,
+        'm',
+        'o',
+        99,
+      ),
+    ).toBe('fuera_de_rango');
+  });
+
+  it('D-62: la consulta por código usa solo hashes y hasta 20', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [
+        {
+          codigo_hash: 'h1',
+          estado: 'rechazada',
+          motivo_rechazo: 'otro',
+          punto_id: null,
+          archivada_en: null,
+        },
+      ],
+    }));
+    const hashes = Array.from({ length: 25 }, (_, i) => 'h' + i);
+    const r = await new RepositorioPropuestasPostgrest(opciones).estadoPropuestasPorCodigo(hashes);
+    expect(r).toEqual([
+      {
+        codigoHash: 'h1',
+        estado: 'rechazada',
+        motivoRechazo: 'otro',
+        puntoId: null,
+        archivada: false,
+      },
+    ]);
+    const filtro = pedidos[0]?.url.searchParams.get('codigo_hash') ?? '';
+    expect(filtro.startsWith('in.(h0,')).toBe(true);
+    expect(filtro.split(',').length).toBe(20);
+    expect(pedidos[0]?.url.searchParams.get('select')).not.toMatch(/lat|lng|motivo_vecino|objeto/);
+  });
+
+  it('FR-007 D-59: la foto de la propuesta entra como captura revisada, con la credencial', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 201 }));
+    await new RepositorioPropuestasPostgrest(opciones).crearCapturaDePropuesta(actor, {
+      id: 'c1',
+      puntoId: 'pt1',
+      propuestaId: 'p1',
+      capturadaEn: new Date('2026-12-18T10:00:00Z'),
+      objeto: 'revisadas/p1.webp',
+      enviadaEn: new Date('2026-12-19T10:00:00Z'),
+      revisadaEn: new Date('2026-12-19T10:00:00Z'),
+    });
+    const [p] = pedidos;
+    expect(p?.url.pathname).toBe('/capturas');
+    expect(p?.cuerpo).toMatchObject({
+      origen: 'propuesta',
+      estado: 'revisada',
+      propuesta_id: 'p1',
+      revisada_en: '2026-12-19T10:00:00.000Z',
+    });
+    expect(JSON.stringify(p?.cuerpo)).not.toContain('id_anonimo_dia');
+    expect(p?.cabeceras.get('authorization')).toMatch(/^Bearer /);
+  });
+
+  it('FR-024 D-68: fija la marca del área y baja area_revisar, como servicio', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 204 }));
+    await new RepositorioPropuestasPostgrest(opciones).fijarAreaNoCumple('p1', 'dentro');
+    expect(pedidos[0]?.metodo).toBe('PATCH');
+    expect(pedidos[0]?.cuerpo).toEqual({ area_no_cumple: 'dentro', area_revisar: false });
+  });
+
+  it('D-61: el cupo usado se lee del id anónimo de la semana', async () => {
+    const { opciones } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ id_anonimo_semana: 'x' }],
+    }));
+    expect(await new RepositorioPropuestasPostgrest(opciones).cupoPropuestaUsado('x')).toBe(true);
+  });
+});
+
+describe('RepositorioPropuestasPublicoPostgrest', () => {
+  it('FR-011 D-67: confirma con una sola llamada a la función de la base', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: 'ok' }));
+    const r = await new RepositorioPropuestasPublicoPostgrest(opciones).confirmar(
+      '00000000-0000-4000-8000-000000000001',
+      { idAnonimoSemana: 'x'.repeat(43), obraId: 'o1', semana: '2026-12-14' },
+      [
+        { id: 'a', marca: { tipo: 'punto', id: 'p' } },
+        { id: 'b', marca: null },
+      ],
+    );
+    expect(r).toBe('ok');
+    expect(pedidos).toHaveLength(1);
+    expect(pedidos[0]?.url.pathname).toBe('/rpc/confirmar_propuesta');
+    expect(pedidos[0]?.cuerpo).toMatchObject({
+      p_semana: '2026-12-14',
+      p_marcas: [
+        { id: 'a', tipo: 'punto', ref: 'p' },
+        { id: 'b', tipo: null, ref: null },
+      ],
+    });
+  });
+
+  it('FR-011: traduce cupo_usado y no_vigente', async () => {
+    for (const texto of ['cupo_usado', 'no_vigente'] as const) {
+      const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: texto }));
+      expect(
+        await new RepositorioPropuestasPublicoPostgrest(opciones).confirmar(
+          '00000000-0000-4000-8000-000000000001',
+          { idAnonimoSemana: 'x'.repeat(43), obraId: 'o1', semana: '2026-12-14' },
+          [],
+        ),
+      ).toBe(texto);
+    }
+  });
+
+  it('FR-014: reservar no manda ningún identificador del teléfono', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 201,
+      cuerpo: [
+        {
+          id: 'i',
+          obra_id: 'o',
+          estado: 'reservada',
+          secreto_subida_hash: 'h',
+          capturada_en: '2026-12-15T10:00:00Z',
+          objeto: 'cuarentena/x',
+        },
+      ],
+    }));
+    await new RepositorioPropuestasPublicoPostgrest(opciones).reservar({
+      obraId: 'o',
+      codigoHash: 'c',
+      secretoSubidaHash: 'h',
+      lat: -12,
+      lng: -77,
+      rumbo: 10,
+      rumboOrigen: 'mapa',
+      inclinacion: null,
+      motivo: 'm',
+      capturadaEn: new Date('2026-12-15T10:00:00Z'),
+      objeto: 'cuarentena/x',
+    });
+    const claves = Object.keys(pedidos[0]?.cuerpo as object);
+    expect(claves.filter((k) => /token|ip|huella|anonimo|dispositivo/.test(k))).toEqual([]);
+  });
+
+  it('D-69: archivar anula ubicación y motivo solo de las decididas sin archivar', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ id: 'a' }, { id: 'b' }],
+    }));
+    const n = await new RepositorioPropuestasPublicoPostgrest(opciones).archivarDecididas(
+      new Date('2026-09-19T00:00:00Z'),
+      new Date('2026-12-18T00:00:00Z'),
+    );
+    expect(n).toBe(2);
+    const [p] = pedidos;
+    expect(p?.url.searchParams.get('estado')).toBe('in.(aprobada,ajustada,fusionada,rechazada)');
+    expect(p?.url.searchParams.get('archivada_en')).toBe('is.null');
+    expect(p?.cuerpo).toMatchObject({
+      lat: null,
+      lng: null,
+      rumbo: null,
+      inclinacion: null,
+      motivo_vecino: null,
+    });
+  });
+
+  it('D-70: marcar la foto vencida quita el objeto y no cambia el estado de la propuesta', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 204 }));
+    await new RepositorioPropuestasPublicoPostgrest(opciones).marcarFotoVencida('p1');
+    expect(pedidos[0]?.cuerpo).toEqual({ foto_estado: 'vencida', objeto: null });
+    expect(pedidos[0]?.url.searchParams.get('estado')).toBe('eq.en_revision');
+  });
+
+  it('D-67: vencer reservas borra las filas y devuelve sus objetos', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ objeto: 'cuarentena/a' }, { objeto: null }],
+    }));
+    const objetos = await new RepositorioPropuestasPublicoPostgrest(opciones).vencerReservas(
+      new Date('2026-12-15T10:00:00Z'),
+    );
+    expect(objetos).toEqual(['cuarentena/a']);
+    expect(pedidos[0]?.metodo).toBe('DELETE');
+    expect(pedidos[0]?.url.searchParams.get('estado')).toBe('eq.reservada');
+  });
+
+  it('D-61: borra los cupos de semanas anteriores y los cuenta', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ id_anonimo_semana: 'a' }, { id_anonimo_semana: 'b' }],
+    }));
+    expect(
+      await new RepositorioPropuestasPublicoPostgrest(opciones).borrarCuposAnteriores('2026-11-30'),
+    ).toBe(2);
+    expect(pedidos[0]?.url.searchParams.get('semana')).toBe('lt.2026-11-30');
   });
 });

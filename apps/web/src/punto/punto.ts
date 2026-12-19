@@ -18,7 +18,12 @@ export interface PuntoPublico {
     readonly toleranciaInclinacionGrados: number;
     readonly envioPendienteMaxHoras: number;
   };
-  readonly obra: { readonly nombre: string; readonly estado: 'activa' | 'terminada' | 'inactiva' };
+  readonly obra: {
+    readonly nombre: string;
+    readonly estado: 'activa' | 'terminada' | 'inactiva';
+    /** CUI público de la obra: el enlace a proponer un punto (005 D-71). */
+    readonly cui?: string;
+  };
   readonly municipalidadId?: string;
 }
 

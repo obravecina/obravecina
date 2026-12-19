@@ -10,6 +10,12 @@ import {
   tareaHuellasVencidas,
   tareaReservasVencidas,
   tareaRevisionesPendientes,
+  tareaPropuestasVencidas,
+  tareaCuposPropuestaVencidos,
+  tareaAreaPropuestas,
+  tareaPropuestasArchivadas,
+  tareaFotosPropuestaVencidas,
+  tareaRevisionesPropuestas,
 } from './rutas/cron.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
 
@@ -57,6 +63,7 @@ export function opcionesDeArranque(
       resultados: contenedor.repositorioResultados(),
       huellas: contenedor.repositorioHuellas(),
       grupos: contenedor.repositorioGrupos(),
+      ...(contenedor.repositorioPropuestas && { propuestas: contenedor.repositorioPropuestas() }),
       origen: contenedor.origenPedido(),
       claves: contenedor.proveedorClaves(),
       almacen: contenedor.almacenFotos(),
@@ -86,6 +93,9 @@ export function opcionesDeArranque(
         origen: contenedor.origenPedido(),
         ...(v1.resultados && { resultados: v1.resultados }),
         ...(v1.temas && { temas: v1.temas }),
+        ...(contenedor.repositorioPropuestasPanel && {
+          propuestas: contenedor.repositorioPropuestasPanel(),
+        }),
         ...(traductor && { traductor }),
       }
     : undefined;
@@ -121,6 +131,29 @@ export function opcionesDeArranque(
             reloj: v1.reloj,
             ...(v1.detectores && { detectores: v1.detectores }),
           }),
+          ...(v1.propuestas
+            ? [
+                tareaPropuestasVencidas(v1.propuestas, v1.almacen),
+                tareaCuposPropuestaVencidos(v1.propuestas),
+                tareaAreaPropuestas(v1.propuestas),
+                tareaPropuestasArchivadas(v1.propuestas),
+                ...(panel
+                  ? [
+                      tareaFotosPropuestaVencidas({
+                        propuestas: v1.propuestas,
+                        almacen: v1.almacen,
+                        datos: panel.datos,
+                      }),
+                    ]
+                  : []),
+                tareaRevisionesPropuestas({
+                  propuestas: v1.propuestas,
+                  almacen: v1.almacen,
+                  reloj: v1.reloj,
+                  ...(v1.detectores && { detectores: v1.detectores }),
+                }),
+              ]
+            : []),
         ],
       },
     },

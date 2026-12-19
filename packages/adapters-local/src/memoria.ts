@@ -1,5 +1,26 @@
 import {
   esObjetoFotoValido,
+  type ActorPanel,
+  type AreaPorRevisar,
+  type CapturaDePropuesta,
+  type ContextoObraPropuestas,
+  type FotoPropuestaVencida,
+  type CandidatoDuplicado,
+  type MarcaDePropuesta,
+  type NuevaPropuesta,
+  type ObraParaProponer,
+  type PropuestaReservada,
+  type RepositorioPropuestas,
+  type ResultadoConfirmacionPropuesta,
+  type DecisionPropuesta,
+  type EstadoPropuestaPorCodigo,
+  type MaximoPuntos,
+  type NuevoPuntoDePropuesta,
+  type PropuestaPanel,
+  type RepositorioPropuestasPanel,
+  type ResultadoAltaPunto,
+  type ResultadoCambioMaximo,
+  type ResultadoEstadoPunto,
   type AlmacenFotos,
   type AmbitoClave,
   type Captura,
@@ -781,4 +802,542 @@ function tokenDeCookie(cookie: string | null): string | undefined {
     if (nombre === 'sesion') return resto.join('=');
   }
   return undefined;
+}
+
+/** Fila de una propuesta en memoria: lo que ve el panel más el hash que usa la consulta por código. */
+export interface PropuestaEnMemoria extends PropuestaPanel {
+  readonly codigoHash: string;
+}
+
+interface PuntoEnMemoria {
+  readonly id: string;
+  readonly obraId: string;
+  estado: 'activo' | 'inactivo';
+  readonly codigo?: string;
+  readonly nombrePublico?: string;
+  readonly lat?: number;
+  readonly lng?: number;
+  readonly rumbo?: number;
+}
+
+/**
+ * Propuestas, puntos y máximo en memoria, para pruebas y demostraciones sin base de datos. Imita
+ * a la base: una decisión solo vale desde `en_revision` y el máximo se aplica al activar.
+ */
+export class RepositorioPropuestasEnMemoria implements RepositorioPropuestasPanel {
+  readonly #propuestas = new Map<string, PropuestaEnMemoria>();
+  readonly #puntos = new Map<string, PuntoEnMemoria>();
+  readonly #maximos = new Map<string, number>();
+  readonly #cupos = new Set<string>();
+  readonly #areas = new Map<string, { area: unknown; distanciaMaxM: number }>();
+  readonly #capturas: CapturaDePropuesta[] = [];
+  readonly #municipalidades: ReadonlyMap<string, string>;
+  readonly #maximoDefecto: number;
+  readonly #rango: { readonly min: number; readonly max: number };
+
+  /** `municipalidades`: obraId → municipalidadId. */
+  constructor(
+    municipalidades: ReadonlyMap<string, string>,
+    opciones: { maximoDefecto?: number; minimo?: number; maximo?: number } = {},
+  ) {
+    this.#municipalidades = municipalidades;
+    this.#maximoDefecto = opciones.maximoDefecto ?? 12;
+    this.#rango = { min: opciones.minimo ?? 3, max: opciones.maximo ?? 30 };
+  }
+
+  sembrarPropuesta(propuesta: PropuestaEnMemoria): void {
+    this.#propuestas.set(propuesta.id, propuesta);
+  }
+  sembrarPunto(punto: PuntoEnMemoria): void {
+    this.#puntos.set(punto.id, { ...punto });
+  }
+  sembrarArea(obraId: string, area: unknown, distanciaMaxM = 300): void {
+    this.#areas.set(obraId, { area, distanciaMaxM });
+  }
+  /** Para que las pruebas vean las fotos que pasaron a la moderación. */
+  capturasCreadas(): readonly CapturaDePropuesta[] {
+    return this.#capturas;
+  }
+  propuesta(id: string): PropuestaEnMemoria | undefined {
+    return this.#propuestas.get(id);
+  }
+  sembrarCupo(idAnonimoSemana: string): void {
+    this.#cupos.add(idAnonimoSemana);
+  }
+  estadoDelPunto(puntoId: string): 'activo' | 'inactivo' | undefined {
+    return this.#puntos.get(puntoId)?.estado;
+  }
+
+  #activos(obraId: string, salvo?: string): number {
+    let n = 0;
+    for (const p of this.#puntos.values())
+      if (p.obraId === obraId && p.estado === 'activo' && p.id !== salvo) n++;
+    return n;
+  }
+  #maximo(obraId: string): number {
+    return this.#maximos.get(obraId) ?? this.#maximoDefecto;
+  }
+
+  async colaPropuestas(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly PropuestaPanel[]> {
+    return [...this.#propuestas.values()]
+      .filter(
+        (p) =>
+          p.obraId === obraId &&
+          p.municipalidadId === municipalidadId &&
+          p.estado === 'en_revision',
+      )
+      .sort((a, b) => a.creadaEn.getTime() - b.creadaEn.getTime());
+  }
+
+  async propuestaParaDecidir(
+    municipalidadId: string,
+    propuestaId: string,
+  ): Promise<PropuestaPanel | null> {
+    const p = this.#propuestas.get(propuestaId);
+    return p && p.municipalidadId === municipalidadId ? p : null;
+  }
+
+  async contextoObra(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<ContextoObraPropuestas | null> {
+    if (this.#municipalidades.get(obraId) !== municipalidadId) return null;
+    const a = this.#areas.get(obraId);
+    return {
+      area: a?.area ?? null,
+      distanciaMaxM: a?.distanciaMaxM ?? 300,
+      puntos: [...this.#puntos.values()]
+        .filter((p) => p.obraId === obraId)
+        .map((p) => ({
+          id: p.id,
+          codigo: p.codigo ?? '',
+          nombrePublico: p.nombrePublico ?? '',
+          lat: p.lat ?? 0,
+          lng: p.lng ?? 0,
+          rumbo: p.rumbo ?? 0,
+          estado: p.estado,
+        })),
+    };
+  }
+
+  async crearCapturaDePropuesta(_actor: ActorPanel, captura: CapturaDePropuesta): Promise<void> {
+    this.#capturas.push(captura);
+  }
+
+  async fijarAreaNoCumple(propuestaId: string, valor: 'dentro' | 'lejos' | null): Promise<void> {
+    const p = this.#propuestas.get(propuestaId);
+    if (p) this.#propuestas.set(propuestaId, { ...p, areaNoCumple: valor, areaRevisar: false });
+  }
+
+  async crearPunto(_actor: ActorPanel, punto: NuevoPuntoDePropuesta): Promise<ResultadoAltaPunto> {
+    if (this.#activos(punto.obraId) + 1 > this.#maximo(punto.obraId)) return 'obra_en_maximo';
+    this.#puntos.set(punto.id, {
+      id: punto.id,
+      obraId: punto.obraId,
+      estado: 'activo',
+      codigo: punto.codigo,
+      nombrePublico: punto.nombrePublico,
+      lat: punto.lat,
+      lng: punto.lng,
+      rumbo: punto.rumboRef,
+    });
+    return 'creado';
+  }
+
+  async decidirPropuesta(
+    actor: ActorPanel,
+    propuestaId: string,
+    decision: DecisionPropuesta,
+  ): Promise<boolean> {
+    const p = this.#propuestas.get(propuestaId);
+    if (!p || p.estado !== 'en_revision') return false;
+    this.#propuestas.set(propuestaId, {
+      ...p,
+      estado: decision.estado,
+      puntoId: decision.puntoId ?? null,
+      ajustada: decision.estado === 'ajustada',
+      ...(decision.ajuste && {
+        lat: decision.ajuste.lat,
+        lng: decision.ajuste.lng,
+        rumbo: decision.ajuste.rumbo,
+      }),
+      motivoRechazo: decision.motivoRechazo ?? null,
+      decididaPor: actor.funcionarioId,
+      decididaEn: decision.decididaEn,
+    });
+    return true;
+  }
+
+  async cambiarEstadoPunto(
+    _actor: ActorPanel,
+    puntoId: string,
+    estado: 'activo' | 'inactivo',
+  ): Promise<ResultadoEstadoPunto> {
+    const punto = this.#puntos.get(puntoId);
+    if (!punto) return 'no_encontrado';
+    if (estado === 'activo' && punto.estado !== 'activo') {
+      if (this.#activos(punto.obraId, puntoId) + 1 > this.#maximo(punto.obraId))
+        return 'obra_en_maximo';
+    }
+    punto.estado = estado;
+    return 'ok';
+  }
+
+  async maximoPuntos(municipalidadId: string, obraId: string): Promise<MaximoPuntos | null> {
+    if (this.#municipalidades.get(obraId) !== municipalidadId) return null;
+    return { maximo: this.#maximo(obraId), activos: this.#activos(obraId) };
+  }
+
+  async cambiarMaximoPuntos(
+    _actor: ActorPanel,
+    municipalidadId: string,
+    obraId: string,
+    valor: number,
+  ): Promise<ResultadoCambioMaximo> {
+    if (this.#municipalidades.get(obraId) !== municipalidadId) return 'fuera_de_rango';
+    if (!Number.isInteger(valor) || valor < this.#rango.min || valor > this.#rango.max)
+      return 'fuera_de_rango';
+    if (valor < this.#activos(obraId)) return 'maximo_bajo_activos';
+    this.#maximos.set(obraId, valor);
+    return 'ok';
+  }
+
+  async cupoPropuestaUsado(idAnonimoSemana: string): Promise<boolean> {
+    return this.#cupos.has(idAnonimoSemana);
+  }
+
+  async estadoPropuestasPorCodigo(
+    codigosHash: readonly string[],
+  ): Promise<readonly EstadoPropuestaPorCodigo[]> {
+    const pedidos = new Set(codigosHash.slice(0, 20));
+    return [...this.#propuestas.values()]
+      .filter((p) => pedidos.has(p.codigoHash))
+      .map((p) => ({
+        codigoHash: p.codigoHash,
+        estado: p.estado,
+        motivoRechazo: p.motivoRechazo,
+        puntoId: p.puntoId,
+        archivada: p.archivadaEn !== null,
+      }));
+  }
+}
+
+export interface ObraEnMemoriaPropuestas {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly cui: string;
+  readonly estado: ObraParaProponer['estado'];
+  readonly area: unknown;
+  readonly distanciaMaxM?: number;
+  readonly maximo?: number;
+}
+
+/** Una fila de `propuestas_punto` como la ve el servidor; sin identificador del teléfono. */
+export interface FilaPropuestaEnMemoria {
+  id: string;
+  obraId: string;
+  codigoHash: string;
+  secretoSubidaHash: string | null;
+  estado: PropuestaReservada['estado'];
+  lat: number;
+  lng: number;
+  rumbo: number;
+  rumboOrigen: 'brujula' | 'mapa';
+  inclinacion: number | null;
+  motivo: string;
+  capturadaEn: Date;
+  objeto: string | null;
+  fotoEstado: 'reservada' | 'en_cuarentena' | 'revisada' | 'vencida';
+  duplicadoPuntoId: string | null;
+  duplicadoPropuestaId: string | null;
+  areaRevisar: boolean;
+  areaNoCumple: 'dentro' | 'lejos' | null;
+  creadaEn: Date;
+  /** Lo que deja una decisión (005 US3); ausente mientras está en revisión. */
+  puntoId?: string | null;
+  motivoRechazo?: string | null;
+  decididaEn?: Date | null;
+  archivadaEn?: Date | null;
+}
+
+/** Lado público de las propuestas en memoria, para pruebas y para el stack sin base de datos. */
+export class RepositorioPropuestasPublicoEnMemoria implements RepositorioPropuestas {
+  readonly #obras: readonly ObraEnMemoriaPropuestas[];
+  readonly #puntos: {
+    id: string;
+    obraId: string;
+    lat: number;
+    lng: number;
+    rumbo: number;
+    activo: boolean;
+  }[] = [];
+  readonly #filas = new Map<string, FilaPropuestaEnMemoria>();
+  /** Solo el id anónimo, la obra y la semana: sin hora ni referencia a la propuesta (FR-019). */
+  readonly #cupos = new Map<string, { obraId: string; semana: string }>();
+  readonly #ahora: () => Date;
+
+  constructor(obras: readonly ObraEnMemoriaPropuestas[], ahora: () => Date = () => new Date()) {
+    this.#obras = obras;
+    this.#ahora = ahora;
+  }
+
+  sembrarPunto(punto: {
+    id: string;
+    obraId: string;
+    lat: number;
+    lng: number;
+    rumbo: number;
+    activo?: boolean;
+  }): void {
+    this.#puntos.push({ ...punto, activo: punto.activo ?? true });
+  }
+  /** Para que las pruebas dejen una propuesta en el estado que necesitan. */
+  sembrarFila(fila: FilaPropuestaEnMemoria): void {
+    this.#filas.set(fila.id, fila);
+  }
+  /** Para que las pruebas vean lo que queda guardado. */
+  filas(): readonly FilaPropuestaEnMemoria[] {
+    return [...this.#filas.values()];
+  }
+  cupos(): readonly { obraId: string; semana: string }[] {
+    return [...this.#cupos.values()];
+  }
+  sembrarCupo(idAnonimoSemana: string, obraId: string, semana: string): void {
+    this.#cupos.set(idAnonimoSemana, { obraId, semana });
+  }
+  marcarAreaRevisar(obraId: string): void {
+    for (const f of this.#filas.values())
+      if (f.obraId === obraId && f.estado === 'en_revision') f.areaRevisar = true;
+  }
+
+  async obraParaProponer(cui: string): Promise<ObraParaProponer | undefined> {
+    return this.#vistaObra(this.#obras.find((x) => x.cui === cui));
+  }
+
+  async obraParaProponerPorId(id: string): Promise<ObraParaProponer | undefined> {
+    return this.#vistaObra(this.#obras.find((x) => x.id === id));
+  }
+
+  async descartarReserva(id: string): Promise<void> {
+    if (this.#filas.get(id)?.estado === 'reservada') this.#filas.delete(id);
+  }
+
+  #vistaObra(o: ObraEnMemoriaPropuestas | undefined): ObraParaProponer | undefined {
+    if (!o) return undefined;
+    return {
+      id: o.id,
+      municipalidadId: o.municipalidadId,
+      estado: o.estado,
+      area: o.area ?? null,
+      distanciaMaxM: o.distanciaMaxM ?? 300,
+      puntosActivos: this.#puntos.filter((p) => p.obraId === o.id && p.activo).length,
+      maximo: o.maximo ?? 12,
+    };
+  }
+
+  async cupoUsado(idAnonimoSemana: string): Promise<boolean> {
+    return this.#cupos.has(idAnonimoSemana);
+  }
+
+  async reservar(p: NuevaPropuesta): Promise<PropuestaReservada> {
+    const fila: FilaPropuestaEnMemoria = {
+      id: crypto.randomUUID(),
+      obraId: p.obraId,
+      codigoHash: p.codigoHash,
+      secretoSubidaHash: p.secretoSubidaHash,
+      estado: 'reservada',
+      lat: p.lat,
+      lng: p.lng,
+      rumbo: p.rumbo,
+      rumboOrigen: p.rumboOrigen,
+      inclinacion: p.inclinacion,
+      motivo: p.motivo,
+      capturadaEn: p.capturadaEn,
+      objeto: p.objeto,
+      fotoEstado: 'reservada',
+      duplicadoPuntoId: null,
+      duplicadoPropuestaId: null,
+      areaRevisar: false,
+      areaNoCumple: null,
+      creadaEn: this.#ahora(),
+    };
+    this.#filas.set(fila.id, fila);
+    return this.#vista(fila);
+  }
+
+  #vista(f: FilaPropuestaEnMemoria): PropuestaReservada {
+    return {
+      id: f.id,
+      obraId: f.obraId,
+      estado: f.estado,
+      secretoSubidaHash: f.secretoSubidaHash,
+      lat: f.lat,
+      lng: f.lng,
+      rumbo: f.rumbo,
+      capturadaEn: f.capturadaEn,
+      objeto: f.objeto,
+    };
+  }
+
+  async obtener(id: string): Promise<PropuestaReservada | undefined> {
+    const f = this.#filas.get(id);
+    return f ? this.#vista(f) : undefined;
+  }
+
+  async candidatosDuplicado(obraId: string) {
+    const aCandidato = (x: {
+      id: string;
+      lat: number;
+      lng: number;
+      rumbo: number;
+    }): CandidatoDuplicado => ({
+      id: x.id,
+      lat: x.lat,
+      lng: x.lng,
+      rumbo: x.rumbo,
+    });
+    return {
+      puntos: this.#puntos.filter((p) => p.obraId === obraId && p.activo).map(aCandidato),
+      propuestas: [...this.#filas.values()]
+        .filter((f) => f.obraId === obraId && f.estado === 'en_revision')
+        .map(aCandidato),
+    };
+  }
+
+  async confirmar(
+    id: string,
+    cupo: { idAnonimoSemana: string; obraId: string; semana: string },
+    marcas: readonly MarcaDePropuesta[],
+  ): Promise<ResultadoConfirmacionPropuesta> {
+    const f = this.#filas.get(id);
+    if (!f || f.estado !== 'reservada' || f.obraId !== cupo.obraId) return 'no_vigente';
+    if (this.#cupos.has(cupo.idAnonimoSemana)) {
+      this.#filas.delete(id);
+      return 'cupo_usado';
+    }
+    f.estado = 'en_revision';
+    f.fotoEstado = 'en_cuarentena';
+    f.secretoSubidaHash = null;
+    this.#cupos.set(cupo.idAnonimoSemana, { obraId: cupo.obraId, semana: cupo.semana });
+    for (const m of marcas) {
+      const otra = this.#filas.get(m.id);
+      if (!otra || otra.obraId !== cupo.obraId || otra.estado !== 'en_revision') continue;
+      otra.duplicadoPuntoId = m.marca?.tipo === 'punto' ? m.marca.id : null;
+      otra.duplicadoPropuestaId = m.marca?.tipo === 'propuesta' ? m.marca.id : null;
+    }
+    return 'ok';
+  }
+
+  async pendientesRevision() {
+    return [...this.#filas.values()].flatMap((f) =>
+      f.estado === 'en_revision' && f.fotoEstado === 'en_cuarentena' && f.objeto
+        ? [{ id: f.id, objeto: f.objeto }]
+        : [],
+    );
+  }
+
+  async guardarRevision(id: string, objeto: string): Promise<boolean> {
+    const f = this.#filas.get(id);
+    if (!f || f.fotoEstado !== 'en_cuarentena') return false;
+    f.fotoEstado = 'revisada';
+    f.objeto = objeto;
+    return true;
+  }
+
+  async vencerReservas(antesDe: Date): Promise<readonly string[]> {
+    const objetos: string[] = [];
+    for (const f of [...this.#filas.values()]) {
+      if (f.estado === 'reservada' && f.creadaEn.getTime() < antesDe.getTime()) {
+        if (f.objeto) objetos.push(f.objeto);
+        this.#filas.delete(f.id);
+      }
+    }
+    return objetos;
+  }
+
+  async borrarCuposAnteriores(semana: string): Promise<number> {
+    let n = 0;
+    for (const [id, c] of [...this.#cupos]) {
+      if (c.semana < semana) {
+        this.#cupos.delete(id);
+        n++;
+      }
+    }
+    return n;
+  }
+
+  async estadoPorCodigos(
+    codigosHash: readonly string[],
+  ): Promise<readonly EstadoPropuestaPorCodigo[]> {
+    const pedidos = new Set(codigosHash.slice(0, 20));
+    return [...this.#filas.values()]
+      .filter((f) => pedidos.has(f.codigoHash))
+      .map((f) => ({
+        codigoHash: f.codigoHash,
+        estado: f.estado,
+        motivoRechazo: f.motivoRechazo ?? null,
+        puntoId: f.puntoId ?? null,
+        archivada: (f.archivadaEn ?? null) !== null,
+      }));
+  }
+
+  async archivarDecididas(antesDe: Date, ahora: Date): Promise<number> {
+    let n = 0;
+    for (const f of this.#filas.values()) {
+      const decidida = ['aprobada', 'ajustada', 'fusionada', 'rechazada'].includes(f.estado);
+      if (!decidida || (f.archivadaEn ?? null) !== null) continue;
+      if (!f.decididaEn || f.decididaEn.getTime() >= antesDe.getTime()) continue;
+      f.archivadaEn = ahora;
+      f.motivo = '';
+      n++;
+    }
+    return n;
+  }
+
+  async fotosPorVencer(antesDe: Date): Promise<readonly FotoPropuestaVencida[]> {
+    return [...this.#filas.values()].flatMap((f) => {
+      const obra = this.#obras.find((o) => o.id === f.obraId);
+      return f.estado === 'en_revision' &&
+        (f.fotoEstado === 'en_cuarentena' || f.fotoEstado === 'revisada') &&
+        f.objeto !== null &&
+        f.capturadaEn.getTime() < antesDe.getTime() &&
+        obra
+        ? [{ id: f.id, obraId: f.obraId, municipalidadId: obra.municipalidadId, objeto: f.objeto }]
+        : [];
+    });
+  }
+
+  async marcarFotoVencida(id: string): Promise<void> {
+    const f = this.#filas.get(id);
+    if (!f) return;
+    f.fotoEstado = 'vencida';
+    f.objeto = null;
+  }
+
+  async areaPorRevisar(): Promise<readonly AreaPorRevisar[]> {
+    return [...this.#filas.values()].flatMap((f) => {
+      const obra = this.#obras.find((o) => o.id === f.obraId);
+      return f.estado === 'en_revision' && f.areaRevisar && obra
+        ? [
+            {
+              id: f.id,
+              lat: f.lat,
+              lng: f.lng,
+              area: obra.area ?? null,
+              distanciaMaxM: obra.distanciaMaxM ?? 300,
+            },
+          ]
+        : [];
+    });
+  }
+
+  async fijarAreaNoCumple(id: string, valor: 'dentro' | 'lejos' | null): Promise<void> {
+    const f = this.#filas.get(id);
+    if (!f) return;
+    f.areaNoCumple = valor;
+    f.areaRevisar = false;
+  }
 }

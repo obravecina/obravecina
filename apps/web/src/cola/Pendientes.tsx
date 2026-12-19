@@ -20,13 +20,16 @@ export function Pendientes({ fabrica = indexedDB }: { fabrica?: IDBFactory }) {
       <ul>
         {fotos?.map((f) => (
           <li key={f.id}>
-            {t('pendientes.foto', {
+            {t(f.tipo === 'propuesta' ? 'pendientes.propuesta' : 'pendientes.foto', {
               codigo: f.puntoCodigo,
+              obra: f.puntoCodigo,
               tomada: fecha(f.capturadaEn),
               vence: fecha(f.venceEn),
             })}{' '}
             <button type="button" onClick={() => void borrar(f.id, fabrica).then(cargar)}>
-              {t('pendientes.borrar', { codigo: f.puntoCodigo })}
+              {f.tipo === 'propuesta'
+                ? t('pendientes.borrarPropuesta', { obra: f.puntoCodigo })
+                : t('pendientes.borrar', { codigo: f.puntoCodigo })}
             </button>
           </li>
         ))}

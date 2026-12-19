@@ -153,3 +153,101 @@ export function leerPedidoCaptura(cuerpo: unknown): PedidoCaptura | undefined {
     ...(typeof c['placasBajoMeta'] === 'boolean' && { placasBajoMeta: c['placasBajoMeta'] }),
   };
 }
+
+const PATRON_SECRETO = /^[A-Za-z0-9_-]{43}$/;
+
+export interface PedidoPropuesta {
+  readonly cui: string;
+  readonly tokenDispositivo: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly precisionM: number;
+  readonly rumbo: number;
+  readonly rumboOrigen: 'brujula' | 'mapa';
+  readonly inclinacion?: number;
+  readonly motivo: string;
+  readonly capturadaEn: Date;
+  readonly desdeCola: boolean;
+  readonly tipoMime: TipoFoto;
+  readonly bytes: number;
+}
+
+/**
+ * `PedidoPropuesta` del contrato de 005. Sin campo de dirección (FR-001): cualquier clave que no
+ * sea del contrato es un pedido inválido. `motivoMax` es `propuesta.motivo_max_caracteres`.
+ */
+export function leerPedidoPropuesta(
+  cuerpo: unknown,
+  motivoMax: number,
+): PedidoPropuesta | undefined {
+  const obligatorias = [
+    'cui',
+    'tokenDispositivo',
+    'lat',
+    'lng',
+    'precisionM',
+    'rumbo',
+    'rumboOrigen',
+    'motivo',
+    'capturadaEn',
+  ];
+  if (
+    !esObjeto(cuerpo) ||
+    !tieneClaves(cuerpo, obligatorias, ['inclinacion', 'desdeCola', 'tipoMime', 'bytes'])
+  ) {
+    return;
+  }
+  const c = cuerpo;
+  const { cui, tokenDispositivo, lat, lng, precisionM, rumbo, rumboOrigen, motivo, capturadaEn } =
+    c;
+  if (typeof cui !== 'string' || cui.length < 1 || cui.length > 32) return;
+  if (typeof tokenDispositivo !== 'string' || !esTokenDispositivo(tokenDispositivo)) return;
+  if (!enRango(lat, -90, 90) || !enRango(lng, -180, 180)) return;
+  if (!enRango(precisionM, 0, PRECISION_MAX_M)) return;
+  if (!Number.isInteger(rumbo) || !enRango(rumbo, 0, 359)) return;
+  if (rumboOrigen !== 'brujula' && rumboOrigen !== 'mapa') return;
+  const inclinacion = c['inclinacion'];
+  if (
+    inclinacion !== undefined &&
+    (!Number.isInteger(inclinacion) || !enRango(inclinacion, -90, 90))
+  ) {
+    return;
+  }
+  if (typeof motivo !== 'string') return;
+  const texto = motivo.trim();
+  if (texto.length < 1 || texto.length > motivoMax) return;
+  if (typeof capturadaEn !== 'string' || !PATRON_FECHA_HORA.test(capturadaEn)) return;
+  const fecha = new Date(capturadaEn);
+  if (Number.isNaN(fecha.getTime())) return;
+  if (!esBooleanoOpcional(c['desdeCola'])) return;
+  const tipoMime = c['tipoMime'] ?? 'image/webp';
+  if (!TIPOS.includes(tipoMime as TipoFoto)) return;
+  const bytes = c['bytes'] ?? MAX_BYTES_FOTO;
+  if (!Number.isInteger(bytes) || !enRango(bytes, 1, MAX_BYTES_FOTO)) return;
+
+  return {
+    cui,
+    tokenDispositivo,
+    lat,
+    lng,
+    precisionM,
+    rumbo,
+    rumboOrigen,
+    ...(typeof inclinacion === 'number' && { inclinacion }),
+    motivo: texto,
+    capturadaEn: fecha,
+    desdeCola: c['desdeCola'] === true,
+    tipoMime: tipoMime as TipoFoto,
+    bytes: bytes as number,
+  };
+}
+
+export function leerConfirmacionPropuesta(
+  cuerpo: unknown,
+): { secretoSubida: string; tokenDispositivo: string } | undefined {
+  if (!esObjeto(cuerpo) || !tieneClaves(cuerpo, ['secretoSubida', 'tokenDispositivo'])) return;
+  const { secretoSubida, tokenDispositivo } = cuerpo;
+  if (typeof secretoSubida !== 'string' || !PATRON_SECRETO.test(secretoSubida)) return;
+  if (typeof tokenDispositivo !== 'string' || !esTokenDispositivo(tokenDispositivo)) return;
+  return { secretoSubida, tokenDispositivo };
+}

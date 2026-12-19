@@ -12,6 +12,7 @@ import { crearRutasCapturas } from './rutas/v1/capturas.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
 import { crearRutasDetectores } from './rutas/v1/detectores.js';
 import { crearRutasOpiniones } from './rutas/v1/opiniones.js';
+import { crearRutasDisponibilidadPropuesta, crearRutasPropuestas } from './rutas/v1/propuestas.js';
 import { crearRutasResultadoObra, crearRutasResultadoPunto } from './rutas/v1/resultados.js';
 import { crearRutasTemas } from './rutas/v1/temas.js';
 import { crearRutasMapa, crearRutasPuntos } from './rutas/v1/puntos.js';
@@ -86,6 +87,10 @@ export function crearApp(opciones: OpcionesApp = {}) {
     app.route('/v1/detectores', crearRutasDetectores(opciones.v1));
     app.route('/v1/municipalidades', crearRutasTemas(opciones.v1));
     app.route('/v1/opiniones', crearRutasOpiniones(opciones.v1));
+    if (opciones.v1.propuestas) {
+      app.route('/v1/obras', crearRutasDisponibilidadPropuesta(opciones.v1));
+      app.route('/v1/propuestas', crearRutasPropuestas(opciones.v1));
+    }
   }
 
   app.notFound((c) => problema(c, 404, 'no_encontrado', 'Not Found'));

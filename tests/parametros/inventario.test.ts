@@ -59,16 +59,70 @@ const CLAVES_PANEL = [
   'demo.reinicio_horas',
 ];
 
+/**
+ * Claves de la 005 (puntos propuestos; plan.md, research.md D-66, D-70, D-71). El inventario de la
+ * 009 las recibirá con su propia actualización, hecha fuera de la rama de la 005: hasta entonces se
+ * comparan con esta tabla y no con la 009 (que además todavía trae `atrasada_dias` en 30 días).
+ * Cuando la 009 las traiga, estas filas se borran y el inventario manda.
+ */
+const INVENTARIO_005: Record<
+  string,
+  { defecto: number; min: number; max: number; nivel: string; privacidad?: string }
+> = {
+  'propuesta.distancia_max_m': { defecto: 300, min: 100, max: 1000, nivel: 'obra' },
+  'propuesta.duplicado_distancia_m': { defecto: 15, min: 5, max: 50, nivel: 'municipalidad' },
+  'propuesta.duplicado_rumbo_grados': { defecto: 30, min: 10, max: 90, nivel: 'municipalidad' },
+  'propuesta.por_telefono_obra_semana': { defecto: 1, min: 1, max: 3, nivel: 'municipalidad' },
+  'propuesta.motivo_max_caracteres': {
+    defecto: 200,
+    min: 100,
+    max: 500,
+    nivel: 'municipalidad',
+    privacidad: 'solo_bajar',
+  },
+  'propuesta.atrasada_dias': { defecto: 7, min: 3, max: 14, nivel: 'municipalidad' },
+  'obra.puntos_max_activos': { defecto: 12, min: 3, max: 30, nivel: 'obra' },
+  'propuesta.cupo_retencion_semanas': {
+    defecto: 2,
+    min: 1,
+    max: 2,
+    nivel: 'instalacion',
+    privacidad: 'solo_bajar',
+  },
+  'propuesta.codigo_consulta_dias': {
+    defecto: 90,
+    min: 30,
+    max: 180,
+    nivel: 'municipalidad',
+    privacidad: 'solo_bajar',
+  },
+};
+
 describe('catálogo frente al inventario de la 009 (principio XIII)', () => {
-  it('tiene todas las claves de 001 a 003, las de IA y las del cron, y ninguna otra', () => {
-    const esperadas = [...inventario.keys()].filter(
-      (k) =>
-        PREFIJOS.some((p) => k.startsWith(p)) || CLAVES_IA.includes(k) || CLAVES_PANEL.includes(k),
+  it('tiene todas las claves de 001 a 003, las de IA, las del cron y las de la 005, y ninguna otra', () => {
+    const esperadas = [
+      ...[...inventario.keys()].filter(
+        (k) =>
+          PREFIJOS.some((p) => k.startsWith(p)) ||
+          CLAVES_IA.includes(k) ||
+          CLAVES_PANEL.includes(k),
+      ),
+      ...Object.keys(INVENTARIO_005),
+    ];
+    expect([...new Set(catalogo.map((p) => p.clave))].sort()).toEqual(
+      [...new Set(esperadas)].sort(),
     );
-    expect(catalogo.map((p) => p.clave).sort()).toEqual(esperadas.sort());
   });
 
   it.each(catalogo.map((p) => [p.clave, p] as const))('%s coincide con su fila', (clave, p) => {
+    const de005 = INVENTARIO_005[clave];
+    if (de005) {
+      expect(p.cambiaDesde).toBe(de005.nivel);
+      expect(p.privacidad).toBe(de005.privacidad);
+      if (p.tipo === 'texto') throw new Error(`${clave} debería ser numérico`);
+      expect([p.defecto, p.min, p.max]).toEqual([de005.defecto, de005.min, de005.max]);
+      return;
+    }
     const fila = inventario.get(clave);
     if (!fila) throw new Error(`${clave} no está en el inventario de la 009`);
     const nivel = fila.cambiaDesde.startsWith('O') ? 'O' : fila.cambiaDesde;

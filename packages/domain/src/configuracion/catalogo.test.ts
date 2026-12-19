@@ -47,6 +47,30 @@ describe('catálogo de parámetros (principio XIII)', () => {
     });
   });
 
+  it('FR-012 y FR-004: las claves de la 005 tienen los rangos del inventario de la 009', () => {
+    const esperado: Record<string, [number, number, number, string, string?]> = {
+      'propuesta.distancia_max_m': [300, 100, 1000, 'obra'],
+      'propuesta.duplicado_distancia_m': [15, 5, 50, 'municipalidad'],
+      'propuesta.duplicado_rumbo_grados': [30, 10, 90, 'municipalidad'],
+      'propuesta.por_telefono_obra_semana': [1, 1, 3, 'municipalidad'],
+      'propuesta.motivo_max_caracteres': [200, 100, 500, 'municipalidad', 'solo_bajar'],
+      'propuesta.atrasada_dias': [7, 3, 14, 'municipalidad'],
+      'obra.puntos_max_activos': [12, 3, 30, 'obra'],
+      'propuesta.cupo_retencion_semanas': [2, 1, 2, 'instalacion', 'solo_bajar'],
+      'propuesta.codigo_consulta_dias': [90, 30, 180, 'municipalidad', 'solo_bajar'],
+    };
+    for (const [clave, [defecto, min, max, nivel, privacidad]] of Object.entries(esperado)) {
+      const p = numerico(clave);
+      expect([p.defecto, p.min, p.max, p.cambiaDesde, p.privacidad]).toEqual([
+        defecto,
+        min,
+        max,
+        nivel,
+        privacidad,
+      ]);
+    }
+  });
+
   it('rechaza un valor fuera de rango', () => {
     const p = numerico('captura.radio_validacion_m');
     expect(validarValor(p.clave, p.max + 1, 'obra').ok).toBe(false);
