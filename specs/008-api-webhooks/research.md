@@ -127,7 +127,17 @@ permisos que solo maneja Marco, y no cabe en el plan gratuito sin revisar costos
 Queda como mejora posible del adaptador AWS sin tocar el núcleo. Un drenaje "después de
 responder" (`waitUntil`): `adapter-nodejs` no garantiza CPU tras la respuesta.
 
-## D-113 · Claves de cliente y RLS sin `SECURITY DEFINER`: rol `obravecina_api` + `SET LOCAL`
+## D-113 · Claves de cliente y RLS sin `SECURITY DEFINER`: `anon` + funciones `SECURITY INVOKER`
+
+> **Revisión tras V-1 (2026-12-19).** Amplify rechazó `create role` y `set local role` desde
+> `amplify_admin` (`checklists/verificacion-v1.md`). El punto 2 y la transacción del punto 3 de
+> abajo quedan sustituidos así: no se crea ningún rol; la API llama por la Data API, como `anon`
+> (`rolbypassrls = false`), a funciones `SECURITY INVOKER` (`guardar_obra_api`) que reciben la
+> clave en claro, calculan `sha256` en SQL y fijan `obravecina.clave_hash` con
+> `set_config(..., true)`. Donde abajo dice «`obravecina_api`» se lee «`anon`»; las políticas de
+> API en `obras` y `fichas_obra` exigen `api_municipalidad() is not null`, así que el resto del
+> tráfico de `anon` no escribe. Recibir la clave en claro (y no su hash) evita que quien lea el
+> hash de la base pueda llamar a la función. Sigue sin `SECURITY DEFINER`.
 
 **Decisión**:
 
@@ -191,10 +201,11 @@ clave (prohibido).
 Antes de cualquier otra tarea de US1, en el stack local de Amplify (`aws amplifygen3 local …`,
 permitido a agentes) y después en un preview que despliega Marco:
 
-1. La migración puede `create role obravecina_api nologin noinherit` y
-   `grant obravecina_api to amplify_admin with set true, inherit false`.
-2. Una sesión de `db-js` puede `set local role obravecina_api` y la RLS la filtra
-   (`select rolbypassrls from pg_roles where rolname = 'obravecina_api'` → `false`).
+1. ~~La migración puede `create role obravecina_api`~~ (falló: sin `CREATEROLE`). Ahora: `anon`
+   existe con `rolbypassrls = false` y la migración lo verifica.
+2. ~~`set local role`~~ (falló: `permission denied to set role`). Ahora: una función
+   `SECURITY INVOKER` llamada por la Data API con la clave publicable corre como `anon`, fija
+   `set_config(..., true)` y la RLS de `anon` se aplica.
 3. `db lint` no reporta advertencias nuevas.
 
 Si Amplify rechaza 1 o 2, **no se busca un atajo**: se detiene US1 en AWS y se escala a Marco con

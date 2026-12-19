@@ -20,10 +20,11 @@ Enfoque técnico:
   (AWS Amplify y GCP), sin infraestructura nueva ni cambios en el empaquetado de `adapter-nodejs`
   (research.md D-109 a D-112).
 - **Claves de cliente con RLS y sin `SECURITY DEFINER`**: la clave se guarda como `sha256`; el
-  servidor abre una transacción con `set local role obravecina_api` y fija con
-  `set_config(..., true)` el hash de la clave y la municipalidad; las políticas por operación
-  vuelven a comprobar en la base que la clave existe, está activa, tiene el alcance y es de esa
-  municipalidad (D-113). Requiere la verificación V-1 en Amplify antes de construir US1 en AWS.
+  servidor llama por la Data API, como `anon` (`rolbypassrls = false`), a funciones
+  `SECURITY INVOKER` que fijan con `set_config(..., true)` el hash de la clave; las políticas por
+  operación vuelven a comprobar en la base que la clave existe, está activa, tiene el alcance y es
+  de esa municipalidad (D-113, revisada tras V-1: sin `CREATE ROLE`, sin `SET ROLE`). V-1 pasó en
+  el stack local; falta repetirla en un preview que despliega Marco antes de unir US1.
 - **Dominio puro** para la validación SSRF, el GeoJSON `Polygon`, la firma, la concurrencia
   optimista y los problemas RFC 9457 (D-114, D-116, D-122 a D-124).
 - La lectura pública es una **proyección de la instantánea de 007**: mismas reglas de privacidad
@@ -80,9 +81,10 @@ cientos de eventos por día por instalación.
 | XII. Agentes con límites | El plan no despliega; V-1 en preview y la variable `OBRAVECINA_CIFRADO_WEBHOOKS` las hace Marco | ✅ |
 | XIII. Configurable | 3 parámetros nuevos + 5 del inventario de 009 entran al catálogo; la curva de esperas se deriva de parámetros (D-119) | ✅ con una nota (Complexity Tracking) |
 
-**Resultado del gate (antes de Phase 0)**: pasa. Riesgo abierto: que Amplify no permita crear y
-asumir el rol `obravecina_api` desde `amplify_admin`; se convierte en la verificación V-1, primera
-tarea y bloqueante para US1 en AWS, sin atajos (research.md D-113).
+**Resultado del gate (antes de Phase 0)**: pasa. Riesgo que se materializó: Amplify no deja crear
+ni asumir el rol `obravecina_api` desde `amplify_admin` (V-1 falló dos veces en local). D-113 se
+revisó para usar `anon` + funciones `SECURITY INVOKER` por la Data API, sin atajos
+(research.md D-113; checklists/verificacion-v1.md).
 
 **Re-check después de Phase 1**: pasa. El modelo de datos tiene políticas por operación para los
 tres roles en cada tabla nueva; ninguna función nueva usa `SECURITY DEFINER`; el reinicio de demo
@@ -184,8 +186,9 @@ Node puro, no SDK de nube.
 2. **Worker en Amplify** (D-111, D-112): `ColaDeEnviosEnLinea` drena en el mismo pedido antes de
    responder, con presupuesto `webhook.timeout_envio_seg`, y la tarea de cron `webhooks` hace los
    reintentos. Arriendo con `for update skip locked`.
-3. **RLS con `SET LOCAL`** (D-113): rol `obravecina_api`, hash y municipalidad en
-   `set_config(..., true)`, política que relee `claves_api`. V-1 bloqueante.
+3. **RLS con `anon` y `set_config`** (D-113 revisada): Data API como `anon`, función
+   `SECURITY INVOKER` que fija el hash en `set_config(..., true)`, política de `anon` que relee
+   `claves_api`. V-1 pasó en local; pendiente en preview (Marco).
 4. **SSRF** (D-114): `https` solo, clasificación pura de IP (v4, v6 y v4 escondida), DNS al
    suscribir y en cada envío, conexión a la IP validada, sin redirecciones, timeout.
 5. **Contratos** (D-116, D-117, D-124, D-126): OpenAPI 3.1 con `webhooks`, JSON Schema de eventos,
@@ -209,6 +212,6 @@ parámetros:
 
 | Punto a revisar | Por qué se necesita | Alternativa más simple descartada porque |
 |---|---|---|
-| Rol propio `obravecina_api` y conexión directa `db-js` en AWS (además de la Data API) | La Data API no acepta roles ni claims propios; sin rol limitado la separación por municipalidad no la garantizaría la RLS (FR-008) | `service_role` + filtro en servidor: no cumple FR-008 ni el principio III; `SECURITY DEFINER`: prohibido |
+| Tráfico de la API como `anon` con funciones `SECURITY INVOKER` que fijan el contexto de la clave (sustituye al rol propio, que Amplify no deja crear) | Sin rol limitado, la separación por municipalidad la garantiza la RLS de `anon` exigiendo el hash de la clave dentro de la política (FR-008) | `service_role` + filtro en servidor: no cumple FR-008 ni el principio III; `SECURITY DEFINER`: prohibido; rol propio: `amplify_admin` no puede crearlo ni asumirlo (V-1) |
 | Tamaño de tramo del CSV (100 filas) como constante de protocolo, fuera del catálogo | Partir el trabajo en pedidos cortos sin procesos de fondo | Un parámetro más: el alcance de 008 fija solo tres nuevos; no cambia lo que se acepta ni lo que ven los vecinos. Marco confirma o pide moverlo a 009 |
 | Variable secreta nueva `OBRAVECINA_CIFRADO_WEBHOOKS` | Cifrar en reposo los secretos de firma, que no se pueden guardar como hash | Guardarlos en claro: un volcado de la base los entregaría |

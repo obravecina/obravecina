@@ -21,7 +21,13 @@ columna. Ninguna función usa `SECURITY DEFINER`; todas llevan `set search_path 
 | `20261219006700_cargas_csv.sql` | `cargas_csv` |
 | `20261219006800_api_reinicio_demo.sql` | Nueva versión de `reiniciar_demostracion()` que borra también lo de 008 |
 
-## Rol `obravecina_api`
+## Rol `obravecina_api` → `anon` (revisado tras V-1)
+
+> No se crea ningún rol: Amplify no deja (V-1, `checklists/verificacion-v1.md`). Donde esta spec
+> dice `obravecina_api` se lee `anon` (`rolbypassrls = false`), llamado por la Data API con
+> funciones `SECURITY INVOKER` (research.md D-113 revisada). Las políticas de `anon` de la API
+> exigen `api_municipalidad() is not null`. Las concesiones `usage`, `select`, `insert`, `update` y
+> `execute` de abajo van a `anon`.
 
 - `nologin noinherit nobypassrls`. Creado con `do $$ … if not exists (select from pg_roles …)`.
 - Concedido a `amplify_admin` (`with set true, inherit false`) y a `authenticator` solo si existen

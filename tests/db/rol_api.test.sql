@@ -1,35 +1,37 @@
--- 008 T008 (D-113, FR-008, principio III): el rol limitado de la API de obras.
+-- 008 T008 (D-113 revisada, FR-008, principio III): la API de obras entra como `anon`, sin rol
+-- propio, sin `SET ROLE` y sin `SECURITY DEFINER`.
 begin;
-select plan(10);
+select plan(13);
 
-select has_role('obravecina_api', 'existe el rol obravecina_api');
-select is((select rolcanlogin from pg_roles where rolname = 'obravecina_api'), false,
-  'obravecina_api no puede iniciar sesión');
-select is((select rolinherit from pg_roles where rolname = 'obravecina_api'), false,
-  'obravecina_api no hereda privilegios');
-select is((select rolbypassrls from pg_roles where rolname = 'obravecina_api'), false,
-  'obravecina_api no se salta la RLS');
-select is((select rolsuper from pg_roles where rolname = 'obravecina_api'), false,
-  'obravecina_api no es superusuario');
+select hasnt_role('obravecina_api', 'no se crea un rol propio para la API');
+select has_role('anon', 'existe el rol anon');
+select is((select rolbypassrls from pg_roles where rolname = 'anon'), false,
+  'anon no se salta la RLS');
+select is((select rolsuper from pg_roles where rolname = 'anon'), false, 'anon no es superusuario');
+select is((select rolcanlogin from pg_roles where rolname = 'anon'), false,
+  'anon no puede iniciar sesión');
+select is(has_schema_privilege('anon', 'public', 'usage'), true, 'anon usa el esquema public');
 
-select is(has_schema_privilege('obravecina_api', 'public', 'usage'), true,
-  'obravecina_api usa el esquema public');
+select has_function('public', 'verificar_contexto_api', array['text'],
+  'existe verificar_contexto_api(text)');
+select is((select prosecdef from pg_proc where oid = 'public.verificar_contexto_api(text)'::regprocedure),
+  false, 'verificar_contexto_api es SECURITY INVOKER');
+select is(has_function_privilege('anon', 'public.verificar_contexto_api(text)', 'execute'), true,
+  'anon ejecuta verificar_contexto_api');
+select is(has_function_privilege('authenticated', 'public.verificar_contexto_api(text)', 'execute'),
+  false, 'authenticated no la ejecuta');
 
--- El rol que corre las pruebas puede asumirlo dentro de una transacción y vuelve al terminarla.
-select lives_ok($$set local role obravecina_api$$, 'se puede set local role obravecina_api');
-select is(current_user::text, 'obravecina_api', 'dentro de la transacción el rol es obravecina_api');
-reset role;
-select isnt(current_user::text, 'obravecina_api', 'tras reset role se vuelve al rol de la conexión');
-
--- Sin privilegios en ninguna tabla salvo los que conceden 20261219006200 y 20261219006300
--- (se completa al llegar a T019–T020).
+set local role anon;
 select is(
-  (select count(*)::int
-     from information_schema.role_table_grants
-    where grantee = 'obravecina_api'
-      and table_schema = 'public'
-      and table_name not in ('claves_api', 'obras', 'fichas_obra')),
-  0, 'obravecina_api no tiene privilegios en otras tablas');
+  (public.verificar_contexto_api('ovk_demo_ABCDEFGH_secreto') ->> 'rol'), 'anon',
+  'la función corre como anon');
+select is(
+  (public.verificar_contexto_api('ovk_demo_ABCDEFGH_secreto') ->> 'salta_rls')::boolean, false,
+  'y anon no salta la RLS');
+select is(
+  (public.verificar_contexto_api('ovk_demo_ABCDEFGH_secreto') ->> 'hash_fijado')::boolean, true,
+  'fija el hash de la clave en la transacción');
+reset role;
 
 select * from finish();
 rollback;
