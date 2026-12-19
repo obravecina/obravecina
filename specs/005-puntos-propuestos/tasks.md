@@ -144,16 +144,16 @@ prueba con su ID en el nombre.
 
 ### Tests for User Story 3
 
-- [ ] T036 [P] [US3] Prueba de ruta en `server/src/rutas/v1/panel.propuestas.test.ts` con los nombres `FR-006` a `FR-009`, `FR-015`, `FR-018` y `FR-023`: aprobar crea el punto activo con QR y la captura `revisada`; ajustar dentro de la obra da 422; fusionar con una propuesta da 409; rechazar borra el objeto antes de confirmar; segunda decisión da 409; lectura es rechazada; cada decisión queda en `auditoria`; el nombre público pasa por el filtro de D-42; **con el área cambiada (`area_revisar`), `GET` de la cola recalcula `area_no_cumple` con la regla y el motivo sugerido, sin rechazar solas (FR-024)**. Debe fallar antes de T039.
-- [ ] T037 [P] [US3] Prueba pgTAP en `tests/db/propuestas_decision.test.sql` con los nombres `FR-006`, `FR-015` y `FR-022`: las decisiones corren con la credencial del funcionario, desactivar y reactivar un punto conservan las fotos, y la auditoría no guarda motivo ni ubicación.
-- [ ] T038 [P] [US3] Prueba e2e en `tests/e2e/panel-propuestas.spec.ts` con los nombres `FR-006`, `FR-007`, `FR-009` y `FR-016`: cola con orden, aprobar con nombre, ajustar, fusionar, rechazar con motivo, teclado y en inglés.
+- [x] T036 [P] [US3] Prueba de ruta en `server/src/rutas/v1/panel.propuestas.test.ts` con los nombres `FR-006` a `FR-009`, `FR-015`, `FR-018` y `FR-023`: aprobar crea el punto activo con QR y la captura `revisada`; ajustar dentro de la obra da 422; fusionar con una propuesta da 409; rechazar borra el objeto antes de confirmar; segunda decisión da 409; lectura es rechazada; cada decisión queda en `auditoria`; el nombre público pasa por el filtro de D-42; **con el área cambiada (`area_revisar`), `GET` de la cola recalcula `area_no_cumple` con la regla y el motivo sugerido, sin rechazar solas (FR-024)**. Debe fallar antes de T039.
+- [x] T037 [P] [US3] Prueba pgTAP en `tests/db/propuestas_decision.test.sql` con los nombres `FR-006`, `FR-015` y `FR-022`: las decisiones corren con la credencial del funcionario, desactivar y reactivar un punto conservan las fotos, y la auditoría no guarda motivo ni ubicación.
+- [x] T038 [P] [US3] Prueba e2e en `tests/e2e/panel-propuestas.spec.ts` con los nombres `FR-006`, `FR-007`, `FR-009` y `FR-016`: cola con orden, aprobar con nombre, ajustar, fusionar, rechazar con motivo, teclado y en inglés.
 
 ### Implementation for User Story 3
 
-- [ ] T039 [US3] Agregar a `server/src/rutas/v1/panel.ts` los endpoints de cola, aprobar, fusionar y rechazar según `contracts/propuestas.openapi.yaml`, con la credencial del funcionario y la auditoría (D-55, D-56, D-64). El `GET` de la cola, antes de responder, recalcula con `dentroDelArea` y `distanciaAlBordeM` las propuestas con `propuestas_punto.area_revisar` y fija `propuestas_punto.area_no_cumple` (FR-024, D-68).
-- [ ] T040 [US3] Implementar en el dominio `packages/domain/src/propuestas.ts` la decisión (aprobar, ajustar, fusionar, rechazar) y la regla de ajuste fuera de la obra, y enlazar la captura `origen='propuesta'` a la cola de fotos de la 004 (D-59). Al fusionar (FR-008) no se crea punto: la primera foto pasa a la cola del punto existente.
-- [ ] T041 [US3] Reemplazar el aviso de `apps/web/src/panel/Propuestas.tsx` por la cola real con las acciones de `contracts/pantallas.md`, y ampliar `apps/web/src/panel/tipos.ts`.
-- [ ] T042 [P] [US3] Agregar los textos del panel de propuestas a `apps/web/src/i18n/es.ts` y `en.ts` y los motivos de rechazo traducidos.
+- [x] T039 [US3] Agregar a `server/src/rutas/v1/panel.ts` los endpoints de cola, aprobar, fusionar y rechazar según `contracts/propuestas.openapi.yaml`, con la credencial del funcionario y la auditoría (D-55, D-56, D-64). El `GET` de la cola, antes de responder, recalcula con `dentroDelArea` y `distanciaAlBordeM` las propuestas con `propuestas_punto.area_revisar` y fija `propuestas_punto.area_no_cumple` (FR-024, D-68).
+- [x] T040 [US3] Implementar en el dominio `packages/domain/src/propuestas.ts` la decisión (aprobar, ajustar, fusionar, rechazar) y la regla de ajuste fuera de la obra, y enlazar la captura `origen='propuesta'` a la cola de fotos de la 004 (D-59). Al fusionar (FR-008) no se crea punto: la primera foto pasa a la cola del punto existente.
+- [x] T041 [US3] Reemplazar el aviso de `apps/web/src/panel/Propuestas.tsx` por la cola real con las acciones de `contracts/pantallas.md`, y ampliar `apps/web/src/panel/tipos.ts`.
+- [x] T042 [P] [US3] Agregar los textos del panel de propuestas a `apps/web/src/i18n/es.ts` y `en.ts` y los motivos de rechazo traducidos.
 
 **Gate**: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`.
 
@@ -167,14 +167,14 @@ prueba con su ID en el nombre.
 
 ### Tests for User Story 4
 
-- [ ] T043 [P] [US4] Prueba de ruta en `server/src/rutas/v1/propuestas.estado.test.ts` con los nombres `FR-010`, `FR-025` y `SC-005`: `POST /v1/propuestas/estado` con el código en el cuerpo; cada estado en español e inglés; el motivo si fue rechazada y el enlace si fue aprobada; nunca foto, motivo ni ubicación; un código desconocido responde como archivado. Debe fallar antes de T045.
-- [ ] T044 [P] [US4] Prueba en `server/src/rutas/cron.propuestas.test.ts` con los nombres `FR-025`, `D-69` y `D-70`: a `propuesta.codigo_consulta_dias` días se archiva y se anulan ubicación y motivo; una foto pendiente pasada de `fotos.cuarentena_max_dias` se borra, queda en la auditoría y la propuesta sigue en revisión con «Foto vencida».
+- [x] T043 [P] [US4] Prueba de ruta en `server/src/rutas/v1/propuestas.estado.test.ts` con los nombres `FR-010`, `FR-025` y `SC-005`: `POST /v1/propuestas/estado` con el código en el cuerpo; cada estado en español e inglés; el motivo si fue rechazada y el enlace si fue aprobada; nunca foto, motivo ni ubicación; un código desconocido responde como archivado. Debe fallar antes de T045.
+- [x] T044 [P] [US4] Prueba en `server/src/rutas/cron.propuestas.test.ts` con los nombres `FR-025`, `D-69` y `D-70`: a `propuesta.codigo_consulta_dias` días se archiva y se anulan ubicación y motivo; una foto pendiente pasada de `fotos.cuarentena_max_dias` se borra, queda en la auditoría y la propuesta sigue en revisión con «Foto vencida».
 
 ### Implementation for User Story 4
 
-- [ ] T045 [US4] Implementar `POST /v1/propuestas/estado` en `server/src/rutas/v1/propuestas.ts` (consulta por lote, hash del código, D-62).
-- [ ] T046 [US4] Registrar en `server/src/rutas/cron.ts`, como tareas nuevas con nombre único e idempotentes, el archivo (anula `propuestas_punto.lat`, `propuestas_punto.lng` y `propuestas_punto.motivo_vecino`, fija `archivada_en`) y el borrado de fotos vencidas con la fila de auditoría `fotos.borradas_por_plazo`.
-- [ ] T047 [P] [US4] Crear la pantalla «Mis propuestas» y el detalle en `apps/web/src/propuesta/MisPropuestas.tsx` con el enlace a `/p/:codigo` si fue aprobada o fusionada, y los textos de estado en `es.ts` y `en.ts`.
+- [x] T045 [US4] Implementar `POST /v1/propuestas/estado` en `server/src/rutas/v1/propuestas.ts` (consulta por lote, hash del código, D-62).
+- [x] T046 [US4] Registrar en `server/src/rutas/cron.ts`, como tareas nuevas con nombre único e idempotentes, el archivo (anula `propuestas_punto.lat`, `propuestas_punto.lng` y `propuestas_punto.motivo_vecino`, fija `archivada_en`) y el borrado de fotos vencidas con la fila de auditoría `fotos.borradas_por_plazo`.
+- [x] T047 [P] [US4] Crear la pantalla «Mis propuestas» y el detalle en `apps/web/src/propuesta/MisPropuestas.tsx` con el enlace a `/p/:codigo` si fue aprobada o fusionada, y los textos de estado en `es.ts` y `en.ts`.
 
 **Gate**: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`.
 

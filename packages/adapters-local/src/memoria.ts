@@ -2,6 +2,9 @@ import {
   esObjetoFotoValido,
   type ActorPanel,
   type AreaPorRevisar,
+  type CapturaDePropuesta,
+  type ContextoObraPropuestas,
+  type FotoPropuestaVencida,
   type CandidatoDuplicado,
   type MarcaDePropuesta,
   type NuevaPropuesta,
@@ -810,6 +813,11 @@ interface PuntoEnMemoria {
   readonly id: string;
   readonly obraId: string;
   estado: 'activo' | 'inactivo';
+  readonly codigo?: string;
+  readonly nombrePublico?: string;
+  readonly lat?: number;
+  readonly lng?: number;
+  readonly rumbo?: number;
 }
 
 /**
@@ -821,6 +829,8 @@ export class RepositorioPropuestasEnMemoria implements RepositorioPropuestasPane
   readonly #puntos = new Map<string, PuntoEnMemoria>();
   readonly #maximos = new Map<string, number>();
   readonly #cupos = new Set<string>();
+  readonly #areas = new Map<string, { area: unknown; distanciaMaxM: number }>();
+  readonly #capturas: CapturaDePropuesta[] = [];
   readonly #municipalidades: ReadonlyMap<string, string>;
   readonly #maximoDefecto: number;
   readonly #rango: { readonly min: number; readonly max: number };
@@ -838,8 +848,18 @@ export class RepositorioPropuestasEnMemoria implements RepositorioPropuestasPane
   sembrarPropuesta(propuesta: PropuestaEnMemoria): void {
     this.#propuestas.set(propuesta.id, propuesta);
   }
-  sembrarPunto(punto: { id: string; obraId: string; estado: 'activo' | 'inactivo' }): void {
+  sembrarPunto(punto: PuntoEnMemoria): void {
     this.#puntos.set(punto.id, { ...punto });
+  }
+  sembrarArea(obraId: string, area: unknown, distanciaMaxM = 300): void {
+    this.#areas.set(obraId, { area, distanciaMaxM });
+  }
+  /** Para que las pruebas vean las fotos que pasaron a la moderación. */
+  capturasCreadas(): readonly CapturaDePropuesta[] {
+    return this.#capturas;
+  }
+  propuesta(id: string): PropuestaEnMemoria | undefined {
+    return this.#propuestas.get(id);
   }
   sembrarCupo(idAnonimoSemana: string): void {
     this.#cupos.add(idAnonimoSemana);
@@ -880,9 +900,50 @@ export class RepositorioPropuestasEnMemoria implements RepositorioPropuestasPane
     return p && p.municipalidadId === municipalidadId ? p : null;
   }
 
+  async contextoObra(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<ContextoObraPropuestas | null> {
+    if (this.#municipalidades.get(obraId) !== municipalidadId) return null;
+    const a = this.#areas.get(obraId);
+    return {
+      area: a?.area ?? null,
+      distanciaMaxM: a?.distanciaMaxM ?? 300,
+      puntos: [...this.#puntos.values()]
+        .filter((p) => p.obraId === obraId)
+        .map((p) => ({
+          id: p.id,
+          codigo: p.codigo ?? '',
+          nombrePublico: p.nombrePublico ?? '',
+          lat: p.lat ?? 0,
+          lng: p.lng ?? 0,
+          rumbo: p.rumbo ?? 0,
+          estado: p.estado,
+        })),
+    };
+  }
+
+  async crearCapturaDePropuesta(_actor: ActorPanel, captura: CapturaDePropuesta): Promise<void> {
+    this.#capturas.push(captura);
+  }
+
+  async fijarAreaNoCumple(propuestaId: string, valor: 'dentro' | 'lejos' | null): Promise<void> {
+    const p = this.#propuestas.get(propuestaId);
+    if (p) this.#propuestas.set(propuestaId, { ...p, areaNoCumple: valor, areaRevisar: false });
+  }
+
   async crearPunto(_actor: ActorPanel, punto: NuevoPuntoDePropuesta): Promise<ResultadoAltaPunto> {
     if (this.#activos(punto.obraId) + 1 > this.#maximo(punto.obraId)) return 'obra_en_maximo';
-    this.#puntos.set(punto.id, { id: punto.id, obraId: punto.obraId, estado: 'activo' });
+    this.#puntos.set(punto.id, {
+      id: punto.id,
+      obraId: punto.obraId,
+      estado: 'activo',
+      codigo: punto.codigo,
+      nombrePublico: punto.nombrePublico,
+      lat: punto.lat,
+      lng: punto.lng,
+      rumbo: punto.rumboRef,
+    });
     return 'creado';
   }
 
@@ -989,12 +1050,17 @@ export interface FilaPropuestaEnMemoria {
   motivo: string;
   capturadaEn: Date;
   objeto: string | null;
-  fotoEstado: 'reservada' | 'en_cuarentena' | 'revisada';
+  fotoEstado: 'reservada' | 'en_cuarentena' | 'revisada' | 'vencida';
   duplicadoPuntoId: string | null;
   duplicadoPropuestaId: string | null;
   areaRevisar: boolean;
   areaNoCumple: 'dentro' | 'lejos' | null;
   creadaEn: Date;
+  /** Lo que deja una decisión (005 US3); ausente mientras está en revisión. */
+  puntoId?: string | null;
+  motivoRechazo?: string | null;
+  decididaEn?: Date | null;
+  archivadaEn?: Date | null;
 }
 
 /** Lado público de las propuestas en memoria, para pruebas y para el stack sin base de datos. */
@@ -1027,6 +1093,10 @@ export class RepositorioPropuestasPublicoEnMemoria implements RepositorioPropues
     activo?: boolean;
   }): void {
     this.#puntos.push({ ...punto, activo: punto.activo ?? true });
+  }
+  /** Para que las pruebas dejen una propuesta en el estado que necesitan. */
+  sembrarFila(fila: FilaPropuestaEnMemoria): void {
+    this.#filas.set(fila.id, fila);
   }
   /** Para que las pruebas vean lo que queda guardado. */
   filas(): readonly FilaPropuestaEnMemoria[] {
@@ -1197,6 +1267,54 @@ export class RepositorioPropuestasPublicoEnMemoria implements RepositorioPropues
       }
     }
     return n;
+  }
+
+  async estadoPorCodigos(
+    codigosHash: readonly string[],
+  ): Promise<readonly EstadoPropuestaPorCodigo[]> {
+    const pedidos = new Set(codigosHash.slice(0, 20));
+    return [...this.#filas.values()]
+      .filter((f) => pedidos.has(f.codigoHash))
+      .map((f) => ({
+        codigoHash: f.codigoHash,
+        estado: f.estado,
+        motivoRechazo: f.motivoRechazo ?? null,
+        puntoId: f.puntoId ?? null,
+        archivada: (f.archivadaEn ?? null) !== null,
+      }));
+  }
+
+  async archivarDecididas(antesDe: Date, ahora: Date): Promise<number> {
+    let n = 0;
+    for (const f of this.#filas.values()) {
+      const decidida = ['aprobada', 'ajustada', 'fusionada', 'rechazada'].includes(f.estado);
+      if (!decidida || (f.archivadaEn ?? null) !== null) continue;
+      if (!f.decididaEn || f.decididaEn.getTime() >= antesDe.getTime()) continue;
+      f.archivadaEn = ahora;
+      f.motivo = '';
+      n++;
+    }
+    return n;
+  }
+
+  async fotosPorVencer(antesDe: Date): Promise<readonly FotoPropuestaVencida[]> {
+    return [...this.#filas.values()].flatMap((f) => {
+      const obra = this.#obras.find((o) => o.id === f.obraId);
+      return f.estado === 'en_revision' &&
+        (f.fotoEstado === 'en_cuarentena' || f.fotoEstado === 'revisada') &&
+        f.objeto !== null &&
+        f.capturadaEn.getTime() < antesDe.getTime() &&
+        obra
+        ? [{ id: f.id, obraId: f.obraId, municipalidadId: obra.municipalidadId, objeto: f.objeto }]
+        : [];
+    });
+  }
+
+  async marcarFotoVencida(id: string): Promise<void> {
+    const f = this.#filas.get(id);
+    if (!f) return;
+    f.fotoEstado = 'vencida';
+    f.objeto = null;
   }
 
   async areaPorRevisar(): Promise<readonly AreaPorRevisar[]> {

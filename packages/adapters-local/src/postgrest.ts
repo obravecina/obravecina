@@ -1,6 +1,8 @@
 import type {
   ActorPanel as ActorPanelPropuestas,
   AreaPorRevisar,
+  CapturaDePropuesta,
+  FotoPropuestaVencida,
   CandidatoDuplicado,
   DecisionPropuesta,
   MarcaDePropuesta,
@@ -1983,7 +1985,7 @@ function columnasDeCambios(c: CambiosRespuestaPanel): Record<string, unknown> {
 }
 
 const COLUMNAS_PROPUESTA =
-  'id,obra_id,municipalidad_id,estado,lat,lng,rumbo,rumbo_origen,inclinacion,motivo_vecino,capturada_en,objeto,duplicado_punto_id,duplicado_punto_nombre,duplicado_propuesta_id,area_revisar,area_no_cumple,motivo_rechazo,punto_id,ajustada,decidida_por,decidida_en,archivada_en,creada_en,atrasada_dias,nota_rechazo_max';
+  'id,obra_id,municipalidad_id,estado,lat,lng,rumbo,rumbo_origen,inclinacion,motivo_vecino,capturada_en,objeto,foto_estado,duplicado_punto_id,duplicado_punto_nombre,duplicado_propuesta_id,area_revisar,area_no_cumple,motivo_rechazo,punto_id,ajustada,decidida_por,decidida_en,archivada_en,creada_en,atrasada_dias,nota_rechazo_max';
 
 interface FilaPropuesta {
   id: string;
@@ -1998,6 +2000,7 @@ interface FilaPropuesta {
   motivo_vecino: string | null;
   capturada_en: string;
   objeto: string | null;
+  foto_estado: PropuestaPanel['fotoEstado'];
   duplicado_punto_id: string | null;
   duplicado_punto_nombre: string | null;
   duplicado_propuesta_id: string | null;
@@ -2028,6 +2031,7 @@ function aPropuesta(f: FilaPropuesta): PropuestaPanel {
     motivoVecino: f.motivo_vecino,
     capturadaEn: new Date(f.capturada_en),
     objeto: f.objeto,
+    fotoEstado: f.foto_estado,
     duplicadoPuntoId: f.duplicado_punto_id,
     duplicadoPuntoNombre: f.duplicado_punto_nombre,
     duplicadoPropuestaId: f.duplicado_propuesta_id,
@@ -2094,6 +2098,82 @@ export class RepositorioPropuestasPostgrest implements RepositorioPropuestasPane
     if (!r.ok) throw new ErrorDatos('propuesta', codigoError(r.cuerpo));
     const f = filas<FilaPropuesta>(r.cuerpo)[0];
     return f ? aPropuesta(f) : null;
+  }
+  async contextoObra(municipalidadId: string, obraId: string) {
+    const obra = await this.#pedir('GET', 'obras', {
+      id: 'eq.' + obraId,
+      municipalidad_id: 'eq.' + municipalidadId,
+      select: 'area',
+      limit: '1',
+    });
+    if (!obra.ok) throw new ErrorDatos('obra', codigoError(obra.cuerpo));
+    const [fila] = filas<{ area: unknown }>(obra.cuerpo);
+    if (!fila) return null;
+    const v = await this.#cliente.pedir('POST', 'rpc/parametro_vigente', new URLSearchParams(), {
+      p_clave: 'propuesta.distancia_max_m',
+      p_municipalidad: municipalidadId,
+      p_obra: obraId,
+    });
+    if (!v.ok) throw new ErrorDatos('distancia máxima', codigoError(v.cuerpo));
+    const puntos = await this.#pedir('GET', 'puntos_foto', {
+      obra_id: 'eq.' + obraId,
+      select: 'id,codigo,nombre_publico,lat,lng,rumbo_ref,estado',
+      order: 'codigo.asc',
+    });
+    if (!puntos.ok) throw new ErrorDatos('puntos de la obra', codigoError(puntos.cuerpo));
+    return {
+      area: fila.area ?? null,
+      distanciaMaxM: Number(v.cuerpo),
+      puntos: filas<{
+        id: string;
+        codigo: string;
+        nombre_publico: string;
+        lat: string | number;
+        lng: string | number;
+        rumbo_ref: number;
+        estado: 'activo' | 'inactivo';
+      }>(puntos.cuerpo).map((f) => ({
+        id: f.id,
+        codigo: f.codigo,
+        nombrePublico: f.nombre_publico,
+        lat: Number(f.lat),
+        lng: Number(f.lng),
+        rumbo: f.rumbo_ref,
+        estado: f.estado,
+      })),
+    };
+  }
+  async crearCapturaDePropuesta(actor: ActorPanelPropuestas, c: CapturaDePropuesta) {
+    const r = await this.#pedir(
+      'POST',
+      'capturas',
+      {},
+      {
+        id: c.id,
+        punto_id: c.puntoId,
+        propuesta_id: c.propuestaId,
+        origen: 'propuesta',
+        estado: 'revisada',
+        capturada_en: c.capturadaEn.toISOString(),
+        enviada_en: c.enviadaEn.toISOString(),
+        revisada_en: c.revisadaEn.toISOString(),
+        modo_guia: 'sin_silueta',
+        objeto: c.objeto,
+      },
+      'return=minimal',
+      actor.funcionarioId,
+    );
+    if (!r.ok) throw new ErrorDatos('captura de la propuesta', codigoError(r.cuerpo));
+  }
+  async fijarAreaNoCumple(propuestaId: string, valor: 'dentro' | 'lejos' | null) {
+    const r = await this.#pedir(
+      'PATCH',
+      'propuestas_punto',
+      { id: 'eq.' + propuestaId },
+      { area_no_cumple: valor, area_revisar: false },
+      'return=minimal',
+    );
+    if (!r.ok) throw new ErrorDatos('el área de la propuesta', codigoError(r.cuerpo));
   }
   async crearPunto(
     actor: ActorPanelPropuestas,
@@ -2514,6 +2594,105 @@ export class RepositorioPropuestasPublicoPostgrest implements RepositorioPropues
     );
     if (!r.ok) throw new ErrorDatos('el borrado de cupos', codigoError(r.cuerpo));
     return filas(r.cuerpo).length;
+  }
+
+  async estadoPorCodigos(
+    codigosHash: readonly string[],
+  ): Promise<readonly EstadoPropuestaPorCodigo[]> {
+    const pedidos = codigosHash.slice(0, 20);
+    if (pedidos.length === 0) return [];
+    const r = await this.#cliente.pedir(
+      'GET',
+      'propuestas_punto',
+      consulta({
+        codigo_hash: `in.(${pedidos.join(',')})`,
+        select: 'codigo_hash,estado,motivo_rechazo,punto_id,archivada_en',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('estado por código', codigoError(r.cuerpo));
+    return filas<{
+      codigo_hash: string;
+      estado: EstadoPropuestaPorCodigo['estado'];
+      motivo_rechazo: string | null;
+      punto_id: string | null;
+      archivada_en: string | null;
+    }>(r.cuerpo).map((f) => ({
+      codigoHash: f.codigo_hash,
+      estado: f.estado,
+      motivoRechazo: f.motivo_rechazo,
+      puntoId: f.punto_id,
+      archivada: f.archivada_en !== null,
+    }));
+  }
+
+  async archivarDecididas(antesDe: Date, ahora: Date): Promise<number> {
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'propuestas_punto',
+      consulta({
+        estado: 'in.(aprobada,ajustada,fusionada,rechazada)',
+        archivada_en: 'is.null',
+        decidida_en: `lt.${antesDe.toISOString()}`,
+        select: 'id',
+      }),
+      {
+        archivada_en: ahora.toISOString(),
+        lat: null,
+        lng: null,
+        rumbo: null,
+        inclinacion: null,
+        motivo_vecino: null,
+      },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el archivo de propuestas', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length;
+  }
+
+  async fotosPorVencer(antesDe: Date): Promise<readonly FotoPropuestaVencida[]> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'propuestas_punto',
+      consulta({
+        estado: 'eq.en_revision',
+        foto_estado: 'in.(en_cuarentena,revisada)',
+        objeto: 'not.is.null',
+        capturada_en: `lt.${antesDe.toISOString()}`,
+        select: 'id,obra_id,objeto',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('fotos de propuestas vencidas', codigoError(r.cuerpo));
+    const pendientes = filas<{ id: string; obra_id: string; objeto: string }>(r.cuerpo);
+    const municipalidades = new Map<string, string>();
+    const salida: FotoPropuestaVencida[] = [];
+    for (const f of pendientes) {
+      let muni = municipalidades.get(f.obra_id);
+      if (!muni) {
+        const o = await this.#cliente.pedir(
+          'GET',
+          'obras',
+          consulta({ select: 'municipalidad_id', id: `eq.${f.obra_id}`, limit: '1' }),
+        );
+        if (!o.ok) throw new ErrorDatos('la obra', codigoError(o.cuerpo));
+        const [fila] = filas<{ municipalidad_id: string }>(o.cuerpo);
+        if (!fila) continue;
+        muni = fila.municipalidad_id;
+        municipalidades.set(f.obra_id, muni);
+      }
+      salida.push({ id: f.id, obraId: f.obra_id, municipalidadId: muni, objeto: f.objeto });
+    }
+    return salida;
+  }
+
+  async marcarFotoVencida(id: string): Promise<void> {
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'propuestas_punto',
+      consulta({ id: `eq.${id}`, estado: 'eq.en_revision' }),
+      { foto_estado: 'vencida', objeto: null },
+      'return=minimal',
+    );
+    if (!r.ok) throw new ErrorDatos('la foto vencida', codigoError(r.cuerpo));
   }
 
   async areaPorRevisar(): Promise<readonly AreaPorRevisar[]> {

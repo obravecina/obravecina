@@ -16,6 +16,7 @@ import {
   RepositorioGruposAmplify,
   RepositorioHuellasAmplify,
   RepositorioResultadosAmplify,
+  RepositorioPropuestasAmplify,
   RepositorioPropuestasPublicoAmplify,
   RepositorioTemasAmplify,
   crearOrigenPedidoAws,
@@ -41,6 +42,7 @@ import {
   RepositorioGruposPostgrest,
   RepositorioHuellasPostgrest,
   RepositorioResultadosPostgrest,
+  RepositorioPropuestasPostgrest,
   RepositorioPropuestasPublicoPostgrest,
   RepositorioTemasPostgrest,
   crearOrigenPedidoLocal,
@@ -64,6 +66,7 @@ import type {
   RepositorioPuntos,
   RepositorioResultados,
   RepositorioPropuestas,
+  RepositorioPropuestasPanel,
   RepositorioTemas,
 } from '@obravecina/ports';
 
@@ -222,6 +225,8 @@ export interface Contenedor {
   repositorioGrupos(): RepositorioGrupos;
   /** Propuestas de puntos de los vecinos (005). Opcional para no romper dobles de prueba. */
   repositorioPropuestas?(): RepositorioPropuestas;
+  /** Cola y decisiones de propuestas en el panel (005). Opcional por la misma razón. */
+  repositorioPropuestasPanel?(): RepositorioPropuestasPanel;
   origenPedido(): OrigenPedido;
   proveedorClaves(): ProveedorClaves;
   registroCron(): RegistroCron;
@@ -322,6 +327,11 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
       eleccion.datos === 'postgrest'
         ? new RepositorioPropuestasPublicoPostgrest(postgrest())
         : new RepositorioPropuestasPublicoAmplify(backend()),
+    ),
+    repositorioPropuestasPanel: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioPropuestasPostgrest(postgrest())
+        : new RepositorioPropuestasAmplify(backend()),
     ),
     // Atado al alojamiento: solo OBRAVECINA_NUBE (D-05). GCP llega después.
     origenPedido: unaVez(() =>

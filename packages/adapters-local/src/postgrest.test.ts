@@ -322,6 +322,36 @@ describe('RepositorioPropuestasPostgrest', () => {
     expect(pedidos[0]?.url.searchParams.get('select')).not.toMatch(/lat|lng|motivo_vecino|objeto/);
   });
 
+  it('FR-007 D-59: la foto de la propuesta entra como captura revisada, con la credencial', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 201 }));
+    await new RepositorioPropuestasPostgrest(opciones).crearCapturaDePropuesta(actor, {
+      id: 'c1',
+      puntoId: 'pt1',
+      propuestaId: 'p1',
+      capturadaEn: new Date('2026-12-18T10:00:00Z'),
+      objeto: 'revisadas/p1.webp',
+      enviadaEn: new Date('2026-12-19T10:00:00Z'),
+      revisadaEn: new Date('2026-12-19T10:00:00Z'),
+    });
+    const [p] = pedidos;
+    expect(p?.url.pathname).toBe('/capturas');
+    expect(p?.cuerpo).toMatchObject({
+      origen: 'propuesta',
+      estado: 'revisada',
+      propuesta_id: 'p1',
+      revisada_en: '2026-12-19T10:00:00.000Z',
+    });
+    expect(JSON.stringify(p?.cuerpo)).not.toContain('id_anonimo_dia');
+    expect(p?.cabeceras.get('authorization')).toMatch(/^Bearer /);
+  });
+
+  it('FR-024 D-68: fija la marca del área y baja area_revisar, como servicio', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 204 }));
+    await new RepositorioPropuestasPostgrest(opciones).fijarAreaNoCumple('p1', 'dentro');
+    expect(pedidos[0]?.metodo).toBe('PATCH');
+    expect(pedidos[0]?.cuerpo).toEqual({ area_no_cumple: 'dentro', area_revisar: false });
+  });
+
   it('D-61: el cupo usado se lee del id anónimo de la semana', async () => {
     const { opciones } = transporteFalso(() => ({
       estado: 200,
@@ -396,6 +426,35 @@ describe('RepositorioPropuestasPublicoPostgrest', () => {
     });
     const claves = Object.keys(pedidos[0]?.cuerpo as object);
     expect(claves.filter((k) => /token|ip|huella|anonimo|dispositivo/.test(k))).toEqual([]);
+  });
+
+  it('D-69: archivar anula ubicación y motivo solo de las decididas sin archivar', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ id: 'a' }, { id: 'b' }],
+    }));
+    const n = await new RepositorioPropuestasPublicoPostgrest(opciones).archivarDecididas(
+      new Date('2026-09-19T00:00:00Z'),
+      new Date('2026-12-18T00:00:00Z'),
+    );
+    expect(n).toBe(2);
+    const [p] = pedidos;
+    expect(p?.url.searchParams.get('estado')).toBe('in.(aprobada,ajustada,fusionada,rechazada)');
+    expect(p?.url.searchParams.get('archivada_en')).toBe('is.null');
+    expect(p?.cuerpo).toMatchObject({
+      lat: null,
+      lng: null,
+      rumbo: null,
+      inclinacion: null,
+      motivo_vecino: null,
+    });
+  });
+
+  it('D-70: marcar la foto vencida quita el objeto y no cambia el estado de la propuesta', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 204 }));
+    await new RepositorioPropuestasPublicoPostgrest(opciones).marcarFotoVencida('p1');
+    expect(pedidos[0]?.cuerpo).toEqual({ foto_estado: 'vencida', objeto: null });
+    expect(pedidos[0]?.url.searchParams.get('estado')).toBe('eq.en_revision');
   });
 
   it('D-67: vencer reservas borra las filas y devuelve sus objetos', async () => {

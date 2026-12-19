@@ -49,6 +49,12 @@ test('FR-005 FR-006 FR-019 SC-005: vista de obra sin cifra bajo el mínimo, punt
         },
       });
     }
+    if (ruta === `/api/v1/panel/obras/${OBRA_ID}/propuestas`) {
+      return route.fulfill({
+        status: 200,
+        json: { maximo: 12, puntosActivos: [], propuestas: [] },
+      });
+    }
     return route.fulfill({ status: 404 });
   });
 
@@ -74,12 +80,12 @@ test('FR-005 FR-006 FR-019 SC-005: vista de obra sin cifra bajo el mínimo, punt
   await expect(page.locator(`a[href="/panel/obras/${OBRA_ID}/preguntas"]`)).toContainText('2');
   await expect(page.locator(`a[href="/panel/obras/${OBRA_ID}/propuestas"]`)).toContainText('1');
 
-  // Preguntas y propuestas indican que la decisión llega con las especificaciones 006 y 005.
+  // Preguntas indica que la respuesta llega con la especificación 006; propuestas ya tiene su cola.
   await page.locator(`a[href="/panel/obras/${OBRA_ID}/preguntas"]`).click();
   await expect(page.getByText(/006/)).toBeVisible();
 
   await page.goto(`/panel/obras/${OBRA_ID}/propuestas?lang=es`);
-  await expect(page.getByText(/005/)).toBeVisible();
+  await expect(page.getByText('No hay propuestas en revisión.')).toBeVisible();
 
   // FR-019: en inglés la pantalla también está traducida.
   await page.goto(`/panel/obras/${OBRA_ID}?lang=en`);

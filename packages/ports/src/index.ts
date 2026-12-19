@@ -601,7 +601,15 @@ export interface EntradaAuditoriaNueva {
   readonly persona_nombre: string;
   readonly accion: string;
   readonly elemento_tipo:
-    'foto' | 'comentario' | 'grupo' | 'respuesta' | 'rol' | 'funcionario' | 'configuracion';
+    | 'foto'
+    | 'comentario'
+    | 'grupo'
+    | 'respuesta'
+    | 'rol'
+    | 'funcionario'
+    | 'configuracion'
+    | 'propuesta'
+    | 'punto';
   readonly elemento_id: string;
   readonly motivo?: string | null;
   readonly nota_interna?: string | null;
@@ -944,6 +952,9 @@ export type EstadoPropuesta =
   'reservada' | 'en_revision' | 'aprobada' | 'ajustada' | 'fusionada' | 'rechazada' | 'vencida';
 export type EstadoDecisionPropuesta = 'aprobada' | 'ajustada' | 'fusionada' | 'rechazada';
 
+export type FotoEstadoPropuesta =
+  'reservada' | 'en_cuarentena' | 'revisada' | 'borrada' | 'vencida' | 'convertida';
+
 /** Una propuesta como la ve el panel. Sin el hash del código ni el del secreto de subida. */
 export interface PropuestaPanel {
   readonly id: string;
@@ -958,6 +969,8 @@ export interface PropuestaPanel {
   readonly motivoVecino: string | null;
   readonly capturadaEn: Date;
   readonly objeto: string | null;
+  /** Estado de la foto de la propuesta (`propuestas_punto.foto_estado`). */
+  readonly fotoEstado: FotoEstadoPropuesta;
   readonly duplicadoPuntoId: string | null;
   readonly duplicadoPuntoNombre: string | null;
   readonly duplicadoPropuestaId: string | null;
@@ -999,6 +1012,39 @@ export interface DecisionPropuesta {
   readonly notaInterna?: string | null;
 }
 
+/** Un punto de la obra, para fusionar, desactivar y dibujar la cola (005 D-65). */
+export interface PuntoDeObraPropuestas {
+  readonly id: string;
+  readonly codigo: string;
+  readonly nombrePublico: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly rumbo: number;
+  readonly estado: 'activo' | 'inactivo';
+}
+
+/** Lo que la cola y las decisiones necesitan de la obra: área, distancia y puntos. */
+export interface ContextoObraPropuestas {
+  /** GeoJSON `Polygon` o `MultiPolygon` de `obras.area`; `null` sin área. */
+  readonly area: unknown;
+  /** `propuesta.distancia_max_m` vigente para la obra. */
+  readonly distanciaMaxM: number;
+  readonly puntos: readonly PuntoDeObraPropuestas[];
+}
+
+/** Foto de una propuesta que entra a la moderación como captura del punto (D-59). */
+export interface CapturaDePropuesta {
+  readonly id: string;
+  readonly puntoId: string;
+  readonly propuestaId: string;
+  readonly capturadaEn: Date;
+  /** El mismo objeto `revisadas/…` de la propuesta. */
+  readonly objeto: string;
+  readonly enviadaEn: Date;
+  /** Sin `revisada_en` la captura no entra a la cola de moderación (002 FR-009). */
+  readonly revisadaEn: Date;
+}
+
 export interface MaximoPuntos {
   readonly maximo: number;
   readonly activos: number;
@@ -1031,6 +1077,12 @@ export interface RepositorioPropuestasPanel {
   ): Promise<PropuestaPanel | null>;
   /** Crea un punto `activo`. `obra_en_maximo` si el disparador del máximo lo rechaza. */
   crearPunto(actor: ActorPanel, punto: NuevoPuntoDePropuesta): Promise<ResultadoAltaPunto>;
+  /** Área, distancia máxima y puntos de la obra; `null` si no existe o es de otra municipalidad. */
+  contextoObra(municipalidadId: string, obraId: string): Promise<ContextoObraPropuestas | null>;
+  /** Inserta la foto de la propuesta como captura `revisada` del punto (D-59), con la credencial. */
+  crearCapturaDePropuesta(actor: ActorPanel, captura: CapturaDePropuesta): Promise<void>;
+  /** Fija `area_no_cumple` y baja `area_revisar` tras recalcular (D-68). Como servicio. */
+  fijarAreaNoCumple(propuestaId: string, valor: 'dentro' | 'lejos' | null): Promise<void>;
   /** Decide solo si sigue `en_revision`; `false` si otra persona llegó antes. */
   decidirPropuesta(
     actor: ActorPanel,
@@ -1118,6 +1170,13 @@ export interface MarcaDePropuesta {
 
 export type ResultadoConfirmacionPropuesta = 'ok' | 'cupo_usado' | 'no_vigente';
 
+export interface FotoPropuestaVencida {
+  readonly id: string;
+  readonly obraId: string;
+  readonly municipalidadId: string;
+  readonly objeto: string;
+}
+
 export interface AreaPorRevisar {
   readonly id: string;
   readonly lat: number;
@@ -1163,6 +1222,17 @@ export interface RepositorioPropuestas {
   vencerReservas(antesDe: Date): Promise<readonly string[]>;
   /** Borra los cupos con `semana` anterior a la fecha `AAAA-MM-DD` y dice cuántos. */
   borrarCuposAnteriores(semana: string): Promise<number>;
+  /** Estado de hasta 20 códigos por su hash; los desconocidos no aparecen (D-62). */
+  estadoPorCodigos(codigosHash: readonly string[]): Promise<readonly EstadoPropuestaPorCodigo[]>;
+  /**
+   * Archiva las decididas antes de `antesDe` que aún no lo están: pone `archivada_en` y anula
+   * ubicación, rumbo, inclinación y motivo (D-69). Dice cuántas.
+   */
+  archivarDecididas(antesDe: Date, ahora: Date): Promise<number>;
+  /** Propuestas `en_revision` con foto pendiente capturada antes de `antesDe` (D-70). */
+  fotosPorVencer(antesDe: Date): Promise<readonly FotoPropuestaVencida[]>;
+  /** Pasa la foto a `vencida` y quita su objeto; la propuesta sigue `en_revision`. */
+  marcarFotoVencida(id: string): Promise<void>;
   /** Propuestas `en_revision` con `area_revisar` y el área de su obra (D-68). */
   areaPorRevisar(): Promise<readonly AreaPorRevisar[]>;
   /** Fija `area_no_cumple` y baja `area_revisar` (D-68). */

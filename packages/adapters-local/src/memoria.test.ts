@@ -175,6 +175,7 @@ describe('RepositorioPropuestasEnMemoria', () => {
       motivoVecino: null,
       capturadaEn: new Date(0),
       objeto: null,
+      fotoEstado: 'en_cuarentena',
       duplicadoPuntoId: null,
       duplicadoPuntoNombre: null,
       duplicadoPropuestaId: null,

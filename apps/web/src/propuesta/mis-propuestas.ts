@@ -22,6 +22,16 @@ export interface MiPropuesta {
   readonly motivoRechazo?: string;
   /** Código de `errores.propuestas.<codigo>` cuando no fue aceptada al llegar (FR-021). */
   readonly noAceptada?: string;
+  /** Punto que salió de la propuesta, para el enlace `/p/:codigo` (público, FR-010). */
+  readonly puntoCodigo?: string;
+  readonly puntoNombre?: string;
+}
+
+/** Lo único que devuelve `POST /v1/propuestas/estado` (FR-010, FR-025). */
+export interface EstadoConsultado {
+  readonly estado: EstadoConocido;
+  readonly motivoRechazo?: string;
+  readonly punto?: { readonly codigo: string; readonly nombrePublico: string };
 }
 
 async function conAlmacen<T>(
@@ -76,4 +86,61 @@ export async function actualizarMiPropuesta(
       if (actual) a.put({ ...actual, ...cambio });
     };
   });
+}
+
+/**
+ * Consulta el estado de hasta 20 códigos en un solo pedido; el código va en el cuerpo, no en la
+ * URL (D-62). `undefined` si no hay conexión o el servidor no respondió bien.
+ */
+export async function consultarEstados(
+  codigos: readonly string[],
+  ejecutar: typeof fetch = fetch,
+): Promise<readonly EstadoConsultado[] | undefined> {
+  if (codigos.length === 0) return [];
+  try {
+    const r = await ejecutar('/api/v1/propuestas/estado', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ codigos: codigos.slice(0, 20) }),
+    });
+    if (!r.ok) return undefined;
+    const cuerpo = (await r.json()) as EstadoConsultado[];
+    return Array.isArray(cuerpo) && cuerpo.length === Math.min(codigos.length, 20)
+      ? cuerpo
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Pide el estado de todas las propuestas con código en un solo pedido y guarda el último estado
+ * conocido. Sin conexión devuelve lo que ya había, y `actualizado: false`.
+ */
+export async function refrescarMisPropuestas(
+  fabrica: IDBFactory = indexedDB,
+  ejecutar: typeof fetch = fetch,
+): Promise<{ readonly lista: readonly MiPropuesta[]; readonly actualizado: boolean }> {
+  const lista = await listarMisPropuestas(fabrica);
+  const conCodigo = lista.filter((p) => p.codigo !== undefined).slice(0, 20);
+  if (conCodigo.length === 0) return { lista, actualizado: true };
+  const estados = await consultarEstados(
+    conCodigo.map((p) => p.codigo as string),
+    ejecutar,
+  );
+  if (!estados) return { lista, actualizado: false };
+  for (const [i, p] of conCodigo.entries()) {
+    const e = estados[i];
+    if (!e) continue;
+    await actualizarMiPropuesta(
+      p.id,
+      {
+        estado: e.estado,
+        ...(e.motivoRechazo && { motivoRechazo: e.motivoRechazo }),
+        ...(e.punto && { puntoCodigo: e.punto.codigo, puntoNombre: e.punto.nombrePublico }),
+      },
+      fabrica,
+    );
+  }
+  return { lista: await listarMisPropuestas(fabrica), actualizado: true };
 }

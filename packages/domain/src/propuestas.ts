@@ -6,6 +6,7 @@ import {
   type AreaGeoJson,
   type Coordenada,
 } from './geo.js';
+import { generarCodigoPropuesta } from './codigo-propuesta.js';
 import { identificadorRotativo } from './identificador-rotativo.js';
 import { finDeRetencionClaveSemana } from './opiniones.js';
 import { lunesSemanaLima } from './semana-lima.js';
@@ -199,4 +200,130 @@ export function semanaLimiteCupos(ahora: Date, retencionSemanas: number): string
   const lunes = new Date(`${lunesSemanaLima(ahora)}T00:00:00.000Z`);
   lunes.setUTCDate(lunes.getUTCDate() - 7 * retencionSemanas);
   return lunes.toISOString().slice(0, 10);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Decisión de la municipalidad (005 US3; D-59, D-64, D-68, D-70)
+
+/** Largo máximo del nombre público de un punto: el `CHECK` de `puntos_foto.nombre_publico`. */
+export const NOMBRE_PUNTO_MAX_CARACTERES = 60;
+
+export type MotivoAreaNoCumple = 'lugar_no_seguro' | 'no_muestra_la_obra';
+
+/** Motivo de rechazo que sugiere la regla del área nueva (FR-024). Solo sugiere; decide una persona. */
+export function motivoSugeridoPorArea(
+  marca: 'dentro' | 'lejos' | null,
+): MotivoAreaNoCumple | undefined {
+  if (marca === 'dentro') return 'lugar_no_seguro';
+  if (marca === 'lejos') return 'no_muestra_la_obra';
+  return undefined;
+}
+
+export interface AjusteSolicitado {
+  readonly lat?: number;
+  readonly lng?: number;
+  readonly rumbo?: number;
+}
+
+export type ResultadoAjuste =
+  | { readonly ok: true; readonly lat: number; readonly lng: number; readonly rumbo: number }
+  | { readonly ok: false; readonly codigo: 'dentro_de_la_obra' | 'demasiado_lejos' };
+
+/**
+ * Aplica el ajuste de la municipalidad sobre la ubicación de la propuesta y lo somete a las mismas
+ * reglas de área y distancia que la propuesta (D-60, D-64): no puede quedar dentro de la obra ni
+ * más lejos de `distanciaMaxM`. Sin margen de GPS: la municipalidad escoge el punto exacto.
+ */
+export function aplicarAjuste(
+  actual: Ubicada,
+  ajuste: AjusteSolicitado,
+  area: AreaGeoJson,
+  distanciaMaxM: number,
+): ResultadoAjuste {
+  const lat = ajuste.lat ?? actual.lat;
+  const lng = ajuste.lng ?? actual.lng;
+  const rumboFinal = ajuste.rumbo ?? actual.rumbo;
+  const marca = areaNoCumple({ lat, lng }, area, distanciaMaxM);
+  if (marca === 'dentro') return { ok: false, codigo: 'dentro_de_la_obra' };
+  if (marca === 'lejos') return { ok: false, codigo: 'demasiado_lejos' };
+  return { ok: true, lat, lng, rumbo: rumboFinal };
+}
+
+/**
+ * Nombre público ya filtrado (D-42) o `null` si no sirve: vacío, o más largo que
+ * `NOMBRE_PUNTO_MAX_CARACTERES`. El filtro lo inyecta quien llama para no acoplar este módulo.
+ */
+export function nombrePublicoValido(
+  texto: string,
+  filtrar: (texto: string) => string | null,
+): string | null {
+  const filtrado = filtrar(texto.trim());
+  if (filtrado === null) return null;
+  const limpio = filtrado.trim();
+  if (limpio.length === 0 || limpio.length > NOMBRE_PUNTO_MAX_CARACTERES) return null;
+  return limpio;
+}
+
+/** Código de QR de un punto nuevo: 8 caracteres del alfabeto de D-25. */
+export function generarCodigoPunto(): string {
+  return generarCodigoPropuesta().slice(0, 8);
+}
+
+const DIA_MS_PROPUESTA = 86_400_000;
+
+export interface PlazoFoto {
+  /** Cuándo se borra la foto si sigue sin decidirse. */
+  readonly borrarEn: Date;
+  /** La foto está a `avisoDias` días o menos de borrarse. */
+  readonly porVencer: boolean;
+}
+
+/** Plazo de la foto pendiente (D-70): cuenta desde la hora de captura de la propuesta. */
+export function plazoFoto(
+  capturadaEn: Date,
+  cuarentenaDias: number,
+  avisoDias: number,
+  ahora: Date,
+): PlazoFoto {
+  const borrarEn = new Date(capturadaEn.getTime() + cuarentenaDias * DIA_MS_PROPUESTA);
+  return {
+    borrarEn,
+    porVencer: borrarEn.getTime() - ahora.getTime() <= avisoDias * DIA_MS_PROPUESTA,
+  };
+}
+
+/** Sin decisión desde hace `atrasadaDias` días o más. */
+export function propuestaAtrasada(creadaEn: Date, atrasadaDias: number, ahora: Date): boolean {
+  return ahora.getTime() - creadaEn.getTime() >= atrasadaDias * DIA_MS_PROPUESTA;
+}
+
+export interface ElementoDeCola {
+  readonly id: string;
+  readonly porVencer: boolean;
+  readonly atrasada: boolean;
+  readonly creadaEn: Date;
+}
+
+/** Por vencer primero, luego atrasadas, luego por antigüedad (contracts/pantallas.md). */
+export function compararCola(a: ElementoDeCola, b: ElementoDeCola): number {
+  if (a.porVencer !== b.porVencer) return a.porVencer ? -1 : 1;
+  if (a.atrasada !== b.atrasada) return a.atrasada ? -1 : 1;
+  const dt = a.creadaEn.getTime() - b.creadaEn.getTime();
+  return dt !== 0 ? dt : a.id.localeCompare(b.id);
+}
+
+/** Lo que el servidor devuelve de una propuesta por su código (FR-010, FR-025). */
+export type EstadoPublicoPropuesta =
+  'en_revision' | 'aprobada' | 'ajustada' | 'fusionada' | 'rechazada' | 'archivada';
+
+/**
+ * Estado público de una fila: una propuesta archivada, sin confirmar o vencida se ve igual que un
+ * código desconocido (`archivada`), así que nadie distingue "no existe" de "ya cerró".
+ */
+export function estadoPublico(
+  estado: EstadoPropuestaDominio,
+  archivada: boolean,
+): EstadoPublicoPropuesta {
+  if (archivada || estado === 'reservada' || estado === 'vencida') return 'archivada';
+  return estado;
 }

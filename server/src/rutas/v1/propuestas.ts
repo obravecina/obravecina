@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import {
   calcularMarcas,
   codigoDesdeSecreto,
+  estadoPublico,
   evaluarLugar,
   filtrarComentario,
   finDeRetencionClaveCupo,
@@ -10,6 +11,7 @@ import {
   hashCodigoPropuesta,
   hashSecretoSubida,
   idAnonimoCupo,
+  normalizarCodigoPropuesta,
   numeroVigente,
   semanaDeCupo,
   validarCapturadaEn,
@@ -253,5 +255,53 @@ export function crearRutasPropuestas(d: DependenciasV1) {
       }
       const codigo = await codigoDesdeSecreto(pedido.secretoSubida);
       return c.json({ codigo: formatearCodigoPropuesta(codigo) }, 201);
+    })
+
+    .post('/estado', sinRegistroDeCuerpo(), async (c) => {
+      // FR-010, FR-025, D-62: el código va en el cuerpo, no en la URL ni en los registros.
+      // Responde solo estado, motivo de rechazo y enlace: nunca foto, motivo ni ubicación.
+      if (!repo) return problema(c, 404, 'no_encontrado', 'Not Found');
+      const cuerpo = await cuerpoJson(c);
+      const codigos =
+        cuerpo !== null && typeof cuerpo === 'object'
+          ? (cuerpo as Record<string, unknown>)['codigos']
+          : undefined;
+      if (
+        !Array.isArray(codigos) ||
+        codigos.length < 1 ||
+        codigos.length > 20 ||
+        Object.keys(cuerpo as object).some((k) => k !== 'codigos')
+      )
+        return invalido(c);
+      const hashes: string[] = [];
+      for (const codigo of codigos) {
+        const normal = typeof codigo === 'string' ? normalizarCodigoPropuesta(codigo) : null;
+        if (normal === null) return invalido(c);
+        hashes.push(await hashCodigoPropuesta(normal));
+      }
+      const filas = new Map(
+        (await repo.estadoPorCodigos([...new Set(hashes)])).map((f) => [f.codigoHash, f]),
+      );
+      const resultados = [];
+      for (const hash of hashes) {
+        const fila = filas.get(hash);
+        // Un código desconocido responde igual que uno archivado y sin enlace.
+        if (!fila) {
+          resultados.push({ estado: 'archivada' });
+          continue;
+        }
+        const estado = estadoPublico(fila.estado, fila.archivada);
+        const punto =
+          fila.puntoId && ['aprobada', 'ajustada', 'fusionada', 'archivada'].includes(estado)
+            ? await d.puntos.porId(fila.puntoId)
+            : undefined;
+        resultados.push({
+          estado,
+          ...(estado === 'rechazada' &&
+            fila.motivoRechazo && { motivoRechazo: fila.motivoRechazo }),
+          ...(punto && { punto: { codigo: punto.codigo, nombrePublico: punto.nombrePublico } }),
+        });
+      }
+      return c.json(resultados);
     });
 }

@@ -55,6 +55,7 @@ type ResultadoTarea =
   | { readonly tarea: string; readonly estado: 'ya_hecha' | 'fallida' };
 
 const HORA_MS = 3_600_000;
+const DIA_MS = 86_400_000;
 
 function resumen(texto: string): Buffer {
   return createHash('sha256').update(texto, 'utf8').digest();
@@ -216,6 +217,73 @@ export function tareaAreaPropuestas(propuestas: RepositorioPropuestas): TareaCro
         await propuestas.fijarAreaNoCumple(p.id, resultado);
       }
       return pendientes.length;
+    },
+  };
+}
+
+/**
+ * Archiva las propuestas decididas hace más de `propuesta.codigo_consulta_dias` días: anula
+ * ubicación, rumbo, inclinación y motivo del vecino y fija `archivada_en` (005 D-69, FR-025). El
+ * estado y el enlace al punto se conservan para que el código siga respondiendo. Idempotente: las
+ * ya archivadas no vuelven a entrar.
+ */
+export function tareaPropuestasArchivadas(propuestas: RepositorioPropuestas): TareaCron {
+  return {
+    nombre: 'propuestas_archivadas',
+    correr: (ahora) =>
+      propuestas.archivarDecididas(
+        new Date(ahora.getTime() - numeroVigente('propuesta.codigo_consulta_dias') * DIA_MS),
+        ahora,
+      ),
+  };
+}
+
+export interface OpcionesFotosPropuestaVencidas {
+  readonly propuestas: RepositorioPropuestas;
+  readonly almacen: AlmacenFotos;
+  readonly datos: Pick<RepositorioPanel, 'auditar'>;
+}
+
+/**
+ * Borra la foto de la propuesta que pasó `fotos.cuarentena_max_dias` sin decisión (005 D-70,
+ * 009 FR-019). La propuesta sigue en revisión, con «Foto vencida». Deja una fila de auditoría
+ * `fotos.borradas_por_plazo` por obra. Idempotente: la foto marcada no vuelve a aparecer.
+ */
+export function tareaFotosPropuestaVencidas(opciones: OpcionesFotosPropuestaVencidas): TareaCron {
+  return {
+    nombre: 'fotos_propuesta_vencidas',
+    async correr(ahora) {
+      const antesDe = new Date(
+        ahora.getTime() - numeroVigente('fotos.cuarentena_max_dias') * DIA_MS,
+      );
+      const porObra = new Map<string, { municipalidadId: string; cantidad: number }>();
+      let borradas = 0;
+      for (const f of await opciones.propuestas.fotosPorVencer(antesDe)) {
+        await opciones.almacen.borrar(f.objeto);
+        await opciones.propuestas.marcarFotoVencida(f.id);
+        borradas++;
+        const previo = porObra.get(f.obraId);
+        porObra.set(f.obraId, {
+          municipalidadId: f.municipalidadId,
+          cantidad: (previo?.cantidad ?? 0) + 1,
+        });
+      }
+      const fin = new Date(ahora);
+      fin.setUTCFullYear(fin.getUTCFullYear() + numeroVigente('auditoria.conservacion_anios'));
+      for (const [obraId, { municipalidadId, cantidad }] of porObra) {
+        await opciones.datos.auditar({
+          municipalidad_id: municipalidadId,
+          persona_id: 'sistema',
+          persona_nombre: 'Sistema',
+          accion: 'fotos.borradas_por_plazo',
+          elemento_tipo: 'foto',
+          elemento_id: obraId,
+          detalle: { obraId, cantidad, origen: 'propuesta' },
+          creada_en: ahora.toISOString(),
+          anonimizar_en: fin.toISOString(),
+        });
+      }
+      return borradas;
     },
   };
 }

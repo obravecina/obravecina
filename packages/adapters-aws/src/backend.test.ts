@@ -290,6 +290,29 @@ describe('RepositorioPropuestasAmplify', () => {
     expect(p?.cuerpo).toMatchObject({ estado: 'rechazada', decidida_por: 'func-moderacion' });
   });
 
+  it('FR-007 D-59: la foto de la propuesta entra como captura revisada, con la credencial', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 201 }));
+    await new RepositorioPropuestasAmplify(conClave(opciones)).crearCapturaDePropuesta(actor, {
+      id: 'c1',
+      puntoId: 'pt1',
+      propuestaId: 'p1',
+      capturadaEn: new Date('2026-12-18T10:00:00Z'),
+      objeto: 'revisadas/p1.webp',
+      enviadaEn: new Date('2026-12-19T10:00:00Z'),
+      revisadaEn: new Date('2026-12-19T10:00:00Z'),
+    });
+    const [p] = pedidos;
+    expect(p?.url.pathname).toBe('/rest/capturas');
+    expect(p?.cabeceras.get('authorization')).toBe(`Bearer ${jwt}`);
+    expect(p?.cuerpo).toMatchObject({
+      origen: 'propuesta',
+      estado: 'revisada',
+      propuesta_id: 'p1',
+      revisada_en: '2026-12-19T10:00:00.000Z',
+    });
+    expect(JSON.stringify(p?.cuerpo)).not.toContain('id_anonimo_dia');
+  });
+
   it('FR-006: sin credencial del funcionario no decide', async () => {
     const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
     await expect(

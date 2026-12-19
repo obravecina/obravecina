@@ -176,7 +176,7 @@ export function Panel({ ruta }: { readonly ruta: string }) {
       if (cola === 'fotos') return <Fotos obraId={obraId} rol={actual.rol} />;
       if (cola === 'comentarios') return <Comentarios obraId={obraId} rol={actual.rol} />;
       if (cola === 'preguntas') return <Preguntas obraId={obraId} />;
-      if (cola === 'propuestas') return <Propuestas obraId={obraId} />;
+      if (cola === 'propuestas') return <Propuestas obraId={obraId} rol={actual.rol} />;
       if (cola === 'respuestas')
         return (
           <Respuestas
