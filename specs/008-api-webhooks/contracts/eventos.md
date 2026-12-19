@@ -46,8 +46,21 @@ ObraVecina-Firma: t=1766145600,v1=<64 hex>
 4. Aceptar si coincide, en tiempo constante, con **alguna** `v1` (durante una rotación hay dos).
 5. Si `Idempotency-Key` ya se procesó, responder `2xx` sin volver a procesar.
 
-Los vectores de prueba de la firma se publican aquí cuando `packages/domain/src/webhooks/firma.test.ts`
-los fije (FR-020: la prueba se escribe antes que la función).
+### Vector de prueba
+
+Fijado por `packages/domain/src/webhooks/firma.test.ts` (FR-020). La clave HMAC son los bytes
+UTF-8 del secreto completo, `whsec_…` incluido.
+
+| Dato | Valor |
+|---|---|
+| Secreto | `whsec_demo_0000000000000000000000000000` |
+| `t` | `1766145600` |
+| Cuerpo | `{"id":"00000000-0000-4000-8000-000000000000"}` |
+| Mensaje firmado | `1766145600.{"id":"00000000-0000-4000-8000-000000000000"}` |
+| `ObraVecina-Firma` | `t=1766145600,v1=d529e52a11aba893ffdd282a8dbc6aca80de842e2370f373f1e9b53d6f9c5c49` |
+
+En una rotación con el secreto anterior `whsec_demo_1111111111111111111111111111` la firma
+lleva las dos: `t=1766145600,v1=d529e52a11aba893ffdd282a8dbc6aca80de842e2370f373f1e9b53d6f9c5c49,v1=4d604251d9ad1c2f85e58db2bf3924acd1e4d2c1457cbd9d79a8b2013f2940aa`.
 
 ## Entrega y reintentos
 

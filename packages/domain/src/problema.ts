@@ -1,0 +1,83 @@
+/**
+ * Errores de la API en formato RFC 9457 (D-124, FR-003, FR-022). Puro: el servidor elige el
+ * idioma por `Accept-Language` y aquí solo se arma el objeto.
+ */
+
+export type IdiomaProblema = 'es' | 'en';
+
+export interface ErrorCampo {
+  /** JSON Pointer (RFC 6901) al campo con el problema. */
+  readonly puntero: string;
+  /** Código estable para máquinas. */
+  readonly codigo: string;
+  readonly detalle: string;
+}
+
+export interface Problema {
+  readonly type: string;
+  readonly title: string;
+  readonly status: number;
+  readonly codigo: string;
+  readonly detail?: string;
+}
+
+export interface ProblemaValidacion extends Problema {
+  readonly errors: readonly ErrorCampo[];
+  /** Solo en el informe del CSV: fila de datos desde 1. */
+  readonly fila?: number;
+}
+
+export const BASE_TIPO_PROBLEMA = 'https://obravecina.org/problemas/';
+
+const TITULOS: Readonly<Record<string, { readonly es: string; readonly en: string }>> = {
+  sin_credencial: { es: 'Falta la credencial', en: 'Missing credential' },
+  clave_invalida: { es: 'Clave inválida', en: 'Invalid key' },
+  clave_revocada: { es: 'Clave revocada', en: 'Revoked key' },
+  clave_en_url: { es: 'Clave en la URL', en: 'Key in URL' },
+  sin_alcance: { es: 'Sin alcance suficiente', en: 'Insufficient scope' },
+  no_encontrado: { es: 'No encontrado', en: 'Not found' },
+  version_distinta: { es: 'La versión no coincide', en: 'Version mismatch' },
+  precondicion_fallida: { es: 'Precondición fallida', en: 'Precondition failed' },
+  datos_invalidos: { es: 'Datos inválidos', en: 'Invalid data' },
+  cui_invalido: { es: 'CUI inválido', en: 'Invalid CUI' },
+  cabecera_invalida: { es: 'Cabecera inválida', en: 'Invalid header' },
+  demasiados_pedidos: { es: 'Demasiados pedidos', en: 'Too many requests' },
+  tipo_no_admitido: { es: 'Tipo no admitido', en: 'Unsupported type' },
+  destino_no_permitido: { es: 'Destino no permitido', en: 'Destination not allowed' },
+};
+
+const TITULO_GENERICO = { es: 'Error', en: 'Error' } as const;
+
+export function problema(
+  codigo: string,
+  status: number,
+  idioma: IdiomaProblema = 'es',
+  detalle?: string,
+): Problema {
+  const titulo = TITULOS[codigo] ?? TITULO_GENERICO;
+  return {
+    type: `${BASE_TIPO_PROBLEMA}${codigo}`,
+    title: titulo[idioma],
+    status,
+    codigo,
+    ...(detalle !== undefined && { detail: detalle }),
+  };
+}
+
+/** `422 datos_invalidos` con todos los errores por campo; `fila` solo para el CSV. */
+export function problemaValidacion(
+  errores: readonly ErrorCampo[],
+  idioma: IdiomaProblema = 'es',
+  fila?: number,
+): ProblemaValidacion {
+  return {
+    ...problema('datos_invalidos', 422, idioma),
+    errors: errores,
+    ...(fila !== undefined && { fila }),
+  };
+}
+
+/** JSON Pointer (RFC 6901) con `~` y `/` escapados. Sin segmentos: la raíz (`''`). */
+export function punteroJson(...segmentos: readonly (string | number)[]): string {
+  return segmentos.map((s) => `/${String(s).replaceAll('~', '~0').replaceAll('/', '~1')}`).join('');
+}

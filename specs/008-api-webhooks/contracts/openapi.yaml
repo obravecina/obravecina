@@ -414,8 +414,8 @@ components:
         basta con que una coincida. Compare en tiempo constante y descarte el evento si
         `|ahora − t|` supera `webhook.tolerancia_marca_tiempo_min` (5 minutos por defecto).
         Vector de prueba: secreto `whsec_demo_0000000000000000000000000000`, `t=1766145600`,
-        cuerpo `{"id":"00000000-0000-4000-8000-000000000000"}` (el valor esperado lo fija la prueba
-        del dominio `firma.test.ts` y se copia aquí al implementarla).
+        cuerpo `{"id":"00000000-0000-4000-8000-000000000000"}`: `v1=d529e52a11aba893ffdd282a8dbc6aca80de842e2370f373f1e9b53d6f9c5c49`
+        (la clave HMAC son los bytes UTF-8 del secreto completo; lo fija `firma.test.ts`).
       schema: { type: string, pattern: '^t=[0-9]+(,v1=[0-9a-f]{64}){1,2}$' }
 
   headers:
