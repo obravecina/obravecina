@@ -1,55 +1,304 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  numeroVigente,
+  puedeAprobarRespuesta,
+  puedeArchivarCaso,
+  puedeVerCasoSensible,
+  type RolPanel,
+} from '@obravecina/domain';
 import { Enlace } from '../componentes/Enlace.js';
-import type { VistaObraWeb } from './tipos.js';
+import type { CasoColaWeb, DetalleCasoWeb, TotalesCasosWeb } from './tipos.js';
 
-/** T025 (US3): cola de preguntas pendiente; la decisión llega con la especificación 006 (D-57). */
-export function Preguntas({ obraId }: { readonly obraId: string }) {
+const MOTIVOS = ['abusiva', 'spam', 'fuera_de_tema', 'otro'] as const;
+const ERRORES_CONOCIDOS = ['borrador_no_permitido', 'ya_moderado', 'prohibido', 'pedido_invalido'];
+
+const api = (obraId: string) => `/api/v1/panel/obras/${encodeURIComponent(obraId)}`;
+
+function Insignias({ caso }: { readonly caso: CasoColaWeb }) {
   const { t } = useTranslation();
-  const [cantidad, setCantidad] = useState<number>();
-  const [error, setError] = useState<'noEncontrada' | 'conexion'>();
+  const claves: string[] = [];
+  if (caso.via === 'emergencia') claves.push('emergencia');
+  if (caso.via === 'denuncia') claves.push('denuncia');
+  if (caso.marca === 'peligro') claves.push('peligro');
+  if (caso.marca === 'sensible') claves.push('sensible');
+  if (caso.requierePersona) claves.push('atencionPersonal');
+  if (caso.vencido) claves.push('vencido');
+  if (caso.idiomaNoSoportado) claves.push('idiomaNoSoportado');
+  return (
+    <>
+      {claves.map((k) => (
+        <span key={k} className="insignia">
+          {t(`panel.casos.insignia.${k}` as 'panel.casos.insignia.vencido')}{' '}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function Detalle({
+  casoId,
+  rol,
+  alCambiar,
+}: {
+  readonly casoId: string;
+  readonly rol: RolPanel;
+  readonly alCambiar: () => void;
+}) {
+  const { t } = useTranslation();
+  const [caso, setCaso] = useState<DetalleCasoWeb>();
+  const [texto, setTexto] = useState('');
+  const [sinBorradorPor, setSinBorradorPor] = useState<string>();
+  const [motivo, setMotivo] = useState<(typeof MOTIVOS)[number]>();
+  const [mensaje, setMensaje] = useState<string>();
+  const [error, setError] = useState<string>();
+  const max = numeroVigente('panel.respuesta_max_caracteres');
 
   useEffect(() => {
     const control = new AbortController();
     void (async () => {
       try {
-        const r = await fetch(`/api/v1/panel/obras/${encodeURIComponent(obraId)}`, {
+        const r = await fetch(`/api/v1/panel/casos/${casoId}`, {
           signal: control.signal,
           cache: 'no-store',
         });
-        if (r.status === 404) {
-          setError('noEncontrada');
-          return;
+        if (!r.ok) return setError('conexion');
+        let d = (await r.json()) as DetalleCasoWeb;
+        // D-77: el borrador se prepara al abrir el caso, solo si se permite y todavía no hay.
+        if (d.puedeBorrador && !d.borrador && puedeAprobarRespuesta(rol)) {
+          const b = await fetch(`/api/v1/panel/casos/${casoId}/borrador`, { method: 'POST' });
+          if (b.ok) {
+            const cuerpo = (await b.json()) as {
+              borrador: DetalleCasoWeb['borrador'];
+              sinBorradorPor?: string;
+            };
+            d = { ...d, borrador: cuerpo.borrador };
+            setSinBorradorPor(cuerpo.sinBorradorPor);
+          }
         }
-        if (!r.ok) {
-          setError('conexion');
-          return;
-        }
-        const vista = (await r.json()) as VistaObraWeb;
-        setCantidad(vista.contadores.preguntas);
+        setCaso(d);
+        setTexto(d.borrador?.texto ?? '');
       } catch {
         if (!control.signal.aborted) setError('conexion');
       }
     })();
     return () => control.abort();
-  }, [obraId]);
+  }, [casoId, rol]);
+
+  async function enviar(ruta: string, cuerpo: unknown, hecho: string) {
+    setError(undefined);
+    const r = await fetch(`/api/v1/panel/casos/${casoId}/${ruta}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+    if (!r.ok) {
+      const p = (await r.json().catch(() => ({}))) as { codigo?: string };
+      setError(p.codigo && ERRORES_CONOCIDOS.includes(p.codigo) ? p.codigo : 'conexion');
+      return;
+    }
+    setMensaje(hecho);
+    alCambiar();
+  }
+
+  function aprobar(e: FormEvent) {
+    e.preventDefault();
+    void enviar(
+      'responder',
+      { texto, ...(caso?.borrador && { borradorId: caso.borrador.id }) },
+      t('panel.casos.respondido'),
+    );
+  }
+
+  if (error === 'conexion') return <p role="alert">{t('errores.panel.conexion')}</p>;
+  if (!caso) return <p role="status">{t('panel.cargando')}</p>;
+  const abierto = ['abierto', 'en_revision', 'atencion_personal'].includes(caso.estado);
+  return (
+    <article>
+      <h2>{t('panel.casos.detalle')}</h2>
+      <p>
+        <Insignias caso={caso} />
+      </p>
+      <blockquote>{caso.pregunta}</blockquote>
+      {caso.ficha && (
+        <p>
+          {t('panel.casos.ficha', {
+            valor: caso.ficha.queSeConstruye,
+            fecha: new Date(caso.ficha.datosAl).toLocaleDateString(),
+          })}
+        </p>
+      )}
+      {caso.respuestas.map((r) => (
+        <p key={r.id}>{t('panel.casos.respuestaAnterior', { texto: r.texto })}</p>
+      ))}
+      {mensaje && <p role="status">{mensaje}</p>}
+      {error && (
+        <p role="alert">{t(`panel.casos.errores.${error}` as 'panel.casos.errores.ya_moderado')}</p>
+      )}
+      {abierto && puedeAprobarRespuesta(rol) && (
+        <form onSubmit={aprobar}>
+          {caso.borrador ? (
+            <p>
+              {t('panel.casos.borradorIa')}
+              {caso.borrador.fueraDeTema && <> {t('panel.casos.fueraDeTema')}</>}
+            </p>
+          ) : caso.requierePersona ? (
+            <p>{t('panel.casos.sinBorradorPersona')}</p>
+          ) : (
+            <p>
+              {t('panel.casos.sinBorrador')}
+              {sinBorradorPor && (
+                <>
+                  {' '}
+                  (
+                  {t(
+                    `panel.casos.sinBorradorPor.${sinBorradorPor}` as 'panel.casos.sinBorradorPor.ia_tope',
+                  )}
+                  )
+                </>
+              )}
+            </p>
+          )}
+          <label>
+            {t('panel.casos.respuesta')}
+            <textarea
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              maxLength={max}
+              rows={6}
+            />
+          </label>
+          <button type="submit" disabled={texto.trim().length === 0}>
+            {t('panel.casos.aprobar')}
+          </button>
+        </form>
+      )}
+      {abierto && puedeArchivarCaso(rol) && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (motivo) void enviar('archivar', { motivo }, t('panel.casos.archivado'));
+          }}
+        >
+          <label>
+            {t('panel.casos.motivo')}
+            <select
+              value={motivo ?? ''}
+              onChange={(e) => setMotivo((e.target.value || undefined) as typeof motivo)}
+            >
+              <option value="">{t('panel.casos.motivoElegir')}</option>
+              {MOTIVOS.map((m) => (
+                <option key={m} value={m}>
+                  {t(`panel.casos.motivos.${m}`)}
+                </option>
+              ))}
+            </select>
+          </label>{' '}
+          <button type="submit" disabled={!motivo}>
+            {t('panel.casos.archivar')}
+          </button>
+        </form>
+      )}
+    </article>
+  );
+}
+
+/**
+ * `/panel/obras/:obraId/preguntas`: cola de casos por prioridad, con insignias; el detalle prepara
+ * el borrador al abrirse (006 US2, FR-006, FR-022, FR-028). El rol de lectura solo ve la franja
+ * de totales, sin texto de ningún caso.
+ */
+export function Preguntas({ obraId, rol }: { readonly obraId: string; readonly rol: RolPanel }) {
+  const { t } = useTranslation();
+  const [cola, setCola] = useState<readonly CasoColaWeb[]>();
+  const [totales, setTotales] = useState<TotalesCasosWeb>();
+  const [abierto, setAbierto] = useState<string>();
+  const [error, setError] = useState<'noEncontrada' | 'conexion'>();
+  const veCola = puedeVerCasoSensible(rol);
+
+  const cargar = useCallback(
+    async (senal?: AbortSignal) => {
+      try {
+        const init = { ...(senal && { signal: senal }), cache: 'no-store' as const };
+        const rt = await fetch(`${api(obraId)}/casos/totales`, init);
+        if (rt.status === 404) return setError('noEncontrada');
+        if (!rt.ok) return setError('conexion');
+        setTotales((await rt.json()) as TotalesCasosWeb);
+        if (veCola) {
+          const rc = await fetch(`${api(obraId)}/casos`, init);
+          if (!rc.ok) return setError('conexion');
+          setCola((await rc.json()) as CasoColaWeb[]);
+        }
+        setError(undefined);
+      } catch {
+        if (!senal?.aborted) setError('conexion');
+      }
+    },
+    [obraId, veCola],
+  );
+
+  useEffect(() => {
+    const control = new AbortController();
+    void cargar(control.signal);
+    return () => control.abort();
+  }, [cargar]);
 
   return (
     <section className="panel-cola">
       <p>
         <Enlace href={`/panel/obras/${encodeURIComponent(obraId)}`}>{t('panel.volverObra')}</Enlace>
       </p>
-      <h1>{t('panel.preguntas.titulo')}</h1>
+      <h1>{t('panel.casos.titulo')}</h1>
       {error === 'noEncontrada' ? (
         <p role="alert">{t('panel.obra.noEncontrada')}</p>
       ) : error === 'conexion' ? (
         <p role="alert">{t('errores.panel.conexion')}</p>
-      ) : cantidad === undefined ? (
+      ) : !totales ? (
         <p role="status">{t('panel.cargando')}</p>
       ) : (
-        <p>{t('panel.preguntas.pendientes', { n: cantidad })}</p>
+        <>
+          <p>
+            {t('panel.casos.derivados', {
+              boton: totales.derivadosPorBarrera.boton,
+              lista: totales.derivadosPorBarrera.lista,
+            })}
+          </p>
+          <p>
+            {t('panel.casos.franja', {
+              abiertos:
+                (totales.porEstado['abierto'] ?? 0) +
+                (totales.porEstado['en_revision'] ?? 0) +
+                (totales.porEstado['atencion_personal'] ?? 0),
+              vencidos: totales.vencidos,
+            })}
+          </p>
+          {!veCola && <p>{t('panel.casos.soloTotales')}</p>}
+          {veCola && cola?.length === 0 && <p>{t('panel.casos.vacia')}</p>}
+          {veCola && (
+            <ul>
+              {cola?.map((k) => (
+                <li key={k.id}>
+                  <Insignias caso={k} />
+                  {k.pregunta}{' '}
+                  <button type="button" onClick={() => setAbierto(k.id)}>
+                    {t('panel.casos.abrir')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {abierto && (
+            <Detalle
+              key={abierto}
+              casoId={abierto}
+              rol={rol}
+              alCambiar={() => {
+                void cargar();
+              }}
+            />
+          )}
+        </>
       )}
-      <p>{t('panel.preguntas.aviso')}</p>
     </section>
   );
 }

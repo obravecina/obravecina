@@ -35,3 +35,4 @@ export {
   type VistaPublica,
 } from './casos.js';
 export * from './ia/precios.js';
+export * from './borrador-caso.js';

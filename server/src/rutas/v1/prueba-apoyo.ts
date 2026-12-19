@@ -3,6 +3,7 @@ import {
   ProveedorClavesEnMemoria,
   RelojFijo,
   RepositorioCapturasEnMemoria,
+  RepositorioCasosEnMemoria,
   RepositorioDetectoresEnMemoria,
   RepositorioGruposEnMemoria,
   RepositorioHuellasEnMemoria,
@@ -27,6 +28,9 @@ export const OTRO_TOKEN = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
 export const MUNICIPALIDAD_ID = '00000000-0000-4000-8000-000000000001';
 /** CUI de 7 dígitos de la obra de prueba, el que exige el contrato de resultados. */
 export const OBRA_CUI = '1234567';
+
+/** Obra de prueba sin ficha (006 FR-004): sirve para la pantalla "La ficha oficial no está disponible". */
+export const OBRA_SIN_FICHA_CUI = '7654321';
 
 export const TEMA: Tema = {
   id: '00000000-0000-4000-8000-000000000041',
@@ -131,6 +135,31 @@ export function montar(ahora: Date = AHORA) {
     () => reloj.ahora(),
   );
   void temas.guardar(TEMA);
+  const casos = new RepositorioCasosEnMemoria({ ahora: () => reloj.ahora() });
+  casos.sembrarObra({
+    id: PUNTO.obraId,
+    municipalidadId: MUNICIPALIDAD_ID,
+    cui: OBRA_CUI,
+    nombre: 'Obra de demostración',
+    ficha: {
+      queSeConstruye: 'Un parque de demostración',
+      ejecutor: 'Constructora de Demostración S.A.C.',
+      monto: 1_200_000,
+      moneda: 'PEN',
+      plazoInicio: '2026-03-01',
+      plazoFin: '2027-03-01',
+      avancePct: 35,
+      fuente: 'Datos abiertos de demostración',
+      datosAl: new Date('2026-12-01T00:00:00Z'),
+    },
+  });
+  casos.sembrarObra({
+    id: '00000000-0000-4000-8000-000000000200',
+    municipalidadId: MUNICIPALIDAD_ID,
+    cui: OBRA_SIN_FICHA_CUI,
+    nombre: 'Obra sin ficha',
+    ficha: null,
+  });
   const claves = new ProveedorClavesEnMemoria();
   const almacen = new AlmacenFotosEnMemoria();
   const entradas: EntradaRegistro[] = [];
@@ -150,6 +179,7 @@ export function montar(ahora: Date = AHORA) {
       grupos,
       origen,
       propuestas,
+      casos,
     },
   });
   const post = (ruta: string, cuerpo: unknown) =>
@@ -174,6 +204,7 @@ export function montar(ahora: Date = AHORA) {
     grupos,
     origen,
     propuestas,
+    casos,
     municipalidadId: MUNICIPALIDAD_ID,
     obraCui: OBRA_CUI,
   };

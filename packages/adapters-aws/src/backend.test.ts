@@ -482,6 +482,7 @@ describe('Casos (006) con la Data API', () => {
       'barrera',
       'caso_anterior_id',
       'codigo_hash',
+      'estado',
       'idioma',
       'marca',
       'obra_id',

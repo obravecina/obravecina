@@ -610,7 +610,11 @@ export interface EntradaAuditoriaNueva {
     | 'funcionario'
     | 'configuracion'
     | 'propuesta'
-    | 'punto';
+    | 'punto'
+    | 'caso'
+    | 'pregunta_frecuente'
+    | 'canal'
+    | 'palabra_clave';
   readonly elemento_id: string;
   readonly motivo?: string | null;
   readonly nota_interna?: string | null;
@@ -862,7 +866,15 @@ export interface RepositorioPanel {
   cambiarRol(municipalidadId: string, funcionarioId: string, datos: CambioRol): Promise<boolean>;
   darDeBajaFuncionario(municipalidadId: string, funcionarioId: string): Promise<boolean>;
   obras(municipalidadId: string): Promise<readonly ObraPanel[]>;
-  obra(municipalidadId: string, obraId: string): Promise<DatosObraPanel | null>;
+  /**
+   * `sensibles` dice si quien mira puede ver casos sensibles (006 FR-028): el contador de preguntas
+   * los cuenta solo entonces. Por defecto no.
+   */
+  obra(
+    municipalidadId: string,
+    obraId: string,
+    sensibles?: boolean,
+  ): Promise<DatosObraPanel | null>;
   colaFotos(municipalidadId: string, obraId: string): Promise<readonly ElementoColaFotos[]>;
   capturaParaModerar(
     municipalidadId: string,
@@ -1335,6 +1347,8 @@ export interface NuevoCaso {
   readonly requierePersona: boolean;
   /** Código hash del caso anterior, si el vecino lo enlaza (D-89). */
   readonly casoAnteriorHash: string | null;
+  /** `atencion_personal` si el caso requiere persona desde el inicio; si no, `abierto`. */
+  readonly estado?: 'abierto' | 'atencion_personal';
 }
 
 export interface CupoCaso {
@@ -1352,12 +1366,14 @@ export interface RespuestaCasoPublica {
   readonly id: string;
   readonly texto: string;
   readonly idioma: 'es' | 'en';
+  readonly aprobadaEn: Date;
   readonly reaccion: ReaccionCaso | null;
 }
 
 /** Lo mínimo de "Ver mi caso" (`v_caso_publico`). Sin marca, barrera ni notas. */
 export interface CasoPublico {
   readonly codigoHash: string;
+  readonly pregunta: string;
   readonly estado: EstadoCaso;
   readonly idioma: IdiomaCaso;
   readonly ultimaActualizacionEn: Date;
@@ -1443,6 +1459,17 @@ export interface NuevoBorradorCaso {
 export interface BorradorCaso extends NuevoBorradorCaso {
   readonly id: string;
   readonly casoId: string;
+  readonly creadoEn: Date;
+}
+
+export interface RespuestaDeCasoPanel {
+  readonly id: string;
+  readonly texto: string;
+  readonly idioma: 'es' | 'en';
+  readonly origen: OrigenRespuestaCaso;
+  readonly aprobadaPor: string;
+  readonly aprobadaEn: Date;
+  readonly reaccion: ReaccionCaso | null;
 }
 
 export interface NuevaRespuestaCaso {
@@ -1482,6 +1509,10 @@ export interface RepositorioCasosPanel {
   fichaDeObra(obraId: string): Promise<FichaObraCaso | null>;
   /** Preguntas frecuentes publicadas de la obra, para armar el borrador. */
   frecuentesDeObra(obraId: string): Promise<readonly PreguntaFrecuentePanel[]>;
+  /** El borrador más reciente del caso, o `null`. Nunca lo ve el vecino. */
+  borradorVigente(casoId: string): Promise<BorradorCaso | null>;
+  /** Respuestas aprobadas del caso, de la más antigua a la más nueva. */
+  respuestasDeCaso(casoId: string): Promise<readonly RespuestaDeCasoPanel[]>;
   /** Guarda el borrador y pasa `abierto` a `en_revision`; `no_permitido` si el caso no admite borrador. */
   guardarBorrador(
     casoId: string,

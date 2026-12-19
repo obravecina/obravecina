@@ -12,7 +12,7 @@ export const NOMBRE_BD = 'obravecina';
  * Sube cuando otra tarea agregue almacenes. 2: `cola_envio`. 3: `pendientes_difuminar`.
  * 4: `mis_propuestas` (005).
  */
-const VERSION_BD = 4;
+const VERSION_BD = 5;
 export const ALMACEN_DISPOSITIVO = 'dispositivo';
 /** 001/data-model.md, teléfono: la cola de envío (T053), con la clave en `id`. */
 export const ALMACEN_COLA_ENVIO = 'cola_envio';
@@ -20,6 +20,8 @@ export const ALMACEN_COLA_ENVIO = 'cola_envio';
 export const ALMACEN_PENDIENTES_DIFUMINAR = 'pendientes_difuminar';
 /** 005/data-model.md, teléfono: las propuestas de punto que envió la vecina (sin el token). */
 export const ALMACEN_MIS_PROPUESTAS = 'mis_propuestas';
+/** 006/data-model.md, teléfono: los códigos de caso de este teléfono (nunca el token). */
+export const ALMACEN_MIS_CASOS = 'mis_casos';
 export const CLAVE_TOKEN = 'tokenDispositivo';
 const BYTES_TOKEN = 32;
 
@@ -40,6 +42,9 @@ export function abrirBd(fabrica: IDBFactory = indexedDB): Promise<IDBDatabase> {
       }
       if (!bd.objectStoreNames.contains(ALMACEN_MIS_PROPUESTAS)) {
         bd.createObjectStore(ALMACEN_MIS_PROPUESTAS, { keyPath: 'id' });
+      }
+      if (!bd.objectStoreNames.contains(ALMACEN_MIS_CASOS)) {
+        bd.createObjectStore(ALMACEN_MIS_CASOS, { keyPath: 'id' });
       }
     };
     pedido.onsuccess = () => resolver(pedido.result);

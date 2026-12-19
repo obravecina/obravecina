@@ -398,10 +398,19 @@ components:
         respuesta:
           type: object
           properties:
+            id: { type: string, format: uuid, description: Para /v1/casos/reaccion }
             texto: { type: string }
             idioma: { type: string, enum: [es, en] }
             aprobadaEn: { type: string, format: date-time }
             puedeReaccionar: { type: boolean }
+        canalGeneral:
+          type: object
+          description: Solo en `archivado` (FR-027): el canal general de la municipalidad.
+          properties:
+            nombreEs: { type: string }
+            nombreEn: { type: string }
+            telefono: { type: [string, 'null'] }
+            enlace: { type: [string, 'null'] }
         vencido: { type: boolean, description: 'FR-029: "Tu caso sigue en revisión"' }
         ultimaActualizacionEn: { type: string, format: date-time }
     Ficha:

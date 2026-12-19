@@ -5,6 +5,7 @@ import {
   RepositorioCapturasPostgrest,
   RepositorioCasosPanelPostgrest,
   RepositorioCasosPostgrest,
+  RepositorioPanelPostgrest,
   RepositorioPreguntasFrecuentesPostgrest,
   RepositorioPropuestasPostgrest,
   RepositorioPropuestasPublicoPostgrest,
@@ -516,6 +517,7 @@ describe('Casos (006) con PostgREST', () => {
       'barrera',
       'caso_anterior_id',
       'codigo_hash',
+      'estado',
       'idioma',
       'marca',
       'obra_id',
@@ -743,5 +745,49 @@ describe('Casos (006) con PostgREST', () => {
     }
     expect(error).toBeInstanceOf(ErrorDatos);
     expect((error as Error).message).not.toContain('secreta');
+  });
+});
+
+describe('Contador de preguntas del panel (006 T056)', () => {
+  const OBRA = 'd0000000-0000-4000-8000-000000000011';
+  const MUNI = 'd0000000-0000-4000-8000-000000000001';
+  const respuestas = (p: Pedido): Respuesta => {
+    if (p.url.pathname.endsWith('/v_panel_obras')) {
+      return {
+        estado: 200,
+        cuerpo: [
+          {
+            id: OBRA,
+            nombre: 'Obra',
+            dias_sin_fotos: 1,
+            fotos_pendientes: 3,
+            comentarios_pendientes: 5,
+          },
+        ],
+      };
+    }
+    if (p.url.pathname.endsWith('/v_panel_casos')) {
+      return { estado: 200, cuerpo: [{ id: 'a' }, { id: 'b' }] };
+    }
+    return { estado: 200, cuerpo: [] };
+  };
+  const pedidoDeCasos = (pedidos: readonly Pedido[]) =>
+    pedidos.find((p) => p.url.pathname.endsWith('/v_panel_casos'));
+
+  it('FR-029: cuenta los casos sin respuesta aprobada de la obra', async () => {
+    const { opciones, pedidos } = transporteFalso(respuestas);
+    const info = await new RepositorioPanelPostgrest(opciones).obra(MUNI, OBRA, true);
+    expect(info?.contadores.preguntas).toBe(2);
+    const q = pedidoDeCasos(pedidos)?.url.searchParams;
+    expect(q?.get('estado')).toBe('in.(abierto,en_revision,atencion_personal)');
+    expect(q?.get('via')).toBeNull();
+  });
+
+  it('FR-028: para quien no ve sensibles, el contador deja fuera denuncias, emergencias y marcados', async () => {
+    const { opciones, pedidos } = transporteFalso(respuestas);
+    await new RepositorioPanelPostgrest(opciones).obra(MUNI, OBRA);
+    const q = pedidoDeCasos(pedidos)?.url.searchParams;
+    expect(q?.get('via')).toBe('eq.consulta');
+    expect(q?.get('marca')).toBe('is.null');
   });
 });

@@ -16,6 +16,7 @@ import type {
   PalabraClaveCaso,
   PreguntaFrecuentePanel,
   PreguntaFrecuentePublica,
+  RespuestaDeCasoPanel,
   ReaccionCaso,
   RepositorioCasos,
   RepositorioCasosPanel,
@@ -223,6 +224,7 @@ export class RepositorioCasosEnMemoria
       marca: n.marca,
       barrera: n.barrera,
       requierePersona: n.requierePersona,
+      estado: n.estado ?? 'abierto',
       casoAnteriorId: vinculable ? anterior.id : null,
     });
     return { resultado: 'ok', id: c.id };
@@ -237,13 +239,22 @@ export class RepositorioCasosEnMemoria
       const r = c.respuestas.at(-1);
       salida.push({
         codigoHash: c.codigoHash,
+        pregunta: c.pregunta,
         estado: c.estado,
         idioma: c.idioma,
         ultimaActualizacionEn: c.ultimaActualizacionEn,
         requierePersona: c.requierePersona,
         obraCui: obra?.cui ?? '',
         municipalidadId: obra?.municipalidadId ?? '',
-        respuesta: r ? { id: r.id, texto: r.texto, idioma: r.idioma, reaccion: r.reaccion } : null,
+        respuesta: r
+          ? {
+              id: r.id,
+              texto: r.texto,
+              idioma: r.idioma,
+              aprobadaEn: r.aprobadaEn,
+              reaccion: r.reaccion,
+            }
+          : null,
       });
     }
     return salida;
@@ -425,13 +436,29 @@ export class RepositorioCasosEnMemoria
     );
   }
 
+  async borradorVigente(casoId: string): Promise<BorradorCaso | null> {
+    return this.#casos.get(casoId)?.borradores.at(-1) ?? null;
+  }
+
+  async respuestasDeCaso(casoId: string): Promise<readonly RespuestaDeCasoPanel[]> {
+    return (this.#casos.get(casoId)?.respuestas ?? []).map((r) => ({
+      id: r.id,
+      texto: r.texto,
+      idioma: r.idioma,
+      origen: r.origen,
+      aprobadaPor: r.aprobadaPor,
+      aprobadaEn: r.aprobadaEn,
+      reaccion: r.reaccion,
+    }));
+  }
+
   async guardarBorrador(
     casoId: string,
     b: NuevoBorradorCaso,
   ): Promise<BorradorCaso | 'no_permitido'> {
     const c = this.#casos.get(casoId);
     if (!c || !puedeBorrador(c)) return 'no_permitido';
-    const borrador: BorradorCaso = { ...b, id: this.#id(), casoId };
+    const borrador: BorradorCaso = { ...b, id: this.#id(), casoId, creadoEn: this.#ahora() };
     c.borradores.push(borrador);
     if (c.estado === 'abierto') {
       c.estado = 'en_revision';

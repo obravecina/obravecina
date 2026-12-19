@@ -16,6 +16,7 @@ import type {
   PreguntaFrecuentePanel,
   PreguntaFrecuentePublica,
   ReaccionCaso,
+  RespuestaDeCasoPanel,
   RepositorioCasos,
   RepositorioCasosPanel,
   RepositorioPreguntasFrecuentes,
@@ -1345,7 +1346,11 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
     });
     return filas<ObraPanel>(cuerpo);
   }
-  async obra(municipalidadId: string, obraId: string): Promise<DatosObraPanel | null> {
+  async obra(
+    municipalidadId: string,
+    obraId: string,
+    sensibles = false,
+  ): Promise<DatosObraPanel | null> {
     const cuerpo = await this.#pedir('GET', 'v_panel_obras', {
       municipalidad_id: 'eq.' + municipalidadId,
       id: 'eq.' + obraId,
@@ -1380,13 +1385,22 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
       limit: '1',
     });
     const grupo = filas<{ id: string; cantidad: number; dia: string }>(gruposCuerpo)[0] ?? null;
+    // 006 T056: casos sin respuesta aprobada; sin los sensibles si quien mira no los puede ver.
+    const casosCuerpo = await this.#pedir('GET', 'v_panel_casos', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      obra_id: 'eq.' + obraId,
+      estado: 'in.(abierto,en_revision,atencion_personal)',
+      ...(!sensibles && { via: 'eq.consulta', marca: 'is.null' }),
+      select: 'id',
+    });
+    const preguntas = filas<{ id: string }>(casosCuerpo).length;
     return {
       obra: { id: fila.id, nombre: fila.nombre },
       diasSinFotos: Number(fila.dias_sin_fotos),
       contadores: {
         fotos: Number(fila.fotos_pendientes),
         comentarios: Number(fila.comentarios_pendientes),
-        preguntas: 0,
+        preguntas,
         propuestas: 0,
       },
       puntos,
@@ -3053,6 +3067,7 @@ export class RepositorioCasosPostgrest implements RepositorioCasos {
         marca: n.marca,
         barrera: n.barrera,
         requiere_persona: n.requierePersona,
+        estado: n.estado ?? 'abierto',
         caso_anterior_id: anterior,
       },
       'return=representation',
@@ -3067,6 +3082,7 @@ export class RepositorioCasosPostgrest implements RepositorioCasos {
     if (hashes.length === 0) return [];
     const f = await this.#leer<{
       codigo_hash: string;
+      pregunta: string;
       estado: CasoPublico['estado'];
       idioma: CasoPublico['idioma'];
       ultima_actualizacion_en: string;
@@ -3074,6 +3090,7 @@ export class RepositorioCasosPostgrest implements RepositorioCasos {
       obra_cui: string;
       municipalidad_id: string;
       respuesta_id: string | null;
+      respuesta_aprobada_en: string | null;
       respuesta_texto: string | null;
       respuesta_idioma: 'es' | 'en' | null;
       respuesta_reaccion: ReaccionCaso | null;
@@ -3084,6 +3101,7 @@ export class RepositorioCasosPostgrest implements RepositorioCasos {
     );
     return f.map((x) => ({
       codigoHash: x.codigo_hash,
+      pregunta: x.pregunta,
       estado: x.estado,
       idioma: x.idioma,
       ultimaActualizacionEn: new Date(x.ultima_actualizacion_en),
@@ -3096,6 +3114,7 @@ export class RepositorioCasosPostgrest implements RepositorioCasos {
               id: x.respuesta_id,
               texto: x.respuesta_texto,
               idioma: x.respuesta_idioma,
+              aprobadaEn: new Date(x.respuesta_aprobada_en ?? x.ultima_actualizacion_en),
               reaccion: x.respuesta_reaccion,
             }
           : null,
@@ -3286,6 +3305,72 @@ export class RepositorioCasosPanelPostgrest implements RepositorioCasosPanel {
     return f.map(aFrecuente);
   }
 
+  async borradorVigente(casoId: string): Promise<BorradorCaso | null> {
+    if (!UUID.test(casoId)) return null;
+    const [f] = await this.#leer<{
+      id: string;
+      texto: string;
+      idioma: 'es' | 'en';
+      fuera_de_tema: boolean;
+      modelo: string;
+      prompt_version: string;
+      fuentes: string[];
+      creado_en: string;
+    }>(
+      'borradores_caso',
+      {
+        caso_id: `eq.${casoId}`,
+        select: 'id,texto,idioma,fuera_de_tema,modelo,prompt_version,fuentes,creado_en',
+        order: 'creado_en.desc',
+        limit: '1',
+      },
+      'el borrador',
+    );
+    return f
+      ? {
+          id: f.id,
+          casoId,
+          texto: f.texto,
+          idioma: f.idioma,
+          fueraDeTema: f.fuera_de_tema,
+          modelo: f.modelo,
+          promptVersion: f.prompt_version,
+          fuentes: f.fuentes,
+          creadoEn: new Date(f.creado_en),
+        }
+      : null;
+  }
+
+  async respuestasDeCaso(casoId: string): Promise<readonly RespuestaDeCasoPanel[]> {
+    if (!UUID.test(casoId)) return [];
+    const f = await this.#leer<{
+      id: string;
+      texto: string;
+      idioma: 'es' | 'en';
+      origen: RespuestaDeCasoPanel['origen'];
+      aprobada_por: string;
+      aprobada_en: string;
+      reaccion: RespuestaDeCasoPanel['reaccion'];
+    }>(
+      'respuestas_caso',
+      {
+        caso_id: `eq.${casoId}`,
+        select: 'id,texto,idioma,origen,aprobada_por,aprobada_en,reaccion',
+        order: 'aprobada_en.asc',
+      },
+      'las respuestas del caso',
+    );
+    return f.map((r) => ({
+      id: r.id,
+      texto: r.texto,
+      idioma: r.idioma,
+      origen: r.origen,
+      aprobadaPor: r.aprobada_por,
+      aprobadaEn: new Date(r.aprobada_en),
+      reaccion: r.reaccion,
+    }));
+  }
+
   async guardarBorrador(
     casoId: string,
     b: NuevoBorradorCaso,
@@ -3316,7 +3401,7 @@ export class RepositorioCasosPanelPostgrest implements RepositorioCasosPanel {
       { estado: 'en_revision' },
     );
     if (!p.ok || !fila) throw new ErrorDatos('el estado del caso', codigoError(p.cuerpo));
-    return { ...b, id: fila.id, casoId };
+    return { ...b, id: fila.id, casoId, creadoEn: new Date() };
   }
 
   async responder(

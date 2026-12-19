@@ -62,6 +62,7 @@ select o.municipalidad_id,
 create view public.v_caso_publico with (security_invoker = true) as
 select c.id,
        c.codigo_hash,
+       c.pregunta,
        c.estado,
        c.idioma,
        c.ultima_actualizacion_en,
@@ -75,6 +76,8 @@ select c.id,
          where r.caso_id = c.id order by r.aprobada_en desc limit 1) as respuesta_idioma,
        (select r.id from public.respuestas_caso r
          where r.caso_id = c.id order by r.aprobada_en desc limit 1) as respuesta_id,
+       (select r.aprobada_en from public.respuestas_caso r
+         where r.caso_id = c.id order by r.aprobada_en desc limit 1) as respuesta_aprobada_en,
        (select r.reaccion from public.respuestas_caso r
          where r.caso_id = c.id order by r.aprobada_en desc limit 1) as respuesta_reaccion
   from public.casos c

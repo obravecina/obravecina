@@ -7,6 +7,7 @@ import {
   esMotivoRechazo,
   esRolPanel,
   numeroVigente,
+  puedeVerCasoSensible,
   puedeAdministrar,
   puedeConsultarAuditoria,
   puedeDecidirGrupo,
@@ -27,6 +28,7 @@ import {
   type PerfilPanel,
   type Reloj,
   type RepositorioPanel,
+  type RepositorioCasos,
   type RepositorioCasosPanel,
   type RepositorioPropuestasPanel,
   type RepositorioResultados,
@@ -45,6 +47,7 @@ import {
 } from '../../middleware/segundo-factor.js';
 import { sinRegistroDeCuerpo } from '../../middleware/sin-registro-de-cuerpo.js';
 import { problema } from '../../problema.js';
+import { registrarRutasCasosPanel } from './panel.casos.js';
 import { registrarRutasPropuestasPanel } from './panel.propuestas.js';
 import { esUuid } from './validacion.js';
 
@@ -62,6 +65,8 @@ export interface OpcionesPanel {
   readonly propuestas?: RepositorioPropuestasPanel;
   /** Casos en el panel (006). Sin él, esas rutas no existen. */
   readonly casos?: RepositorioCasosPanel;
+  /** Gasto de IA del mes de los borradores (006 D-79). Sin él no hay borrador. */
+  readonly consumoIa?: Pick<RepositorioCasos, 'consumoIaMes' | 'sumarConsumoIa'>;
   /**
    * IA que propone la versión en inglés de una respuesta (D-53). Sin ella, la traducción no
    * está disponible y el resto del panel sigue igual.
@@ -315,6 +320,14 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       reloj,
       ...(opciones.almacen && { almacen: opciones.almacen }),
     });
+  if (opciones.casos)
+    registrarRutasCasosPanel(app, {
+      datos,
+      casos: opciones.casos,
+      reloj,
+      ...(opciones.consumoIa && { consumoIa: opciones.consumoIa }),
+      ...(opciones.traductor && { traductor: opciones.traductor }),
+    });
   app.get('/sesion', (c) => c.json(publica(c.get('perfil'), c.get('sesion'), reloj.ahora())));
   app.get('/obras', async (c) => {
     const actor = c.get('perfil');
@@ -324,7 +337,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
     const actor = c.get('perfil');
     const obraId = c.req.param('obraId');
     if (!esUuid(obraId)) return problema(c, 404, 'no_encontrado', 'Not Found');
-    const info = await datos.obra(actor.municipalidadId, obraId);
+    const info = await datos.obra(actor.municipalidadId, obraId, puedeVerCasoSensible(actor.rol));
     if (!info) return problema(c, 404, 'no_encontrado', 'Not Found');
     const dias = numeroVigente('panel.punto_sin_fotos_dias', {
       municipalidad: info.diasSinFotos,

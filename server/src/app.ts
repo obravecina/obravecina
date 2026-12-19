@@ -13,6 +13,8 @@ import type { DependenciasV1 } from './rutas/v1/dependencias.js';
 import { crearRutasDetectores } from './rutas/v1/detectores.js';
 import { crearRutasOpiniones } from './rutas/v1/opiniones.js';
 import { crearRutasDisponibilidadPropuesta, crearRutasPropuestas } from './rutas/v1/propuestas.js';
+import { crearRutasCasos } from './rutas/v1/casos.js';
+import { crearRutaFicha } from './rutas/v1/fichas.js';
 import { crearRutasResultadoObra, crearRutasResultadoPunto } from './rutas/v1/resultados.js';
 import { crearRutasTemas } from './rutas/v1/temas.js';
 import { crearRutasMapa, crearRutasPuntos } from './rutas/v1/puntos.js';
@@ -90,6 +92,10 @@ export function crearApp(opciones: OpcionesApp = {}) {
     if (opciones.v1.propuestas) {
       app.route('/v1/obras', crearRutasDisponibilidadPropuesta(opciones.v1));
       app.route('/v1/propuestas', crearRutasPropuestas(opciones.v1));
+    }
+    if (opciones.v1.casos) {
+      app.route('/v1/obras', crearRutaFicha(opciones.v1));
+      app.route('/v1/casos', crearRutasCasos(opciones.v1));
     }
   }
 

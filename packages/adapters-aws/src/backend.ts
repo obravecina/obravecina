@@ -16,6 +16,7 @@ import type {
   PreguntaFrecuentePanel,
   PreguntaFrecuentePublica,
   ReaccionCaso,
+  RespuestaDeCasoPanel,
   RepositorioCasos,
   RepositorioCasosPanel,
   RepositorioPreguntasFrecuentes,
@@ -1124,7 +1125,11 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
     if (error) throw new ErrorDatos('obras del panel', error.code);
     return (data ?? []) as ObraPanel[];
   }
-  async obra(municipalidadId: string, obraId: string): Promise<DatosObraPanel | null> {
+  async obra(
+    municipalidadId: string,
+    obraId: string,
+    sensibles = false,
+  ): Promise<DatosObraPanel | null> {
     const { data: fila, error } = await this.#cliente
       .from('v_panel_obras')
       .select('id,nombre,dias_sin_fotos,fotos_pendientes,comentarios_pendientes')
@@ -1163,13 +1168,24 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
     if (errorGrupos) throw new ErrorDatos('grupos de la obra', errorGrupos.code);
     const grupo =
       ((gruposData ?? []) as { id: string; cantidad: number; dia: string }[])[0] ?? null;
+    // 006 T056: casos sin respuesta aprobada; sin los sensibles si quien mira no los puede ver.
+    let casos = this.#cliente
+      .from('v_panel_casos')
+      .select('id')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('obra_id', obraId)
+      .in('estado', ['abierto', 'en_revision', 'atencion_personal']);
+    if (!sensibles) casos = casos.eq('via', 'consulta').is('marca', null);
+    const { data: casosData, error: errorCasos } = await casos;
+    if (errorCasos) throw new ErrorDatos('casos de la obra', errorCasos.code);
+    const preguntas = (casosData ?? []).length;
     return {
       obra: { id: fila.id, nombre: fila.nombre },
       diasSinFotos: Number(fila.dias_sin_fotos),
       contadores: {
         fotos: Number(fila.fotos_pendientes),
         comentarios: Number(fila.comentarios_pendientes),
-        preguntas: 0,
+        preguntas,
         propuestas: 0,
       },
       puntos,
@@ -2753,6 +2769,7 @@ export class RepositorioCasosAmplify implements RepositorioCasos {
         marca: n.marca,
         barrera: n.barrera,
         requiere_persona: n.requierePersona,
+        estado: n.estado ?? 'abierto',
         caso_anterior_id: anterior,
       })
       .select('id')
@@ -2772,6 +2789,7 @@ export class RepositorioCasosAmplify implements RepositorioCasos {
     return (
       (data ?? []) as unknown as {
         codigo_hash: string;
+        pregunta: string;
         estado: CasoPublico['estado'];
         idioma: CasoPublico['idioma'];
         ultima_actualizacion_en: string;
@@ -2779,12 +2797,14 @@ export class RepositorioCasosAmplify implements RepositorioCasos {
         obra_cui: string;
         municipalidad_id: string;
         respuesta_id: string | null;
+        respuesta_aprobada_en: string | null;
         respuesta_texto: string | null;
         respuesta_idioma: 'es' | 'en' | null;
         respuesta_reaccion: ReaccionCaso | null;
       }[]
     ).map((x) => ({
       codigoHash: x.codigo_hash,
+      pregunta: x.pregunta,
       estado: x.estado,
       idioma: x.idioma,
       ultimaActualizacionEn: new Date(x.ultima_actualizacion_en),
@@ -2797,6 +2817,7 @@ export class RepositorioCasosAmplify implements RepositorioCasos {
               id: x.respuesta_id,
               texto: x.respuesta_texto,
               idioma: x.respuesta_idioma,
+              aprobadaEn: new Date(x.respuesta_aprobada_en ?? x.ultima_actualizacion_en),
               reaccion: x.respuesta_reaccion,
             }
           : null,
@@ -2953,6 +2974,69 @@ export class RepositorioCasosPanelAmplify implements RepositorioCasosPanel {
     return ((data ?? []) as unknown as FilaFrecuente[]).map(aFrecuente);
   }
 
+  async borradorVigente(casoId: string): Promise<BorradorCaso | null> {
+    if (!UUID_CASO.test(casoId)) return null;
+    const { data, error } = await this.#cliente
+      .from('borradores_caso')
+      .select('id,texto,idioma,fuera_de_tema,modelo,prompt_version,fuentes,creado_en')
+      .eq('caso_id', casoId)
+      .order('creado_en', { ascending: false })
+      .limit(1);
+    if (error) throw new ErrorDatos('el borrador', error.code);
+    const [f] = (data ?? []) as unknown as {
+      id: string;
+      texto: string;
+      idioma: 'es' | 'en';
+      fuera_de_tema: boolean;
+      modelo: string;
+      prompt_version: string;
+      fuentes: string[];
+      creado_en: string;
+    }[];
+    return f
+      ? {
+          id: f.id,
+          casoId,
+          texto: f.texto,
+          idioma: f.idioma,
+          fueraDeTema: f.fuera_de_tema,
+          modelo: f.modelo,
+          promptVersion: f.prompt_version,
+          fuentes: f.fuentes,
+          creadoEn: new Date(f.creado_en),
+        }
+      : null;
+  }
+
+  async respuestasDeCaso(casoId: string): Promise<readonly RespuestaDeCasoPanel[]> {
+    if (!UUID_CASO.test(casoId)) return [];
+    const { data, error } = await this.#cliente
+      .from('respuestas_caso')
+      .select('id,texto,idioma,origen,aprobada_por,aprobada_en,reaccion')
+      .eq('caso_id', casoId)
+      .order('aprobada_en', { ascending: true });
+    if (error) throw new ErrorDatos('las respuestas del caso', error.code);
+    return (
+      (data ?? []) as unknown as {
+        id: string;
+        texto: string;
+        idioma: 'es' | 'en';
+        origen: RespuestaDeCasoPanel['origen'];
+        aprobada_por: string;
+        aprobada_en: string;
+        reaccion: RespuestaDeCasoPanel['reaccion'];
+      }[]
+    ).map((r) => ({
+      id: r.id,
+      texto: r.texto,
+      idioma: r.idioma,
+      origen: r.origen,
+      aprobadaPor: r.aprobada_por,
+      aprobadaEn: new Date(r.aprobada_en),
+      reaccion: r.reaccion,
+    }));
+  }
+
   async guardarBorrador(
     casoId: string,
     b: NuevoBorradorCaso,
@@ -2980,7 +3064,7 @@ export class RepositorioCasosPanelAmplify implements RepositorioCasosPanel {
       .eq('id', casoId)
       .eq('estado', 'abierto');
     if (p.error) throw new ErrorDatos('el estado del caso', p.error.code);
-    return { ...b, id: data.id, casoId };
+    return { ...b, id: data.id, casoId, creadoEn: new Date() };
   }
 
   async responder(

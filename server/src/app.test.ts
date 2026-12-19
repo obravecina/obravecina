@@ -171,6 +171,35 @@ describe('rutas de capturas sin registro del cuerpo (FR-004)', () => {
   });
 });
 
+describe('rutas de casos (006 T044)', () => {
+  const PREFIJO = '/api/v1/casos';
+
+  it('FR-001: POST /v1/casos, POST /v1/casos/estado y GET /v1/obras/:cui/ficha están montadas', () => {
+    const { app: a } = montar();
+    const rutas = a.routes.map((r) => `${r.method} ${r.path}`);
+    expect(rutas).toContain(`POST ${PREFIJO}`);
+    expect(rutas).toContain(`POST ${PREFIJO}/estado`);
+    expect(rutas).toContain('GET /api/v1/obras/:cui/ficha');
+  });
+
+  it('FR-013: toda ruta /v1/casos* lleva sinRegistroDeCuerpo() y no abre el mensaje', () => {
+    expect(rutasQueRegistrarianElCuerpo(montar().app.routes, PREFIJO)).toEqual([]);
+  });
+
+  it('FR-001: sin repositorio de casos, las rutas no existen', async () => {
+    const res = await crearApp({
+      v1: {
+        puntos: new RepositorioPuntosEnMemoria([]),
+        capturas: new RepositorioCapturasEnMemoria(),
+        claves: new ProveedorClavesEnMemoria(),
+        almacen: new AlmacenFotosEnMemoria(),
+        reloj: new RelojFijo(new Date('2026-12-15T15:00:00Z')),
+      },
+    }).request(`${PREFIJO}/estado`, { method: 'POST', body: '{}' });
+    expect(res.status).toBe(404);
+  });
+});
+
 describe('arranque del servidor (T078)', () => {
   const SECRETO = 'secreto-de-arranque-que-no-sale';
 

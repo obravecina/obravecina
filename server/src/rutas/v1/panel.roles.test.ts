@@ -11,6 +11,7 @@ import type {
 } from '@obravecina/ports';
 import { crearApp } from '../../app.js';
 import { AHORA, MUNICIPALIDAD_ID, PUNTO } from './prueba-apoyo.js';
+import { OBRA_ID as OBRA_CASOS, prepararCasos } from './prueba-panel-casos.js';
 
 /**
  * T038 (US7): invitación, baja y cambio de rol leídos en cada acción (FR-002, FR-016, FR-017,
@@ -403,5 +404,37 @@ describe('T038 gestión de funcionarios y roles en vivo (FR-002, FR-017, FR-018,
     expect(
       (await app.request('/api/v1/panel/sesion', { headers: { cookie: modCookie } })).status,
     ).toBe(401);
+  });
+});
+
+describe('T053 casos en el panel por rol (006 FR-028, FR-027)', () => {
+  it('FR-028: las rutas de casos exigen sesión con segundo factor', async () => {
+    const t = prepararCasos();
+    const sinSesion = await t.app.request(`/api/v1/panel/obras/${OBRA_CASOS}/casos`);
+    expect(sinSesion.status).toBe(401);
+  });
+
+  it('FR-028: lectura ve solo la franja de totales; moderación y administración ven la cola completa', async () => {
+    const t = prepararCasos();
+    const cuantos = async (id: string) =>
+      ((await (await t.leer(id, `/obras/${OBRA_CASOS}/casos`)).json()) as unknown[]).length;
+    expect(await cuantos('lect')).toBe(1);
+    expect(await cuantos('mod')).toBe(3);
+    expect(await cuantos('admin')).toBe(3);
+    expect((await t.leer('lect', `/obras/${OBRA_CASOS}/casos/totales`)).status).toBe(200);
+  });
+
+  it('FR-027: solo moderación y administración aprueban, archivan y piden borrador', async () => {
+    const t = prepararCasos();
+    for (const [ruta, cuerpo] of [
+      [`/casos/${t.consulta.id}/borrador`, undefined],
+      [`/casos/${t.consulta.id}/responder`, { texto: 'Hola' }],
+      [`/casos/${t.consulta.id}/archivar`, { motivo: 'spam' }],
+    ] as const) {
+      expect((await t.enviar('lect', ruta, cuerpo)).status, ruta).toBe(403);
+    }
+    expect(
+      (await t.enviar('admin', `/casos/${t.consulta.id}/archivar`, { motivo: 'spam' })).status,
+    ).toBe(200);
   });
 });

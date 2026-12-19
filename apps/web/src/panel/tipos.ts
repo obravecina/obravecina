@@ -198,3 +198,41 @@ export interface ColaPropuestasWeb {
   }[];
   readonly propuestas: readonly PropuestaColaWeb[];
 }
+
+/** Un caso en la cola del panel (006 US2; contracts/casos.openapi.yaml `CasoEnCola`). */
+export interface CasoColaWeb {
+  readonly id: string;
+  readonly via: 'emergencia' | 'denuncia' | 'consulta';
+  readonly marca: 'peligro' | 'sensible' | null;
+  readonly barrera: 'boton' | 'lista' | 'indeterminado' | null;
+  readonly estado: string;
+  readonly idioma: string;
+  readonly idiomaNoSoportado: boolean;
+  readonly requierePersona: boolean;
+  readonly vencido: boolean;
+  readonly prioridad: number;
+  readonly pregunta: string;
+  readonly creadoEn: string;
+}
+
+export interface BorradorCasoWeb {
+  readonly id: string;
+  readonly texto: string;
+  readonly idioma: 'es' | 'en';
+  readonly fueraDeTema: boolean;
+  readonly idiomaNoSoportado: boolean;
+}
+
+export interface DetalleCasoWeb extends CasoColaWeb {
+  readonly borrador: BorradorCasoWeb | null;
+  readonly respuestas: readonly { id: string; texto: string; aprobadaEn: string }[];
+  readonly ficha: { readonly queSeConstruye: string; readonly datosAl: string } | null;
+  readonly puedeBorrador: boolean;
+}
+
+export interface TotalesCasosWeb {
+  readonly porEstado: Readonly<Record<string, number>>;
+  readonly porVia: Readonly<Record<string, number>>;
+  readonly derivadosPorBarrera: { readonly boton: number; readonly lista: number };
+  readonly vencidos: number;
+}

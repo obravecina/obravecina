@@ -158,4 +158,48 @@ describe('catálogos de mensajes (principio IX)', () => {
     );
     expect(en.panel.respuestas.etiquetaPublicadoEspanol).toBe('Published in Spanish');
   });
+  it('FR-016: las pantallas de preguntas con código y sus errores existen en es.ts y en.ts', () => {
+    const obligatorias = [
+      'caso.titulo',
+      'caso.etiqueta',
+      'caso.contador',
+      'caso.avisoDatos',
+      'caso.sinContacto',
+      'caso.enviar',
+      'caso.enviado.titulo',
+      'caso.enviado.codigo',
+      'caso.enviado.copiar',
+      'caso.ficha.titulo',
+      'caso.ficha.noDisponible',
+      'caso.ficha.datosAl',
+      'caso.mis.titulo',
+      'caso.mis.quitar',
+      'caso.mis.otro.titulo',
+      ...[
+        'en_revision',
+        'atencion_personal',
+        'respondido',
+        'cerrado',
+        'archivado',
+        'no_encontrado',
+      ].map((e) => `caso.estado.${e}`),
+      'caso.vencido',
+      'caso.archivadoCanal',
+      ...[
+        'pedido_invalido',
+        'campo_no_permitido',
+        'obra_no_encontrada',
+        'pregunta_vacia',
+        'pregunta_larga',
+        'limite_diario',
+        'sin_conexion',
+      ].map((c) => `errores.casos.${c}`),
+    ];
+    const clavesEs = new Set(claves(es));
+    const clavesEn = new Set(claves(en));
+    for (const clave of obligatorias) {
+      expect(clavesEs.has(clave), `es: ${clave}`).toBe(true);
+      expect(clavesEn.has(clave), `en: ${clave}`).toBe(true);
+    }
+  });
 });
