@@ -28,9 +28,11 @@
 - Q: ¿Cómo llega a la página una foto o respuesta nueva en 5 minutos si el cron corre cada 6
   horas? → A: Al publicar o retirar algo se regeneran en el momento los datos guardados de esa
   obra; el cron de 6 horas queda como respaldo y la ficha oficial se consulta una vez al día.
-- Q: ¿Cómo se sirven las fotos reducidas? → A: En un prefijo de lectura pública con claves no
-  adivinables; al retirar una foto se borran sus versiones reducidas y el caché de las imágenes
-  no supera `publica.actualizacion_max_min`.
+- Q: ¿Cómo se sirven las fotos reducidas? → A: Con lectura pública y claves no adivinables; al
+  retirar una foto se borran sus versiones reducidas y el caché de las imágenes no supera
+  `publica.actualizacion_max_min`. (Precisado en el plan, D-95 aprobada: la lectura pública es una
+  ruta del mismo origen, `/api/v1/publica/imagenes/…`, con caché de CDN; el bucket sigue privado
+  según D-08.)
 - Q: ¿Qué datos lee la página pública? → A: Una instantánea pública por obra, ya agregada en
   `packages/domain` (con la regla de 10 opiniones); el rol anónimo solo puede leerla (`SELECT`) y
   solo el servidor la escribe. La crea una migración SQL aditiva, con fechas en UTC y RLS por
@@ -39,8 +41,8 @@
   en la zona horaria de la municipalidad (por defecto `America/Lima`, según el perfil de país);
   los instantes se guardan en UTC y solo se agrupan por semana al calcular las metas.
 - Q: ¿Qué muestra la versión insertable de una obra con varios puntos? → A: Un solo marco por
-  obra con selector de punto; acepta `?punto=<id>` para fijar uno y, si no se indica, abre el
-  punto con la foto más reciente.
+  obra con selector de punto; acepta `?punto=<codigo>` (el código público del punto, D-101
+  aprobada) para fijar uno y, si no se indica, abre el punto con la foto más reciente.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -180,8 +182,8 @@ que su enlace lleva a la página completa.
    versión compacta intenta leer la página, **Then** ninguna de las dos puede, y el marco se
    adapta al ancho disponible.
 6. **Given** una obra con varios puntos, **When** se carga el marco sin `?punto`, **Then** abre el
-   punto con la foto más reciente y un selector permite cambiar de punto; con `?punto=<id>` abre
-   ese punto.
+   punto con la foto más reciente y un selector permite cambiar de punto; con `?punto=<codigo>`
+   abre ese punto.
 7. **Given** una semana de lunes a domingo en la zona de la municipalidad, **When** se calculan
    las metas, **Then** una foto aprobada el domingo a las 23:30 hora local cuenta en esa semana,
    aunque en UTC ya sea lunes.
@@ -203,11 +205,12 @@ que su enlace lleva a la página completa.
   última foto aprobada.
 - La versión insertable se pega en una web lenta o con conexión pobre: muestra primero el texto y
   luego las imágenes.
-- Se retira una foto: sus versiones reducidas se borran del prefijo público y, como mucho en
+- Se retira una foto: sus versiones reducidas se borran, su ruta pública responde "no
+  encontrada" y, como mucho en
   `publica.actualizacion_max_min`, la instantánea y el caché dejan de mostrarla.
 - Falla la regeneración de la instantánea al publicar: se mantiene la anterior y el cron de
   respaldo lo reintenta; la página nunca queda vacía.
-- `?punto=<id>` apunta a un punto que no existe o es de otra obra: el marco abre el punto por
+- `?punto=<codigo>` apunta a un punto que no existe o es de otra obra: el marco abre el punto por
   defecto.
 
 ## Requirements *(mandatory)*
@@ -253,8 +256,9 @@ que su enlace lleva a la página completa.
   última respuesta y enlace a la página completa) como un marco aislado que otras webs pegan con
   una línea. MUST poder insertarse desde cualquier web, MUST adaptarse al ancho disponible y MUST
   quedar aislada de la página que la contiene. Habrá un solo marco por obra, con selector de
-  punto; MUST aceptar `?punto=<id>` para fijar un punto y, si no se indica o no es válido, MUST
-  abrir el punto con la foto más reciente.
+  punto; MUST aceptar `?punto=<codigo>`, con el código público del punto (el del QR, nunca su id
+  interno), para fijar un punto y, si no se indica o no es válido, MUST abrir el punto con la foto
+  más reciente.
 - **FR-013**: La versión insertable MUST aceptar `?lang=es|en` para mostrarse en el idioma de la
   web que la recibe y, si no se indica, MUST seguir la regla del principio IX. MUST NOT usar
   cookies ni cargar nada de terceros.
@@ -269,8 +273,10 @@ que su enlace lleva a la página completa.
   una tras otra, cargando primero las más recientes. El sistema MUST NOT generar videos.
 - **FR-018**: Las versiones reducidas de cada foto MUST generarse una sola vez, al aprobarla, en
   un formato de imagen liviano, y MUST reutilizarse en la página y en la versión insertable.
-  Se MUST servir desde un prefijo de lectura pública con claves no adivinables; al retirar la
-  foto, sus versiones reducidas MUST borrarse y el caché de las imágenes MUST NOT superar
+  Se MUST servir con lectura pública por el mismo origen, en `/api/v1/publica/imagenes/…`, con
+  claves no adivinables y caché de CDN, sin abrir el almacén de fotos, que sigue privado. Una
+  clave de una foto retirada MUST responder "no encontrada"; al retirar la foto, sus versiones
+  reducidas MUST borrarse y el caché de las imágenes MUST NOT superar
   `publica.actualizacion_max_min`.
 
 ### Key Entities

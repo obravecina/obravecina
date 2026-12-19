@@ -36,3 +36,16 @@
   en 5 minutos o menos).
 - Las decisiones abiertas (formato de la versión insertable, frecuencia de actualización de la
   ficha, lista de metas) las confirma `/speckit-clarify`.
+
+## Pendiente para el inventario de la 009
+
+Claves nuevas de la 007 ([research.md](../research.md) D-108). Esta especificación no edita la
+009; se suman a su inventario después. `publica.actualizacion_max_min` ya está en él.
+
+| Clave | Defecto | Rango | Cambia desde | Privacidad | Uso |
+|---|---|---|---|---|---|
+| `publica.racha_min_semanas` | 2 | 2–12 | M | | 007 FR-007 |
+| `publica.reducida_ancho_px` | 480 px | 480 | Solo código | | 007 FR-018 |
+| `publica.ampliada_ancho_px` | 1280 px | 1280 | Solo código | | 007 FR-018 |
+| `publica.webp_calidad` | 70 | 70 | Solo código | | 007 FR-018 |
+| `publica.reducidas_por_corrida` | 200 | 50–500 | I | | 007 FR-018 |

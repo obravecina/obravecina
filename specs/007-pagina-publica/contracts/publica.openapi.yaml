@@ -1,0 +1,251 @@
+openapi: 3.1.0
+info:
+  title: ObraVecina, página pública (007)
+  version: 1.0.0
+  description: |
+    Rutas públicas de solo lectura, sin cuenta ni cookies. Todas salen de la instantánea pública
+    (research.md D-93) y nunca llaman a la fuente oficial (D-100). Errores en RFC 9457 como el
+    resto de la API.
+
+    Cabeceras comunes de las respuestas 200:
+    - `Cache-Control: public, max-age=60, s-maxage=<publica.actualizacion_max_min·60 − 60>, stale-if-error=86400`
+    - `ETag: "<version>"` (304 con `If-None-Match`)
+    - `Access-Control-Allow-Origin: *` (sin `Access-Control-Allow-Credentials`)
+    - `Cross-Origin-Resource-Policy: cross-origin`
+    - Nunca `Set-Cookie`.
+servers:
+  - url: /api/v1
+paths:
+  /publica/obras/{cui}:
+    get:
+      summary: Página de la obra sin los cuadros del time-lapse
+      parameters:
+        - $ref: '#/components/parameters/Cui'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: Vista pública en el idioma pedido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaObra' }
+        '304': { description: Sin cambios }
+        '400': { $ref: '#/components/responses/Problema' }
+        '404':
+          description: Obra inexistente o inactiva (`obra_no_encontrada`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /publica/obras/{cui}/puntos/{codigo}/cuadros:
+    get:
+      summary: Todos los cuadros del time-lapse de un punto, del más reciente al más antiguo
+      parameters:
+        - $ref: '#/components/parameters/Cui'
+        - name: codigo
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[A-Z0-9]{8}$' }
+      responses:
+        '200':
+          description: Cuadros del punto (sin texto de idioma: las fechas las formatea el cliente)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [codigo, total, cuadros]
+                additionalProperties: false
+                properties:
+                  codigo: { type: string }
+                  total: { type: integer, minimum: 0 }
+                  cuadros:
+                    type: array
+                    items: { $ref: '#/components/schemas/Cuadro' }
+        '304': { description: Sin cambios }
+        '404': { $ref: '#/components/responses/Problema' }
+  /publica/imagenes/{nombre}:
+    get:
+      summary: Versión reducida de una foto aprobada (D-95)
+      description: |
+        Responde 404 si la clave no está en `versiones_reducidas` (foto retirada o inexistente),
+        aunque el objeto siga en el almacén.
+      parameters:
+        - name: nombre
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[A-Za-z0-9_-]{22}-(480|1280)\.webp$' }
+      responses:
+        '200':
+          description: Imagen
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        '304': { description: Sin cambios }
+        '404': { $ref: '#/components/responses/Problema' }
+  /panel/fotos/{capturaId}/retirar:
+    post:
+      summary: Retirar una foto aprobada (D-104; moderación y administración, con sesión y 2FA)
+      parameters:
+        - name: capturaId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              additionalProperties: false
+              properties:
+                motivo: { type: string, minLength: 1, maxLength: 280 }
+      responses:
+        '200':
+          description: Retirada; versiones reducidas borradas e instantánea regenerada (o marcada sucia)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  estado: { const: retirada }
+        '400': { $ref: '#/components/responses/Problema' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+        '409':
+          description: La captura no está aprobada (`ya_moderado`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+components:
+  parameters:
+    Cui:
+      name: cui
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 40 }
+    Lang:
+      name: lang
+      in: query
+      required: true
+      schema: { type: string, enum: [es, en] }
+  responses:
+    Problema:
+      description: Error RFC 9457
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+  schemas:
+    Problema:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string }
+    Cuadro:
+      type: object
+      required: [clave, capturadaEn]
+      additionalProperties: false
+      properties:
+        clave: { type: string, pattern: '^[A-Za-z0-9_-]{22}$' }
+        capturadaEn: { type: string, format: date-time }
+    Resultado:
+      description: Igual que `ResultadoPublico` de la 003; con menos de 10 opiniones las cifras son null
+      type: object
+      required: [ventana, base, pocasOpiniones, promedio, distribucion, temasTop]
+      additionalProperties: false
+      properties:
+        ventana: { type: string }
+        base: { type: integer, minimum: 0 }
+        pocasOpiniones: { type: boolean }
+        promedio: { type: [number, 'null'] }
+        distribucion:
+          type: [array, 'null']
+          items: { type: integer, minimum: 0 }
+          minItems: 5
+          maxItems: 5
+        temasTop:
+          type: [array, 'null']
+          items:
+            type: object
+            required: [tema, cantidad]
+            additionalProperties: false
+            properties:
+              tema: { type: string, description: Nombre en el idioma pedido }
+              cantidad: { type: integer, minimum: 0 }
+    Texto:
+      type: object
+      required: [texto, idioma, etiqueta]
+      additionalProperties: false
+      properties:
+        texto: { type: string }
+        idioma: { type: string, enum: [es, en] }
+        etiqueta:
+          type: [string, 'null']
+          enum: [traduccion_aprobada, publicado_en_espanol, null]
+    PaginaObra:
+      type: object
+      required: [obra, ficha, resultado, puntos, respuestas, preguntasFrecuentes, metas, generadaEn]
+      additionalProperties: false
+      properties:
+        obra:
+          type: object
+          required: [cui, nombre, estado, municipalidad]
+          additionalProperties: false
+          properties:
+            cui: { type: string }
+            nombre: { type: string }
+            estado: { type: string, enum: [activa, terminada] }
+            municipalidad: { type: string }
+        ficha:
+          description: Mismo formato que `GET /obras/{cui}/ficha` de la 006, o null
+          type: [object, 'null']
+        resultado: { $ref: '#/components/schemas/Resultado' }
+        puntos:
+          type: array
+          items:
+            type: object
+            required: [codigo, nombre, estado, resultado, total, ultimo]
+            additionalProperties: false
+            properties:
+              codigo: { type: string, pattern: '^[A-Z0-9]{8}$' }
+              nombre: { type: string }
+              estado: { type: string, enum: [activo, inactivo] }
+              resultado: { $ref: '#/components/schemas/Resultado' }
+              total: { type: integer, minimum: 0 }
+              ultimo:
+                oneOf:
+                  - $ref: '#/components/schemas/Cuadro'
+                  - type: 'null'
+        respuestas:
+          description: Más reciente primero; firmadas por la municipalidad
+          type: array
+          items:
+            type: object
+            required: [id, publicadaEn, texto]
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              publicadaEn: { type: string, format: date-time }
+              texto: { $ref: '#/components/schemas/Texto' }
+        preguntasFrecuentes:
+          type: array
+          items:
+            type: object
+            required: [id, pregunta, respuesta]
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              pregunta: { $ref: '#/components/schemas/Texto' }
+              respuesta: { $ref: '#/components/schemas/Texto' }
+        metas:
+          type: array
+          items:
+            type: object
+            required: [tipo, valor]
+            additionalProperties: false
+            properties:
+              tipo: { type: string, enum: [racha_semanas, puntos_con_foto_semana, respuestas_publicadas] }
+              valor: { type: integer, minimum: 1 }
+              total: { type: integer, minimum: 1 }
+        generadaEn: { type: string, format: date-time }
