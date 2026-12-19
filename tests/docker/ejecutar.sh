@@ -70,4 +70,4 @@ esperar_postgrest() {
 esperar_postgrest
 
 cd "$raiz"
-pnpm exec vitest run packages/adapters-local/src/docker.test.ts
+pnpm exec vitest run packages/adapters-local/src/docker.test.ts tests/contrato/puertos-008.test.ts

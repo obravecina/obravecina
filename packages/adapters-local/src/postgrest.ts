@@ -75,6 +75,33 @@ import type {
 } from '@obravecina/ports';
 import { createHmac } from 'node:crypto';
 import type {
+  AlcanceClaveApi,
+  AvanceCargaCsv,
+  CargaCsvDatos,
+  ClaveApiDatos,
+  ContadorLimites,
+  ContextoClaveApi,
+  DatosObraApi,
+  EnvioFallidoDatos,
+  EnvioParaEnviar,
+  EstadoEnvio,
+  EventoHecho,
+  FilaLoteObras,
+  NuevaCargaCsv,
+  NuevaClaveApi,
+  NuevaSuscripcionWebhook,
+  RepositorioCargasCsv,
+  RepositorioClavesApi,
+  RepositorioEventosHechos,
+  RepositorioObrasApi,
+  RepositorioWebhooks,
+  ResultadoFilaLote,
+  ResultadoGuardarObra,
+  ResultadoIntento,
+  SuscripcionWebhookDatos,
+  TipoEventoSalida,
+} from '@obravecina/ports';
+import type {
   EntradaInstantanea,
   FilaInstantanea,
   InstantaneaPublica,
@@ -189,6 +216,18 @@ function jwtFuncionario(
   return `${cabecera}.${carga}.${firma}`;
 }
 
+/**
+ * JWT HS256 con `role: anon`: el de las llamadas con clave de cliente (D-113 revisada). PostgREST
+ * lo trata igual que una petición sin token; así la ruta es la misma que la de la Data API de
+ * Amplify con la clave publicable.
+ */
+function jwtAnon(secreto: string, ahoraS = Math.floor(Date.now() / 1000)): string {
+  const cabecera = base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const carga = base64url(JSON.stringify({ role: 'anon', exp: ahoraS + 60 }));
+  const firma = createHmac('sha256', secreto).update(`${cabecera}.${carga}`).digest('base64url');
+  return `${cabecera}.${carga}.${firma}`;
+}
+
 interface RespuestaPostgrest {
   readonly ok: boolean;
   readonly estado: number;
@@ -223,14 +262,17 @@ class ClientePostgrest {
     cuerpo?: unknown,
     prefer?: string,
     actorId?: string,
+    comoAnon = false,
   ): Promise<RespuestaPostgrest> {
     const url = new URL(`${this.#url}/${tabla}`);
     url.search = consulta.toString();
     const cabeceras: Record<string, string> = {
       Accept: 'application/json',
-      Authorization: actorId
-        ? `Bearer ${jwtFuncionario(this.#secreto, actorId)}`
-        : this.#autorizacion(),
+      Authorization: comoAnon
+        ? `Bearer ${jwtAnon(this.#secreto)}`
+        : actorId
+          ? `Bearer ${jwtFuncionario(this.#secreto, actorId)}`
+          : this.#autorizacion(),
     };
     if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
     if (prefer) cabeceras['Prefer'] = prefer;
@@ -4213,5 +4255,856 @@ export class RepositorioReducidasPostgrest implements RepositorioReducidas {
       'las versiones livianas de demostración',
     );
     return f.map((x) => ({ clave: x.clave, anchos: x.anchos }));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// API y webhooks (008; T047). Las claves de cliente llaman a `guardar_obra_api` como `anon`
+// (D-113 revisada: sin rol propio ni `set role`); el resto, como `service_role` o con el JWT de la
+// funcionaria cuando la RLS debe decidir por ella.
+
+const aBytea = (texto: string): string => `\\x${Buffer.from(texto, 'utf8').toString('hex')}`;
+const deBytea = (valor: string | null): string | null => {
+  if (valor === null) return null;
+  const hex = valor.startsWith('\\x') ? valor.slice(2) : valor;
+  return Buffer.from(hex, 'hex').toString('utf8');
+};
+const hexABytea = (hex: string): string => `\\x${hex}`;
+const deHexAHex = (valor: string): string => (valor.startsWith('\\x') ? valor.slice(2) : valor);
+const aFecha = (valor: string | null): Date | null => (valor === null ? null : new Date(valor));
+
+interface FilaClaveApi {
+  id: string;
+  municipalidad_id: string;
+  nombre: string;
+  prefijo: string;
+  hash: string;
+  alcances: AlcanceClaveApi[];
+  estado: 'activa' | 'revocada';
+  creada_por: string;
+  creada_en: string;
+  revocada_en: string | null;
+  reemplazada_por: string | null;
+  ultimo_uso_en: string | null;
+}
+
+const COLUMNAS_CLAVE =
+  'id,municipalidad_id,nombre,prefijo,hash,alcances,estado,creada_por,creada_en,revocada_en,reemplazada_por,ultimo_uso_en';
+
+function aClave(f: FilaClaveApi): ClaveApiDatos {
+  return {
+    id: f.id,
+    municipalidadId: f.municipalidad_id,
+    nombre: f.nombre,
+    prefijo: f.prefijo,
+    hashHex: deHexAHex(f.hash),
+    alcances: f.alcances,
+    estado: f.estado,
+    creadaPor: f.creada_por,
+    creadaEn: new Date(f.creada_en),
+    revocadaEn: aFecha(f.revocada_en),
+    reemplazadaPor: f.reemplazada_por,
+    ultimoUsoEn: aFecha(f.ultimo_uso_en),
+  };
+}
+
+export class RepositorioClavesApiPostgrest implements RepositorioClavesApi {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async #insertar(n: NuevaClaveApi): Promise<ClaveApiDatos> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'claves_api',
+      consulta({ select: COLUMNAS_CLAVE }),
+      {
+        ...(n.id && { id: n.id }),
+        municipalidad_id: n.municipalidadId,
+        nombre: n.nombre,
+        prefijo: n.prefijo,
+        hash: hexABytea(n.hashHex),
+        alcances: n.alcances,
+        creada_por: n.creadaPor,
+        creada_en: n.creadaEn.toISOString(),
+      },
+      'return=representation',
+    );
+    const [fila] = filas<FilaClaveApi>(r.cuerpo);
+    if (!r.ok || !fila) throw new ErrorDatos('el alta de la clave de API', codigoError(r.cuerpo));
+    return aClave(fila);
+  }
+
+  crear(nueva: NuevaClaveApi): Promise<ClaveApiDatos> {
+    return this.#insertar(nueva);
+  }
+
+  async buscarPorHash(hashHex: string): Promise<ClaveApiDatos | null> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'claves_api',
+      consulta({ select: COLUMNAS_CLAVE, hash: `eq.${hexABytea(hashHex)}`, limit: '1' }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura de la clave de API', codigoError(r.cuerpo));
+    const [fila] = filas<FilaClaveApi>(r.cuerpo);
+    return fila ? aClave(fila) : null;
+  }
+
+  async #revocar(
+    municipalidadId: string,
+    id: string,
+    en: Date,
+    reemplazadaPor: string | null,
+  ): Promise<boolean> {
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'claves_api',
+      consulta({
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        estado: 'eq.activa',
+        select: 'id',
+      }),
+      {
+        estado: 'revocada',
+        revocada_en: en.toISOString(),
+        ...(reemplazadaPor && { reemplazada_por: reemplazadaPor }),
+      },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('la revocación de la clave de API', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
+  }
+
+  revocar(municipalidadId: string, id: string, en: Date): Promise<boolean> {
+    return this.#revocar(municipalidadId, id, en, null);
+  }
+
+  /**
+   * PostgREST no tiene transacciones de varias sentencias: se inserta la nueva y se revoca la
+   * anterior con su condición (`estado = activa`). Si otra llamada ganó la carrera, la nueva se
+   * revoca y se devuelve `null`, así que nunca quedan dos claves activas por una rotación.
+   */
+  async rotar(
+    municipalidadId: string,
+    id: string,
+    nueva: Omit<NuevaClaveApi, 'municipalidadId' | 'alcances'>,
+  ): Promise<ClaveApiDatos | null> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'claves_api',
+      consulta({
+        select: COLUMNAS_CLAVE,
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        estado: 'eq.activa',
+        limit: '1',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura de la clave de API', codigoError(r.cuerpo));
+    const [vieja] = filas<FilaClaveApi>(r.cuerpo);
+    if (!vieja) return null;
+    const creada = await this.#insertar({ ...nueva, municipalidadId, alcances: vieja.alcances });
+    if (await this.#revocar(municipalidadId, id, nueva.creadaEn, creada.id)) return creada;
+    await this.#revocar(municipalidadId, creada.id, nueva.creadaEn, null);
+    return null;
+  }
+
+  async listar(municipalidadId: string): Promise<readonly ClaveApiDatos[]> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'claves_api',
+      consulta({
+        select: COLUMNAS_CLAVE,
+        municipalidad_id: `eq.${municipalidadId}`,
+        order: 'creada_en.asc',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('el listado de claves de API', codigoError(r.cuerpo));
+    return filas<FilaClaveApi>(r.cuerpo).map(aClave);
+  }
+
+  async marcarUso(id: string, ahora: Date): Promise<void> {
+    const haceUnaHora = new Date(ahora.getTime() - 3_600_000).toISOString();
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'claves_api',
+      consulta({ id: `eq.${id}`, or: `(ultimo_uso_en.is.null,ultimo_uso_en.lte.${haceUnaHora})` }),
+      { ultimo_uso_en: ahora.toISOString() },
+      'return=minimal',
+    );
+    if (!r.ok) throw new ErrorDatos('el uso de la clave de API', codigoError(r.cuerpo));
+  }
+}
+
+function aResultadoObra(cuerpo: unknown): ResultadoGuardarObra | { resultado: 'error' } {
+  const o = (cuerpo ?? {}) as { resultado?: string; version?: number | string };
+  switch (o.resultado) {
+    case 'creada':
+    case 'actualizada':
+    case 'sin_cambios':
+    case 'version_distinta':
+      return { resultado: o.resultado, version: Number(o.version) };
+    case 'ajena':
+    case 'sin_permiso':
+      return { resultado: o.resultado };
+    default:
+      return { resultado: 'error' };
+  }
+}
+
+export class RepositorioObrasApiPostgrest implements RepositorioObrasApi {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async guardar(
+    contexto: ContextoClaveApi,
+    cui: string,
+    datos: DatosObraApi,
+    versionEsperada: number | null,
+  ): Promise<ResultadoGuardarObra> {
+    if (!contexto.clave) throw new Error('guardar_obra_api necesita la clave en claro');
+    const r = await this.#cliente.pedir(
+      'POST',
+      'rpc/guardar_obra_api',
+      consulta({}),
+      {
+        p_clave: contexto.clave,
+        p_municipalidad_id: contexto.municipalidadId,
+        p_cui: cui,
+        p_datos: datos,
+        p_version_esperada: versionEsperada,
+      },
+      undefined,
+      undefined,
+      true,
+    );
+    if (!r.ok) throw new ErrorDatos('guardar_obra_api', codigoError(r.cuerpo));
+    const res = aResultadoObra(r.cuerpo);
+    if (res.resultado === 'error') throw new ErrorDatos('guardar_obra_api (respuesta)', undefined);
+    return res;
+  }
+}
+
+interface FilaSuscripcion {
+  id: string;
+  municipalidad_id: string;
+  clave_id: string;
+  url: string;
+  tipos: TipoEventoSalida[];
+  estado: 'activa' | 'desactivada';
+  creada_en: string;
+  actualizada_en: string;
+  secreto_anterior_hasta: string | null;
+}
+
+const COLUMNAS_SUSCRIPCION =
+  'id,municipalidad_id,clave_id,url,tipos,estado,creada_en,actualizada_en,secreto_anterior_hasta';
+
+function aSuscripcion(f: FilaSuscripcion): SuscripcionWebhookDatos {
+  return {
+    id: f.id,
+    municipalidadId: f.municipalidad_id,
+    claveId: f.clave_id,
+    url: f.url,
+    tipos: f.tipos,
+    estado: f.estado,
+    creadaEn: new Date(f.creada_en),
+    actualizadaEn: new Date(f.actualizada_en),
+    secretoAnteriorHasta: aFecha(f.secreto_anterior_hasta),
+  };
+}
+
+interface FilaEnvioCompleto {
+  id: string;
+  evento_id: string;
+  suscripcion_id: string;
+  municipalidad_id: string;
+  intentos: number;
+  creado_en: string;
+  eventos_salida: {
+    tipo: TipoEventoSalida;
+    clave_idempotencia: string;
+    cuerpo: Record<string, unknown>;
+  } | null;
+  suscripciones_webhook: {
+    url: string;
+    secreto_cifrado: string;
+    secreto_anterior_cifrado: string | null;
+    secreto_anterior_hasta: string | null;
+  } | null;
+}
+
+/** Suscripciones, expansión y envíos sobre PostgREST como `service_role` (D-111, D-112). */
+export class RepositorioWebhooksPostgrest implements RepositorioWebhooks {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async crearSuscripcion(nueva: NuevaSuscripcionWebhook): Promise<SuscripcionWebhookDatos> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'suscripciones_webhook',
+      consulta({ select: COLUMNAS_SUSCRIPCION }),
+      {
+        id: nueva.id,
+        municipalidad_id: nueva.municipalidadId,
+        clave_id: nueva.claveId,
+        url: nueva.url,
+        tipos: nueva.tipos,
+        secreto_cifrado: aBytea(nueva.secretoCifrado),
+        creada_en: nueva.creadaEn.toISOString(),
+        actualizada_en: nueva.creadaEn.toISOString(),
+      },
+      'return=representation',
+    );
+    const [fila] = filas<FilaSuscripcion>(r.cuerpo);
+    if (!r.ok || !fila) throw new ErrorDatos('el alta de la suscripción', codigoError(r.cuerpo));
+    return aSuscripcion(fila);
+  }
+
+  async listarSuscripciones(
+    municipalidadId: string,
+    claveId?: string,
+  ): Promise<readonly SuscripcionWebhookDatos[]> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'suscripciones_webhook',
+      consulta({
+        select: COLUMNAS_SUSCRIPCION,
+        municipalidad_id: `eq.${municipalidadId}`,
+        ...(claveId && { clave_id: `eq.${claveId}` }),
+        order: 'creada_en.asc',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('el listado de suscripciones', codigoError(r.cuerpo));
+    return filas<FilaSuscripcion>(r.cuerpo).map(aSuscripcion);
+  }
+
+  async obtenerSuscripcion(
+    municipalidadId: string,
+    id: string,
+  ): Promise<SuscripcionWebhookDatos | null> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'suscripciones_webhook',
+      consulta({
+        select: COLUMNAS_SUSCRIPCION,
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        limit: '1',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura de la suscripción', codigoError(r.cuerpo));
+    const [fila] = filas<FilaSuscripcion>(r.cuerpo);
+    return fila ? aSuscripcion(fila) : null;
+  }
+
+  /** El disparador `suscripcion_desactivada` pasa sus envíos pendientes a `fallido` en la base. */
+  async #desactivar(filtro: Record<string, string>): Promise<number> {
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'suscripciones_webhook',
+      consulta({ ...filtro, estado: 'eq.activa', select: 'id' }),
+      { estado: 'desactivada' },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('la desactivación de la suscripción', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length;
+  }
+
+  async desactivarSuscripcion(municipalidadId: string, id: string): Promise<boolean> {
+    return (
+      (await this.#desactivar({ id: `eq.${id}`, municipalidad_id: `eq.${municipalidadId}` })) === 1
+    );
+  }
+
+  desactivarDeClave(claveId: string): Promise<number> {
+    return this.#desactivar({ clave_id: `eq.${claveId}` });
+  }
+
+  async rotarSecreto(
+    municipalidadId: string,
+    id: string,
+    nuevoCifrado: string,
+    anteriorHasta: Date,
+  ): Promise<boolean> {
+    const actual = await this.#cliente.pedir(
+      'GET',
+      'suscripciones_webhook',
+      consulta({
+        select: 'secreto_cifrado',
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        estado: 'eq.activa',
+        limit: '1',
+      }),
+    );
+    const [vigente] = filas<{ secreto_cifrado: string }>(actual.cuerpo);
+    if (!actual.ok || !vigente) return false;
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'suscripciones_webhook',
+      consulta({
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        secreto_cifrado: `eq.${vigente.secreto_cifrado}`,
+        select: 'id',
+      }),
+      {
+        secreto_cifrado: aBytea(nuevoCifrado),
+        secreto_anterior_cifrado: vigente.secreto_cifrado,
+        secreto_anterior_hasta: anteriorHasta.toISOString(),
+      },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('la rotación del secreto', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
+  }
+
+  async expandir(limite: number): Promise<number> {
+    const r = await this.#cliente.pedir('POST', 'rpc/expandir_eventos', consulta({}), {
+      p_limite: limite,
+    });
+    if (!r.ok) throw new ErrorDatos('expandir_eventos', codigoError(r.cuerpo));
+    return Number(r.cuerpo);
+  }
+
+  async tomar(
+    limite: number,
+    hasta: Date,
+    eventoIds?: readonly string[],
+  ): Promise<readonly EnvioParaEnviar[]> {
+    // `tomar_envios` no filtra por evento: con `eventoIds` se piden más y se devuelven al arriendo
+    // vencido los que no son de esos eventos, para que el cron los tome en su turno.
+    const r = await this.#cliente.pedir('POST', 'rpc/tomar_envios', consulta({}), {
+      p_limite: limite,
+      p_hasta: hasta.toISOString(),
+    });
+    if (!r.ok) throw new ErrorDatos('tomar_envios', codigoError(r.cuerpo));
+    const tomados = filas<{ id: string; evento_id: string }>(r.cuerpo);
+    const propios = eventoIds ? tomados.filter((t) => eventoIds.includes(t.evento_id)) : tomados;
+    const ajenos = tomados.filter((t) => !propios.includes(t));
+    if (ajenos.length > 0) {
+      await this.#cliente.pedir(
+        'PATCH',
+        'envios_webhook',
+        consulta({ id: `in.(${ajenos.map((a) => a.id).join(',')})` }),
+        { bloqueado_hasta: null },
+        'return=minimal',
+      );
+    }
+    if (propios.length === 0) return [];
+    const d = await this.#cliente.pedir(
+      'GET',
+      'envios_webhook',
+      consulta({
+        select:
+          'id,evento_id,suscripcion_id,municipalidad_id,intentos,creado_en,eventos_salida(tipo,clave_idempotencia,cuerpo),suscripciones_webhook(url,secreto_cifrado,secreto_anterior_cifrado,secreto_anterior_hasta)',
+        id: `in.(${propios.map((p) => p.id).join(',')})`,
+      }),
+    );
+    if (!d.ok) throw new ErrorDatos('la lectura de los envíos tomados', codigoError(d.cuerpo));
+    const salida: EnvioParaEnviar[] = [];
+    for (const f of filas<FilaEnvioCompleto>(d.cuerpo)) {
+      if (!f.eventos_salida || !f.suscripciones_webhook) continue;
+      salida.push({
+        id: f.id,
+        eventoId: f.evento_id,
+        suscripcionId: f.suscripcion_id,
+        municipalidadId: f.municipalidad_id,
+        intentos: f.intentos,
+        creadoEn: new Date(f.creado_en),
+        url: f.suscripciones_webhook.url,
+        tipo: f.eventos_salida.tipo,
+        claveIdempotencia: f.eventos_salida.clave_idempotencia,
+        cuerpo: f.eventos_salida.cuerpo,
+        secretos: {
+          secretoCifrado: deBytea(f.suscripciones_webhook.secreto_cifrado) ?? '',
+          secretoAnteriorCifrado: deBytea(f.suscripciones_webhook.secreto_anterior_cifrado),
+          secretoAnteriorHasta: aFecha(f.suscripciones_webhook.secreto_anterior_hasta),
+        },
+      });
+    }
+    return salida;
+  }
+
+  async cerrar(envioId: string, intento: ResultadoIntento): Promise<EstadoEnvio | null> {
+    const r = await this.#cliente.pedir('POST', 'rpc/cerrar_envio', consulta({}), {
+      p_id: envioId,
+      p_entregado: intento.entregado,
+      p_codigo: intento.codigo,
+      p_motivo: intento.motivo,
+      p_proximo: intento.proximo.toISOString(),
+    });
+    if (!r.ok) throw new ErrorDatos('cerrar_envio', codigoError(r.cuerpo));
+    return typeof r.cuerpo === 'string' ? (r.cuerpo as EstadoEnvio) : null;
+  }
+
+  async fallidos(municipalidadId: string, limite: number): Promise<readonly EnvioFallidoDatos[]> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'envios_webhook',
+      consulta({
+        select:
+          'id,evento_id,suscripcion_id,intentos,ultimo_codigo,ultimo_motivo,creado_en,eventos_salida(tipo)',
+        municipalidad_id: `eq.${municipalidadId}`,
+        estado: 'eq.fallido',
+        order: 'creado_en.desc',
+        limit: String(limite),
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('el listado de envíos fallidos', codigoError(r.cuerpo));
+    return filas<{
+      id: string;
+      evento_id: string;
+      suscripcion_id: string;
+      intentos: number;
+      ultimo_codigo: number | null;
+      ultimo_motivo: string | null;
+      creado_en: string;
+      eventos_salida: { tipo: TipoEventoSalida } | null;
+    }>(r.cuerpo).map((f) => ({
+      id: f.id,
+      eventoId: f.evento_id,
+      suscripcionId: f.suscripcion_id,
+      tipo: f.eventos_salida?.tipo ?? 'punto.actualizado',
+      intentos: f.intentos,
+      ultimoCodigo: f.ultimo_codigo,
+      ultimoMotivo: f.ultimo_motivo,
+      creadoEn: new Date(f.creado_en),
+    }));
+  }
+
+  async reintentar(municipalidadId: string, envioId: string, ahora: Date): Promise<boolean> {
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'envios_webhook',
+      consulta({
+        id: `eq.${envioId}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        estado: 'eq.fallido',
+        select: 'id',
+      }),
+      { estado: 'pendiente', proximo_intento_en: ahora.toISOString(), bloqueado_hasta: null },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el reintento del envío', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
+  }
+
+  async proximoIntentoEn(): Promise<Date | null> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'envios_webhook',
+      consulta({
+        select: 'proximo_intento_en',
+        estado: 'eq.pendiente',
+        order: 'proximo_intento_en.asc',
+        limit: '1',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('el próximo intento', codigoError(r.cuerpo));
+    const [fila] = filas<{ proximo_intento_en: string }>(r.cuerpo);
+    return fila ? new Date(fila.proximo_intento_en) : null;
+  }
+}
+
+interface FilaCargaCsv {
+  id: string;
+  municipalidad_id: string;
+  creada_por: string;
+  nombre_archivo: string;
+  filas_total: number;
+  filas_procesadas: number;
+  aceptadas: number;
+  sin_cambios: number;
+  rechazos: CargaCsvDatos['rechazos'];
+  estado: CargaCsvDatos['estado'];
+  creada_en: string;
+  terminada_en: string | null;
+}
+
+const COLUMNAS_CARGA =
+  'id,municipalidad_id,creada_por,nombre_archivo,filas_total,filas_procesadas,aceptadas,sin_cambios,rechazos,estado,creada_en,terminada_en';
+
+function aCarga(f: FilaCargaCsv): CargaCsvDatos {
+  return {
+    id: f.id,
+    municipalidadId: f.municipalidad_id,
+    creadaPor: f.creada_por,
+    nombreArchivo: f.nombre_archivo,
+    filasTotal: f.filas_total,
+    filasProcesadas: f.filas_procesadas,
+    aceptadas: f.aceptadas,
+    sinCambios: f.sin_cambios,
+    rechazos: f.rechazos,
+    estado: f.estado,
+    creadaEn: new Date(f.creada_en),
+    terminadaEn: aFecha(f.terminada_en),
+  };
+}
+
+/** Cargas CSV como `service_role`; `guardarLote` con el JWT de la funcionaria (RLS de CSV). */
+export class RepositorioCargasCsvPostgrest implements RepositorioCargasCsv {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async crear(nueva: NuevaCargaCsv): Promise<CargaCsvDatos> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'cargas_csv',
+      consulta({ select: COLUMNAS_CARGA }),
+      {
+        id: nueva.id,
+        municipalidad_id: nueva.municipalidadId,
+        creada_por: nueva.creadaPor,
+        nombre_archivo: nueva.nombreArchivo,
+        contenido: nueva.contenido,
+        filas_total: nueva.filasTotal,
+        creada_en: nueva.creadaEn.toISOString(),
+      },
+      'return=representation',
+    );
+    const [fila] = filas<FilaCargaCsv>(r.cuerpo);
+    if (!r.ok || !fila) throw new ErrorDatos('el alta de la carga CSV', codigoError(r.cuerpo));
+    return aCarga(fila);
+  }
+
+  async obtener(municipalidadId: string, id: string): Promise<CargaCsvDatos | null> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'cargas_csv',
+      consulta({
+        select: COLUMNAS_CARGA,
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        limit: '1',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura de la carga CSV', codigoError(r.cuerpo));
+    const [fila] = filas<FilaCargaCsv>(r.cuerpo);
+    return fila ? aCarga(fila) : null;
+  }
+
+  async listar(municipalidadId: string, limite: number): Promise<readonly CargaCsvDatos[]> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'cargas_csv',
+      consulta({
+        select: COLUMNAS_CARGA,
+        municipalidad_id: `eq.${municipalidadId}`,
+        order: 'creada_en.desc',
+        limit: String(limite),
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('el listado de cargas CSV', codigoError(r.cuerpo));
+    return filas<FilaCargaCsv>(r.cuerpo).map(aCarga);
+  }
+
+  async contenido(municipalidadId: string, id: string): Promise<string | null> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'cargas_csv',
+      consulta({
+        select: 'contenido',
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        limit: '1',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura del contenido CSV', codigoError(r.cuerpo));
+    const [fila] = filas<{ contenido: string | null }>(r.cuerpo);
+    return fila?.contenido ?? null;
+  }
+
+  async avanzar(municipalidadId: string, id: string, avance: AvanceCargaCsv): Promise<boolean> {
+    const actual = await this.#cliente.pedir(
+      'GET',
+      'cargas_csv',
+      consulta({
+        select: 'filas_procesadas,aceptadas,sin_cambios,rechazos',
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        estado: 'eq.procesando',
+        limit: '1',
+      }),
+    );
+    const [f] = filas<
+      Pick<FilaCargaCsv, 'filas_procesadas' | 'aceptadas' | 'sin_cambios' | 'rechazos'>
+    >(actual.cuerpo);
+    if (!actual.ok || !f) return false;
+    // Compara y cambia: si otro tramo avanzó entre la lectura y la escritura, no se pisa.
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'cargas_csv',
+      consulta({
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        estado: 'eq.procesando',
+        filas_procesadas: `eq.${f.filas_procesadas}`,
+        select: 'id',
+      }),
+      {
+        filas_procesadas: f.filas_procesadas + avance.filasProcesadas,
+        aceptadas: f.aceptadas + avance.aceptadas,
+        sin_cambios: f.sin_cambios + avance.sinCambios,
+        rechazos: [...f.rechazos, ...avance.rechazos],
+      },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el avance de la carga CSV', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
+  }
+
+  async terminar(
+    municipalidadId: string,
+    id: string,
+    estado: 'terminada' | 'fallida',
+    en: Date,
+  ): Promise<boolean> {
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'cargas_csv',
+      consulta({
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        estado: 'eq.procesando',
+        select: 'id',
+      }),
+      { estado, terminada_en: en.toISOString(), contenido: null },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el cierre de la carga CSV', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
+  }
+
+  async guardarLote(
+    actor: ActorPanel,
+    municipalidadId: string,
+    filasLote: readonly FilaLoteObras[],
+  ): Promise<readonly ResultadoFilaLote[]> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'rpc/guardar_obras_lote',
+      consulta({}),
+      {
+        p_filas: filasLote.map((f) => ({
+          cui: f.cui,
+          datos: { ...f.datos, municipalidad_id: municipalidadId },
+          version_esperada: f.versionEsperada ?? null,
+        })),
+      },
+      undefined,
+      actor.funcionarioId,
+    );
+    if (!r.ok) throw new ErrorDatos('guardar_obras_lote', codigoError(r.cuerpo));
+    return filas<Record<string, unknown>>(r.cuerpo).map((x) => {
+      const res = aResultadoObra(x);
+      return res.resultado === 'error'
+        ? { resultado: 'error' as const, codigo: String(x['codigo'] ?? 'desconocido') }
+        : res;
+    });
+  }
+}
+
+export class ContadorLimitesPostgrest implements ContadorLimites {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async contar(sujeto: string, ventana: Date): Promise<number> {
+    const r = await this.#cliente.pedir('POST', 'rpc/contar_pedido_api', consulta({}), {
+      p_sujeto: hexABytea(sujeto),
+      p_ventana: ventana.toISOString(),
+    });
+    if (!r.ok) throw new ErrorDatos('contar_pedido_api', codigoError(r.cuerpo));
+    return Number(r.cuerpo);
+  }
+}
+
+export class RepositorioEventosHechosPostgrest implements RepositorioEventosHechos {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async aprobarCapturaConEvento(
+    actor: ActorPanel,
+    captura: { readonly id: string; readonly objeto: string; readonly moderadaEn: Date },
+    evento: EventoHecho,
+  ): Promise<boolean> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'rpc/aprobar_captura_con_evento',
+      consulta({}),
+      {
+        p_id: captura.id,
+        p_objeto: captura.objeto,
+        p_moderada_en: captura.moderadaEn.toISOString(),
+        p_municipalidad_id: evento.municipalidadId,
+        p_clave: evento.clave,
+        p_cuerpo: evento.cuerpo,
+      },
+      undefined,
+      actor.funcionarioId,
+    );
+    if (!r.ok) throw new ErrorDatos('aprobar_captura_con_evento', codigoError(r.cuerpo));
+    return r.cuerpo === true;
+  }
+
+  async guardarPuntoConEvento(
+    actor: ActorPanel,
+    punto: {
+      readonly id: string;
+      readonly obraId: string;
+      readonly codigo: string;
+      readonly nombrePublico: string;
+      readonly lat: number;
+      readonly lng: number;
+      readonly radioM: number;
+      readonly rumboRef: number;
+      readonly inclinacionRef: number;
+      readonly estado: string;
+    },
+    evento: EventoHecho,
+  ): Promise<boolean> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'rpc/guardar_punto_con_evento',
+      consulta({}),
+      {
+        p_id: punto.id,
+        p_obra_id: punto.obraId,
+        p_codigo: punto.codigo,
+        p_nombre_publico: punto.nombrePublico,
+        p_lat: punto.lat,
+        p_lng: punto.lng,
+        p_radio_m: punto.radioM,
+        p_rumbo_ref: punto.rumboRef,
+        p_inclinacion_ref: punto.inclinacionRef,
+        p_estado: punto.estado,
+        p_municipalidad_id: evento.municipalidadId,
+        p_clave: evento.clave,
+        p_cuerpo: evento.cuerpo,
+      },
+      undefined,
+      actor.funcionarioId,
+    );
+    if (!r.ok) throw new ErrorDatos('guardar_punto_con_evento', codigoError(r.cuerpo));
+    return r.cuerpo === true;
   }
 }

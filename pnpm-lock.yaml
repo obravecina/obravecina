@@ -351,9 +351,6 @@ importers:
       '@aws-amplifygen3/backend-client-js':
         specifier: ^1.0.0
         version: 1.0.0(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
-      '@aws-amplifygen3/db-js':
-        specifier: ^1.0.0
-        version: 1.0.0(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       '@aws-sdk/client-s3':
         specifier: ^3.1189.0
         version: 3.1189.0
@@ -372,9 +369,6 @@ importers:
       ai:
         specifier: ^7.1.5
         version: 7.1.5(zod@4.6.7)
-      pg:
-        specifier: ^8.23.1
-        version: 8.23.1
     devDependencies:
       '@obravecina/domain':
         specifier: workspace:*
@@ -382,9 +376,6 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
-      '@types/pg':
-        specifier: ^8.23.1
-        version: 8.23.1
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -619,10 +610,6 @@ packages:
 
   '@aws-amplifygen3/backend-client-js@1.0.0':
     resolution: {integrity: sha512-BlKL6jE23ginOiIaXleF8Q0aaYMSi/kgEEes8o11qWehpceNcE330X/tg5Sqpsj/b4mvMZRPNA2GeLwe0052fA==}
-    engines: {node: '>=22.12.0'}
-
-  '@aws-amplifygen3/db-js@1.0.0':
-    resolution: {integrity: sha512-83TuBfC2Idzoi+T0bXR1k6vblmFSRsAYa0vtn3R/iE60TIOP5g2v6eNg6ttcU8Bg5hp2mODS6iY8X70urfIShQ==}
     engines: {node: '>=22.12.0'}
 
   '@aws-amplifygen3/deployment-manifest@1.0.0':
@@ -4574,30 +4561,6 @@ snapshots:
     dependencies:
       '@aws-amplifygen3/auth-js': 1.0.0(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       '@aws-amplifygen3/postgrest-js': 1.0.0
-    transitivePeerDependencies:
-      - '@lynx-js/react'
-      - '@opentelemetry/api'
-      - '@prisma/client'
-      - '@sveltejs/kit'
-      - '@tanstack/react-start'
-      - '@tanstack/solid-start'
-      - drizzle-kit
-      - drizzle-orm
-      - mongodb
-      - mysql2
-      - next
-      - pg
-      - prisma
-      - react
-      - react-dom
-      - solid-js
-      - svelte
-      - vitest
-      - vue
-
-  '@aws-amplifygen3/db-js@1.0.0(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))':
-    dependencies:
-      '@aws-amplifygen3/auth-js': 1.0.0(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
     transitivePeerDependencies:
       - '@lynx-js/react'
       - '@opentelemetry/api'

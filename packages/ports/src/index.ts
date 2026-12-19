@@ -230,7 +230,12 @@ export interface AlmacenFotos {
 // Claves que rotan (001/research.md D-07)
 
 export type AmbitoClave =
-  'captura_dia' | 'opinion_semana' | 'propuesta_semana' | 'huella_red_dia' | 'caso_dia';
+  | 'captura_dia'
+  | 'opinion_semana'
+  | 'propuesta_semana'
+  | 'huella_red_dia'
+  | 'caso_dia'
+  | 'limite_api_dia';
 
 export interface ProveedorClaves {
   /**
@@ -1683,4 +1688,349 @@ export interface RepositorioReducidas {
 /** Reduce una imagen a WebP del ancho pedido, sin ningún metadato (principio I). */
 export interface ReductorImagenes {
   reducir(bytes: Uint8Array, anchoPx: number, calidad: number): Promise<Uint8Array>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// API y webhooks (008; research.md D-111 a D-119). Los hashes y sujetos viajan en hexadecimal
+// minúscula para que el mismo valor sirva en memoria, PostgREST y la Data API.
+
+export type AlcanceClaveApi = 'obras:escribir' | 'webhooks:suscribir';
+
+export interface ClaveApiDatos {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly nombre: string;
+  readonly prefijo: string;
+  /** `sha256(clave)` en hexadecimal. Nunca la clave en claro. */
+  readonly hashHex: string;
+  readonly alcances: readonly AlcanceClaveApi[];
+  readonly estado: 'activa' | 'revocada';
+  readonly creadaPor: string;
+  readonly creadaEn: Date;
+  readonly revocadaEn: Date | null;
+  readonly reemplazadaPor: string | null;
+  readonly ultimoUsoEn: Date | null;
+}
+
+export interface NuevaClaveApi {
+  readonly id?: string;
+  readonly municipalidadId: string;
+  readonly nombre: string;
+  readonly prefijo: string;
+  readonly hashHex: string;
+  readonly alcances: readonly AlcanceClaveApi[];
+  readonly creadaPor: string;
+  readonly creadaEn: Date;
+}
+
+export interface RepositorioClavesApi {
+  crear(nueva: NuevaClaveApi): Promise<ClaveApiDatos>;
+  /** La clave con ese hash, activa o revocada; `null` si no existe. */
+  buscarPorHash(hashHex: string): Promise<ClaveApiDatos | null>;
+  /** `activa → revocada`. `false` si no existe, es de otra municipalidad o ya estaba revocada. */
+  revocar(municipalidadId: string, id: string, en: Date): Promise<boolean>;
+  /**
+   * Inserta la nueva (mismos alcances) y revoca la anterior en una sola acción. `null` si la
+   * anterior no existe, es de otra municipalidad o ya estaba revocada.
+   */
+  rotar(
+    municipalidadId: string,
+    id: string,
+    nueva: Omit<NuevaClaveApi, 'municipalidadId' | 'alcances'>,
+  ): Promise<ClaveApiDatos | null>;
+  listar(municipalidadId: string): Promise<readonly ClaveApiDatos[]>;
+  /** Anota el último uso; como mucho una vez por hora por clave. */
+  marcarUso(id: string, ahora: Date): Promise<void>;
+}
+
+/** Quién escribe: la clave (por hash) y la municipalidad que declara el servidor (D-113). */
+export interface ContextoClaveApi {
+  /** `sha256(clave)` en hexadecimal. */
+  readonly claveHash: string;
+  /** La clave en claro: solo la usan los adaptadores que llaman a `guardar_obra_api` (D-113). */
+  readonly clave?: string;
+  readonly municipalidadId: string;
+}
+
+/** `datos` es el `ObraEntrada` ya validado por el dominio (`validarObraEntrada`). */
+export type DatosObraApi = Readonly<Record<string, unknown>>;
+
+export type ResultadoGuardarObra =
+  | { readonly resultado: 'creada' | 'actualizada' | 'sin_cambios'; readonly version: number }
+  | { readonly resultado: 'version_distinta'; readonly version: number }
+  /** El CUI existe en otra municipalidad: la API responde 404 genérico (D-113.6). */
+  | { readonly resultado: 'ajena' }
+  /** La clave no existe, está revocada, no tiene el alcance o es de otra municipalidad. */
+  | { readonly resultado: 'sin_permiso' };
+
+export interface RepositorioObrasApi {
+  guardar(
+    contexto: ContextoClaveApi,
+    cui: string,
+    datos: DatosObraApi,
+    versionEsperada: number | null,
+  ): Promise<ResultadoGuardarObra>;
+}
+
+export type TipoEventoSalida =
+  | 'captura.aprobada'
+  | 'punto.actualizado'
+  | 'respuesta.publicada'
+  | 'punto.sin_fotos'
+  | 'resumen.semanal';
+
+export interface SuscripcionWebhookDatos {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly claveId: string;
+  readonly url: string;
+  readonly tipos: readonly TipoEventoSalida[];
+  readonly estado: 'activa' | 'desactivada';
+  readonly creadaEn: Date;
+  readonly actualizadaEn: Date;
+  /** Hasta cuándo se firma también con el secreto anterior; `null` si no hay rotación en curso. */
+  readonly secretoAnteriorHasta: Date | null;
+}
+
+export interface NuevaSuscripcionWebhook {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly claveId: string;
+  readonly url: string;
+  readonly tipos: readonly TipoEventoSalida[];
+  /** AES-256-GCM (`cifrarSecreto`); el secreto en claro no llega nunca a un repositorio. */
+  readonly secretoCifrado: string;
+  readonly creadaEn: Date;
+}
+
+export interface SecretosSuscripcion {
+  readonly secretoCifrado: string;
+  readonly secretoAnteriorCifrado: string | null;
+  readonly secretoAnteriorHasta: Date | null;
+}
+
+export type EstadoEnvio = 'pendiente' | 'entregado' | 'fallido';
+
+/** Un envío tomado con el arriendo, con lo necesario para enviarlo (el despachador no hace más lecturas). */
+export interface EnvioParaEnviar {
+  readonly id: string;
+  readonly eventoId: string;
+  readonly suscripcionId: string;
+  readonly municipalidadId: string;
+  /** Intentos ya hechos; el siguiente es `intentos + 1`. */
+  readonly intentos: number;
+  readonly creadoEn: Date;
+  readonly url: string;
+  readonly tipo: TipoEventoSalida;
+  readonly claveIdempotencia: string;
+  /** Cuerpo del evento (`CuerpoEvento`), tal como se guardó. */
+  readonly cuerpo: Readonly<Record<string, unknown>>;
+  readonly secretos: SecretosSuscripcion;
+}
+
+export interface EnvioFallidoDatos {
+  readonly id: string;
+  readonly eventoId: string;
+  readonly suscripcionId: string;
+  readonly tipo: TipoEventoSalida;
+  readonly intentos: number;
+  readonly ultimoCodigo: number | null;
+  readonly ultimoMotivo: string | null;
+  readonly creadoEn: Date;
+}
+
+export interface ResultadoIntento {
+  readonly entregado: boolean;
+  readonly codigo: number | null;
+  /** `tiempo`, `destino_no_permitido`, `redireccion`, `http_<código>` o `red`. */
+  readonly motivo: string | null;
+  /** Cuándo vuelve a intentarse si sigue pendiente. */
+  readonly proximo: Date;
+}
+
+export interface RepositorioWebhooks {
+  crearSuscripcion(nueva: NuevaSuscripcionWebhook): Promise<SuscripcionWebhookDatos>;
+  listarSuscripciones(
+    municipalidadId: string,
+    claveId?: string,
+  ): Promise<readonly SuscripcionWebhookDatos[]>;
+  obtenerSuscripcion(municipalidadId: string, id: string): Promise<SuscripcionWebhookDatos | null>;
+  /** `activa → desactivada`; sus envíos pendientes pasan a `fallido`. `false` si no aplica. */
+  desactivarSuscripcion(municipalidadId: string, id: string): Promise<boolean>;
+  /** Desactiva las suscripciones que creó una clave (al revocarla). Devuelve cuántas. */
+  desactivarDeClave(claveId: string): Promise<number>;
+  /** Guarda el secreto nuevo y deja el vigente como anterior hasta `anteriorHasta`. */
+  rotarSecreto(
+    municipalidadId: string,
+    id: string,
+    nuevoCifrado: string,
+    anteriorHasta: Date,
+  ): Promise<boolean>;
+  /** Crea un envío por cada suscripción activa que pide el tipo del evento. Devuelve eventos expandidos. */
+  expandir(limite: number): Promise<number>;
+  /** Arrienda hasta `limite` envíos vencidos hasta `hasta`; con `eventoIds`, solo los de esos eventos. */
+  tomar(
+    limite: number,
+    hasta: Date,
+    eventoIds?: readonly string[],
+  ): Promise<readonly EnvioParaEnviar[]>;
+  /** Estado nuevo del envío (D-118) o `null` si ya no estaba pendiente. */
+  cerrar(envioId: string, intento: ResultadoIntento): Promise<EstadoEnvio | null>;
+  fallidos(municipalidadId: string, limite: number): Promise<readonly EnvioFallidoDatos[]>;
+  /** `fallido → pendiente` de un envío de esa municipalidad. `false` si no aplica. */
+  reintentar(municipalidadId: string, envioId: string, ahora: Date): Promise<boolean>;
+  /** El `proximo_intento_en` más cercano entre los pendientes, o `null`. Lo usa la cola de proceso. */
+  proximoIntentoEn(): Promise<Date | null>;
+}
+
+export interface PedidoDrenaje {
+  /** Si viene, solo los eventos nuevos; si no, todo lo vencido. */
+  readonly eventoIds?: readonly string[];
+  readonly hasta: Date;
+  /** Tiempo total que puede tomar el drenaje. */
+  readonly presupuestoMs: number;
+}
+
+/** El caso de uso que drena (`despachar`, en `server`); devuelve cuántos envíos cerró. */
+export type Drenador = (pedido: PedidoDrenaje) => Promise<number>;
+
+export interface ColaDeEnvios {
+  /** Hay eventos nuevos confirmados. Cada adaptador decide cuándo drenar (D-111, D-112). */
+  avisar(eventoIds: readonly string[]): Promise<void>;
+  /** Drena lo vencido hasta `hasta`; devuelve cuántos envíos cerró. Lo usa el cron. */
+  drenar(hasta: Date): Promise<number>;
+}
+
+export interface ResolvedorDns {
+  /** Todas las direcciones A y AAAA del nombre. Falla si no resuelve. */
+  resolver(host: string): Promise<readonly string[]>;
+}
+
+export interface PedidoEnvioWebhook {
+  /** IP ya validada: la conexión va a esta dirección. */
+  readonly ip: string;
+  /** Nombre del receptor: va en SNI y en `Host`. */
+  readonly host: string;
+  readonly puerto: number;
+  /** Ruta y consulta. */
+  readonly ruta: string;
+  readonly encabezados: Readonly<Record<string, string>>;
+  readonly cuerpo: string;
+  readonly tiempoMaxS: number;
+}
+
+export type ResultadoEnvioWebhook =
+  { readonly codigo: number } | { readonly fallo: 'tiempo' | 'red' | 'redireccion' };
+
+export interface EmisorWebhook {
+  /** Un POST sin seguir redirecciones. Solo informa el código; descarta el cuerpo. */
+  enviar(pedido: PedidoEnvioWebhook): Promise<ResultadoEnvioWebhook>;
+}
+
+export interface RechazoFilaCsv {
+  readonly fila: number;
+  readonly problema: Readonly<Record<string, unknown>>;
+}
+
+export interface CargaCsvDatos {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly creadaPor: string;
+  readonly nombreArchivo: string;
+  readonly filasTotal: number;
+  readonly filasProcesadas: number;
+  readonly aceptadas: number;
+  readonly sinCambios: number;
+  readonly rechazos: readonly RechazoFilaCsv[];
+  readonly estado: 'procesando' | 'terminada' | 'fallida';
+  readonly creadaEn: Date;
+  readonly terminadaEn: Date | null;
+}
+
+export interface NuevaCargaCsv {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly creadaPor: string;
+  readonly nombreArchivo: string;
+  readonly contenido: string;
+  readonly filasTotal: number;
+  readonly creadaEn: Date;
+}
+
+export interface AvanceCargaCsv {
+  readonly filasProcesadas: number;
+  readonly aceptadas: number;
+  readonly sinCambios: number;
+  readonly rechazos: readonly RechazoFilaCsv[];
+}
+
+export interface FilaLoteObras {
+  readonly cui: string;
+  readonly datos: DatosObraApi;
+  readonly versionEsperada?: number | null;
+}
+
+export type ResultadoFilaLote =
+  ResultadoGuardarObra | { readonly resultado: 'error'; readonly codigo: string };
+
+export interface RepositorioCargasCsv {
+  crear(nueva: NuevaCargaCsv): Promise<CargaCsvDatos>;
+  obtener(municipalidadId: string, id: string): Promise<CargaCsvDatos | null>;
+  listar(municipalidadId: string, limite: number): Promise<readonly CargaCsvDatos[]>;
+  /** El texto que falta procesar; `null` si ya terminó (el contenido se borra al terminar). */
+  contenido(municipalidadId: string, id: string): Promise<string | null>;
+  /** Suma un tramo al avance. `false` si la carga ya no está `procesando`. */
+  avanzar(municipalidadId: string, id: string, avance: AvanceCargaCsv): Promise<boolean>;
+  /** Cierra la carga y borra el contenido. */
+  terminar(
+    municipalidadId: string,
+    id: string,
+    estado: 'terminada' | 'fallida',
+    en: Date,
+  ): Promise<boolean>;
+  /** `guardar_obras_lote` con la credencial de la funcionaria (un resultado por fila). */
+  guardarLote(
+    actor: ActorPanel,
+    municipalidadId: string,
+    filas: readonly FilaLoteObras[],
+  ): Promise<readonly ResultadoFilaLote[]>;
+}
+
+export interface ContadorLimites {
+  /** Suma uno al sujeto (HMAC en hexadecimal, nunca una IP) en la ventana y devuelve la cuenta. */
+  contar(sujeto: string, ventana: Date): Promise<number>;
+}
+
+export interface EventoHecho {
+  readonly municipalidadId: string;
+  /** `clave_idempotencia` (D-110). */
+  readonly clave: string;
+  /** `CuerpoEvento` del dominio. */
+  readonly cuerpo: Readonly<Record<string, unknown>>;
+}
+
+export interface RepositorioEventosHechos {
+  /** `revisada → aprobada` y el evento `captura.aprobada` en una sola acción. `false` si ya no aplica. */
+  aprobarCapturaConEvento(
+    actor: ActorPanel,
+    captura: { readonly id: string; readonly objeto: string; readonly moderadaEn: Date },
+    evento: EventoHecho,
+  ): Promise<boolean>;
+  /** Alta o cambio de estado de un punto y el evento `punto.actualizado`. `false` si no aplica. */
+  guardarPuntoConEvento(
+    actor: ActorPanel,
+    punto: {
+      readonly id: string;
+      readonly obraId: string;
+      readonly codigo: string;
+      readonly nombrePublico: string;
+      readonly lat: number;
+      readonly lng: number;
+      readonly radioM: number;
+      readonly rumboRef: number;
+      readonly inclinacionRef: number;
+      readonly estado: string;
+    },
+    evento: EventoHecho,
+  ): Promise<boolean>;
 }

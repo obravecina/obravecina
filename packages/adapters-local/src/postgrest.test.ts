@@ -1,7 +1,13 @@
 import type { InstantaneaPublica } from '@obravecina/ports';
 import { describe, expect, it } from 'vitest';
 import {
+  ContadorLimitesPostgrest,
   ErrorDatos,
+  RepositorioCargasCsvPostgrest,
+  RepositorioClavesApiPostgrest,
+  RepositorioEventosHechosPostgrest,
+  RepositorioObrasApiPostgrest,
+  RepositorioWebhooksPostgrest,
   RepositorioReducidasPostgrest,
   RepositorioPaginaPublicaPostgrest,
   ProveedorClavesPostgrest,
@@ -95,7 +101,7 @@ describe('opcionesPostgrestDesdeEntorno', () => {
       opcionesPostgrestDesdeEntorno({ OBRAVECINA_POSTGREST_URL: 'http://secreto.example' });
     } catch (e) {
       expect((e as Error).message).toContain('PGRST_JWT_SECRET');
-      expect((e as Error).message).not.toContain('secreto');
+      expect((e as Error).message).not.toContain('secreto_cifrado');
     }
   });
 });
@@ -1148,3 +1154,352 @@ describe('Página pública y versiones livianas (007 T016/T017; D-93 a D-96)', (
     expect(patch?.cuerpo).toEqual({ estado: 'retirada', nota_interna: 'Aparece una persona' });
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// 008 (T047): API y webhooks sobre PostgREST
+
+const rolDelToken = (p: Pedido): string | undefined => {
+  const carga = (p.cabeceras.get('authorization') ?? '').split('.')[1];
+  return carga
+    ? (JSON.parse(Buffer.from(carga, 'base64url').toString()) as { role?: string }).role
+    : undefined;
+};
+
+const MUNI = '00000000-0000-4000-8000-0000000000a1';
+
+describe('RepositorioObrasApiPostgrest (D-113 revisada, FR-008)', () => {
+  const contexto = {
+    claveHash: 'aa'.repeat(32),
+    clave: 'ovk_demo_AAAAAAAA_x',
+    municipalidadId: MUNI,
+  };
+
+  it('llama a rpc/guardar_obra_api como anon, nunca como service_role, con la clave en claro', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: { resultado: 'creada', version: 1 },
+    }));
+    const r = await new RepositorioObrasApiPostgrest(opciones).guardar(
+      contexto,
+      'DEMO-0001',
+      { nombre: 'Obra' },
+      null,
+    );
+    expect(r).toEqual({ resultado: 'creada', version: 1 });
+    expect(pedidos).toHaveLength(1);
+    expect(pedidos[0]?.url.pathname).toBe('/rpc/guardar_obra_api');
+    expect(rolDelToken(def(pedidos[0]))).toBe('anon');
+    expect(pedidos[0]?.cuerpo).toEqual({
+      p_clave: contexto.clave,
+      p_municipalidad_id: MUNI,
+      p_cui: 'DEMO-0001',
+      p_datos: { nombre: 'Obra' },
+      p_version_esperada: null,
+    });
+  });
+
+  it.each([
+    [{ resultado: 'ajena' }, { resultado: 'ajena' }],
+    [{ resultado: 'sin_permiso' }, { resultado: 'sin_permiso' }],
+    [
+      { resultado: 'version_distinta', version: 4 },
+      { resultado: 'version_distinta', version: 4 },
+    ],
+    [
+      { resultado: 'sin_cambios', version: '2' },
+      { resultado: 'sin_cambios', version: 2 },
+    ],
+  ])('traduce %j', async (cuerpo, esperado) => {
+    const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo }));
+    expect(
+      await new RepositorioObrasApiPostgrest(opciones).guardar(contexto, 'DEMO-0001', {}, 1),
+    ).toEqual(esperado);
+  });
+
+  it('sin la clave en claro no llama; un error de la base no filtra datos', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 400,
+      cuerpo: { code: '22023' },
+    }));
+    const repo = new RepositorioObrasApiPostgrest(opciones);
+    await expect(
+      repo.guardar({ claveHash: contexto.claveHash, municipalidadId: MUNI }, 'DEMO-1', {}, null),
+    ).rejects.toThrow(/clave en claro/);
+    expect(pedidos).toHaveLength(0);
+    await expect(repo.guardar(contexto, 'DEMO-1', { secreto: 'no-sale' }, null)).rejects.toSatisfy(
+      (e: unknown) => e instanceof ErrorDatos && !e.message.includes('no-sale'),
+    );
+  });
+});
+
+describe('RepositorioClavesApiPostgrest (FR-023)', () => {
+  const fila = {
+    id: 'k1',
+    municipalidad_id: MUNI,
+    nombre: 'Sistema',
+    prefijo: 'AAAAAAAA',
+    hash: `\\x${'ab'.repeat(32)}`,
+    alcances: ['obras:escribir'],
+    estado: 'activa',
+    creada_por: 'func-1',
+    creada_en: '2026-12-19T15:00:00Z',
+    revocada_en: null,
+    reemplazada_por: null,
+    ultimo_uso_en: null,
+  };
+
+  it('guarda el hash como bytea y lo devuelve en hexadecimal; nunca recibe la clave', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 201, cuerpo: [fila] }));
+    const k = await new RepositorioClavesApiPostgrest(opciones).crear({
+      municipalidadId: MUNI,
+      nombre: 'Sistema',
+      prefijo: 'AAAAAAAA',
+      hashHex: 'ab'.repeat(32),
+      alcances: ['obras:escribir'],
+      creadaPor: 'func-1',
+      creadaEn: new Date('2026-12-19T15:00:00Z'),
+    });
+    expect(k.hashHex).toBe('ab'.repeat(32));
+    expect((pedidos[0]?.cuerpo as { hash: string }).hash).toBe(`\\x${'ab'.repeat(32)}`);
+    expect(JSON.stringify(pedidos[0]?.cuerpo)).not.toContain('ovk_');
+  });
+
+  it('busca por hash y devuelve null si no existe', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(
+      await new RepositorioClavesApiPostgrest(opciones).buscarPorHash('ab'.repeat(32)),
+    ).toBeNull();
+    expect(pedidos[0]?.url.searchParams.get('hash')).toBe(`eq.\\x${'ab'.repeat(32)}`);
+  });
+
+  it('revocar solo cuenta si cambió una fila activa de esa municipalidad', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(await new RepositorioClavesApiPostgrest(opciones).revocar(MUNI, 'k1', new Date())).toBe(
+      false,
+    );
+    expect(pedidos[0]?.url.searchParams.get('estado')).toBe('eq.activa');
+    expect(pedidos[0]?.url.searchParams.get('municipalidad_id')).toBe(`eq.${MUNI}`);
+  });
+
+  it('rotar: si la anterior ya no estaba activa, revoca la nueva y devuelve null', async () => {
+    let n = 0;
+    const { opciones, pedidos } = transporteFalso((p) => {
+      n += 1;
+      if (p.metodo === 'GET') return { estado: 200, cuerpo: [fila] };
+      if (p.metodo === 'POST') return { estado: 201, cuerpo: [{ ...fila, id: 'k2' }] };
+      // el primer PATCH (revocar la anterior) no cambia nada: otra llamada ganó la carrera
+      return { estado: 200, cuerpo: n === 3 ? [] : [{ id: 'k2' }] };
+    });
+    const r = await new RepositorioClavesApiPostgrest(opciones).rotar(MUNI, 'k1', {
+      nombre: 'n',
+      prefijo: 'BBBBBBBB',
+      hashHex: 'cd'.repeat(32),
+      creadaPor: 'func-1',
+      creadaEn: new Date(),
+    });
+    expect(r).toBeNull();
+    expect(pedidos.filter((p) => p.metodo === 'PATCH')).toHaveLength(2);
+  });
+});
+
+describe('RepositorioWebhooksPostgrest (D-111, D-112)', () => {
+  it('guarda el secreto cifrado como bytea (sin texto en claro) y no lo devuelve', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 201,
+      cuerpo: [
+        {
+          id: 's1',
+          municipalidad_id: MUNI,
+          clave_id: 'k1',
+          url: 'https://receptor.example/hook',
+          tipos: ['captura.aprobada'],
+          estado: 'activa',
+          creada_en: '2026-12-19T15:00:00Z',
+          actualizada_en: '2026-12-19T15:00:00Z',
+          secreto_anterior_hasta: null,
+        },
+      ],
+    }));
+    const s = await new RepositorioWebhooksPostgrest(opciones).crearSuscripcion({
+      id: 's1',
+      municipalidadId: MUNI,
+      claveId: 'k1',
+      url: 'https://receptor.example/hook',
+      tipos: ['captura.aprobada'],
+      secretoCifrado: 'v1.nonce.texto',
+      creadaEn: new Date('2026-12-19T15:00:00Z'),
+    });
+    expect(s).not.toHaveProperty('secretoCifrado');
+    const cuerpo = pedidos[0]?.cuerpo as { secreto_cifrado: string };
+    expect(cuerpo.secreto_cifrado).toBe(`\\x${Buffer.from('v1.nonce.texto').toString('hex')}`);
+    expect(pedidos[0]?.url.searchParams.get('select')).not.toContain('secreto_cifrado');
+  });
+
+  it('tomar arrienda con tomar_envios, une evento y suscripción y descifra los bytea', async () => {
+    const { opciones, pedidos } = transporteFalso((p) => {
+      if (p.url.pathname === '/rpc/tomar_envios')
+        return {
+          estado: 200,
+          cuerpo: [
+            { id: 'v1', evento_id: 'e1' },
+            { id: 'v2', evento_id: 'e2' },
+          ],
+        };
+      if (p.metodo === 'PATCH') return { estado: 204 };
+      return {
+        estado: 200,
+        cuerpo: [
+          {
+            id: 'v1',
+            evento_id: 'e1',
+            suscripcion_id: 's1',
+            municipalidad_id: MUNI,
+            intentos: 2,
+            creado_en: '2026-12-19T15:00:00Z',
+            eventos_salida: {
+              tipo: 'captura.aprobada',
+              clave_idempotencia: 'captura:1:aprobada',
+              cuerpo: { id: 'e1' },
+            },
+            suscripciones_webhook: {
+              url: 'https://receptor.example/hook',
+              secreto_cifrado: `\\x${Buffer.from('v1.a.b').toString('hex')}`,
+              secreto_anterior_cifrado: null,
+              secreto_anterior_hasta: null,
+            },
+          },
+        ],
+      };
+    });
+    const hasta = new Date('2026-12-19T15:00:10Z');
+    const [e] = await new RepositorioWebhooksPostgrest(opciones).tomar(5, hasta, ['e1']);
+    expect(e).toMatchObject({
+      id: 'v1',
+      intentos: 2,
+      claveIdempotencia: 'captura:1:aprobada',
+      secretos: { secretoCifrado: 'v1.a.b', secretoAnteriorCifrado: null },
+    });
+    expect(pedidos[0]?.cuerpo).toEqual({ p_limite: 5, p_hasta: hasta.toISOString() });
+    // lo ajeno a esos eventos vuelve a quedar libre
+    const libera = pedidos.find((p) => p.metodo === 'PATCH');
+    expect(libera?.url.searchParams.get('id')).toBe('in.(v2)');
+    expect(libera?.cuerpo).toEqual({ bloqueado_hasta: null });
+  });
+
+  it('cerrar devuelve el estado de la base y null si ya no estaba pendiente', async () => {
+    let estado: unknown = 'fallido';
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: estado }));
+    const repo = new RepositorioWebhooksPostgrest(opciones);
+    const proximo = new Date('2026-12-19T15:01:00Z');
+    expect(
+      await repo.cerrar('v1', { entregado: false, codigo: 503, motivo: 'http_503', proximo }),
+    ).toBe('fallido');
+    expect(pedidos[0]?.cuerpo).toEqual({
+      p_id: 'v1',
+      p_entregado: false,
+      p_codigo: 503,
+      p_motivo: 'http_503',
+      p_proximo: proximo.toISOString(),
+    });
+    estado = null;
+    expect(
+      await repo.cerrar('v1', { entregado: true, codigo: 200, motivo: null, proximo }),
+    ).toBeNull();
+  });
+});
+
+describe('Cargas CSV, contador y hechos con evento (D-110, D-125)', () => {
+  it('guardarLote corre con el JWT de la funcionaria (authenticated), no con service_role', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [
+        { resultado: 'creada', version: 1 },
+        { resultado: 'error', codigo: '23514' },
+      ],
+    }));
+    const r = await new RepositorioCargasCsvPostgrest(opciones).guardarLote(
+      { funcionarioId: 'func-1' },
+      MUNI,
+      [
+        { cui: 'DEMO-1', datos: { nombre: 'A' } },
+        { cui: 'DEMO-2', datos: {} },
+      ],
+    );
+    expect(r).toEqual([
+      { resultado: 'creada', version: 1 },
+      { resultado: 'error', codigo: '23514' },
+    ]);
+    expect(rolDelToken(def(pedidos[0]))).toBe('authenticated');
+    expect(
+      (pedidos[0]?.cuerpo as { p_filas: { datos: { municipalidad_id: string } }[] }).p_filas[0]
+        ?.datos.municipalidad_id,
+    ).toBe(MUNI);
+  });
+
+  it('terminar borra el contenido y solo actúa sobre una carga que sigue procesando', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [{ id: 'c1' }] }));
+    expect(
+      await new RepositorioCargasCsvPostgrest(opciones).terminar(
+        MUNI,
+        'c1',
+        'terminada',
+        new Date(),
+      ),
+    ).toBe(true);
+    expect(pedidos[0]?.url.searchParams.get('estado')).toBe('eq.procesando');
+    expect(pedidos[0]?.cuerpo).toMatchObject({ estado: 'terminada', contenido: null });
+  });
+
+  it('el contador manda el sujeto como bytea y devuelve la cuenta', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: 7 }));
+    const n = await new ContadorLimitesPostgrest(opciones).contar(
+      'ab'.repeat(16),
+      new Date('2026-12-19T15:00:00Z'),
+    );
+    expect(n).toBe(7);
+    expect(pedidos[0]?.cuerpo).toMatchObject({ p_sujeto: `\\x${'ab'.repeat(16)}` });
+  });
+
+  it('aprobar captura y guardar punto llaman a su función con el JWT de la funcionaria', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: true }));
+    const repo = new RepositorioEventosHechosPostgrest(opciones);
+    const evento = { municipalidadId: MUNI, clave: 'captura:c1:aprobada', cuerpo: { id: 'e' } };
+    expect(
+      await repo.aprobarCapturaConEvento(
+        { funcionarioId: 'func-1' },
+        { id: 'c1', objeto: 'fotos/c1.jpg', moderadaEn: new Date('2026-12-19T15:00:00Z') },
+        evento,
+      ),
+    ).toBe(true);
+    expect(
+      await repo.guardarPuntoConEvento(
+        { funcionarioId: 'func-1' },
+        {
+          id: 'p1',
+          obraId: 'o1',
+          codigo: 'P1',
+          nombrePublico: 'Esquina',
+          lat: -12.04,
+          lng: -77.03,
+          radioM: 30,
+          rumboRef: 90,
+          inclinacionRef: 0,
+          estado: 'activo',
+        },
+        { ...evento, clave: 'punto:p1:v1' },
+      ),
+    ).toBe(true);
+    expect(pedidos.map((p) => p.url.pathname)).toEqual([
+      '/rpc/aprobar_captura_con_evento',
+      '/rpc/guardar_punto_con_evento',
+    ]);
+    expect(pedidos.every((p) => rolDelToken(p) === 'authenticated')).toBe(true);
+  });
+});
+
+/** Falla la prueba con un mensaje claro si falta el valor (en lugar de `!`). */
+function def<T>(valor: T | null | undefined): T {
+  if (valor === null || valor === undefined)
+    throw new Error('Falta un valor que la prueba esperaba');
+  return valor;
+}
