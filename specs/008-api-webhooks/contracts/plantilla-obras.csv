@@ -1,0 +1,2 @@
+cui,nombre,descripcion,ejecutor,monto,moneda,plazo_inicio,plazo_fin,avance_pct,estado,area_geojson
+DEMO-0002,Losa deportiva de demostración,"Construcción de una losa deportiva de ejemplo, con graderías y luminarias",Constructora Ejemplo S. A. C. (demostración),480000.00,PEN,2026-06-01,2027-01-31,15,activa,"{""type"":""Polygon"",""coordinates"":[[[-77.0320,-12.1020],[-77.0312,-12.1020],[-77.0312,-12.1027],[-77.0320,-12.1027],[-77.0320,-12.1020]]]}"

@@ -1,0 +1,826 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: ObraVecina API
+  version: 1.0.0
+  summary: Carga de obras por CUI, lectura pública del resumen y del time-lapse, y webhooks firmados.
+  description: |
+    Contrato de la interfaz `/v1` de ObraVecina (especificación 008). Los cambios que rompen este
+    documento solo se hacen en una versión nueva; `/v1` no cambia de forma incompatible.
+
+    - La **lectura** es pública, sin clave, y devuelve lo mismo que la página pública de la obra.
+      Con clave solo cambian los límites de uso.
+    - La **escritura** (`PUT /obras/{cui}`) y las **suscripciones** exigen una clave de cliente de
+      la municipalidad, solo en `Authorization: Bearer`. Una clave en la URL se rechaza.
+    - Los **errores** siguen RFC 9457 (`application/problem+json`).
+    - Los **eventos** se describen en `webhooks` y en `components/schemas/Evento`. Cada envío va
+      firmado (ver `ObraVecina-Firma`).
+
+    Todos los datos de ejemplo son de demostración.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://{host}/api/v1
+    variables:
+      host:
+        default: obravecina.example
+        description: Dominio de la instalación.
+tags:
+  - name: Lectura pública
+  - name: Obras
+  - name: Suscripciones
+  - name: Contrato
+security: []
+
+paths:
+  /openapi.json:
+    get:
+      tags: [Contrato]
+      operationId: leerContrato
+      summary: Este documento.
+      responses:
+        '200':
+          description: Documento OpenAPI 3.1.
+          content:
+            application/json:
+              schema: { type: object }
+
+  /obras/{cui}/resumen:
+    get:
+      tags: [Lectura pública]
+      operationId: leerResumenObra
+      summary: Resumen público de una obra.
+      description: |
+        Ánimo con su base, temas, metas del barrio, respuestas publicadas y puntos. Con menos de
+        `opinion.minimo_publicar` opiniones, `animo.pocas_opiniones` es `true` y no hay cifras.
+        Nunca trae comentarios, códigos de caso, contactos ni datos de funcionarios.
+      security: [{}, { claveCliente: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Cui'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Resumen.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            RateLimit: { $ref: '#/components/headers/RateLimit' }
+            RateLimit-Policy: { $ref: '#/components/headers/RateLimitPolicy' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResumenObra' }
+        '304': { description: Sin cambios desde el `ETag` enviado. }
+        '400': { $ref: '#/components/responses/PedidoInvalido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '429': { $ref: '#/components/responses/DemasiadosPedidos' }
+
+  /obras/{cui}/puntos/{codigo}/time-lapse:
+    get:
+      tags: [Lectura pública]
+      operationId: leerTimeLapsePunto
+      summary: Fotos aprobadas de un punto, en orden.
+      security: [{}, { claveCliente: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Cui'
+        - $ref: '#/components/parameters/CodigoPunto'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Time-lapse.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            RateLimit: { $ref: '#/components/headers/RateLimit' }
+            RateLimit-Policy: { $ref: '#/components/headers/RateLimitPolicy' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TimeLapse' }
+        '304': { description: Sin cambios desde el `ETag` enviado. }
+        '400': { $ref: '#/components/responses/PedidoInvalido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '429': { $ref: '#/components/responses/DemasiadosPedidos' }
+
+  /obras/{cui}:
+    put:
+      tags: [Obras]
+      operationId: guardarObra
+      summary: Crea o actualiza una obra por su CUI.
+      description: |
+        Idempotente: enviar el mismo contenido deja la obra igual y responde
+        `resultado: sin_cambios`. La obra queda en la municipalidad de la clave y un `PUT` nunca
+        la cambia. Si el CUI pertenece a otra municipalidad, la respuesta es un `404` genérico.
+        No hay borrado: para retirar una obra se envía `estado: inactiva`.
+      security: [{ claveCliente: [obras:escribir] }]
+      parameters:
+        - $ref: '#/components/parameters/Cui'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - name: If-Match
+          in: header
+          required: false
+          description: Versión esperada (`ETag` de la última respuesta). Si no coincide, `412`.
+          schema: { type: string, examples: ['"3"'] }
+        - name: If-None-Match
+          in: header
+          required: false
+          description: '`*` para crear solo si la obra no existe; si existe, `412`.'
+          schema: { type: string, const: '*' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ObraEntrada' }
+            examples:
+              demostracion:
+                value:
+                  nombre: Parque de demostración
+                  descripcion: Mejoramiento del parque de ejemplo con veredas y juegos.
+                  ejecutor: Consorcio Ejemplo S. A. (demostración)
+                  monto: { valor: 1250000.00, moneda: PEN }
+                  plazo: { inicio: '2026-03-01', fin: '2027-02-28' }
+                  avance_pct: 42.5
+                  estado: activa
+                  area:
+                    type: Polygon
+                    coordinates:
+                      - [[-77.0310, -12.0995], [-77.0290, -12.0995], [-77.0290, -12.1015], [-77.0310, -12.1015], [-77.0310, -12.0995]]
+      responses:
+        '200':
+          description: Actualizada, o sin cambios.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoGuardar' }
+        '201':
+          description: Creada.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Location: { schema: { type: string, format: uri-reference } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoGuardar' }
+        '400': { $ref: '#/components/responses/PedidoInvalido' }
+        '401': { $ref: '#/components/responses/SinCredencial' }
+        '403': { $ref: '#/components/responses/SinAlcance' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '412': { $ref: '#/components/responses/VersionDistinta' }
+        '415': { $ref: '#/components/responses/TipoNoAdmitido' }
+        '422': { $ref: '#/components/responses/DatosInvalidos' }
+        '429': { $ref: '#/components/responses/DemasiadosPedidos' }
+
+  /suscripciones:
+    get:
+      tags: [Suscripciones]
+      operationId: listarSuscripciones
+      summary: Suscripciones de la municipalidad de la clave.
+      security: [{ claveCliente: [webhooks:suscribir] }]
+      responses:
+        '200':
+          description: Lista (sin secretos).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [suscripciones]
+                properties:
+                  suscripciones:
+                    type: array
+                    items: { $ref: '#/components/schemas/Suscripcion' }
+        '401': { $ref: '#/components/responses/SinCredencial' }
+        '403': { $ref: '#/components/responses/SinAlcance' }
+        '429': { $ref: '#/components/responses/DemasiadosPedidos' }
+    post:
+      tags: [Suscripciones]
+      operationId: crearSuscripcion
+      summary: Registra un receptor de eventos.
+      description: |
+        La URL debe ser `https`. Se rechazan direcciones que resuelven a IP privadas, de bucle
+        local o de enlace local (incluido el servicio de metadatos de la nube). El DNS se resuelve
+        aquí y otra vez en cada envío. No se siguen redirecciones. El secreto para verificar la
+        firma se devuelve **una sola vez**.
+      security: [{ claveCliente: [webhooks:suscribir] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SuscripcionEntrada' }
+      responses:
+        '201':
+          description: Creada.
+          headers:
+            Location: { schema: { type: string, format: uri-reference } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuscripcionConSecreto' }
+        '400': { $ref: '#/components/responses/PedidoInvalido' }
+        '401': { $ref: '#/components/responses/SinCredencial' }
+        '403': { $ref: '#/components/responses/SinAlcance' }
+        '422': { $ref: '#/components/responses/DatosInvalidos' }
+        '429': { $ref: '#/components/responses/DemasiadosPedidos' }
+
+  /suscripciones/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdSuscripcion'
+    get:
+      tags: [Suscripciones]
+      operationId: leerSuscripcion
+      security: [{ claveCliente: [webhooks:suscribir] }]
+      responses:
+        '200':
+          description: Suscripción (sin secreto).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Suscripcion' }
+        '401': { $ref: '#/components/responses/SinCredencial' }
+        '403': { $ref: '#/components/responses/SinAlcance' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    patch:
+      tags: [Suscripciones]
+      operationId: cambiarSuscripcion
+      summary: Cambia la URL, los tipos o desactiva.
+      security: [{ claveCliente: [webhooks:suscribir] }]
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                url: { $ref: '#/components/schemas/UrlReceptor' }
+                tipos: { $ref: '#/components/schemas/TiposEvento' }
+                estado: { type: string, enum: [activa, desactivada] }
+      responses:
+        '200':
+          description: Cambiada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Suscripcion' }
+        '401': { $ref: '#/components/responses/SinCredencial' }
+        '403': { $ref: '#/components/responses/SinAlcance' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/DatosInvalidos' }
+
+  /suscripciones/{id}/rotar-secreto:
+    parameters:
+      - $ref: '#/components/parameters/IdSuscripcion'
+    post:
+      tags: [Suscripciones]
+      operationId: rotarSecretoSuscripcion
+      summary: Genera un secreto nuevo.
+      description: |
+        Devuelve el secreto nuevo una sola vez. Durante `webhook.rotacion_secreto_horas` cada envío
+        lleva dos firmas `v1`: una con el secreto nuevo y otra con el anterior.
+      security: [{ claveCliente: [webhooks:suscribir] }]
+      responses:
+        '200':
+          description: Rotado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuscripcionConSecreto' }
+        '401': { $ref: '#/components/responses/SinCredencial' }
+        '403': { $ref: '#/components/responses/SinAlcance' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+webhooks:
+  captura.aprobada:
+    post:
+      operationId: eventoCapturaAprobada
+      summary: Una funcionaria aprobó una foto de un punto.
+      parameters: &cabecerasEvento
+        - $ref: '#/components/parameters/EventoTipo'
+        - $ref: '#/components/parameters/EventoId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Firma'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventoCapturaAprobada' }
+      responses: &respuestasEvento
+        '2XX': { description: Recibido. Cualquier otro código, o ninguno a tiempo, se reintenta. }
+  punto.actualizado:
+    post:
+      operationId: eventoPuntoActualizado
+      summary: Se creó, cambió o desactivó un punto fijo.
+      parameters: *cabecerasEvento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventoPuntoActualizado' }
+      responses: *respuestasEvento
+  resumen.semanal:
+    post:
+      operationId: eventoResumenSemanal
+      summary: Resumen agregado de la semana anterior (lunes a domingo, zona del perfil de país).
+      parameters: *cabecerasEvento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventoResumenSemanal' }
+      responses: *respuestasEvento
+  respuesta.publicada:
+    post:
+      operationId: eventoRespuestaPublicada
+      summary: La municipalidad publicó una respuesta.
+      parameters: *cabecerasEvento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventoRespuestaPublicada' }
+      responses: *respuestasEvento
+  punto.sin_fotos:
+    post:
+      operationId: eventoPuntoSinFotos
+      summary: Un punto cumplió `panel.punto_sin_fotos_dias` días sin fotos aprobadas.
+      description: Se envía una vez por periodo sin fotos; vuelve a enviarse solo después de que el punto tenga fotos de nuevo.
+      parameters: *cabecerasEvento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventoPuntoSinFotos' }
+      responses: *respuestasEvento
+
+components:
+  securitySchemes:
+    claveCliente:
+      type: http
+      scheme: bearer
+      bearerFormat: ovk_<entorno>_<prefijo>_<secreto>
+      description: |
+        Clave de cliente de una municipalidad, creada por una administradora en el panel. Solo en
+        `Authorization: Bearer`. Un pedido con una clave en la URL se rechaza con `400`
+        (`clave_en_url`). Alcances: `obras:escribir`, `webhooks:suscribir`.
+
+  parameters:
+    Cui:
+      name: cui
+      in: path
+      required: true
+      description: Código único de inversión. Perú, 7 dígitos; demostración, `DEMO-` y 4 dígitos.
+      schema: { type: string, pattern: '^([0-9]{7}|DEMO-[0-9]{4})$', examples: [DEMO-0001] }
+    CodigoPunto:
+      name: codigo
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[A-Z0-9]{8}$', examples: [K7MPQ2RX] }
+    IdSuscripcion:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: '`es` o cualquier otro (inglés). Elige el idioma de los textos y de los problemas.'
+      schema: { type: string }
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      schema: { type: string }
+    EventoTipo:
+      name: ObraVecina-Evento
+      in: header
+      required: true
+      schema: { $ref: '#/components/schemas/TipoEvento' }
+    EventoId:
+      name: ObraVecina-Evento-Id
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Igual en todos los reintentos del mismo evento. El receptor no procesa dos veces la misma clave.
+      schema: { type: string, minLength: 1, maxLength: 200 }
+    Firma:
+      name: ObraVecina-Firma
+      in: header
+      required: true
+      description: |
+        `t=<segundos unix>,v1=<hex>[,v1=<hex>]`. Cada `v1` es
+        `hex(HMAC-SHA256(secreto, "<t>.<cuerpo exacto>"))`. Durante una rotación hay dos `v1`;
+        basta con que una coincida. Compare en tiempo constante y descarte el evento si
+        `|ahora − t|` supera `webhook.tolerancia_marca_tiempo_min` (5 minutos por defecto).
+        Vector de prueba: secreto `whsec_demo_0000000000000000000000000000`, `t=1766145600`,
+        cuerpo `{"id":"00000000-0000-4000-8000-000000000000"}` (el valor esperado lo fija la prueba
+        del dominio `firma.test.ts` y se copia aquí al implementarla).
+      schema: { type: string, pattern: '^t=[0-9]+(,v1=[0-9a-f]{64}){1,2}$' }
+
+  headers:
+    ETag:
+      description: Versión del recurso, entre comillas.
+      schema: { type: string, examples: ['"3"'] }
+    CacheControl:
+      schema: { type: string }
+    RateLimit:
+      description: 'Cuota restante de la ventana actual (borrador IETF RateLimit headers), p. ej. `"default";r=59;t=42`.'
+      schema: { type: string }
+    RateLimitPolicy:
+      description: 'Política aplicada, p. ej. `"default";q=60;w=60`. Sin clave usa `api.limite_sin_clave_por_min`; con clave, `api.limite_con_clave_por_min`.'
+      schema: { type: string }
+    RetryAfter:
+      description: Segundos hasta poder volver a intentar.
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    PedidoInvalido:
+      description: Pedido mal formado, CUI con formato inválido o clave en la URL (`clave_en_url`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    SinCredencial:
+      description: Falta la clave, no existe o está revocada.
+      headers:
+        WWW-Authenticate: { schema: { type: string, const: Bearer } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    SinAlcance:
+      description: La clave no tiene el alcance necesario.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    NoEncontrado:
+      description: No existe o no es visible. También para un CUI de otra municipalidad (no se revela que existe).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    VersionDistinta:
+      description: '`If-Match` no coincide con la versión actual, o `If-None-Match: *` y la obra ya existe.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    TipoNoAdmitido:
+      description: El cuerpo no es `application/json`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    DatosInvalidos:
+      description: Uno o más campos no cumplen las reglas. Nada se guardó.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemaValidacion' }
+    DemasiadosPedidos:
+      description: Se superó el límite de uso.
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        RateLimit: { $ref: '#/components/headers/RateLimit' }
+        RateLimit-Policy: { $ref: '#/components/headers/RateLimitPolicy' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+
+  schemas:
+    Problema:
+      type: object
+      description: RFC 9457.
+      required: [type, title, status, codigo]
+      properties:
+        type: { type: string, format: uri, examples: ['https://obravecina.org/problemas/datos_invalidos'] }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        codigo:
+          type: string
+          description: Código estable para máquinas.
+          examples: [sin_credencial, clave_revocada, clave_en_url, sin_alcance, no_encontrado, version_distinta, datos_invalidos, cui_invalido, demasiados_pedidos, tipo_no_admitido, destino_no_permitido]
+
+    ProblemaValidacion:
+      allOf:
+        - $ref: '#/components/schemas/Problema'
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: array
+              minItems: 1
+              items: { $ref: '#/components/schemas/ErrorCampo' }
+
+    ErrorCampo:
+      type: object
+      required: [puntero, codigo, detalle]
+      properties:
+        puntero: { type: string, description: JSON Pointer (RFC 6901) al campo., examples: [/area/coordinates/0] }
+        codigo: { type: string, examples: [requerido, formato, fuera_de_rango, poligono_abierto, poligono_autointersectado, demasiados_vertices, area_demasiado_grande, plazo_incoherente, moneda_invalida] }
+        detalle: { type: string }
+
+    TipoEvento:
+      type: string
+      enum: [captura.aprobada, punto.actualizado, resumen.semanal, respuesta.publicada, punto.sin_fotos]
+
+    TiposEvento:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items: { $ref: '#/components/schemas/TipoEvento' }
+
+    UrlReceptor:
+      type: string
+      format: uri
+      maxLength: 2048
+      pattern: '^https://'
+
+    GeoJsonPolygon:
+      type: object
+      description: |
+        RFC 7946, WGS84 (`[longitud, latitud]`). Un anillo exterior y huecos opcionales; cada anillo
+        cerrado, con 4 o más posiciones y sin autointersecciones. Máximo `obra.area_max_vertices`
+        vértices y `obra.area_max_km2` km².
+      required: [type, coordinates]
+      additionalProperties: false
+      properties:
+        type: { const: Polygon }
+        coordinates:
+          type: array
+          minItems: 1
+          items:
+            type: array
+            minItems: 4
+            items:
+              type: array
+              minItems: 2
+              maxItems: 2
+              prefixItems:
+                - { type: number, minimum: -180, maximum: 180 }
+                - { type: number, minimum: -90, maximum: 90 }
+
+    EstadoObra:
+      type: string
+      enum: [activa, terminada, inactiva]
+
+    ObraEntrada:
+      type: object
+      additionalProperties: false
+      required: [nombre, descripcion, ejecutor, monto, plazo, avance_pct, area]
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 200 }
+        descripcion: { type: string, minLength: 1, maxLength: 2000 }
+        ejecutor: { type: string, minLength: 1, maxLength: 200 }
+        monto:
+          type: object
+          additionalProperties: false
+          required: [valor, moneda]
+          properties:
+            valor: { type: number, minimum: 0, maximum: 999999999999.99 }
+            moneda: { type: string, pattern: '^[A-Z]{3}$', default: PEN }
+        plazo:
+          type: object
+          additionalProperties: false
+          required: [inicio, fin]
+          properties:
+            inicio: { type: string, format: date }
+            fin: { type: string, format: date, description: Igual o posterior a `inicio`. }
+        avance_pct: { type: number, minimum: 0, maximum: 100 }
+        area: { $ref: '#/components/schemas/GeoJsonPolygon' }
+        estado: { $ref: '#/components/schemas/EstadoObra', default: activa }
+
+    ResultadoGuardar:
+      type: object
+      required: [cui, resultado, version]
+      properties:
+        cui: { type: string }
+        resultado: { type: string, enum: [creada, actualizada, sin_cambios] }
+        version: { type: integer, minimum: 1 }
+        enlace: { type: string, format: uri, description: Resumen público de la obra. }
+
+    Animo:
+      type: object
+      required: [base, pocas_opiniones]
+      properties:
+        base: { type: integer, minimum: 0, description: Opiniones válidas de la ventana. }
+        pocas_opiniones: { type: boolean, description: '`true` si `base` < `opinion.minimo_publicar`; entonces no hay cifras.' }
+        promedio: { type: [number, 'null'], minimum: 1, maximum: 5 }
+        distribucion:
+          type: [array, 'null']
+          minItems: 5
+          maxItems: 5
+          items: { type: integer, minimum: 0 }
+
+    Tema:
+      type: object
+      required: [texto, menciones]
+      properties:
+        texto: { type: string }
+        menciones: { type: integer, minimum: 0 }
+
+    Meta:
+      type: object
+      required: [tipo, texto]
+      properties:
+        tipo: { type: string }
+        texto: { type: string }
+
+    Respuesta:
+      type: object
+      required: [texto, idioma, publicada_en]
+      properties:
+        texto: { type: string }
+        idioma: { type: string, enum: [es, en] }
+        publicada_en: { type: string, format: date-time }
+
+    Foto:
+      type: object
+      required: [fecha, reducida, completa]
+      properties:
+        fecha: { type: string, format: date-time }
+        reducida: { type: string, format: uri }
+        completa: { type: string, format: uri }
+
+    PuntoResumen:
+      type: object
+      required: [codigo, nombre_publico, estado]
+      properties:
+        codigo: { type: string }
+        nombre_publico: { type: string }
+        estado: { type: string, enum: [activo, inactivo] }
+        ultima_foto: { oneOf: [{ $ref: '#/components/schemas/Foto' }, { type: 'null' }] }
+        time_lapse: { type: string, format: uri }
+
+    Ficha:
+      type: object
+      required: [descripcion, ejecutor, monto, plazo, avance_pct, fuente, datos_al]
+      properties:
+        descripcion: { type: string }
+        ejecutor: { type: string }
+        monto:
+          type: object
+          required: [valor, moneda]
+          properties:
+            valor: { type: number }
+            moneda: { type: string }
+        plazo:
+          type: object
+          required: [inicio, fin]
+          properties:
+            inicio: { type: string, format: date }
+            fin: { type: string, format: date }
+        avance_pct: { type: number }
+        fuente: { type: string }
+        datos_al: { type: string, format: date-time }
+
+    ResumenObra:
+      type: object
+      required: [cui, nombre, estado, municipalidad, animo, temas, metas, respuestas, puntos, generado_en]
+      properties:
+        cui: { type: string }
+        nombre: { type: string }
+        estado: { type: string, enum: [activa, terminada] }
+        municipalidad: { type: string }
+        ficha: { oneOf: [{ $ref: '#/components/schemas/Ficha' }, { type: 'null' }] }
+        animo: { $ref: '#/components/schemas/Animo' }
+        temas: { type: array, items: { $ref: '#/components/schemas/Tema' } }
+        metas: { type: array, items: { $ref: '#/components/schemas/Meta' } }
+        respuestas: { type: array, items: { $ref: '#/components/schemas/Respuesta' } }
+        puntos: { type: array, items: { $ref: '#/components/schemas/PuntoResumen' } }
+        generado_en: { type: string, format: date-time }
+
+    TimeLapse:
+      type: object
+      required: [cui, punto, fotos]
+      properties:
+        cui: { type: string }
+        punto:
+          type: object
+          required: [codigo, nombre_publico]
+          properties:
+            codigo: { type: string }
+            nombre_publico: { type: string }
+        fotos:
+          type: array
+          description: Solo fotos aprobadas, de la más antigua a la más nueva.
+          items: { $ref: '#/components/schemas/Foto' }
+
+    SuscripcionEntrada:
+      type: object
+      additionalProperties: false
+      required: [url, tipos]
+      properties:
+        url: { $ref: '#/components/schemas/UrlReceptor' }
+        tipos: { $ref: '#/components/schemas/TiposEvento' }
+
+    Suscripcion:
+      type: object
+      required: [id, url, tipos, estado, creada_en]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, format: uri }
+        tipos: { $ref: '#/components/schemas/TiposEvento' }
+        estado: { type: string, enum: [activa, desactivada] }
+        creada_en: { type: string, format: date-time }
+        rotacion_hasta: { type: [string, 'null'], format: date-time, description: Mientras no sea null, se firma también con el secreto anterior. }
+
+    SuscripcionConSecreto:
+      allOf:
+        - $ref: '#/components/schemas/Suscripcion'
+        - type: object
+          required: [secreto]
+          properties:
+            secreto: { type: string, description: 'Se muestra una sola vez. Formato `whsec_<base64url>`.' }
+
+    PuntoEvento:
+      type: [object, 'null']
+      required: [codigo, nombre_publico]
+      properties:
+        codigo: { type: string }
+        nombre_publico: { type: string }
+
+    Evento:
+      type: object
+      description: |
+        Sobre común de todos los eventos. Solo datos que ya están en la página pública. Agregar
+        campos no sube `schema_version`; cualquier otro cambio sí, y este documento describe cada
+        versión vigente.
+      required: [id, schema_version, tipo, creado_en, cui, punto, datos, enlace]
+      properties:
+        id: { type: string, format: uuid }
+        schema_version: { const: 1 }
+        tipo: { $ref: '#/components/schemas/TipoEvento' }
+        creado_en: { type: string, format: date-time }
+        cui: { type: string }
+        punto: { $ref: '#/components/schemas/PuntoEvento' }
+        datos: { type: object }
+        enlace: { type: string, format: uri, description: Lectura completa en `/v1`. }
+
+    EventoCapturaAprobada:
+      allOf:
+        - $ref: '#/components/schemas/Evento'
+        - type: object
+          properties:
+            tipo: { const: captura.aprobada }
+            punto: { type: object }
+            datos:
+              type: object
+              required: [foto]
+              properties:
+                foto: { $ref: '#/components/schemas/Foto' }
+
+    EventoPuntoActualizado:
+      allOf:
+        - $ref: '#/components/schemas/Evento'
+        - type: object
+          properties:
+            tipo: { const: punto.actualizado }
+            punto: { type: object }
+            datos:
+              type: object
+              required: [cambio, estado]
+              properties:
+                cambio: { type: string, enum: [creado, cambiado, desactivado, reactivado] }
+                estado: { type: string, enum: [activo, inactivo] }
+
+    EventoResumenSemanal:
+      allOf:
+        - $ref: '#/components/schemas/Evento'
+        - type: object
+          properties:
+            tipo: { const: resumen.semanal }
+            punto: { type: 'null' }
+            datos:
+              type: object
+              required: [semana, desde, hasta, animo, fotos_aprobadas, respuestas_publicadas]
+              properties:
+                semana: { type: string, pattern: '^[0-9]{4}-W[0-9]{2}$' }
+                desde: { type: string, format: date }
+                hasta: { type: string, format: date }
+                animo: { $ref: '#/components/schemas/Animo' }
+                fotos_aprobadas: { type: integer, minimum: 0 }
+                respuestas_publicadas: { type: integer, minimum: 0 }
+
+    EventoRespuestaPublicada:
+      allOf:
+        - $ref: '#/components/schemas/Evento'
+        - type: object
+          properties:
+            tipo: { const: respuesta.publicada }
+            datos:
+              type: object
+              required: [respuesta]
+              properties:
+                respuesta: { $ref: '#/components/schemas/Respuesta' }
+
+    EventoPuntoSinFotos:
+      allOf:
+        - $ref: '#/components/schemas/Evento'
+        - type: object
+          properties:
+            tipo: { const: punto.sin_fotos }
+            punto: { type: object }
+            datos:
+              type: object
+              required: [dias_sin_fotos, ultima_foto_en]
+              properties:
+                dias_sin_fotos: { type: integer, minimum: 1 }
+                ultima_foto_en: { type: [string, 'null'], format: date-time }
