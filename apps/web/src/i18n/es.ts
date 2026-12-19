@@ -1100,6 +1100,22 @@ export const es = {
     },
     obra: {
       puntos_max_activos: 'Máximo de puntos de foto activos en la obra.',
+      area_max_vertices: 'Vértices como máximo del área de una obra enviada por la API o el CSV.',
+      area_max_km2:
+        'Superficie máxima, en kilómetros cuadrados, del área de una obra enviada por la API o el CSV.',
+    },
+    webhook: {
+      timeout_envio_seg:
+        'Segundos que se espera la respuesta de un receptor de webhook antes de dar el envío por fallido.',
+      reintentos_max_horas: 'Horas durante las que se reintenta un envío de webhook fallido.',
+      rotacion_secreto_horas:
+        'Horas que sigue valiendo el secreto anterior de una suscripción tras rotarlo.',
+      tolerancia_marca_tiempo_min:
+        'Minutos de diferencia que acepta quien verifica la marca de tiempo de un webhook. Solo puede bajar.',
+    },
+    api: {
+      limite_sin_clave_por_min: 'Pedidos por minuto a la API pública sin clave, por origen.',
+      limite_con_clave_por_min: 'Pedidos por minuto a la API con clave de cliente.',
     },
     demo: {
       reinicio_horas: 'Horas entre cada reinicio automático de la municipalidad de demostración.',

@@ -35,7 +35,8 @@ export type Unidad =
   | 'cantidad'
   | 'caracteres'
   | 'modelo'
-  | 'usd';
+  | 'usd'
+  | 'km2';
 
 interface Base {
   readonly clave: string;
@@ -206,6 +207,16 @@ export const catalogo: readonly Parametro[] = [
   entero('publica.ampliada_ancho_px', 'pixeles', 1280, 1280, 1280, 'solo_codigo'),
   entero('publica.webp_calidad', 'cantidad', 70, 70, 70, 'solo_codigo'),
   entero('publica.reducidas_por_corrida', 'cantidad', 200, 50, 500, 'instalacion'),
+  // 008, API de obras y webhooks (research.md D-127). Las tres primeras son nuevas; las cinco
+  // últimas ya estaban en el inventario de la 009.
+  entero('webhook.timeout_envio_seg', 'segundos', 10, 2, 10, 'instalacion'),
+  entero('obra.area_max_vertices', 'cantidad', 500, 4, 2000, 'instalacion'),
+  decimal('obra.area_max_km2', 'km2', 25, 0.01, 500, 'instalacion'),
+  entero('webhook.reintentos_max_horas', 'horas', 24, 1, 72, 'municipalidad'),
+  entero('webhook.rotacion_secreto_horas', 'horas', 24, 1, 72, 'municipalidad'),
+  entero('webhook.tolerancia_marca_tiempo_min', 'minutos', 5, 1, 10, 'instalacion', 'solo_bajar'),
+  entero('api.limite_sin_clave_por_min', 'cantidad', 60, 10, 300, 'instalacion'),
+  entero('api.limite_con_clave_por_min', 'cantidad', 600, 60, 3000, 'municipalidad'),
   // Municipalidad de demostración (principio II; 004 FR-026). Solo código: sigue el cron de 6 h.
   entero('demo.reinicio_horas', 'horas', 6, 6, 6, 'solo_codigo'),
   // Tareas programadas (ADR 0009). Solo código: el horario del workflow sigue al intervalo, y el

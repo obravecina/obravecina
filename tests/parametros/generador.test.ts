@@ -43,7 +43,7 @@ describe('generador de parámetros', () => {
     expect(archivosDesactualizados(catalogo, vacia)).toEqual([ARCHIVOS.migracion, ARCHIVOS.prueba]);
   });
 
-  it('la migración de la 007 es la 1 de 5 (D-107)', () => {
-    expect(ARCHIVOS.migracion).toBe('migrations/20261219005000_parametros_publica.sql');
+  it('la migración de la 008 es la 1 de 9 (research.md D-127)', () => {
+    expect(ARCHIVOS.migracion).toBe('migrations/20261219006000_parametros_api_webhooks.sql');
   });
 });

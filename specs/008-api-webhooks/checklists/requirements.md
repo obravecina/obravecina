@@ -37,3 +37,18 @@
   datos.
 - Las decisiones abiertas (cómo se autentican los clientes, si la lectura es pública) las confirma
   `/speckit-clarify`.
+
+## Seguimiento para 009
+
+No se edita `specs/009` en esta fase. La 009 debe incorporar lo siguiente a su inventario de
+parámetros (research.md D-127; plan.md «Seguimiento para 009»). Mientras tanto, la prueba
+`tests/parametros/inventario.test.ts` compara las tres claves nuevas con `INVENTARIO_008`.
+
+- [ ] `webhook.timeout_envio_seg` · 10 s · 2–10 s · instalación · sin sentido de privacidad ·
+      008 Clarificaciones (SSRF), D-112, D-114
+- [ ] `obra.area_max_vertices` · 500 · 4–2000 · instalación · — · 008 Clarificaciones (área), D-123
+- [ ] `obra.area_max_km2` · 25 (decimal) · 0,01–500 · instalación · — · 008 Clarificaciones
+      (área), D-123
+- [ ] Confirmar que las 5 filas ya inventariadas (`webhook.reintentos_max_horas`,
+      `webhook.rotacion_secreto_horas`, `webhook.tolerancia_marca_tiempo_min`,
+      `api.limite_sin_clave_por_min`, `api.limite_con_clave_por_min`) citan D-127.

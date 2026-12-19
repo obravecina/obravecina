@@ -2,12 +2,14 @@
 -- No editar a mano (principio XIII; 001/research.md D-17).
 
 begin;
-select plan(63);
+select plan(71);
 
-select is((select count(*)::int from public.parametros_defecto), 58,
+select is((select count(*)::int from public.parametros_defecto), 66,
   'parametros_defecto tiene exactamente las claves del catálogo');
 select is(public.parametro_vigente('no.existe'), null::jsonb, 'una clave desconocida no tiene valor');
 
+select is(public.parametro_vigente('api.limite_con_clave_por_min'), '600'::jsonb, 'api.limite_con_clave_por_min: defecto del catálogo');
+select is(public.parametro_vigente('api.limite_sin_clave_por_min'), '60'::jsonb, 'api.limite_sin_clave_por_min: defecto del catálogo');
 select is(public.parametro_vigente('auditoria.conservacion_anios'), '5'::jsonb, 'auditoria.conservacion_anios: defecto del catálogo');
 select is(public.parametro_vigente('captura.disparo_manual_tras_s'), '20'::jsonb, 'captura.disparo_manual_tras_s: defecto del catálogo');
 select is(public.parametro_vigente('captura.envio_pendiente_max_horas'), '24'::jsonb, 'captura.envio_pendiente_max_horas: defecto del catálogo');
@@ -36,6 +38,8 @@ select is(public.parametro_vigente('ia.modelo_bedrock'), '"us.amazon.nova-2-lite
 select is(public.parametro_vigente('ia.modelo_vertex'), '"gemini-3.1-flash-lite"'::jsonb, 'ia.modelo_vertex: defecto del catálogo');
 select is(public.parametro_vigente('ia.tiempo_max_s'), '30'::jsonb, 'ia.tiempo_max_s: defecto del catálogo');
 select is(public.parametro_vigente('ia.tope_mensual_usd'), '10'::jsonb, 'ia.tope_mensual_usd: defecto del catálogo');
+select is(public.parametro_vigente('obra.area_max_km2'), '25'::jsonb, 'obra.area_max_km2: defecto del catálogo');
+select is(public.parametro_vigente('obra.area_max_vertices'), '500'::jsonb, 'obra.area_max_vertices: defecto del catálogo');
 select is(public.parametro_vigente('obra.puntos_max_activos'), '12'::jsonb, 'obra.puntos_max_activos: defecto del catálogo');
 select is(public.parametro_vigente('opinion.comentario_max_caracteres'), '280'::jsonb, 'opinion.comentario_max_caracteres: defecto del catálogo');
 select is(public.parametro_vigente('opinion.coordinadas_max_redes'), '3'::jsonb, 'opinion.coordinadas_max_redes: defecto del catálogo');
@@ -66,9 +70,13 @@ select is(public.parametro_vigente('publica.racha_min_semanas'), '2'::jsonb, 'pu
 select is(public.parametro_vigente('publica.reducida_ancho_px'), '480'::jsonb, 'publica.reducida_ancho_px: defecto del catálogo');
 select is(public.parametro_vigente('publica.reducidas_por_corrida'), '200'::jsonb, 'publica.reducidas_por_corrida: defecto del catálogo');
 select is(public.parametro_vigente('publica.webp_calidad'), '70'::jsonb, 'publica.webp_calidad: defecto del catálogo');
+select is(public.parametro_vigente('webhook.reintentos_max_horas'), '24'::jsonb, 'webhook.reintentos_max_horas: defecto del catálogo');
+select is(public.parametro_vigente('webhook.rotacion_secreto_horas'), '24'::jsonb, 'webhook.rotacion_secreto_horas: defecto del catálogo');
+select is(public.parametro_vigente('webhook.timeout_envio_seg'), '10'::jsonb, 'webhook.timeout_envio_seg: defecto del catálogo');
+select is(public.parametro_vigente('webhook.tolerancia_marca_tiempo_min'), '5'::jsonb, 'webhook.tolerancia_marca_tiempo_min: defecto del catálogo');
 
 set local role anon;
-select is(public.parametro_vigente('auditoria.conservacion_anios'), '5'::jsonb,
+select is(public.parametro_vigente('api.limite_con_clave_por_min'), '600'::jsonb,
   'anon lee el valor vigente');
 select throws_ok(
   $$insert into public.parametros_defecto (clave, tipo, valor, cambia_desde)

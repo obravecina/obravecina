@@ -14,17 +14,20 @@
   "devDependencies": {
     "@obravecina/domain": "workspace:*",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "typescript": "catalog:"
   },
   "dependencies": {
     "@ai-sdk/amazon-bedrock": "^5.0.161",
     "@aws-amplifygen3/auth-js": "1.0.0",
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-sdk/client-s3": "^3.1189.0",
     "@aws-sdk/credential-providers": "^3.1189.0",
     "@aws-sdk/s3-presigned-post": "^3.1189.0",
     "@aws-sdk/s3-request-presigner": "^3.1190.0",
     "@obravecina/ports": "workspace:*",
-    "ai": "^7.1.5"
+    "ai": "^7.1.5",
+    "pg": "^8.23.1"
   }
 }

@@ -1092,6 +1092,22 @@ export const en: Catalogo = {
     },
     obra: {
       puntos_max_activos: 'Maximum active photo points in the work.',
+      area_max_vertices: 'Maximum vertices of a work area sent through the API or CSV.',
+      area_max_km2:
+        'Maximum surface, in square kilometres, of a work area sent through the API or CSV.',
+    },
+    webhook: {
+      timeout_envio_seg:
+        'Seconds to wait for a webhook receiver to answer before the delivery counts as failed.',
+      reintentos_max_horas: 'Hours during which a failed webhook delivery is retried.',
+      rotacion_secreto_horas:
+        'Hours the previous secret of a subscription stays valid after a rotation.',
+      tolerancia_marca_tiempo_min:
+        'Minutes of difference accepted when verifying a webhook timestamp. Can only go down.',
+    },
+    api: {
+      limite_sin_clave_por_min: 'Requests per minute to the public API without a key, per origin.',
+      limite_con_clave_por_min: 'Requests per minute to the API with a client key.',
     },
     demo: {
       reinicio_horas: 'Hours between each automatic reset of the demo municipality.',
