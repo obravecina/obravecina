@@ -164,6 +164,24 @@ export const catalogo: readonly Parametro[] = [
   // Plazos de cola de moderación de fotos (009 FR-019; 004 FR-007).
   entero('fotos.cuarentena_max_dias', 'dias', 14, 7, 14, 'municipalidad', 'solo_bajar'),
   entero('fotos.aviso_por_vencer_dias', 'dias', 3, 1, 7, 'municipalidad'),
+  // 005, puntos propuestos por vecinos (research.md D-66, D-70, D-71; inventario de la 009).
+  entero('propuesta.distancia_max_m', 'metros', 300, 100, 1000, 'obra'),
+  entero('propuesta.duplicado_distancia_m', 'metros', 15, 5, 50, 'municipalidad'),
+  entero('propuesta.duplicado_rumbo_grados', 'grados', 30, 10, 90, 'municipalidad'),
+  entero('propuesta.por_telefono_obra_semana', 'cantidad', 1, 1, 3, 'municipalidad'),
+  entero(
+    'propuesta.motivo_max_caracteres',
+    'caracteres',
+    200,
+    100,
+    500,
+    'municipalidad',
+    'solo_bajar',
+  ),
+  entero('propuesta.atrasada_dias', 'dias', 7, 3, 14, 'municipalidad'),
+  entero('obra.puntos_max_activos', 'cantidad', 12, 3, 30, 'obra'),
+  entero('propuesta.cupo_retencion_semanas', 'semanas', 2, 1, 2, 'instalacion', 'solo_bajar'),
+  entero('propuesta.codigo_consulta_dias', 'dias', 90, 30, 180, 'municipalidad', 'solo_bajar'),
   // Municipalidad de demostración (principio II; 004 FR-026). Solo código: sigue el cron de 6 h.
   entero('demo.reinicio_horas', 'horas', 6, 6, 6, 'solo_codigo'),
   // Tareas programadas (ADR 0009). Solo código: el horario del workflow sigue al intervalo, y el

@@ -1,5 +1,15 @@
 import {
   esObjetoFotoValido,
+  type ActorPanel,
+  type DecisionPropuesta,
+  type EstadoPropuestaPorCodigo,
+  type MaximoPuntos,
+  type NuevoPuntoDePropuesta,
+  type PropuestaPanel,
+  type RepositorioPropuestasPanel,
+  type ResultadoAltaPunto,
+  type ResultadoCambioMaximo,
+  type ResultadoEstadoPunto,
   type AlmacenFotos,
   type AmbitoClave,
   type Captura,
@@ -781,4 +791,167 @@ function tokenDeCookie(cookie: string | null): string | undefined {
     if (nombre === 'sesion') return resto.join('=');
   }
   return undefined;
+}
+
+/** Fila de una propuesta en memoria: lo que ve el panel más el hash que usa la consulta por código. */
+export interface PropuestaEnMemoria extends PropuestaPanel {
+  readonly codigoHash: string;
+}
+
+interface PuntoEnMemoria {
+  readonly id: string;
+  readonly obraId: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/**
+ * Propuestas, puntos y máximo en memoria, para pruebas y demostraciones sin base de datos. Imita
+ * a la base: una decisión solo vale desde `en_revision` y el máximo se aplica al activar.
+ */
+export class RepositorioPropuestasEnMemoria implements RepositorioPropuestasPanel {
+  readonly #propuestas = new Map<string, PropuestaEnMemoria>();
+  readonly #puntos = new Map<string, PuntoEnMemoria>();
+  readonly #maximos = new Map<string, number>();
+  readonly #cupos = new Set<string>();
+  readonly #municipalidades: ReadonlyMap<string, string>;
+  readonly #maximoDefecto: number;
+  readonly #rango: { readonly min: number; readonly max: number };
+
+  /** `municipalidades`: obraId → municipalidadId. */
+  constructor(
+    municipalidades: ReadonlyMap<string, string>,
+    opciones: { maximoDefecto?: number; minimo?: number; maximo?: number } = {},
+  ) {
+    this.#municipalidades = municipalidades;
+    this.#maximoDefecto = opciones.maximoDefecto ?? 12;
+    this.#rango = { min: opciones.minimo ?? 3, max: opciones.maximo ?? 30 };
+  }
+
+  sembrarPropuesta(propuesta: PropuestaEnMemoria): void {
+    this.#propuestas.set(propuesta.id, propuesta);
+  }
+  sembrarPunto(punto: { id: string; obraId: string; estado: 'activo' | 'inactivo' }): void {
+    this.#puntos.set(punto.id, { ...punto });
+  }
+  sembrarCupo(idAnonimoSemana: string): void {
+    this.#cupos.add(idAnonimoSemana);
+  }
+  estadoDelPunto(puntoId: string): 'activo' | 'inactivo' | undefined {
+    return this.#puntos.get(puntoId)?.estado;
+  }
+
+  #activos(obraId: string, salvo?: string): number {
+    let n = 0;
+    for (const p of this.#puntos.values())
+      if (p.obraId === obraId && p.estado === 'activo' && p.id !== salvo) n++;
+    return n;
+  }
+  #maximo(obraId: string): number {
+    return this.#maximos.get(obraId) ?? this.#maximoDefecto;
+  }
+
+  async colaPropuestas(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly PropuestaPanel[]> {
+    return [...this.#propuestas.values()]
+      .filter(
+        (p) =>
+          p.obraId === obraId &&
+          p.municipalidadId === municipalidadId &&
+          p.estado === 'en_revision',
+      )
+      .sort((a, b) => a.creadaEn.getTime() - b.creadaEn.getTime());
+  }
+
+  async propuestaParaDecidir(
+    municipalidadId: string,
+    propuestaId: string,
+  ): Promise<PropuestaPanel | null> {
+    const p = this.#propuestas.get(propuestaId);
+    return p && p.municipalidadId === municipalidadId ? p : null;
+  }
+
+  async crearPunto(_actor: ActorPanel, punto: NuevoPuntoDePropuesta): Promise<ResultadoAltaPunto> {
+    if (this.#activos(punto.obraId) + 1 > this.#maximo(punto.obraId)) return 'obra_en_maximo';
+    this.#puntos.set(punto.id, { id: punto.id, obraId: punto.obraId, estado: 'activo' });
+    return 'creado';
+  }
+
+  async decidirPropuesta(
+    actor: ActorPanel,
+    propuestaId: string,
+    decision: DecisionPropuesta,
+  ): Promise<boolean> {
+    const p = this.#propuestas.get(propuestaId);
+    if (!p || p.estado !== 'en_revision') return false;
+    this.#propuestas.set(propuestaId, {
+      ...p,
+      estado: decision.estado,
+      puntoId: decision.puntoId ?? null,
+      ajustada: decision.estado === 'ajustada',
+      ...(decision.ajuste && {
+        lat: decision.ajuste.lat,
+        lng: decision.ajuste.lng,
+        rumbo: decision.ajuste.rumbo,
+      }),
+      motivoRechazo: decision.motivoRechazo ?? null,
+      decididaPor: actor.funcionarioId,
+      decididaEn: decision.decididaEn,
+    });
+    return true;
+  }
+
+  async cambiarEstadoPunto(
+    _actor: ActorPanel,
+    puntoId: string,
+    estado: 'activo' | 'inactivo',
+  ): Promise<ResultadoEstadoPunto> {
+    const punto = this.#puntos.get(puntoId);
+    if (!punto) return 'no_encontrado';
+    if (estado === 'activo' && punto.estado !== 'activo') {
+      if (this.#activos(punto.obraId, puntoId) + 1 > this.#maximo(punto.obraId))
+        return 'obra_en_maximo';
+    }
+    punto.estado = estado;
+    return 'ok';
+  }
+
+  async maximoPuntos(municipalidadId: string, obraId: string): Promise<MaximoPuntos | null> {
+    if (this.#municipalidades.get(obraId) !== municipalidadId) return null;
+    return { maximo: this.#maximo(obraId), activos: this.#activos(obraId) };
+  }
+
+  async cambiarMaximoPuntos(
+    _actor: ActorPanel,
+    municipalidadId: string,
+    obraId: string,
+    valor: number,
+  ): Promise<ResultadoCambioMaximo> {
+    if (this.#municipalidades.get(obraId) !== municipalidadId) return 'fuera_de_rango';
+    if (!Number.isInteger(valor) || valor < this.#rango.min || valor > this.#rango.max)
+      return 'fuera_de_rango';
+    if (valor < this.#activos(obraId)) return 'maximo_bajo_activos';
+    this.#maximos.set(obraId, valor);
+    return 'ok';
+  }
+
+  async cupoPropuestaUsado(idAnonimoSemana: string): Promise<boolean> {
+    return this.#cupos.has(idAnonimoSemana);
+  }
+
+  async estadoPropuestasPorCodigo(
+    codigosHash: readonly string[],
+  ): Promise<readonly EstadoPropuestaPorCodigo[]> {
+    const pedidos = new Set(codigosHash.slice(0, 20));
+    return [...this.#propuestas.values()]
+      .filter((p) => pedidos.has(p.codigoHash))
+      .map((p) => ({
+        codigoHash: p.codigoHash,
+        estado: p.estado,
+        motivoRechazo: p.motivoRechazo,
+        puntoId: p.puntoId,
+        archivada: p.archivadaEn !== null,
+      }));
+  }
 }

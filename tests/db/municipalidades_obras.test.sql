@@ -13,6 +13,9 @@ select ok((select relrowsecurity from pg_class where oid = 'public.obras'::regcl
 update public.puntos_foto set foto_referencia_id = null;
 delete from public.capturas;
 delete from public.opiniones;
+delete from public.propuestas_punto;
+delete from public.cupos_propuesta;
+delete from public.valores_parametro;
 delete from public.puntos_foto;
 delete from public.temas;
 delete from public.roles_funcionario;

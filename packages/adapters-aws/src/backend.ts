@@ -1,4 +1,13 @@
 import type {
+  DecisionPropuesta,
+  EstadoPropuestaPorCodigo,
+  MaximoPuntos,
+  NuevoPuntoDePropuesta,
+  PropuestaPanel,
+  RepositorioPropuestasPanel,
+  ResultadoAltaPunto,
+  ResultadoCambioMaximo,
+  ResultadoEstadoPunto,
   ActividadPanel,
   ActorPanel,
   CambioRol,
@@ -1731,4 +1740,248 @@ function columnasDeCambios(c: CambiosRespuestaPanel): Record<string, unknown> {
     ...(c.citaFragmento !== undefined && { cita_fragmento: c.citaFragmento }),
     ...(c.capturaId !== undefined && { captura_id: c.capturaId }),
   };
+}
+
+const COLUMNAS_PROPUESTA =
+  'id,obra_id,municipalidad_id,estado,lat,lng,rumbo,rumbo_origen,inclinacion,motivo_vecino,capturada_en,objeto,duplicado_punto_id,duplicado_punto_nombre,duplicado_propuesta_id,area_revisar,area_no_cumple,motivo_rechazo,punto_id,ajustada,decidida_por,decidida_en,archivada_en,creada_en,atrasada_dias,nota_rechazo_max';
+
+interface FilaPropuesta {
+  id: string;
+  obra_id: string;
+  municipalidad_id: string;
+  estado: PropuestaPanel['estado'];
+  lat: string | number | null;
+  lng: string | number | null;
+  rumbo: number | null;
+  rumbo_origen: 'brujula' | 'mapa';
+  inclinacion: number | null;
+  motivo_vecino: string | null;
+  capturada_en: string;
+  objeto: string | null;
+  duplicado_punto_id: string | null;
+  duplicado_punto_nombre: string | null;
+  duplicado_propuesta_id: string | null;
+  area_revisar: boolean;
+  area_no_cumple: 'dentro' | 'lejos' | null;
+  motivo_rechazo: string | null;
+  punto_id: string | null;
+  ajustada: boolean;
+  decidida_por: string | null;
+  decidida_en: string | null;
+  archivada_en: string | null;
+  creada_en: string;
+  atrasada_dias: number;
+  nota_rechazo_max: number;
+}
+
+function aPropuesta(f: FilaPropuesta): PropuestaPanel {
+  return {
+    id: f.id,
+    obraId: f.obra_id,
+    municipalidadId: f.municipalidad_id,
+    estado: f.estado,
+    lat: f.lat === null ? null : Number(f.lat),
+    lng: f.lng === null ? null : Number(f.lng),
+    rumbo: f.rumbo,
+    rumboOrigen: f.rumbo_origen,
+    inclinacion: f.inclinacion,
+    motivoVecino: f.motivo_vecino,
+    capturadaEn: new Date(f.capturada_en),
+    objeto: f.objeto,
+    duplicadoPuntoId: f.duplicado_punto_id,
+    duplicadoPuntoNombre: f.duplicado_punto_nombre,
+    duplicadoPropuestaId: f.duplicado_propuesta_id,
+    areaRevisar: Boolean(f.area_revisar),
+    areaNoCumple: f.area_no_cumple,
+    motivoRechazo: f.motivo_rechazo,
+    puntoId: f.punto_id,
+    ajustada: Boolean(f.ajustada),
+    decididaPor: f.decidida_por,
+    decididaEn: f.decidida_en ? new Date(f.decidida_en) : null,
+    archivadaEn: f.archivada_en ? new Date(f.archivada_en) : null,
+    creadaEn: new Date(f.creada_en),
+    atrasadaDias: Number(f.atrasada_dias),
+    notaRechazoMax: Number(f.nota_rechazo_max),
+  };
+}
+
+const CHECK_VIOLATION = '23514';
+
+/**
+ * Propuestas, puntos y máximo sobre la Data API de Amplify (005). Las decisiones, los puntos y el
+ * máximo van con la credencial del funcionario (D-64); la cola, el cupo y la consulta por código,
+ * como servicio. Los disparadores de la base hacen cumplir el máximo y las transiciones.
+ */
+export class RepositorioPropuestasAmplify implements RepositorioPropuestasPanel {
+  readonly #cliente: ClienteServicio;
+  readonly #opciones: OpcionesBackendAmplify;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#opciones = opciones;
+    this.#cliente = crearClienteServicio(opciones);
+  }
+  #clienteActor(actor: ActorPanel) {
+    const clave = this.#opciones.clavePublicable;
+    if (!clave || !actor.credencial) {
+      throw new ErrorDatos('credencial del funcionario', '401');
+    }
+    const token = actor.credencial;
+    return createClient(this.#opciones.urlBackend, clave, {
+      webTokenProvider: () => token,
+      ...(this.#opciones.fetch && { global: { fetch: this.#opciones.fetch } }),
+    });
+  }
+  async colaPropuestas(municipalidadId: string, obraId: string) {
+    const { data, error } = await this.#cliente
+      .from('v_panel_propuestas')
+      .select(COLUMNAS_PROPUESTA)
+      .eq('municipalidad_id', municipalidadId)
+      .eq('obra_id', obraId)
+      .eq('estado', 'en_revision')
+      .order('creada_en', { ascending: true });
+    if (error) throw new ErrorDatos('cola de propuestas', error.code);
+    return ((data ?? []) as unknown as FilaPropuesta[]).map(aPropuesta);
+  }
+  async propuestaParaDecidir(municipalidadId: string, propuestaId: string) {
+    const { data, error } = await this.#cliente
+      .from('v_panel_propuestas')
+      .select(COLUMNAS_PROPUESTA)
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', propuestaId)
+      .maybeSingle<FilaPropuesta>();
+    if (error) throw new ErrorDatos('propuesta', error.code);
+    return data ? aPropuesta(data) : null;
+  }
+  async crearPunto(actor: ActorPanel, punto: NuevoPuntoDePropuesta): Promise<ResultadoAltaPunto> {
+    const { error } = await this.#clienteActor(actor).from('puntos_foto').insert({
+      id: punto.id,
+      obra_id: punto.obraId,
+      codigo: punto.codigo,
+      nombre_publico: punto.nombrePublico,
+      lat: punto.lat,
+      lng: punto.lng,
+      radio_m: punto.radioM,
+      rumbo_ref: punto.rumboRef,
+      inclinacion_ref: punto.inclinacionRef,
+      estado: 'activo',
+    });
+    if (!error) return 'creado';
+    if (error.code === CHECK_VIOLATION) return 'obra_en_maximo';
+    throw new ErrorDatos('alta de punto', error.code);
+  }
+  async decidirPropuesta(actor: ActorPanel, propuestaId: string, d: DecisionPropuesta) {
+    const { data, error } = await this.#clienteActor(actor)
+      .from('propuestas_punto')
+      .update({
+        estado: d.estado,
+        punto_id: d.puntoId ?? null,
+        ajustada: d.estado === 'ajustada',
+        ...(d.ajuste && { lat: d.ajuste.lat, lng: d.ajuste.lng, rumbo: d.ajuste.rumbo }),
+        motivo_rechazo: d.motivoRechazo ?? null,
+        nota_interna: d.notaInterna ?? null,
+        decidida_por: actor.funcionarioId,
+        decidida_en: d.decididaEn.toISOString(),
+      })
+      .eq('id', propuestaId)
+      .eq('estado', 'en_revision')
+      .select('id');
+    if (error) throw new ErrorDatos('decisión de propuesta', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+  async cambiarEstadoPunto(
+    actor: ActorPanel,
+    puntoId: string,
+    estado: 'activo' | 'inactivo',
+  ): Promise<ResultadoEstadoPunto> {
+    const { data, error } = await this.#clienteActor(actor)
+      .from('puntos_foto')
+      .update({ estado })
+      .eq('id', puntoId)
+      .select('id');
+    if (error) {
+      if (error.code === CHECK_VIOLATION) return 'obra_en_maximo';
+      throw new ErrorDatos('estado del punto', error.code);
+    }
+    return Array.isArray(data) && data.length === 1 ? 'ok' : 'no_encontrado';
+  }
+  async maximoPuntos(municipalidadId: string, obraId: string): Promise<MaximoPuntos | null> {
+    const { data: obra, error: errObra } = await this.#cliente
+      .from('v_panel_obras')
+      .select('id')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', obraId)
+      .maybeSingle();
+    if (errObra) throw new ErrorDatos('obra', errObra.code);
+    if (!obra) return null;
+    const { data: maximo, error: errMax } = await this.#cliente.rpc('parametro_vigente', {
+      p_clave: 'obra.puntos_max_activos',
+      p_municipalidad: municipalidadId,
+      p_obra: obraId,
+    });
+    if (errMax) throw new ErrorDatos('máximo de puntos', errMax.code);
+    const { data: activos, error: errAct } = await this.#cliente
+      .from('puntos_foto')
+      .select('id')
+      .eq('obra_id', obraId)
+      .eq('estado', 'activo');
+    if (errAct) throw new ErrorDatos('puntos activos', errAct.code);
+    return { maximo: Number(maximo), activos: (activos ?? []).length };
+  }
+  async cambiarMaximoPuntos(
+    actor: ActorPanel,
+    municipalidadId: string,
+    obraId: string,
+    valor: number,
+  ): Promise<ResultadoCambioMaximo> {
+    const { error } = await this.#clienteActor(actor).from('valores_parametro').upsert(
+      {
+        nivel: 'obra',
+        municipalidad_id: municipalidadId,
+        obra_id: obraId,
+        clave: 'obra.puntos_max_activos',
+        valor,
+        cambiado_por: actor.funcionarioId,
+        cambiado_en: new Date().toISOString(),
+      },
+      { onConflict: 'nivel,obra_id,clave' },
+    );
+    if (!error) return 'ok';
+    if (error.code !== CHECK_VIOLATION) throw new ErrorDatos('máximo de puntos', error.code);
+    return String(error.message ?? '').includes('menor que los puntos activos')
+      ? 'maximo_bajo_activos'
+      : 'fuera_de_rango';
+  }
+  async cupoPropuestaUsado(idAnonimoSemana: string): Promise<boolean> {
+    const { data, error } = await this.#cliente
+      .from('cupos_propuesta')
+      .select('id_anonimo_semana')
+      .eq('id_anonimo_semana', idAnonimoSemana);
+    if (error) throw new ErrorDatos('cupo de propuesta', error.code);
+    return (data ?? []).length > 0;
+  }
+  async estadoPropuestasPorCodigo(
+    codigosHash: readonly string[],
+  ): Promise<readonly EstadoPropuestaPorCodigo[]> {
+    const pedidos = codigosHash.slice(0, 20);
+    if (pedidos.length === 0) return [];
+    const { data, error } = await this.#cliente
+      .from('propuestas_punto')
+      .select('codigo_hash,estado,motivo_rechazo,punto_id,archivada_en')
+      .in('codigo_hash', pedidos);
+    if (error) throw new ErrorDatos('estado por código', error.code);
+    return (
+      (data ?? []) as unknown as {
+        codigo_hash: string;
+        estado: EstadoPropuestaPorCodigo['estado'];
+        motivo_rechazo: string | null;
+        punto_id: string | null;
+        archivada_en: string | null;
+      }[]
+    ).map((f) => ({
+      codigoHash: f.codigo_hash,
+      estado: f.estado,
+      motivoRechazo: f.motivo_rechazo,
+      puntoId: f.punto_id,
+      archivada: f.archivada_en !== null,
+    }));
+  }
 }

@@ -495,6 +495,25 @@ export const es = {
       aviso_por_vencer_dias:
         'Días antes del borrado en que una foto se marca como por vencer en la cola.',
     },
+    propuesta: {
+      distancia_max_m:
+        'Distancia máxima, en metros, entre el lugar propuesto y el borde de la obra.',
+      duplicado_distancia_m:
+        'Metros por debajo de los cuales una propuesta se marca como posible duplicado.',
+      duplicado_rumbo_grados:
+        'Grados de diferencia de rumbo por debajo de los cuales una propuesta se marca como posible duplicado.',
+      por_telefono_obra_semana: 'Propuestas que un teléfono puede enviar por obra y semana.',
+      motivo_max_caracteres:
+        'Largo máximo del motivo que escribe la vecina, en caracteres. Solo puede bajar.',
+      atrasada_dias: 'Días en revisión antes de marcar una propuesta como atrasada.',
+      cupo_retencion_semanas:
+        'Semanas que se conserva el cupo semanal de propuestas. Solo puede bajar.',
+      codigo_consulta_dias:
+        'Días que el código de una propuesta decidida sigue mostrando su estado. Solo puede bajar.',
+    },
+    obra: {
+      puntos_max_activos: 'Máximo de puntos de foto activos en la obra.',
+    },
     demo: {
       reinicio_horas: 'Horas entre cada reinicio automático de la municipalidad de demostración.',
     },

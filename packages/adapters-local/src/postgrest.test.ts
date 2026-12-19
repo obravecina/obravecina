@@ -3,6 +3,7 @@ import {
   ErrorDatos,
   ProveedorClavesPostgrest,
   RepositorioCapturasPostgrest,
+  RepositorioPropuestasPostgrest,
   RepositorioPuntosPostgrest,
   jwtServicio,
   opcionesPostgrestDesdeEntorno,
@@ -195,5 +196,136 @@ describe('ProveedorClavesPostgrest', () => {
       expect((e as Error).message).not.toContain('clave-secreta');
       return true;
     });
+  });
+});
+
+describe('RepositorioPropuestasPostgrest', () => {
+  const actor = { funcionarioId: 'func-moderacion' };
+  const decision = {
+    estado: 'rechazada' as const,
+    decididaEn: new Date('2026-12-19T10:00:00Z'),
+    motivoRechazo: 'otro',
+  };
+
+  it('FR-006: decide con la credencial del funcionario y solo desde en_revision', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [{ id: 'x' }] }));
+    const ok = await new RepositorioPropuestasPostgrest(opciones).decidirPropuesta(
+      actor,
+      'p1',
+      decision,
+    );
+    expect(ok).toBe(true);
+    const [p] = pedidos;
+    expect(p?.metodo).toBe('PATCH');
+    expect(p?.url.pathname).toBe('/propuestas_punto');
+    expect(p?.url.searchParams.get('estado')).toBe('eq.en_revision');
+    expect(p?.cuerpo).toMatchObject({ estado: 'rechazada', decidida_por: 'func-moderacion' });
+    const jwt = (p?.cabeceras.get('authorization') ?? '').replace('Bearer ', '');
+    const carga = JSON.parse(Buffer.from(jwt.split('.')[1] ?? '', 'base64url').toString()) as {
+      sub?: string;
+      role: string;
+    };
+    expect(carga.role).toBe('authenticated');
+    expect(carga.sub).toBe('func-moderacion');
+  });
+
+  it('FR-006: si otra persona decidió antes, devuelve false', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(
+      await new RepositorioPropuestasPostgrest(opciones).decidirPropuesta(actor, 'p1', decision),
+    ).toBe(false);
+  });
+
+  it('FR-012: el disparador del máximo se traduce a obra_en_maximo', async () => {
+    const { opciones } = transporteFalso(() => ({
+      estado: 400,
+      cuerpo: { code: '23514', message: 'máximo' },
+    }));
+    const repo = new RepositorioPropuestasPostgrest(opciones);
+    const punto = {
+      id: 'a',
+      obraId: 'o',
+      codigo: 'PRB2345A',
+      nombrePublico: 'Punto',
+      lat: -12.05,
+      lng: -77.04,
+      radioM: 25,
+      rumboRef: 90,
+      inclinacionRef: 0,
+    };
+    expect(await repo.crearPunto(actor, punto)).toBe('obra_en_maximo');
+    expect(await repo.cambiarEstadoPunto(actor, 'a', 'activo')).toBe('obra_en_maximo');
+  });
+
+  it('FR-022: desactivar un punto que no existe da no_encontrado', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(
+      await new RepositorioPropuestasPostgrest(opciones).cambiarEstadoPunto(actor, 'a', 'inactivo'),
+    ).toBe('no_encontrado');
+  });
+
+  it('FR-026: distingue máximo bajo los activos de un valor fuera de rango', async () => {
+    const bajo = transporteFalso(() => ({
+      estado: 400,
+      cuerpo: { code: '23514', message: 'el máximo no puede ser menor que los puntos activos (4)' },
+    }));
+    const rango = transporteFalso(() => ({
+      estado: 400,
+      cuerpo: { code: '23514', message: 'valor fuera del rango de obra.puntos_max_activos' },
+    }));
+    expect(
+      await new RepositorioPropuestasPostgrest(bajo.opciones).cambiarMaximoPuntos(
+        actor,
+        'm',
+        'o',
+        2,
+      ),
+    ).toBe('maximo_bajo_activos');
+    expect(
+      await new RepositorioPropuestasPostgrest(rango.opciones).cambiarMaximoPuntos(
+        actor,
+        'm',
+        'o',
+        99,
+      ),
+    ).toBe('fuera_de_rango');
+  });
+
+  it('D-62: la consulta por código usa solo hashes y hasta 20', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [
+        {
+          codigo_hash: 'h1',
+          estado: 'rechazada',
+          motivo_rechazo: 'otro',
+          punto_id: null,
+          archivada_en: null,
+        },
+      ],
+    }));
+    const hashes = Array.from({ length: 25 }, (_, i) => 'h' + i);
+    const r = await new RepositorioPropuestasPostgrest(opciones).estadoPropuestasPorCodigo(hashes);
+    expect(r).toEqual([
+      {
+        codigoHash: 'h1',
+        estado: 'rechazada',
+        motivoRechazo: 'otro',
+        puntoId: null,
+        archivada: false,
+      },
+    ]);
+    const filtro = pedidos[0]?.url.searchParams.get('codigo_hash') ?? '';
+    expect(filtro.startsWith('in.(h0,')).toBe(true);
+    expect(filtro.split(',').length).toBe(20);
+    expect(pedidos[0]?.url.searchParams.get('select')).not.toMatch(/lat|lng|motivo_vecino|objeto/);
+  });
+
+  it('D-61: el cupo usado se lee del id anónimo de la semana', async () => {
+    const { opciones } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ id_anonimo_semana: 'x' }],
+    }));
+    expect(await new RepositorioPropuestasPostgrest(opciones).cupoPropuestaUsado('x')).toBe(true);
   });
 });

@@ -937,6 +937,125 @@ export interface RepositorioPanel {
   fijarPublicarEnIngles(municipalidadId: string, valor: boolean): Promise<void>;
 }
 
+/** Estados de una propuesta de punto (005/data-model.md). */
+export type EstadoPropuesta =
+  'reservada' | 'en_revision' | 'aprobada' | 'ajustada' | 'fusionada' | 'rechazada' | 'vencida';
+export type EstadoDecisionPropuesta = 'aprobada' | 'ajustada' | 'fusionada' | 'rechazada';
+
+/** Una propuesta como la ve el panel. Sin el hash del código ni el del secreto de subida. */
+export interface PropuestaPanel {
+  readonly id: string;
+  readonly obraId: string;
+  readonly municipalidadId: string;
+  readonly estado: EstadoPropuesta;
+  readonly lat: number | null;
+  readonly lng: number | null;
+  readonly rumbo: number | null;
+  readonly rumboOrigen: 'brujula' | 'mapa';
+  readonly inclinacion: number | null;
+  readonly motivoVecino: string | null;
+  readonly capturadaEn: Date;
+  readonly objeto: string | null;
+  readonly duplicadoPuntoId: string | null;
+  readonly duplicadoPuntoNombre: string | null;
+  readonly duplicadoPropuestaId: string | null;
+  readonly areaRevisar: boolean;
+  readonly areaNoCumple: 'dentro' | 'lejos' | null;
+  readonly motivoRechazo: string | null;
+  readonly puntoId: string | null;
+  readonly ajustada: boolean;
+  readonly decididaPor: string | null;
+  readonly decididaEn: Date | null;
+  readonly archivadaEn: Date | null;
+  readonly creadaEn: Date;
+  /** Valores vigentes de la municipalidad de la obra. */
+  readonly atrasadaDias: number;
+  readonly notaRechazoMax: number;
+}
+
+/** Punto nuevo que sale de aprobar una propuesta (D-64). Entra siempre como `activo`. */
+export interface NuevoPuntoDePropuesta {
+  readonly id: string;
+  readonly obraId: string;
+  readonly codigo: string;
+  readonly nombrePublico: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly radioM: number;
+  readonly rumboRef: number;
+  readonly inclinacionRef: number;
+}
+
+export interface DecisionPropuesta {
+  readonly estado: EstadoDecisionPropuesta;
+  readonly decididaEn: Date;
+  /** Punto creado o punto de la fusión; obligatorio salvo al rechazar. */
+  readonly puntoId?: string;
+  /** Solo al ajustar: lo corregido. */
+  readonly ajuste?: { readonly lat: number; readonly lng: number; readonly rumbo: number };
+  readonly motivoRechazo?: string;
+  readonly notaInterna?: string | null;
+}
+
+export interface MaximoPuntos {
+  readonly maximo: number;
+  readonly activos: number;
+}
+
+export type ResultadoAltaPunto = 'creado' | 'obra_en_maximo';
+export type ResultadoEstadoPunto = 'ok' | 'obra_en_maximo' | 'no_encontrado';
+export type ResultadoCambioMaximo = 'ok' | 'maximo_bajo_activos' | 'fuera_de_rango';
+
+/** Lo único que la consulta por código devuelve (FR-010, FR-025). Nunca foto, motivo ni ubicación. */
+export interface EstadoPropuestaPorCodigo {
+  readonly codigoHash: string;
+  readonly estado: EstadoPropuesta;
+  readonly motivoRechazo: string | null;
+  readonly puntoId: string | null;
+  readonly archivada: boolean;
+}
+
+/**
+ * Propuestas de puntos de foto, puntos y máximo (005). Aparte de `RepositorioPanel` para no
+ * obligar a quien ya lo implementa; los adaptadores de panel implementan las dos. Las decisiones
+ * corren con la credencial del funcionario (D-64); el cupo y la consulta por código, como servicio.
+ */
+export interface RepositorioPropuestasPanel {
+  /** Propuestas `en_revision` de la obra, de la más antigua a la más nueva. */
+  colaPropuestas(municipalidadId: string, obraId: string): Promise<readonly PropuestaPanel[]>;
+  propuestaParaDecidir(
+    municipalidadId: string,
+    propuestaId: string,
+  ): Promise<PropuestaPanel | null>;
+  /** Crea un punto `activo`. `obra_en_maximo` si el disparador del máximo lo rechaza. */
+  crearPunto(actor: ActorPanel, punto: NuevoPuntoDePropuesta): Promise<ResultadoAltaPunto>;
+  /** Decide solo si sigue `en_revision`; `false` si otra persona llegó antes. */
+  decidirPropuesta(
+    actor: ActorPanel,
+    propuestaId: string,
+    decision: DecisionPropuesta,
+  ): Promise<boolean>;
+  /** Desactivar (`inactivo`) o reactivar (`activo`) un punto (D-65). */
+  cambiarEstadoPunto(
+    actor: ActorPanel,
+    puntoId: string,
+    estado: 'activo' | 'inactivo',
+  ): Promise<ResultadoEstadoPunto>;
+  maximoPuntos(municipalidadId: string, obraId: string): Promise<MaximoPuntos | null>;
+  cambiarMaximoPuntos(
+    actor: ActorPanel,
+    municipalidadId: string,
+    obraId: string,
+    valor: number,
+  ): Promise<ResultadoCambioMaximo>;
+  /** Si el id anónimo de la semana ya usó su cupo (D-61). */
+  cupoPropuestaUsado(idAnonimoSemana: string): Promise<boolean>;
+  /** Estado de hasta 20 códigos por su hash; los desconocidos no aparecen (D-62). */
+  estadoPropuestasPorCodigo(
+    codigosHash: readonly string[],
+  ): Promise<readonly EstadoPropuestaPorCodigo[]>;
+}
+
 export interface OrigenSesion {
   readonly ip?: string;
   readonly navegador?: string;

@@ -1,4 +1,14 @@
 import type {
+  ActorPanel as ActorPanelPropuestas,
+  DecisionPropuesta,
+  EstadoPropuestaPorCodigo,
+  MaximoPuntos,
+  NuevoPuntoDePropuesta,
+  PropuestaPanel,
+  RepositorioPropuestasPanel,
+  ResultadoAltaPunto,
+  ResultadoCambioMaximo,
+  ResultadoEstadoPunto,
   ActividadPanel,
   ActorPanel,
   CambioRol,
@@ -1960,4 +1970,276 @@ function columnasDeCambios(c: CambiosRespuestaPanel): Record<string, unknown> {
     ...(c.citaFragmento !== undefined && { cita_fragmento: c.citaFragmento }),
     ...(c.capturaId !== undefined && { captura_id: c.capturaId }),
   };
+}
+
+const COLUMNAS_PROPUESTA =
+  'id,obra_id,municipalidad_id,estado,lat,lng,rumbo,rumbo_origen,inclinacion,motivo_vecino,capturada_en,objeto,duplicado_punto_id,duplicado_punto_nombre,duplicado_propuesta_id,area_revisar,area_no_cumple,motivo_rechazo,punto_id,ajustada,decidida_por,decidida_en,archivada_en,creada_en,atrasada_dias,nota_rechazo_max';
+
+interface FilaPropuesta {
+  id: string;
+  obra_id: string;
+  municipalidad_id: string;
+  estado: PropuestaPanel['estado'];
+  lat: string | number | null;
+  lng: string | number | null;
+  rumbo: number | null;
+  rumbo_origen: 'brujula' | 'mapa';
+  inclinacion: number | null;
+  motivo_vecino: string | null;
+  capturada_en: string;
+  objeto: string | null;
+  duplicado_punto_id: string | null;
+  duplicado_punto_nombre: string | null;
+  duplicado_propuesta_id: string | null;
+  area_revisar: boolean;
+  area_no_cumple: 'dentro' | 'lejos' | null;
+  motivo_rechazo: string | null;
+  punto_id: string | null;
+  ajustada: boolean;
+  decidida_por: string | null;
+  decidida_en: string | null;
+  archivada_en: string | null;
+  creada_en: string;
+  atrasada_dias: number;
+  nota_rechazo_max: number;
+}
+
+function aPropuesta(f: FilaPropuesta): PropuestaPanel {
+  return {
+    id: f.id,
+    obraId: f.obra_id,
+    municipalidadId: f.municipalidad_id,
+    estado: f.estado,
+    lat: f.lat === null ? null : Number(f.lat),
+    lng: f.lng === null ? null : Number(f.lng),
+    rumbo: f.rumbo,
+    rumboOrigen: f.rumbo_origen,
+    inclinacion: f.inclinacion,
+    motivoVecino: f.motivo_vecino,
+    capturadaEn: new Date(f.capturada_en),
+    objeto: f.objeto,
+    duplicadoPuntoId: f.duplicado_punto_id,
+    duplicadoPuntoNombre: f.duplicado_punto_nombre,
+    duplicadoPropuestaId: f.duplicado_propuesta_id,
+    areaRevisar: Boolean(f.area_revisar),
+    areaNoCumple: f.area_no_cumple,
+    motivoRechazo: f.motivo_rechazo,
+    puntoId: f.punto_id,
+    ajustada: Boolean(f.ajustada),
+    decididaPor: f.decidida_por,
+    decididaEn: f.decidida_en ? new Date(f.decidida_en) : null,
+    archivadaEn: f.archivada_en ? new Date(f.archivada_en) : null,
+    creadaEn: new Date(f.creada_en),
+    atrasadaDias: Number(f.atrasada_dias),
+    notaRechazoMax: Number(f.nota_rechazo_max),
+  };
+}
+
+const CHECK_VIOLATION = '23514';
+
+/**
+ * Propuestas, puntos y máximo sobre PostgREST (005). Las decisiones, los puntos y el máximo van
+ * con la credencial del funcionario (D-64); la cola, el cupo y la consulta por código, como
+ * servicio. Los disparadores de la base hacen cumplir el máximo y las transiciones.
+ */
+export class RepositorioPropuestasPostgrest implements RepositorioPropuestasPanel {
+  readonly #cliente: ClientePostgrest;
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+  async #pedir(
+    metodo: string,
+    tabla: string,
+    filtros: Record<string, string>,
+    cuerpo?: unknown,
+    prefer?: string,
+    actorId?: string,
+  ) {
+    return this.#cliente.pedir(
+      metodo,
+      tabla,
+      new URLSearchParams(filtros),
+      cuerpo,
+      prefer,
+      actorId,
+    );
+  }
+  async colaPropuestas(municipalidadId: string, obraId: string) {
+    const r = await this.#pedir('GET', 'v_panel_propuestas', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      obra_id: 'eq.' + obraId,
+      estado: 'eq.en_revision',
+      select: COLUMNAS_PROPUESTA,
+      order: 'creada_en.asc',
+    });
+    if (!r.ok) throw new ErrorDatos('cola de propuestas', codigoError(r.cuerpo));
+    return filas<FilaPropuesta>(r.cuerpo).map(aPropuesta);
+  }
+  async propuestaParaDecidir(municipalidadId: string, propuestaId: string) {
+    const r = await this.#pedir('GET', 'v_panel_propuestas', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      id: 'eq.' + propuestaId,
+      select: COLUMNAS_PROPUESTA,
+    });
+    if (!r.ok) throw new ErrorDatos('propuesta', codigoError(r.cuerpo));
+    const f = filas<FilaPropuesta>(r.cuerpo)[0];
+    return f ? aPropuesta(f) : null;
+  }
+  async crearPunto(
+    actor: ActorPanelPropuestas,
+    punto: NuevoPuntoDePropuesta,
+  ): Promise<ResultadoAltaPunto> {
+    const r = await this.#pedir(
+      'POST',
+      'puntos_foto',
+      {},
+      {
+        id: punto.id,
+        obra_id: punto.obraId,
+        codigo: punto.codigo,
+        nombre_publico: punto.nombrePublico,
+        lat: punto.lat,
+        lng: punto.lng,
+        radio_m: punto.radioM,
+        rumbo_ref: punto.rumboRef,
+        inclinacion_ref: punto.inclinacionRef,
+        estado: 'activo',
+      },
+      'return=minimal',
+      actor.funcionarioId,
+    );
+    if (r.ok) return 'creado';
+    if (codigoError(r.cuerpo) === CHECK_VIOLATION) return 'obra_en_maximo';
+    throw new ErrorDatos('alta de punto', codigoError(r.cuerpo));
+  }
+  async decidirPropuesta(actor: ActorPanelPropuestas, propuestaId: string, d: DecisionPropuesta) {
+    const r = await this.#pedir(
+      'PATCH',
+      'propuestas_punto',
+      { id: 'eq.' + propuestaId, estado: 'eq.en_revision', select: 'id' },
+      {
+        estado: d.estado,
+        punto_id: d.puntoId ?? null,
+        ajustada: d.estado === 'ajustada',
+        ...(d.ajuste && { lat: d.ajuste.lat, lng: d.ajuste.lng, rumbo: d.ajuste.rumbo }),
+        motivo_rechazo: d.motivoRechazo ?? null,
+        nota_interna: d.notaInterna ?? null,
+        decidida_por: actor.funcionarioId,
+        decidida_en: d.decididaEn.toISOString(),
+      },
+      'return=representation',
+      actor.funcionarioId,
+    );
+    if (!r.ok) throw new ErrorDatos('decisión de propuesta', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
+  }
+  async cambiarEstadoPunto(
+    actor: ActorPanelPropuestas,
+    puntoId: string,
+    estado: 'activo' | 'inactivo',
+  ): Promise<ResultadoEstadoPunto> {
+    const r = await this.#pedir(
+      'PATCH',
+      'puntos_foto',
+      { id: 'eq.' + puntoId, select: 'id' },
+      { estado },
+      'return=representation',
+      actor.funcionarioId,
+    );
+    if (!r.ok) {
+      if (codigoError(r.cuerpo) === CHECK_VIOLATION) return 'obra_en_maximo';
+      throw new ErrorDatos('estado del punto', codigoError(r.cuerpo));
+    }
+    return filas(r.cuerpo).length === 1 ? 'ok' : 'no_encontrado';
+  }
+  async maximoPuntos(municipalidadId: string, obraId: string): Promise<MaximoPuntos | null> {
+    const obra = await this.#pedir('GET', 'v_panel_obras', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      id: 'eq.' + obraId,
+      select: 'id',
+    });
+    if (!obra.ok) throw new ErrorDatos('obra', codigoError(obra.cuerpo));
+    if (filas(obra.cuerpo).length === 0) return null;
+    return this.#maximoYActivos(municipalidadId, obraId);
+  }
+  async #maximoYActivos(municipalidadId: string, obraId: string): Promise<MaximoPuntos> {
+    const v = await this.#cliente.pedir('POST', 'rpc/parametro_vigente', new URLSearchParams(), {
+      p_clave: 'obra.puntos_max_activos',
+      p_municipalidad: municipalidadId,
+      p_obra: obraId,
+    });
+    if (!v.ok) throw new ErrorDatos('máximo de puntos', codigoError(v.cuerpo));
+    const activos = await this.#pedir('GET', 'puntos_foto', {
+      obra_id: 'eq.' + obraId,
+      estado: 'eq.activo',
+      select: 'id',
+    });
+    if (!activos.ok) throw new ErrorDatos('puntos activos', codigoError(activos.cuerpo));
+    return { maximo: Number(v.cuerpo), activos: filas(activos.cuerpo).length };
+  }
+  async cambiarMaximoPuntos(
+    actor: ActorPanelPropuestas,
+    municipalidadId: string,
+    obraId: string,
+    valor: number,
+  ): Promise<ResultadoCambioMaximo> {
+    const r = await this.#pedir(
+      'POST',
+      'valores_parametro',
+      { on_conflict: 'nivel,obra_id,clave' },
+      {
+        nivel: 'obra',
+        municipalidad_id: municipalidadId,
+        obra_id: obraId,
+        clave: 'obra.puntos_max_activos',
+        valor,
+        cambiado_por: actor.funcionarioId,
+        cambiado_en: new Date().toISOString(),
+      },
+      'resolution=merge-duplicates,return=minimal',
+      actor.funcionarioId,
+    );
+    if (r.ok) return 'ok';
+    if (codigoError(r.cuerpo) !== CHECK_VIOLATION)
+      throw new ErrorDatos('máximo de puntos', codigoError(r.cuerpo));
+    const mensaje =
+      r.cuerpo && typeof r.cuerpo === 'object' && 'message' in r.cuerpo
+        ? String((r.cuerpo as { message?: unknown }).message)
+        : '';
+    return mensaje.includes('menor que los puntos activos')
+      ? 'maximo_bajo_activos'
+      : 'fuera_de_rango';
+  }
+  async cupoPropuestaUsado(idAnonimoSemana: string): Promise<boolean> {
+    const r = await this.#pedir('GET', 'cupos_propuesta', {
+      id_anonimo_semana: 'eq.' + idAnonimoSemana,
+      select: 'id_anonimo_semana',
+    });
+    if (!r.ok) throw new ErrorDatos('cupo de propuesta', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length > 0;
+  }
+  async estadoPropuestasPorCodigo(
+    codigosHash: readonly string[],
+  ): Promise<readonly EstadoPropuestaPorCodigo[]> {
+    const pedidos = codigosHash.slice(0, 20);
+    if (pedidos.length === 0) return [];
+    const r = await this.#pedir('GET', 'propuestas_punto', {
+      codigo_hash: `in.(${pedidos.join(',')})`,
+      select: 'codigo_hash,estado,motivo_rechazo,punto_id,archivada_en',
+    });
+    if (!r.ok) throw new ErrorDatos('estado por código', codigoError(r.cuerpo));
+    return filas<{
+      codigo_hash: string;
+      estado: EstadoPropuestaPorCodigo['estado'];
+      motivo_rechazo: string | null;
+      punto_id: string | null;
+      archivada_en: string | null;
+    }>(r.cuerpo).map((f) => ({
+      codigoHash: f.codigo_hash,
+      estado: f.estado,
+      motivoRechazo: f.motivo_rechazo,
+      puntoId: f.punto_id,
+      archivada: f.archivada_en !== null,
+    }));
+  }
 }

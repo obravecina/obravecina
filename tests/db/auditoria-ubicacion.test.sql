@@ -1,6 +1,8 @@
 -- T065: auditoría de privacidad SC-006 y FR-004. Ninguna tabla del esquema de aplicación
 -- guarda coordenadas del vecino. Las únicas columnas de latitud y longitud son
--- `puntos_foto.lat` y `puntos_foto.lng`, que pertenecen al punto fijo.
+-- `puntos_foto.lat` y `puntos_foto.lng`, que pertenecen al punto fijo, y `propuestas_punto.lat` y
+-- `propuestas_punto.lng`: el lugar que se propone (no donde estaba la vecina), que el cron anula al
+-- archivar (005 D-69; principio I).
 begin;
 select plan(2);
 
@@ -13,7 +15,7 @@ select is(
     where c.table_schema = 'public'
       and t.table_type = 'BASE TABLE'
       and c.column_name ~* '(lat|lng|lon|ubicacion$|^ubicacion_(?!imprecisa)|geo|coord|posicion|precision|gps|accuracy)'
-      and not (c.table_name = 'puntos_foto' and c.column_name in ('lat', 'lng'))),
+      and not (c.table_name in ('puntos_foto', 'propuestas_punto') and c.column_name in ('lat', 'lng'))),
   '',
   'SC-006: ninguna tabla guarda coordenadas del vecino');
 

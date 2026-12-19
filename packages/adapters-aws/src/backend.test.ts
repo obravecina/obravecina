@@ -3,6 +3,7 @@ import {
   ErrorDatos,
   ProveedorClavesAmplify,
   RepositorioCapturasAmplify,
+  RepositorioPropuestasAmplify,
   RepositorioPuntosAmplify,
   opcionesBackendDesdeEntorno,
   type OpcionesBackendAmplify,
@@ -254,5 +255,121 @@ describe('ProveedorClavesAmplify', () => {
 describe('opcionesBackendDesdeEntorno', () => {
   it('sin AMPLIFY_BACKEND_URL, el error nombra la variable', () => {
     expect(() => opcionesBackendDesdeEntorno({})).toThrow('AMPLIFY_BACKEND_URL');
+  });
+});
+
+describe('RepositorioPropuestasAmplify', () => {
+  // El cliente lee el vencimiento del JWT: se arma uno con la forma correcta y sin firma real.
+  const parte = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const jwt = `${parte({ alg: 'none', typ: 'JWT' })}.${parte({ sub: 'func-moderacion', role: 'authenticated', exp: 4_102_444_800 })}.firma`;
+  const actor = { funcionarioId: 'func-moderacion', credencial: jwt };
+  const decision = {
+    estado: 'rechazada' as const,
+    decididaEn: new Date('2026-12-19T10:00:00Z'),
+    motivoRechazo: 'otro',
+  };
+  const conClave = (o: OpcionesBackendAmplify): OpcionesBackendAmplify => ({
+    ...o,
+    clavePublicable: 'clave-publicable',
+  });
+
+  it('FR-006: decide con la credencial del funcionario y solo desde en_revision', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [{ id: 'x' }] }));
+    const ok = await new RepositorioPropuestasAmplify(conClave(opciones)).decidirPropuesta(
+      actor,
+      'p1',
+      decision,
+    );
+    expect(ok).toBe(true);
+    const [p] = pedidos;
+    expect(p?.metodo).toBe('PATCH');
+    expect(p?.url.pathname).toBe('/rest/propuestas_punto');
+    expect(p?.url.searchParams.get('estado')).toBe('eq.en_revision');
+    expect(p?.cabeceras.get('authorization')).toBe(`Bearer ${jwt}`);
+    expect(p?.cuerpo).toMatchObject({ estado: 'rechazada', decidida_por: 'func-moderacion' });
+  });
+
+  it('FR-006: sin credencial del funcionario no decide', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    await expect(
+      new RepositorioPropuestasAmplify(conClave(opciones)).decidirPropuesta(
+        { funcionarioId: 'f' },
+        'p1',
+        decision,
+      ),
+    ).rejects.toBeInstanceOf(ErrorDatos);
+  });
+
+  it('FR-012: el disparador del máximo se traduce a obra_en_maximo', async () => {
+    const { opciones } = transporteFalso(() => ({
+      estado: 400,
+      cuerpo: { code: '23514', message: 'máximo' },
+    }));
+    const repo = new RepositorioPropuestasAmplify(conClave(opciones));
+    expect(await repo.cambiarEstadoPunto(actor, 'a', 'activo')).toBe('obra_en_maximo');
+    const punto = {
+      id: 'a',
+      obraId: 'o',
+      codigo: 'PRB2345A',
+      nombrePublico: 'Punto',
+      lat: -12.05,
+      lng: -77.04,
+      radioM: 25,
+      rumboRef: 90,
+      inclinacionRef: 0,
+    };
+    expect(await repo.crearPunto(actor, punto)).toBe('obra_en_maximo');
+  });
+
+  it('FR-026: distingue máximo bajo los activos de un valor fuera de rango', async () => {
+    const bajo = transporteFalso(() => ({
+      estado: 400,
+      cuerpo: { code: '23514', message: 'el máximo no puede ser menor que los puntos activos (4)' },
+    }));
+    const rango = transporteFalso(() => ({
+      estado: 400,
+      cuerpo: { code: '23514', message: 'valor fuera del rango' },
+    }));
+    expect(
+      await new RepositorioPropuestasAmplify(conClave(bajo.opciones)).cambiarMaximoPuntos(
+        actor,
+        'm',
+        'o',
+        2,
+      ),
+    ).toBe('maximo_bajo_activos');
+    expect(
+      await new RepositorioPropuestasAmplify(conClave(rango.opciones)).cambiarMaximoPuntos(
+        actor,
+        'm',
+        'o',
+        99,
+      ),
+    ).toBe('fuera_de_rango');
+  });
+
+  it('D-62: la consulta por código usa solo hashes y devuelve solo el estado', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [
+        {
+          codigo_hash: 'h1',
+          estado: 'aprobada',
+          motivo_rechazo: null,
+          punto_id: 'pt',
+          archivada_en: '2027-03-01T00:00:00Z',
+        },
+      ],
+    }));
+    const r = await new RepositorioPropuestasAmplify(opciones).estadoPropuestasPorCodigo(['h1']);
+    expect(r).toEqual([
+      { codigoHash: 'h1', estado: 'aprobada', motivoRechazo: null, puntoId: 'pt', archivada: true },
+    ]);
+    expect(pedidos[0]?.url.searchParams.get('select')).not.toMatch(/lat|lng|motivo_vecino|objeto/);
+  });
+
+  it('D-61: el cupo usado se lee del id anónimo de la semana', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(await new RepositorioPropuestasAmplify(opciones).cupoPropuestaUsado('x')).toBe(false);
   });
 });

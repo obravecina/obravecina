@@ -11,3 +11,5 @@ export * from './grupos-coordinados.js';
 export * from './panel-roles.js';
 export * from './motivos-rechazo.js';
 export * from './respuestas.js';
+export * from './motivos-rechazo-propuesta.js';
+export * from './codigo-propuesta.js';

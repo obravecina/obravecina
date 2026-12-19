@@ -17,12 +17,12 @@ select columns_are('public', 'capturas', ARRAY[
   'ubicacion_imprecisa', 'enviada_desde_cola', 'id_anonimo_dia', 'estado', 'objeto',
   'zonas_auto', 'zonas_vecino', 'version_detectores_tel', 'placas_bajo_meta',
   'zonas_servidor', 'corregida_en_servidor', 'version_detectores_srv', 'revisada_en',
-  'motivo_rechazo', 'nota_interna', 'moderada_por', 'moderada_en'],
+  'motivo_rechazo', 'nota_interna', 'moderada_por', 'moderada_en', 'origen', 'propuesta_id'],
   'FR-004: capturas tiene solo las columnas de data-model.md');
 select table_privs_are('public', 'capturas', 'anon', ARRAY[]::text[],
   'anon no tiene privilegios en capturas');
-select table_privs_are('public', 'capturas', 'authenticated', ARRAY['SELECT']::text[],
-  'authenticated solo tiene privilegio SELECT a nivel tabla en capturas (UPDATE por columna + RLS)');
+select table_privs_are('public', 'capturas', 'authenticated', ARRAY['INSERT', 'SELECT']::text[],
+  'authenticated solo tiene INSERT y SELECT a nivel tabla en capturas (UPDATE por columna + RLS)');
 select fk_ok('public', 'puntos_foto', 'foto_referencia_id', 'public', 'capturas', 'id',
   'la foto de referencia de un punto es una captura');
 select has_index('public', 'puntos_foto', 'puntos_foto_foto_referencia_idx',

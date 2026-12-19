@@ -487,6 +487,22 @@ export const en: Catalogo = {
       aviso_por_vencer_dias:
         'Days before deletion when a photo is flagged as expiring soon in the queue.',
     },
+    propuesta: {
+      distancia_max_m: 'Maximum distance, in meters, between the proposed spot and the work edge.',
+      duplicado_distancia_m: 'Meters under which a proposal is flagged as a possible duplicate.',
+      duplicado_rumbo_grados:
+        'Heading difference, in degrees, under which a proposal is flagged as a possible duplicate.',
+      por_telefono_obra_semana: 'Proposals a phone can send per work and week.',
+      motivo_max_caracteres:
+        'Maximum length of the reason the neighbor writes, in characters. Can only go down.',
+      atrasada_dias: 'Days in review before a proposal is flagged as overdue.',
+      cupo_retencion_semanas: 'Weeks the weekly proposal quota is kept. Can only go down.',
+      codigo_consulta_dias:
+        'Days a decided proposal code keeps showing its status. Can only go down.',
+    },
+    obra: {
+      puntos_max_activos: 'Maximum active photo points in the work.',
+    },
     demo: {
       reinicio_horas: 'Hours between each automatic reset of the demo municipality.',
     },
