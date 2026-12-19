@@ -55,6 +55,8 @@ import { registrarRutasCasosPanel } from './panel.casos.js';
 import { registrarRutasFrecuentesPanel } from './panel.preguntas-frecuentes.js';
 import { registrarRutasPropuestasPanel } from './panel.propuestas.js';
 import { esUuid } from './validacion.js';
+import { regenerarInstantanea } from '../../publica/regenerar.js';
+import { borrarObjetosReducidos, reducirFoto } from '../../publica/reducir.js';
 
 const DIA_MS = 86_400_000;
 
@@ -380,8 +382,14 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       resultado !== undefined &&
       puedePublicarResultado(resultado.base) &&
       !resultado.pocasOpiniones;
+    // 007: la obra tiene página pública solo si no está inactiva (D-105); de ahí sale el código de inserción.
+    const cuiPublico = await opciones.paginaPublica
+      ?.entradaInstantanea(obraId)
+      .then((entrada) => entrada?.obra.cui)
+      .catch(() => undefined);
     const vista: VistaObra = {
       obra: info.obra,
+      ...(cuiPublico && { cuiPublico }),
       base: resultado?.base ?? 0,
       pocasOpiniones: !visible,
       promedio: visible ? resultado.promedio : null,
@@ -537,7 +545,81 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       creada_en: ahora.toISOString(),
       anonimizar_en: anonimizarEn(ahora, actor),
     });
+    await publicarFoto(cap.obraId, capturaId, nuevoObjeto);
     return c.json({ id: capturaId, estado: 'aprobada', objeto: nuevoObjeto });
+  });
+
+  /**
+   * 007 D-94, D-96: genera las dos versiones livianas y regenera la instantánea. Cualquier fallo
+   * deja la foto aprobada y la instantánea `sucia`: el cron la reintenta y no se deshace nada.
+   */
+  async function publicarFoto(obraId: string, capturaId: string, objeto: string): Promise<void> {
+    const { almacen, paginaPublica, reducidas, reductor } = opciones;
+    if (!almacen || !paginaPublica || !reducidas || !reductor) return;
+    try {
+      await reducirFoto({ almacen, reducidas, reductor }, capturaId, objeto);
+      await regenerarInstantanea({ paginaPublica, reloj }, obraId);
+    } catch {
+      await paginaPublica.marcarSucia(obraId, reloj.ahora()).catch(() => {});
+    }
+  }
+
+  app.post('/fotos/:capturaId/retirar', async (c) => {
+    const actor = c.get('perfil');
+    const sesion = c.get('sesion');
+    if (!puedeModerar(actor.rol)) return problema(c, 403, 'prohibido', 'Forbidden');
+    const capturaId = c.req.param('capturaId');
+    if (!esUuid(capturaId)) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (c.req.header('content-type')?.split(';')[0] !== 'application/json')
+      return problema(c, 400, 'pedido_invalido', 'Bad Request');
+    const cuerpo: unknown = await c.req.json().catch(() => null);
+    const motivo =
+      cuerpo && typeof cuerpo === 'object' ? (cuerpo as Record<string, unknown>)['motivo'] : null;
+    if (typeof motivo !== 'string' || motivo.trim().length === 0)
+      return problema(c, 400, 'motivo_invalido', 'Bad Request');
+
+    const cap = await datos.capturaParaModerar(actor.municipalidadId, capturaId);
+    if (!cap) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (cap.estado !== 'aprobada') return problema(c, 409, 'ya_moderado', 'Conflict');
+    const maxMotivo = numeroVigente('panel.nota_rechazo_max_caracteres', {
+      municipalidad: cap.notaRechazoMax,
+    });
+    if (motivo.length > maxMotivo) return problema(c, 400, 'motivo_muy_largo', 'Bad Request');
+
+    const ahora = reloj.ahora();
+    const ok = await datos.retirarCaptura(actorActual(actor, sesion), capturaId, {
+      motivo,
+      municipalidadId: actor.municipalidadId,
+    });
+    if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+
+    // Primero la fila: sin ella la imagen deja de servirse aunque el objeto siga (D-95). El objeto
+    // de `aprobadas/` se conserva para la auditoría (D-08).
+    const { almacen, paginaPublica, reducidas } = opciones;
+    if (reducidas) {
+      try {
+        const version = await reducidas.deCaptura(capturaId);
+        await reducidas.borrar(capturaId);
+        if (version && almacen) await borrarObjetosReducidos(almacen, version).catch(() => {});
+      } catch {
+        // La acción del funcionario ya está hecha; la instantánea se marca sucia abajo.
+        await paginaPublica?.marcarSucia(cap.obraId, ahora).catch(() => {});
+      }
+    }
+    await datos.auditar({
+      municipalidad_id: actor.municipalidadId,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: 'foto.retirada',
+      elemento_tipo: 'foto',
+      elemento_id: capturaId,
+      motivo,
+      detalle: { obraId: cap.obraId },
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, actor),
+    });
+    if (paginaPublica) await regenerarInstantanea({ paginaPublica, reloj }, cap.obraId);
+    return c.json({ id: capturaId, estado: 'retirada' });
   });
 
   app.post('/fotos/:capturaId/rechazar', async (c) => {

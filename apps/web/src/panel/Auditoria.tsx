@@ -5,6 +5,7 @@ import type { EntradaAuditoriaWeb, ObraResumen } from './tipos.js';
 const ACCIONES_AUDITORIA = [
   ['foto.aprobada', 'panel.auditoriaVista.acciones.foto_aprobada'],
   ['foto.rechazada', 'panel.auditoriaVista.acciones.foto_rechazada'],
+  ['foto.retirada', 'panel.auditoriaVista.acciones.foto_retirada'],
   ['comentario.aprobado', 'panel.auditoriaVista.acciones.comentario_aprobado'],
   ['comentario.rechazado', 'panel.auditoriaVista.acciones.comentario_rechazado'],
   ['grupo.decidido', 'panel.auditoriaVista.acciones.grupo_decidido'],

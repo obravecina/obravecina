@@ -56,6 +56,8 @@ export interface VistaObraWeb {
     readonly cantidad: number;
     readonly dia: string;
   } | null;
+  /** CUI de la página pública de la obra, si la tiene (007). */
+  readonly cuiPublico?: string;
 }
 
 export interface FotoColaWeb {

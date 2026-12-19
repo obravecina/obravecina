@@ -671,6 +671,8 @@ export interface VistaObra {
   readonly contadores: ContadoresObra;
   readonly puntosSinFotos: readonly PuntoSinFotos[];
   readonly grupoAdvertencia: GrupoAdvertencia | null;
+  /** CUI de la página pública de la obra (007), si tiene una; con él el panel arma el código de inserción. */
+  readonly cuiPublico?: string;
 }
 
 export interface DatosObraPanel {

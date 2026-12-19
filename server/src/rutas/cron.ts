@@ -21,10 +21,15 @@ import type {
   RepositorioCasos,
   RepositorioDetectores,
   RepositorioHuellas,
+  RepositorioPaginaPublica,
   RepositorioPropuestas,
+  RepositorioReducidas,
+  ReductorImagenes,
 } from '@obravecina/ports';
 import { revisarCaptura, revisarPropuesta } from '../difuminado/revision.js';
 import { problema } from '../problema.js';
+import { regenerarInstantanea } from '../publica/regenerar.js';
+import { borrarObjetosReducidos, reducirFoto } from '../publica/reducir.js';
 
 /**
  * `POST /api/cron` (ADR 0009; research.md D-11; T027). Lo llama el workflow `cron.yml` cada
@@ -81,13 +86,67 @@ export function tareaSesionesVencidas(
   };
 }
 
-/** Reinicia la municipalidad de demostración cada `demo.reinicio_horas` (FR-026, FR-038). */
+/**
+ * Reinicia la municipalidad de demostración cada `demo.reinicio_horas` (FR-026, FR-038). Con
+ * `publica` (007 D-107), antes borra los objetos `reducidas/v-*` de la demostración: después del
+ * reinicio la base vuelve a sembrar sus claves fijas y `pnpm demo:fotos` regenera las imágenes.
+ */
 export function tareaReinicioDemostracion(
   datos: Pick<RepositorioPanel, 'reiniciarDemostracion'>,
+  publica?: {
+    readonly reducidas: Pick<RepositorioReducidas, 'clavesDeDemostracion'>;
+    readonly almacen: Pick<AlmacenFotos, 'borrar'>;
+  },
 ): TareaCron {
   return {
     nombre: 'reinicio_demostracion',
-    correr: () => datos.reiniciarDemostracion(),
+    correr: async () => {
+      if (publica) {
+        for (const version of await publica.reducidas.clavesDeDemostracion()) {
+          // Un objeto que no se pueda borrar no frena el reinicio: queda huérfano, sin fila que lo sirva.
+          await borrarObjetosReducidos(publica.almacen, version).catch(() => {});
+        }
+      }
+      return datos.reiniciarDemostracion();
+    },
+  };
+}
+
+/**
+ * Genera las versiones livianas que faltan de fotos aprobadas antes de la 007 (D-96, FR-018), de a
+ * `publica.reducidas_por_corrida` por ventana, y regenera la instantánea de cada obra tocada una
+ * sola vez. Es idempotente: sin pendientes devuelve 0. Una foto cuyo objeto falta o cuyo
+ * reductor falla no frena a las demás.
+ */
+export function tareaReducidas(deps: {
+  readonly reducidas: RepositorioReducidas;
+  readonly paginaPublica: RepositorioPaginaPublica;
+  readonly almacen: AlmacenFotos;
+  readonly reductor: ReductorImagenes;
+  readonly reloj: Reloj;
+}): TareaCron {
+  return {
+    nombre: 'reducidas',
+    correr: async () => {
+      const pendientes = await deps.reducidas.aprobadasSinReducida(
+        numeroVigente('publica.reducidas_por_corrida'),
+      );
+      const obras = new Set<string>();
+      let procesadas = 0;
+      for (const { capturaId, objeto } of pendientes) {
+        try {
+          const r = await reducirFoto(deps, capturaId, objeto);
+          if (r.estado !== 'creada') continue;
+          procesadas++;
+          const obraId = await deps.paginaPublica.obraDeCaptura(capturaId);
+          if (obraId) obras.add(obraId);
+        } catch {
+          // La siguiente corrida la reintenta.
+        }
+      }
+      for (const obraId of obras) await regenerarInstantanea(deps, obraId);
+      return procesadas;
+    },
   };
 }
 

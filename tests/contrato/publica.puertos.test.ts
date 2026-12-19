@@ -1,6 +1,7 @@
 import {
   RelojFijo,
   RepositorioPaginaPublicaEnMemoria,
+  RepositorioReducidasEnMemoria,
 } from '../../packages/adapters-local/src/index.js';
 import type {
   EntradaInstantanea,
@@ -9,6 +10,7 @@ import type {
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { DependenciasV1 } from '../../server/src/rutas/v1/dependencias.js';
 import { regenerarInstantanea } from '../../server/src/publica/regenerar.js';
+import { crearRutasPublica } from '../../server/src/rutas/v1/publica.js';
 
 /**
  * 007 T018, D-93, FR-008: la página pública solo toca la instantánea. La ruta pública llama
@@ -91,8 +93,35 @@ describe('D-93, FR-008: puertos de la página pública', () => {
     >();
   });
 
-  // Se activa con la ruta pública (T036): solo `leer`, y `entradaInstantanea`/`guardar` al regenerar.
-  it.todo(
-    'D-93, FR-008: GET /publica/obras/{cui} solo llama leer (y entradaInstantanea/guardar si regenera)',
-  );
+  it('D-93, FR-008: GET /publica/obras/{cui} solo llama leer (y entradaInstantanea/guardar si regenera)', async () => {
+    const { repo, llamados } = doble();
+    // Una instantánea ya guardada: la ruta solo la lee.
+    await regenerarInstantanea(
+      { paginaPublica: repo, reloj: new RelojFijo(new Date('2026-12-19T15:00:00Z')) },
+      OBRA,
+    );
+    llamados.length = 0;
+    // Un centinela: si la ruta toca cualquier otra dependencia de la API, la prueba falla.
+    const permitidas = new Set(['paginaPublica', 'reducidas', 'almacen']);
+    const dependencias = new Proxy(
+      { paginaPublica: repo, reducidas: new RepositorioReducidasEnMemoria(), almacen: undefined },
+      {
+        get(destino, propiedad) {
+          if (typeof propiedad === 'string' && !permitidas.has(propiedad))
+            throw new Error(`La ruta pública tocó la dependencia ${propiedad}`);
+          return Reflect.get(destino, propiedad);
+        },
+      },
+    ) as unknown as DependenciasV1;
+    const app = crearRutasPublica(dependencias);
+
+    expect((await app.request('/obras/DEMO-0001?lang=es')).status).toBe(200);
+    expect((await app.request('/obras/DEMO-0001/puntos/K7MPQ2RX/cuadros')).status).toBe(404);
+    expect((await app.request('/obras/NO-EXISTE?lang=en')).status).toBe(404);
+    const permitidos = new Set(['leer', 'entradaInstantanea', 'guardar']);
+    expect(llamados.length).toBeGreaterThan(0);
+    expect(llamados.filter((m) => !permitidos.has(m))).toEqual([]);
+    // Sin cambios en la obra no se regenera nada: solo `leer`.
+    expect(new Set(llamados)).toEqual(new Set(['leer']));
+  });
 });

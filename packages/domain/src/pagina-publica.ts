@@ -174,17 +174,30 @@ const SIN_RESULTADO: ResultadoPublico = {
   temasTop: null,
 };
 
+/** Más reciente primero; a igual fecha, por clave para que el orden no dependa de la entrada. */
+function masRecienteDespues(a: CuadroPublico, b: CuadroPublico): number {
+  const dif = Date.parse(b.capturadaEn) - Date.parse(a.capturadaEn);
+  if (dif !== 0) return dif;
+  return a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0;
+}
+
 /**
- * Arma la instantánea de la página pública. Base de la fase 2: obra, ficha con `datosAl` y puntos
- * con su estado. Los cuadros, resultados, respuestas y metas se suman en las historias (T030, T050).
+ * Arma la instantánea de la página pública. Hoy: obra, ficha con `datosAl`, puntos y sus cuadros
+ * (T030). Los resultados, respuestas y metas se suman en las historias siguientes (T050).
  */
 export function armarInstantanea(
   entrada: EntradaInstantanea,
   ahora: Date,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- lo usan T030 y T050 (regla de 10, racha)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- lo usa T050 (regla de 10, racha)
   _parametros: ParametrosInstantanea,
 ): InstantaneaPublica {
   const ficha = entrada.ficha;
+  const cuadrosPorPunto = new Map<string, CuadroPublico[]>();
+  for (const f of entrada.fotos) {
+    const lista = cuadrosPorPunto.get(f.puntoId) ?? [];
+    lista.push({ clave: f.clave, capturadaEn: f.capturadaEn.toISOString() });
+    cuadrosPorPunto.set(f.puntoId, lista);
+  }
   return {
     obra: {
       cui: entrada.obra.cui,
@@ -200,11 +213,66 @@ export function armarInstantanea(
       nombre: p.nombre,
       estado: p.estado,
       resultado: SIN_RESULTADO,
-      cuadros: [],
+      cuadros: [...(cuadrosPorPunto.get(p.id) ?? [])].sort(masRecienteDespues),
     })),
     respuestas: [],
     preguntasFrecuentes: [],
     metas: [],
     generadaEn: ahora.toISOString(),
+  };
+}
+
+/** Cuadros de un punto de la instantánea, o `undefined` si el código no es de la obra. */
+export function cuadrosDePunto(
+  inst: InstantaneaPublica,
+  codigo: string,
+): readonly CuadroPublico[] | undefined {
+  return inst.puntos.find((p) => p.codigo === codigo)?.cuadros;
+}
+
+export type IdiomaPublico = 'es' | 'en';
+
+export interface PuntoVistaPublica {
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly estado: EstadoPuntoPublico;
+  readonly resultado: ResultadoPublico;
+  /** Cuántos cuadros tiene el punto en total (los pide aparte al abrirlo, D-99). */
+  readonly total: number;
+  /** El cuadro más reciente, o `null` si el punto no tiene fotos. */
+  readonly ultimo: CuadroPublico | null;
+}
+
+export interface VistaPublica {
+  readonly obra: InstantaneaPublica['obra'];
+  readonly ficha: FichaPublica | null;
+  readonly resultado: ResultadoPublico;
+  readonly puntos: readonly PuntoVistaPublica[];
+  readonly generadaEn: string;
+}
+
+/**
+ * Lo que devuelve `GET /publica/obras/{cui}` (D-99, D-106): la instantánea sin los cuadros salvo el
+ * último de cada punto. El idioma se aplicará a los textos de respuestas, preguntas y metas en
+ * la historia 2 (T050); por ahora la vista base no tiene texto que traducir.
+ */
+export function vistaPublica(
+  inst: InstantaneaPublica,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- lo usa T050 (textos en dos idiomas)
+  _lang: IdiomaPublico,
+): VistaPublica {
+  return {
+    obra: inst.obra,
+    ficha: inst.ficha,
+    resultado: inst.resultado,
+    puntos: inst.puntos.map((p) => ({
+      codigo: p.codigo,
+      nombre: p.nombre,
+      estado: p.estado,
+      resultado: p.resultado,
+      total: p.cuadros.length,
+      ultimo: p.cuadros[0] ?? null,
+    })),
+    generadaEn: inst.generadaEn,
   };
 }
