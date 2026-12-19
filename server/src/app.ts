@@ -118,31 +118,37 @@ export function crearApp(opciones: OpcionesApp = {}) {
 }
 
 /**
- * Busca y lee un archivo HTML compilado de la web (`index.html` de la SPA, `insertar.html` del
- * marco). Prioriza `static/` respecto a `process.cwd()` (en Lambda, `.amplify/compute/default/static/`),
- * y recurre a rutas relativas a `baseUrl` para ejecuciones locales o desde el monorepo.
+ * Lee el primer archivo que exista de la lista. Las rutas de cada archivo van escritas completas y
+ * sin plantillas: el trazador de dependencias de `adapter-nodejs` trata una ruta con partes
+ * variables como un patrón y recorre `static/assets/` del frontend, que no puede analizar.
  */
-function leerHtmlCompilado(nombre: string, baseUrl: string, cwd: string): string | undefined {
-  const candidatas = [
-    resolve(cwd, 'static', nombre),
-    fileURLToPath(new URL(`../../../static/${nombre}`, baseUrl)),
-    fileURLToPath(new URL(`../../apps/web/dist/${nombre}`, baseUrl)),
-    fileURLToPath(new URL(`../../../../../static/${nombre}`, baseUrl)),
-  ];
-  for (const ruta of candidatas) {
-    if (existsSync(ruta)) return readFileSync(ruta, 'utf8');
-  }
-  return undefined;
+function primeroQueExista(candidatas: readonly string[]): string | undefined {
+  const ruta = candidatas.find((c) => existsSync(c));
+  return ruta === undefined ? undefined : readFileSync(ruta, 'utf8');
 }
 
-/** `index.html` compilado de la SPA. */
+/**
+ * Busca y lee el `index.html` compilado de la SPA. Prioriza `static/index.html` respecto a
+ * `process.cwd()` (en Lambda, `.amplify/compute/default/static/index.html`), y recurre a rutas
+ * relativas a `baseUrl` para ejecuciones locales o desde el monorepo.
+ */
 export function leerIndiceSpa(baseUrl: string, cwd = process.cwd()): string | undefined {
-  return leerHtmlCompilado('index.html', baseUrl, cwd);
+  return primeroQueExista([
+    resolve(cwd, 'static/index.html'),
+    fileURLToPath(new URL('../../../static/index.html', baseUrl)),
+    fileURLToPath(new URL('../../apps/web/dist/index.html', baseUrl)),
+    fileURLToPath(new URL('../../../../../static/index.html', baseUrl)),
+  ]);
 }
 
-/** `insertar.html` compilado del marco insertable (007 US5). */
+/** `insertar.html` compilado del marco insertable (007 US5); mismas ubicaciones que `index.html`. */
 export function leerIndiceInsertar(baseUrl: string, cwd = process.cwd()): string | undefined {
-  return leerHtmlCompilado('insertar.html', baseUrl, cwd);
+  return primeroQueExista([
+    resolve(cwd, 'static/insertar.html'),
+    fileURLToPath(new URL('../../../static/insertar.html', baseUrl)),
+    fileURLToPath(new URL('../../apps/web/dist/insertar.html', baseUrl)),
+    fileURLToPath(new URL('../../../../../static/insertar.html', baseUrl)),
+  ]);
 }
 
 interface ServidorFetch {
