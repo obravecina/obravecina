@@ -1,8 +1,22 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Enlace } from '../componentes/Enlace.js';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
+import { Animo } from './Animo.js';
+import { PreguntasFrecuentes } from './PreguntasFrecuentes.js';
+import { Respuestas } from './Respuestas.js';
 import { Timelapse, urlImagen, type CuadroWeb } from './Timelapse.js';
+import {
+  fechaLima,
+  locale,
+  type MetaWeb,
+  type PreguntaFrecuenteWeb,
+  type RespuestaWeb,
+  type ResultadoWeb,
+} from './tipos.js';
+
+/** Las metas se cargan aparte: no pesan en la primera pintura (US3). */
+const Metas = lazy(() => import('./Metas.js'));
 
 interface FichaWeb {
   readonly queSeConstruye: string;
@@ -20,6 +34,7 @@ interface PuntoWeb {
   readonly codigo: string;
   readonly nombre: string;
   readonly estado: 'activo' | 'inactivo';
+  readonly resultado: ResultadoWeb;
   readonly total: number;
   readonly ultimo: CuadroWeb | null;
 }
@@ -33,7 +48,11 @@ interface VistaObraPublica {
     readonly municipalidad: string;
   };
   readonly ficha: FichaWeb | null;
+  readonly resultado: ResultadoWeb;
   readonly puntos: readonly PuntoWeb[];
+  readonly respuestas: readonly RespuestaWeb[];
+  readonly preguntasFrecuentes: readonly PreguntaFrecuenteWeb[];
+  readonly metas: readonly MetaWeb[];
   readonly generadaEn: string;
 }
 
@@ -42,8 +61,6 @@ type Estado =
   | { readonly tipo: 'noEncontrada' }
   | { readonly tipo: 'error' }
   | { readonly tipo: 'lista'; readonly vista: VistaObraPublica };
-
-const locale = (idioma: string) => (idioma.startsWith('es') ? 'es-PE' : 'en');
 
 function monto(valor: number, moneda: string, idioma: string): string {
   try {
@@ -62,15 +79,6 @@ function fechaCalendario(iso: string, idioma: string): string {
   return new Intl.DateTimeFormat(locale(idioma), { dateStyle: 'long', timeZone: 'UTC' }).format(
     fecha,
   );
-}
-
-function fechaLima(iso: string, idioma: string): string {
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return iso;
-  return new Intl.DateTimeFormat(locale(idioma), {
-    dateStyle: 'long',
-    timeZone: 'America/Lima',
-  }).format(fecha);
 }
 
 type Cuadros =
@@ -142,6 +150,7 @@ function PuntoObra({
         </>
       )}
       {cuadros.tipo === 'lista' && <Timelapse punto={punto} cuadros={cuadros.cuadros} />}
+      <Animo resultado={punto.resultado} nivel={4} />
     </li>
   );
 }
@@ -262,6 +271,12 @@ function ContenidoObra({
         )}
       </section>
 
+      <Animo resultado={vista.resultado} nivel={2} />
+
+      <Suspense fallback={null}>
+        <Metas metas={vista.metas} />
+      </Suspense>
+
       <section aria-label={t('publica.puntos.titulo')}>
         <h2>{t('publica.puntos.titulo')}</h2>
         {puntos.length === 0 ? (
@@ -274,6 +289,16 @@ function ContenidoObra({
           </ul>
         )}
       </section>
+
+      <Respuestas respuestas={vista.respuestas} municipalidad={obra.municipalidad} />
+      <PreguntasFrecuentes preguntas={vista.preguntasFrecuentes} />
+
+      {/* Siempre con su fecha (FR-011): un dato viejo servido por la caché nunca pasa por nuevo. */}
+      <footer>
+        <p>
+          {t('publica.generadaEn', { fecha: fechaLima(vista.generadaEn, i18n.language, true) })}
+        </p>
+      </footer>
     </>
   );
 }

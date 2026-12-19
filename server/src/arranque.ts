@@ -17,6 +17,7 @@ import {
   tareaCasos,
   tareaFotosPropuestaVencidas,
   tareaRevisionesPropuestas,
+  tareaPaginaPublica,
   tareaReducidas,
 } from './rutas/cron.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
@@ -171,6 +172,9 @@ export function opcionesDeArranque(
                   reloj: v1.reloj,
                 }),
               ]
+            : []),
+          ...(v1.paginaPublica
+            ? [tareaPaginaPublica({ paginaPublica: v1.paginaPublica, reloj: v1.reloj })]
             : []),
           ...(v1.propuestas
             ? [

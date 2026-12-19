@@ -189,6 +189,8 @@ export function crearRutasOpiniones(d: DependenciasV1) {
       creadaEn: ahora,
     });
     if (!guardada.ok) return problema(c, 409, 'ya_opino_esta_semana', 'Conflict');
+    // 007 D-94 camino 2: la opinión nunca regenera, solo marca la instantánea como sucia.
+    await d.paginaPublica?.marcarSucia(punto.obraId, ahora).catch(() => {});
     await registrarHuellaYDetectar(
       d,
       c,

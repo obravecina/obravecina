@@ -7,7 +7,9 @@
  * caso, motivos de propuesta, `creada_por`, citas, ids anónimos ni datos de funcionarios; una
  * prueba de tipo (`pagina-publica.tipos.test.ts`) lo vigila.
  */
-import type { CifrasResultado } from './resultados.js';
+import { calcularMetas, type MetaBarrio } from './metas-barrio.js';
+import { puedePublicarResultado, ventanaContrato, type CifrasResultado } from './resultados.js';
+import { textoPublicoRespuesta, type EtiquetaRespuesta } from './respuestas.js';
 
 export const ESQUEMA_INSTANTANEA = 1;
 
@@ -141,13 +143,6 @@ export interface PreguntaFrecuentePublica {
   readonly respuestaEn: string | null;
 }
 
-/** D-98. El texto sale del catálogo (`publica.metas.<tipo>`). */
-export interface MetaBarrio {
-  readonly tipo: 'racha_semanas' | 'puntos_con_foto_semana' | 'respuestas_publicadas';
-  readonly valor: number;
-  readonly total?: number;
-}
-
 export interface InstantaneaPublica {
   readonly obra: {
     readonly cui: string;
@@ -165,7 +160,7 @@ export interface InstantaneaPublica {
   readonly generadaEn: string;
 }
 
-/** Resultado sin cifras: lo que queda cuando todavía no se arma el bloque de ánimo. */
+/** Resultado sin cifras: lo que queda con menos de `opinion.minimo_publicar` opiniones. */
 const SIN_RESULTADO: ResultadoPublico = {
   base: 0,
   pocasOpiniones: true,
@@ -174,6 +169,18 @@ const SIN_RESULTADO: ResultadoPublico = {
   temasTop: null,
 };
 
+/**
+ * Vuelve a aplicar la regla de 10 (FR-004, SC-006, principio V): aunque la entrada traiga cifras,
+ * con una base menor al mínimo no sale ninguna cifra ni ningún tema.
+ */
+function conRegla(r: ResultadoPublico | undefined, minimo: number): ResultadoPublico {
+  if (!r) return SIN_RESULTADO;
+  if (!puedePublicarResultado(r.base, minimo) || r.pocasOpiniones) {
+    return { ...SIN_RESULTADO, base: r.base };
+  }
+  return r;
+}
+
 /** Más reciente primero; a igual fecha, por clave para que el orden no dependa de la entrada. */
 function masRecienteDespues(a: CuadroPublico, b: CuadroPublico): number {
   const dif = Date.parse(b.capturadaEn) - Date.parse(a.capturadaEn);
@@ -181,23 +188,50 @@ function masRecienteDespues(a: CuadroPublico, b: CuadroPublico): number {
   return a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0;
 }
 
+function respuestaMasRecienteDespues(a: RespuestaPublica, b: RespuestaPublica): number {
+  const dif = Date.parse(b.publicadaEn) - Date.parse(a.publicadaEn);
+  if (dif !== 0) return dif;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 /**
- * Arma la instantánea de la página pública. Hoy: obra, ficha con `datosAl`, puntos y sus cuadros
- * (T030). Los resultados, respuestas y metas se suman en las historias siguientes (T050).
+ * Arma la instantánea de la página pública: obra, ficha con `datosAl`, resultados con la regla de
+ * 10, temas, puntos con sus cuadros, respuestas, preguntas frecuentes y metas.
  */
 export function armarInstantanea(
   entrada: EntradaInstantanea,
   ahora: Date,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- lo usa T050 (regla de 10, racha)
-  _parametros: ParametrosInstantanea,
+  parametros: ParametrosInstantanea,
 ): InstantaneaPublica {
   const ficha = entrada.ficha;
+  const minimo = parametros.minimoPublicar;
   const cuadrosPorPunto = new Map<string, CuadroPublico[]>();
   for (const f of entrada.fotos) {
     const lista = cuadrosPorPunto.get(f.puntoId) ?? [];
     lista.push({ clave: f.clave, capturadaEn: f.capturadaEn.toISOString() });
     cuadrosPorPunto.set(f.puntoId, lista);
   }
+  const resultado = conRegla(entrada.resultados.obra, minimo);
+  const puntos: PuntoPublico[] = entrada.puntos.map((p) => ({
+    codigo: p.codigo,
+    nombre: p.nombre,
+    estado: p.estado,
+    resultado: conRegla(entrada.resultados.puntos[p.codigo], minimo),
+    cuadros: [...(cuadrosPorPunto.get(p.id) ?? [])].sort(masRecienteDespues),
+  }));
+  const idsEnTop = new Set<string>();
+  for (const r of [resultado, ...puntos.map((p) => p.resultado)]) {
+    for (const t of r.temasTop ?? []) idsEnTop.add(t.temaId);
+  }
+  const respuestas: RespuestaPublica[] = entrada.respuestas
+    .map((r) => ({
+      id: r.id,
+      publicadaEn: r.publicadaEn.toISOString(),
+      es: r.textoEs,
+      en: r.textoEn,
+      enAprobado: r.enAprobado,
+    }))
+    .sort(respuestaMasRecienteDespues);
   return {
     obra: {
       cui: entrada.obra.cui,
@@ -206,18 +240,20 @@ export function armarInstantanea(
       municipalidad: entrada.obra.municipalidad,
     },
     ficha: ficha ? { ...ficha, datosAl: ficha.datosAl.toISOString() } : null,
-    resultado: SIN_RESULTADO,
-    temas: [],
-    puntos: entrada.puntos.map((p) => ({
-      codigo: p.codigo,
-      nombre: p.nombre,
-      estado: p.estado,
-      resultado: SIN_RESULTADO,
-      cuadros: [...(cuadrosPorPunto.get(p.id) ?? [])].sort(masRecienteDespues),
-    })),
-    respuestas: [],
-    preguntasFrecuentes: [],
-    metas: [],
+    resultado,
+    temas: entrada.temas
+      .filter((t) => idsEnTop.has(t.id))
+      .map((t) => ({ id: t.id, es: t.es, en: t.en })),
+    puntos,
+    respuestas,
+    preguntasFrecuentes: entrada.preguntasFrecuentes.map((q) => ({ ...q })),
+    metas: calcularMetas(
+      entrada.fotos,
+      entrada.puntos,
+      respuestas.map(() => ({ estado: 'publicada' as const })),
+      ahora,
+      parametros.rachaMinSemanas,
+    ),
     generadaEn: ahora.toISOString(),
   };
 }
@@ -232,11 +268,28 @@ export function cuadrosDePunto(
 
 export type IdiomaPublico = 'es' | 'en';
 
+/** Texto en un idioma, con la nota de si es una traducción aprobada o el original (FR-005). */
+export interface TextoVista {
+  readonly texto: string;
+  readonly idioma: IdiomaPublico;
+  readonly etiqueta: EtiquetaRespuesta | null;
+}
+
+/** Igual que el `Resultado` del contrato: los temas ya traen el nombre en el idioma pedido. */
+export interface ResultadoVista {
+  readonly ventana: string;
+  readonly base: number;
+  readonly pocasOpiniones: boolean;
+  readonly promedio: number | null;
+  readonly distribucion: readonly number[] | null;
+  readonly temasTop: readonly { readonly tema: string; readonly cantidad: number }[] | null;
+}
+
 export interface PuntoVistaPublica {
   readonly codigo: string;
   readonly nombre: string;
   readonly estado: EstadoPuntoPublico;
-  readonly resultado: ResultadoPublico;
+  readonly resultado: ResultadoVista;
   /** Cuántos cuadros tiene el punto en total (los pide aparte al abrirlo, D-99). */
   readonly total: number;
   /** El cuadro más reciente, o `null` si el punto no tiene fotos. */
@@ -246,33 +299,112 @@ export interface PuntoVistaPublica {
 export interface VistaPublica {
   readonly obra: InstantaneaPublica['obra'];
   readonly ficha: FichaPublica | null;
-  readonly resultado: ResultadoPublico;
+  readonly resultado: ResultadoVista;
   readonly puntos: readonly PuntoVistaPublica[];
+  /** Más reciente primero; la firma es siempre `obra.municipalidad`. */
+  readonly respuestas: readonly {
+    readonly id: string;
+    readonly publicadaEn: string;
+    readonly texto: TextoVista;
+  }[];
+  readonly preguntasFrecuentes: readonly {
+    readonly id: string;
+    readonly pregunta: TextoVista;
+    readonly respuesta: TextoVista;
+  }[];
+  readonly metas: readonly MetaBarrio[];
   readonly generadaEn: string;
 }
 
+function textoVista(
+  es: string,
+  en: string | null,
+  enAprobado: boolean,
+  lang: IdiomaPublico,
+): TextoVista {
+  // La instantánea solo guarda el inglés aprobado; `textoPublicoRespuesta` decide el idioma (FR-030).
+  const t = textoPublicoRespuesta(
+    {
+      estado: 'publicada',
+      textoEs: es,
+      textoEn: en,
+      textoEnEstado: enAprobado && en ? 'aprobada' : en ? 'propuesta' : 'ausente',
+    },
+    lang,
+    true,
+  );
+  // `estado: 'publicada'` siempre da texto.
+  return t ?? { texto: es, idioma: 'es', etiqueta: null };
+}
+
 /**
- * Lo que devuelve `GET /publica/obras/{cui}` (D-99, D-106): la instantánea sin los cuadros salvo el
- * último de cada punto. El idioma se aplicará a los textos de respuestas, preguntas y metas en
- * la historia 2 (T050); por ahora la vista base no tiene texto que traducir.
+ * Lo que devuelve `GET /publica/obras/{cui}` (D-99, D-106): la instantánea en el idioma pedido y
+ * sin los cuadros salvo el último de cada punto.
  */
-export function vistaPublica(
-  inst: InstantaneaPublica,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- lo usa T050 (textos en dos idiomas)
-  _lang: IdiomaPublico,
-): VistaPublica {
+export function vistaPublica(inst: InstantaneaPublica, lang: IdiomaPublico): VistaPublica {
+  const ventana = ventanaContrato();
+  const nombres = new Map(inst.temas.map((t) => [t.id, lang === 'en' ? t.en : t.es]));
+  const resultado = (r: ResultadoPublico): ResultadoVista => ({
+    ventana,
+    base: r.base,
+    pocasOpiniones: r.pocasOpiniones,
+    promedio: r.promedio,
+    distribucion: r.distribucion,
+    temasTop: r.temasTop
+      ? r.temasTop.flatMap((t) => {
+          const tema = nombres.get(t.temaId);
+          return tema === undefined ? [] : [{ tema, cantidad: t.cantidad }];
+        })
+      : null,
+  });
   return {
     obra: inst.obra,
     ficha: inst.ficha,
-    resultado: inst.resultado,
+    resultado: resultado(inst.resultado),
     puntos: inst.puntos.map((p) => ({
       codigo: p.codigo,
       nombre: p.nombre,
       estado: p.estado,
-      resultado: p.resultado,
+      resultado: resultado(p.resultado),
       total: p.cuadros.length,
       ultimo: p.cuadros[0] ?? null,
     })),
+    respuestas: inst.respuestas.map((r) => ({
+      id: r.id,
+      publicadaEn: r.publicadaEn,
+      texto: textoVista(r.es, r.en, r.enAprobado, lang),
+    })),
+    preguntasFrecuentes: inst.preguntasFrecuentes.map((q) => {
+      const completo = q.preguntaEn !== null && q.respuestaEn !== null;
+      return {
+        id: q.id,
+        pregunta: textoVista(q.preguntaEs, completo ? q.preguntaEn : null, completo, lang),
+        respuesta: textoVista(q.respuestaEs, completo ? q.respuestaEn : null, completo, lang),
+      };
+    }),
+    metas: inst.metas,
     generadaEn: inst.generadaEn,
   };
+}
+
+/**
+ * Cabeceras de caché de las respuestas públicas (D-100, principio XIII): toda cifra sale de
+ * `maxMin` (`publica.actualizacion_max_min`). Con 5: 60 s, 240 s y 24 h. `max-age + s-maxage`
+ * nunca pasa de una hora (`maxMin·60`).
+ */
+export function cabecerasCachePublica(maxMin: number): string {
+  return `public, max-age=${maxMin * 12}, s-maxage=${maxMin * 48}, stale-if-error=${maxMin * 17280}`;
+}
+
+/**
+ * D-94, camino 2: una lectura regenera solo si la instantánea está `sucia` y esa marca tiene más
+ * de `maxMin` minutos.
+ */
+export function debeRegenerarAlLeer(
+  fila: { readonly sucia: boolean; readonly suciaDesde: Date | null },
+  ahora: Date,
+  maxMin: number,
+): boolean {
+  if (!fila.sucia || !fila.suciaDesde) return false;
+  return ahora.getTime() - fila.suciaDesde.getTime() > maxMin * 60_000;
 }

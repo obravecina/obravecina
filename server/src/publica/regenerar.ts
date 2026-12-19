@@ -29,6 +29,8 @@ export interface ResultadoRegeneracion {
 export async function regenerarInstantanea(
   deps: DependenciasRegenerar,
   obraId: string,
+  /** Solo regenera si la fila sigue en esa versión: dos lecturas a la vez suben `version` una vez. */
+  versionEsperada?: number,
 ): Promise<ResultadoRegeneracion> {
   const { paginaPublica, reloj } = deps;
   const ahora = reloj.ahora();
@@ -39,6 +41,9 @@ export async function regenerarInstantanea(
     if (!entrada) return { estado: 'sin_obra', fila: undefined };
     cui = entrada.obra.cui;
     anterior = await paginaPublica.leer(cui);
+    if (versionEsperada !== undefined && anterior && anterior.version !== versionEsperada) {
+      return { estado: 'otra_instancia', fila: anterior };
+    }
     const datos = armarInstantanea(entrada, ahora, {
       minimoPublicar: numeroVigente('opinion.minimo_publicar'),
       rachaMinSemanas: numeroVigente('publica.racha_min_semanas'),

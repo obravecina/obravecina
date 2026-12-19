@@ -60,6 +60,7 @@ describe('regenerarInstantanea (FR-010, D-94)', () => {
       porRegenerar: (a, h) => repo.porRegenerar(a, h),
       obraDeCaptura: (id) => repo.obraDeCaptura(id),
       obraDePunto: (id) => repo.obraDePunto(id),
+      obraDeCui: (cui) => repo.obraDeCui(cui),
     };
     const r = await regenerarInstantanea({ paginaPublica: conCarrera, reloj }, OBRA);
     expect(r.estado).toBe('otra_instancia');
@@ -79,6 +80,7 @@ describe('regenerarInstantanea (FR-010, D-94)', () => {
       porRegenerar: (a, h) => repo.porRegenerar(a, h),
       obraDeCaptura: (id) => repo.obraDeCaptura(id),
       obraDePunto: (id) => repo.obraDePunto(id),
+      obraDeCui: (cui) => repo.obraDeCui(cui),
     };
     // El error ocurre antes de saber el cui: igual queda sucia y se responde sin lanzar.
     const r = await regenerarInstantanea({ paginaPublica: rota, reloj }, OBRA);
@@ -102,6 +104,7 @@ describe('regenerarInstantanea (FR-010, D-94)', () => {
       porRegenerar: (a, h) => repo.porRegenerar(a, h),
       obraDeCaptura: (id) => repo.obraDeCaptura(id),
       obraDePunto: (id) => repo.obraDePunto(id),
+      obraDeCui: (cui) => repo.obraDeCui(cui),
     };
     const r = await regenerarInstantanea({ paginaPublica: rota, reloj }, OBRA);
     expect(r.estado).toBe('fallo');
@@ -123,6 +126,7 @@ describe('regenerarInstantanea (FR-010, D-94)', () => {
       porRegenerar: (a, h) => repo.porRegenerar(a, h),
       obraDeCaptura: (id) => repo.obraDeCaptura(id),
       obraDePunto: (id) => repo.obraDePunto(id),
+      obraDeCui: (cui) => repo.obraDeCui(cui),
     };
     await expect(regenerarInstantanea({ paginaPublica: rota, reloj }, OBRA)).resolves.toEqual({
       estado: 'fallo',

@@ -3793,13 +3793,27 @@ interface FilaInstantaneaPg {
   sucia_desde: string | null;
 }
 
-const SIN_CIFRAS = {
+type CifrasPublicas = EntradaInstantanea['resultados']['obra'];
+
+const SIN_CIFRAS: CifrasPublicas = {
   base: 0,
   pocasOpiniones: true,
   promedio: null,
   distribucion: null,
   temasTop: null,
-} as const;
+};
+
+/** De una fila de `v_resultado_*` a las cifras de la instantánea (sin `ventana`). */
+function aCifras(f: FilaResultado | undefined): CifrasPublicas {
+  if (!f) return SIN_CIFRAS;
+  return {
+    base: f.base,
+    pocasOpiniones: f.pocas_opiniones,
+    promedio: f.pocas_opiniones ? null : numeroONulo(f.promedio),
+    distribucion: f.pocas_opiniones ? null : f.distribucion,
+    temasTop: f.pocas_opiniones ? null : temasTop(f.temas_top),
+  };
+}
 
 /** `in.(a,b,c)` de PostgREST para una lista de ids ya validados. */
 function enLista(ids: readonly string[]): string {
@@ -3899,7 +3913,72 @@ export class RepositorioPaginaPublicaPostgrest implements RepositorioPaginaPubli
         }
       }
     }
-    // Resultados, temas, respuestas y preguntas frecuentes se suman en T051.
+    // Cifras ya con la regla de 10 (las vistas la aplican; `armarInstantanea` la repite).
+    const [filaObra] = await this.#leer<FilaResultado>(
+      'v_resultado_obra',
+      {
+        select: 'obra_id,base,pocas_opiniones,promedio,distribucion,temas_top',
+        obra_id: `eq.${obraId}`,
+        limit: '1',
+      },
+      'el resultado de la obra',
+    );
+    const resultadosPuntos: Record<string, CifrasPublicas> = {};
+    if (puntos.length > 0) {
+      const filasPuntos = await this.#leer<FilaResultado>(
+        'v_resultado_punto',
+        {
+          select: 'punto_id,base,pocas_opiniones,promedio,distribucion,temas_top',
+          punto_id: enLista(puntos.map((p) => p.id)),
+        },
+        'el resultado de los puntos',
+      );
+      const porPunto = new Map(filasPuntos.map((f) => [f.punto_id, f]));
+      for (const p of puntos) resultadosPuntos[p.codigo] = aCifras(porPunto.get(p.id));
+    }
+    const temas = await this.#leer<{ id: string; texto_es: string; texto_en: string }>(
+      'temas',
+      {
+        municipalidad_id: `eq.${obra.municipalidad_id}`,
+        estado: 'eq.activo',
+        select: 'id,texto_es,texto_en',
+        order: 'texto_es.asc',
+      },
+      'los temas',
+    );
+    const respuestas = await this.#leer<{
+      id: string;
+      publicada_en: string;
+      texto_es: string;
+      texto_en: string | null;
+      texto_en_estado: string;
+    }>(
+      'respuestas',
+      {
+        obra_id: `eq.${obraId}`,
+        estado: 'eq.publicada',
+        select: 'id,publicada_en,texto_es,texto_en,texto_en_estado',
+        order: 'publicada_en.desc',
+      },
+      'las respuestas publicadas',
+    );
+    const frecuentes = await this.#leer<{
+      id: string;
+      pregunta_es: string;
+      respuesta_es: string;
+      pregunta_en: string | null;
+      respuesta_en: string | null;
+      texto_en_estado: string;
+    }>(
+      'preguntas_frecuentes',
+      {
+        obra_id: `eq.${obraId}`,
+        estado: 'eq.publicada',
+        select: 'id,pregunta_es,respuesta_es,pregunta_en,respuesta_en,texto_en_estado',
+        order: 'publicada_en.desc',
+      },
+      'las preguntas frecuentes',
+    );
     return {
       obra: {
         cui: obra.cui,
@@ -3908,8 +3987,8 @@ export class RepositorioPaginaPublicaPostgrest implements RepositorioPaginaPubli
         municipalidad: muni?.nombre ?? '',
       },
       ficha: ficha ? aFichaObra(ficha) : null,
-      resultados: { obra: SIN_CIFRAS, puntos: {} },
-      temas: [],
+      resultados: { obra: aCifras(filaObra), puntos: resultadosPuntos },
+      temas: temas.map((t) => ({ id: t.id, es: t.texto_es, en: t.texto_en })),
       puntos: puntos.map((p) => ({
         id: p.id,
         codigo: p.codigo,
@@ -3917,8 +3996,23 @@ export class RepositorioPaginaPublicaPostgrest implements RepositorioPaginaPubli
         estado: p.estado,
       })),
       fotos,
-      respuestas: [],
-      preguntasFrecuentes: [],
+      respuestas: respuestas.map((r) => ({
+        id: r.id,
+        publicadaEn: new Date(r.publicada_en),
+        textoEs: r.texto_es,
+        textoEn: r.texto_en_estado === 'aprobada' ? r.texto_en : null,
+        enAprobado: r.texto_en_estado === 'aprobada' && r.texto_en !== null,
+      })),
+      preguntasFrecuentes: frecuentes.map((q) => {
+        const en = q.texto_en_estado === 'aprobada' && q.pregunta_en && q.respuesta_en;
+        return {
+          id: q.id,
+          preguntaEs: q.pregunta_es,
+          respuestaEs: q.respuesta_es,
+          preguntaEn: en ? q.pregunta_en : null,
+          respuestaEn: en ? q.respuesta_en : null,
+        };
+      }),
     };
   }
 
@@ -3988,6 +4082,15 @@ export class RepositorioPaginaPublicaPostgrest implements RepositorioPaginaPubli
       'las instantáneas por regenerar',
     );
     return f.map((x) => x.obra_id);
+  }
+
+  async obraDeCui(cui: string): Promise<string | undefined> {
+    const [f] = await this.#leer<{ id: string }>(
+      'obras',
+      { cui: `eq.${cui}`, estado: 'in.(activa,terminada)', select: 'id', limit: '1' },
+      'la obra por CUI',
+    );
+    return f?.id;
   }
 
   async obraDeCaptura(capturaId: string): Promise<string | undefined> {

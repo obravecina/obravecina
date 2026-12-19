@@ -1655,6 +1655,8 @@ export interface RepositorioPaginaPublica {
   marcarSucia(obraId: string, ahora: Date): Promise<void>;
   /** Obras con instantánea sucia o más vieja que `maxEdadHoras` (D-94, camino 3). */
   porRegenerar(ahora: Date, maxEdadHoras: number): Promise<readonly string[]>;
+  /** Id de la obra visible (`activa` o `terminada`) con ese CUI; `undefined` si no existe o es `inactiva`. */
+  obraDeCui(cui: string): Promise<string | undefined>;
   /** `undefined` si no existe. */
   obraDeCaptura(capturaId: string): Promise<string | undefined>;
   obraDePunto(puntoId: string): Promise<string | undefined>;

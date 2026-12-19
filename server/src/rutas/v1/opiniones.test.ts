@@ -46,6 +46,28 @@ async function codigoDe(res: Response): Promise<string> {
 }
 
 describe('POST /api/v1/opiniones', () => {
+  it('007 D-94: guardar una opinión marca sucia la instantánea pública y no la regenera', async () => {
+    const m = montar();
+    const entrada = await m.paginaPublica.entradaInstantanea(PUNTO.obraId);
+    expect(entrada).toBeDefined();
+    expect(await m.paginaPublica.guardar(PUNTO.obraId, 'DEMO-0001', {} as never, null)).toBe(true);
+    let regeneraciones = 0;
+    const original = m.paginaPublica.entradaInstantanea.bind(m.paginaPublica);
+    m.paginaPublica.entradaInstantanea = async (id) => {
+      regeneraciones++;
+      return original(id);
+    };
+    const capturaId = await enviarCaptura(m);
+    const res = await m.post('/api/v1/opiniones', {
+      capturaId,
+      tokenDispositivo: TOKEN,
+      calificacion: 4,
+    });
+    expect(res.status).toBe(201);
+    expect(await m.paginaPublica.leer('DEMO-0001')).toMatchObject({ version: 1, sucia: true });
+    expect(regeneraciones).toBe(0);
+  });
+
   it('FR-001: con una captura enviada registra la opinión y no guarda la unión', async () => {
     const m = montar();
     const capturaId = await enviarCaptura(m);

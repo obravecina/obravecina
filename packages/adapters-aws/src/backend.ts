@@ -804,6 +804,8 @@ export class RepositorioOpinionesAmplify implements RepositorioOpiniones {
 }
 
 interface FilaResultado {
+  punto_id?: string;
+  obra_id?: string;
   base: number;
   pocas_opiniones: boolean;
   promedio: number | string | null;
@@ -3406,13 +3408,27 @@ interface FilaInstantaneaAmplify {
   sucia_desde: string | null;
 }
 
-const SIN_CIFRAS_PUBLICA = {
+type CifrasPublicas = EntradaInstantanea['resultados']['obra'];
+
+const SIN_CIFRAS_PUBLICA: CifrasPublicas = {
   base: 0,
   pocasOpiniones: true,
   promedio: null,
   distribucion: null,
   temasTop: null,
-} as const;
+};
+
+/** De una fila de `v_resultado_*` a las cifras de la instantánea (sin `ventana`). */
+function aCifras(f: FilaResultado | undefined): CifrasPublicas {
+  if (!f) return SIN_CIFRAS_PUBLICA;
+  return {
+    base: f.base,
+    pocasOpiniones: f.pocas_opiniones,
+    promedio: f.pocas_opiniones ? null : numeroONulo(f.promedio),
+    distribucion: f.pocas_opiniones ? null : f.distribucion,
+    temasTop: f.pocas_opiniones ? null : temasTop(f.temas_top),
+  };
+}
 
 export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica {
   readonly #cliente: ClienteServicio;
@@ -3516,7 +3532,49 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
         }
       }
     }
-    // Resultados, temas, respuestas y preguntas frecuentes se suman en T051.
+    // Cifras ya con la regla de 10 (las vistas la aplican; `armarInstantanea` la repite).
+    const resObra = await this.#cliente
+      .from('v_resultado_obra')
+      .select('obra_id,base,pocas_opiniones,promedio,distribucion,temas_top')
+      .eq('obra_id', obraId)
+      .maybeSingle<FilaResultado>();
+    if (resObra.error) throw new ErrorDatos('el resultado de la obra', resObra.error.code);
+    const resultadosPuntos: Record<string, CifrasPublicas> = {};
+    if (filasPuntos.length > 0) {
+      const resPuntos = await this.#cliente
+        .from('v_resultado_punto')
+        .select('punto_id,base,pocas_opiniones,promedio,distribucion,temas_top')
+        .in(
+          'punto_id',
+          filasPuntos.map((p) => p.id),
+        );
+      if (resPuntos.error) throw new ErrorDatos('el resultado de los puntos', resPuntos.error.code);
+      const porPunto = new Map(
+        ((resPuntos.data ?? []) as unknown as FilaResultado[]).map((f) => [f.punto_id, f]),
+      );
+      for (const p of filasPuntos) resultadosPuntos[p.codigo] = aCifras(porPunto.get(p.id));
+    }
+    const temas = await this.#cliente
+      .from('temas')
+      .select('id,texto_es,texto_en')
+      .eq('municipalidad_id', obra.data.municipalidad_id)
+      .eq('estado', 'activo')
+      .order('texto_es', { ascending: true });
+    if (temas.error) throw new ErrorDatos('los temas', temas.error.code);
+    const respuestas = await this.#cliente
+      .from('respuestas')
+      .select('id,publicada_en,texto_es,texto_en,texto_en_estado')
+      .eq('obra_id', obraId)
+      .eq('estado', 'publicada')
+      .order('publicada_en', { ascending: false });
+    if (respuestas.error) throw new ErrorDatos('las respuestas publicadas', respuestas.error.code);
+    const frecuentes = await this.#cliente
+      .from('preguntas_frecuentes')
+      .select('id,pregunta_es,respuesta_es,pregunta_en,respuesta_en,texto_en_estado')
+      .eq('obra_id', obraId)
+      .eq('estado', 'publicada')
+      .order('publicada_en', { ascending: false });
+    if (frecuentes.error) throw new ErrorDatos('las preguntas frecuentes', frecuentes.error.code);
     return {
       obra: {
         cui: obra.data.cui,
@@ -3525,8 +3583,10 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
         municipalidad: muni.data?.nombre ?? '',
       },
       ficha: ficha.data ? aFichaObra(ficha.data) : null,
-      resultados: { obra: SIN_CIFRAS_PUBLICA, puntos: {} },
-      temas: [],
+      resultados: { obra: aCifras(resObra.data ?? undefined), puntos: resultadosPuntos },
+      temas: (
+        (temas.data ?? []) as unknown as { id: string; texto_es: string; texto_en: string }[]
+      ).map((t) => ({ id: t.id, es: t.texto_es, en: t.texto_en })),
       puntos: filasPuntos.map((p) => ({
         id: p.id,
         codigo: p.codigo,
@@ -3534,8 +3594,40 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
         estado: p.estado,
       })),
       fotos,
-      respuestas: [],
-      preguntasFrecuentes: [],
+      respuestas: (
+        (respuestas.data ?? []) as unknown as {
+          id: string;
+          publicada_en: string;
+          texto_es: string;
+          texto_en: string | null;
+          texto_en_estado: string;
+        }[]
+      ).map((r) => ({
+        id: r.id,
+        publicadaEn: new Date(r.publicada_en),
+        textoEs: r.texto_es,
+        textoEn: r.texto_en_estado === 'aprobada' ? r.texto_en : null,
+        enAprobado: r.texto_en_estado === 'aprobada' && r.texto_en !== null,
+      })),
+      preguntasFrecuentes: (
+        (frecuentes.data ?? []) as unknown as {
+          id: string;
+          pregunta_es: string;
+          respuesta_es: string;
+          pregunta_en: string | null;
+          respuesta_en: string | null;
+          texto_en_estado: string;
+        }[]
+      ).map((q) => {
+        const en = q.texto_en_estado === 'aprobada' && q.pregunta_en && q.respuesta_en;
+        return {
+          id: q.id,
+          preguntaEs: q.pregunta_es,
+          respuestaEs: q.respuesta_es,
+          preguntaEn: en ? q.pregunta_en : null,
+          respuestaEn: en ? q.respuesta_en : null,
+        };
+      }),
     };
   }
 
@@ -3594,6 +3686,17 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
       .or(`sucia.eq.true,generada_en.lt.${limite}`);
     if (error) throw new ErrorDatos('las instantáneas por regenerar', error.code);
     return ((data ?? []) as unknown as { obra_id: string }[]).map((x) => x.obra_id);
+  }
+
+  async obraDeCui(cui: string): Promise<string | undefined> {
+    const { data, error } = await this.#cliente
+      .from('obras')
+      .select('id')
+      .eq('cui', cui)
+      .in('estado', ['activa', 'terminada'])
+      .maybeSingle<{ id: string }>();
+    if (error) throw new ErrorDatos('la obra por CUI', error.code);
+    return data?.id;
   }
 
   async obraDeCaptura(capturaId: string): Promise<string | undefined> {

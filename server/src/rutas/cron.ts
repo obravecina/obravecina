@@ -113,6 +113,32 @@ export function tareaReinicioDemostracion(
 }
 
 /**
+ * Regenera las instantáneas públicas que están `sucias` o que tienen más de `cron.intervalo_horas`
+ * horas (D-94 camino 3; son las de la semana nueva de las metas). Idempotente, y una obra que
+ * falla no frena a las demás. Devuelve cuántas obras se regeneraron.
+ */
+export function tareaPaginaPublica(deps: {
+  readonly paginaPublica: RepositorioPaginaPublica;
+  readonly reloj: Reloj;
+}): TareaCron {
+  return {
+    nombre: 'pagina_publica',
+    correr: async (ahora) => {
+      const obras = await deps.paginaPublica.porRegenerar(
+        ahora,
+        numeroVigente('cron.intervalo_horas'),
+      );
+      let regeneradas = 0;
+      for (const obraId of obras) {
+        const r = await regenerarInstantanea(deps, obraId);
+        if (r.estado === 'regenerada') regeneradas++;
+      }
+      return regeneradas;
+    },
+  };
+}
+
+/**
  * Genera las versiones livianas que faltan de fotos aprobadas antes de la 007 (D-96, FR-018), de a
  * `publica.reducidas_por_corrida` por ventana, y regenera la instantánea de cada obra tocada una
  * sola vez. Es idempotente: sin pendientes devuelve 0. Una foto cuyo objeto falta o cuyo

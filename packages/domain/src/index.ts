@@ -39,3 +39,4 @@ export * from './ia/precios.js';
 export * from './borrador-caso.js';
 export * from './reducidas.js';
 export * from './pagina-publica.js';
+export * from './metas-barrio.js';

@@ -883,6 +883,70 @@ describe('Página pública y versiones livianas (007 T016/T017; D-93 a D-96)', (
           };
         case 'versiones_reducidas':
           return { estado: 200, cuerpo: [{ captura_id: CAPTURA, clave: CLAVE }] };
+        case 'v_resultado_obra':
+          return {
+            estado: 200,
+            cuerpo: [
+              {
+                obra_id: OBRA,
+                base: 25,
+                pocas_opiniones: false,
+                promedio: '4.20',
+                distribucion: [0, 1, 2, 10, 12],
+                temas_top: [{ temaId: 't1', cantidad: 9 }],
+              },
+            ],
+          };
+        case 'v_resultado_punto':
+          return {
+            estado: 200,
+            cuerpo: [
+              {
+                punto_id: PUNTO,
+                base: 4,
+                pocas_opiniones: true,
+                promedio: null,
+                distribucion: null,
+                temas_top: null,
+              },
+            ],
+          };
+        case 'temas':
+          return { estado: 200, cuerpo: [{ id: 't1', texto_es: 'Ruido', texto_en: 'Noise' }] };
+        case 'respuestas':
+          return {
+            estado: 200,
+            cuerpo: [
+              {
+                id: 'r1',
+                publicada_en: '2026-12-10T10:00:00Z',
+                texto_es: 'Hola',
+                texto_en: 'Hello',
+                texto_en_estado: 'aprobada',
+              },
+              {
+                id: 'r2',
+                publicada_en: '2026-12-05T10:00:00Z',
+                texto_es: 'Adiós',
+                texto_en: 'Bye',
+                texto_en_estado: 'propuesta',
+              },
+            ],
+          };
+        case 'preguntas_frecuentes':
+          return {
+            estado: 200,
+            cuerpo: [
+              {
+                id: 'q1',
+                pregunta_es: 'P',
+                respuesta_es: 'R',
+                pregunta_en: 'Q',
+                respuesta_en: 'A',
+                texto_en_estado: 'propuesta',
+              },
+            ],
+          };
         default:
           return { estado: 500, cuerpo: { code: 'XX000' } };
       }
@@ -901,6 +965,35 @@ describe('Página pública y versiones livianas (007 T016/T017; D-93 a D-96)', (
     expect(e?.fotos).toEqual([
       { puntoId: PUNTO, clave: CLAVE, capturadaEn: new Date('2026-12-01T15:00:00Z') },
     ]);
+    // Resultados (con cifras de la vista), temas, respuestas y preguntas publicadas (T051).
+    expect(e?.resultados.obra).toEqual({
+      base: 25,
+      pocasOpiniones: false,
+      promedio: 4.2,
+      distribucion: [0, 1, 2, 10, 12],
+      temasTop: [{ temaId: 't1', cantidad: 9 }],
+    });
+    expect(e?.resultados.puntos['K7MPQ2RX']).toMatchObject({ base: 4, promedio: null });
+    expect(e?.temas).toEqual([{ id: 't1', es: 'Ruido', en: 'Noise' }]);
+    // El inglés solo entra si está aprobado.
+    expect(e?.respuestas.map((r) => [r.id, r.textoEn, r.enAprobado])).toEqual([
+      ['r1', 'Hello', true],
+      ['r2', null, false],
+    ]);
+    expect(e?.preguntasFrecuentes).toEqual([
+      { id: 'q1', preguntaEs: 'P', respuestaEs: 'R', preguntaEn: null, respuestaEn: null },
+    ]);
+    const deRespuestas = pedidos.filter((p) =>
+      ['respuestas', 'preguntas_frecuentes'].includes(tabla(p) ?? ''),
+    );
+    expect(deRespuestas).toHaveLength(2);
+    for (const p of deRespuestas) {
+      const consulta = decodeURIComponent(p.url.search);
+      expect(consulta).toContain('publicada');
+      for (const privada of ['creada_por', 'cita_', 'captura_id', 'publicada_por']) {
+        expect(consulta).not.toContain(privada);
+      }
+    }
     const leidas = new Set(pedidos.map(tabla));
     for (const privada of ['opiniones', 'comentarios', 'casos', 'propuestas', 'respuestas_caso']) {
       expect(leidas.has(privada)).toBe(false);

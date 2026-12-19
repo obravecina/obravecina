@@ -133,6 +133,11 @@ export class RepositorioPaginaPublicaEnMemoria implements RepositorioPaginaPubli
     return ids;
   }
 
+  async obraDeCui(cui: string): Promise<string | undefined> {
+    const id = this.#idPorCui(cui);
+    return id && this.#visible(id) ? id : undefined;
+  }
+
   async obraDeCaptura(capturaId: string): Promise<string | undefined> {
     return this.#capturas.get(capturaId);
   }

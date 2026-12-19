@@ -334,6 +334,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       datos,
       propuestas: opciones.propuestas,
       reloj,
+      ...(opciones.paginaPublica && { paginaPublica: opciones.paginaPublica }),
       ...(opciones.almacen && { almacen: opciones.almacen }),
     });
   if (opciones.casos)
@@ -350,6 +351,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       casos: opciones.casos,
       frecuentes: opciones.preguntasFrecuentes,
       reloj,
+      ...(opciones.paginaPublica && { paginaPublica: opciones.paginaPublica }),
       ...(opciones.consumoIa && { consumoIa: opciones.consumoIa }),
       ...(opciones.traductor && { traductor: opciones.traductor }),
     });
@@ -548,6 +550,16 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
     await publicarFoto(cap.obraId, capturaId, nuevoObjeto);
     return c.json({ id: capturaId, estado: 'aprobada', objeto: nuevoObjeto });
   });
+
+  /**
+   * 007 D-94 camino 1: regenera la instantánea después de confirmar en la base. Nunca lanza: si
+   * falla, la instantánea queda `sucia` y la acción del funcionario no se deshace.
+   */
+  async function regenerarPagina(obraId: string): Promise<void> {
+    if (opciones.paginaPublica) {
+      await regenerarInstantanea({ paginaPublica: opciones.paginaPublica, reloj }, obraId);
+    }
+  }
 
   /**
    * 007 D-94, D-96: genera las dos versiones livianas y regenera la instantánea. Cualquier fallo
@@ -1227,6 +1239,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       [r.estado],
     );
     if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+    if (r.estado === 'publicada') await regenerarPagina(r.obraId);
 
     // FR-013, D-53: editar una publicada guarda la versión anterior y no escribe otro evento.
     if (r.estado === 'publicada' && edicion.editada) {
@@ -1305,6 +1318,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       [r.estado],
     );
     if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+    if (r.estado === 'publicada') await regenerarPagina(r.obraId);
     const ahora = reloj.ahora();
     await datos.auditar({
       municipalidad_id: actor.municipalidadId,
@@ -1367,6 +1381,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       throw error;
     }
     if (!ok) return problema(c, 409, 'ya_publicada', 'Conflict');
+    await regenerarPagina(r.obraId);
     const registro = {
       municipalidad_id: actor.municipalidadId,
       persona_id: actor.id,
@@ -1409,6 +1424,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       retiradaEn: ahora,
     });
     if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+    await regenerarPagina(r.obraId);
     // Retirar no escribe otro `respuesta.publicada` (FR-036); solo queda en la auditoría.
     await datos.auditar({
       municipalidad_id: actor.municipalidadId,

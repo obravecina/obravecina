@@ -255,3 +255,81 @@ describe('ruta /obras/:cui en la app', () => {
     }
   });
 });
+
+describe('T065 FR-006, FR-011: siempre con la fecha de los datos y la de la página', () => {
+  it('muestra datosAl y generadaEn, sin umbral ni aviso de antigüedad', async () => {
+    const { ejecutar } = api({
+      '/publica/obras/DEMO-0001?lang=es': { status: 200, cuerpo: vista() },
+    });
+    montar(ejecutar);
+    await screen.findByRole('heading', { name: 'Parque de demostración' });
+    expect(screen.getByText(/Datos al 1 de diciembre de 2026/)).toBeTruthy();
+    expect(screen.getByText(/Página actualizada el 19 de diciembre de 2026/)).toBeTruthy();
+  });
+
+  it('un dato muy viejo se ve con su fecha y sin ningún aviso de antigüedad', async () => {
+    const { ejecutar } = api({
+      '/publica/obras/': {
+        status: 200,
+        cuerpo: vista({ generadaEn: '2025-01-05T15:00:00.000Z' }),
+      },
+    });
+    montar(ejecutar, 'en');
+    await screen.findByRole('heading', { name: 'Parque de demostración' });
+    expect(screen.getByText(/Page updated on January 5, 2025/)).toBeTruthy();
+    expect(screen.queryByText(/outdated|old/i)).toBeNull();
+  });
+
+  it('sin ficha igual muestra cuándo se generó la página', async () => {
+    const { ejecutar } = api({
+      '/publica/obras/': { status: 200, cuerpo: vista({ ficha: null }) },
+    });
+    montar(ejecutar);
+    await screen.findByRole('heading', { name: 'Parque de demostración' });
+    expect(screen.queryByText(/Datos al/)).toBeNull();
+    expect(screen.getByText(/Página actualizada el/)).toBeTruthy();
+  });
+});
+
+describe('US2, US3: bloques en la página', () => {
+  it('monta ánimo de la obra y de cada punto, metas, respuestas y preguntas', async () => {
+    const cifras = {
+      ventana: 'ultimas_4_semanas',
+      base: 25,
+      pocasOpiniones: false,
+      promedio: 4.2,
+      distribucion: [0, 1, 2, 10, 12],
+      temasTop: [{ tema: 'Ruido', cantidad: 9 }],
+    };
+    const { ejecutar } = api({
+      '/publica/obras/': {
+        status: 200,
+        cuerpo: vista({
+          resultado: cifras,
+          metas: [{ tipo: 'racha_semanas', valor: 3 }],
+          respuestas: [
+            {
+              id: 'r1',
+              publicadaEn: '2026-12-10T15:00:00.000Z',
+              texto: { texto: 'Ya se riega la calle.', idioma: 'es', etiqueta: null },
+            },
+          ],
+          preguntasFrecuentes: [
+            {
+              id: 'q1',
+              pregunta: { texto: '¿Hasta cuándo?', idioma: 'es', etiqueta: null },
+              respuesta: { texto: 'Hasta marzo.', idioma: 'es', etiqueta: null },
+            },
+          ],
+        }),
+      },
+    });
+    montar(ejecutar);
+    expect(await screen.findByText('25 opiniones en las últimas 4 semanas')).toBeTruthy();
+    // Los dos puntos de la prueba tienen pocas opiniones.
+    expect(screen.getAllByText('Todavía hay pocas opiniones')).toHaveLength(2);
+    expect(await screen.findByText('El barrio lleva 3 semanas seguidas con fotos')).toBeTruthy();
+    expect(screen.getByText('Ya se riega la calle.')).toBeTruthy();
+    expect(screen.getByText('Hasta marzo.')).toBeTruthy();
+  });
+});

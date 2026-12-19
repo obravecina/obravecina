@@ -88,6 +88,7 @@ describe('D-93, FR-008: puertos de la página pública', () => {
       | 'guardar'
       | 'marcarSucia'
       | 'porRegenerar'
+      | 'obraDeCui'
       | 'obraDeCaptura'
       | 'obraDePunto'
     >();
@@ -102,9 +103,14 @@ describe('D-93, FR-008: puertos de la página pública', () => {
     );
     llamados.length = 0;
     // Un centinela: si la ruta toca cualquier otra dependencia de la API, la prueba falla.
-    const permitidas = new Set(['paginaPublica', 'reducidas', 'almacen']);
+    const permitidas = new Set(['paginaPublica', 'reducidas', 'almacen', 'reloj']);
     const dependencias = new Proxy(
-      { paginaPublica: repo, reducidas: new RepositorioReducidasEnMemoria(), almacen: undefined },
+      {
+        paginaPublica: repo,
+        reducidas: new RepositorioReducidasEnMemoria(),
+        almacen: undefined,
+        reloj: new RelojFijo(new Date('2026-12-19T15:00:00Z')),
+      },
       {
         get(destino, propiedad) {
           if (typeof propiedad === 'string' && !permitidas.has(propiedad))
@@ -117,11 +123,12 @@ describe('D-93, FR-008: puertos de la página pública', () => {
 
     expect((await app.request('/obras/DEMO-0001?lang=es')).status).toBe(200);
     expect((await app.request('/obras/DEMO-0001/puntos/K7MPQ2RX/cuadros')).status).toBe(404);
-    expect((await app.request('/obras/NO-EXISTE?lang=en')).status).toBe(404);
-    const permitidos = new Set(['leer', 'entradaInstantanea', 'guardar']);
-    expect(llamados.length).toBeGreaterThan(0);
-    expect(llamados.filter((m) => !permitidos.has(m))).toEqual([]);
     // Sin cambios en la obra no se regenera nada: solo `leer`.
     expect(new Set(llamados)).toEqual(new Set(['leer']));
+    // Una obra que no existe: `leer` y la búsqueda de su id para crear la primera instantánea.
+    expect((await app.request('/obras/NO-EXISTE?lang=en')).status).toBe(404);
+    const permitidos = new Set(['leer', 'obraDeCui', 'entradaInstantanea', 'guardar']);
+    expect(llamados.length).toBeGreaterThan(0);
+    expect(llamados.filter((m) => !permitidos.has(m))).toEqual([]);
   });
 });
