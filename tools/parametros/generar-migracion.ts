@@ -1,6 +1,7 @@
 /**
  * Genera, desde el catálogo de parámetros (principio XIII; 001/research.md D-17):
- * - la migración que crea `parametros_defecto` y la función `parametro_vigente`;
+ * - la migración que crea `parametros_defecto` y deja la tabla igual al catálogo (la función
+ *   `parametro_vigente` ya existe y no se vuelve a crear: una versión nueva pisaría la actual);
  * - la prueba pgTAP que verifica que la base tiene los mismos valores que el catálogo.
  *
  * Uso: `pnpm parametros:generar`. Una migración aplicada no se edita: cuando el catálogo cambie,
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import type { Parametro } from '../../packages/domain/src/configuracion/catalogo.js';
 
 export const ARCHIVOS = {
-  migracion: 'migrations/20261219001900_parametros_propuestas.sql',
+  migracion: 'migrations/20261219004000_parametros_casos.sql',
   prueba: 'tests/db/parametros_defecto.test.sql',
 } as const;
 
@@ -78,24 +79,8 @@ on conflict (clave) do update set
   cambia_desde = excluded.cambia_desde,
   privacidad = excluded.privacidad;
 
--- Valor vigente de un parámetro. Las vistas y las políticas la usan en lugar de literales. Por
--- ahora devuelve el defecto; con la 009 también lee los valores de instalación, municipalidad,
--- obra y punto, sin cambiar su firma. De solo lectura y sin SECURITY DEFINER.
-create or replace function public.parametro_vigente(
-  p_clave text,
-  p_municipalidad uuid default null,
-  p_obra uuid default null,
-  p_punto uuid default null
-) returns jsonb
-  language sql
-  stable
-  set search_path = ''
-as $$
-  select d.valor from public.parametros_defecto d where d.clave = p_clave
-$$;
-
-grant execute on function public.parametro_vigente(text, uuid, uuid, uuid)
-  to anon, authenticated, service_role;
+-- parametro_vigente no se vuelve a crear aquí: la última versión (20261219002100) también lee
+-- valores_parametro y esta migración no debe pisarla.
 `;
 }
 

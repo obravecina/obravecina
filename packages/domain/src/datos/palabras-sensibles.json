@@ -1,0 +1,906 @@
+{
+  "version": 1,
+  "nota": "Lista por defecto de demostración (D-75). Las municipalidades solo pueden agregar términos, no quitar estos.",
+  "terminos": [
+    {
+      "termino": "coima",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "coimas",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "soborno",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "sobornos",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "cohecho",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "mordida",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "corrupcion",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "corrupto",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "cobro indebido",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "cobran de mas",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "me pidieron dinero",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "piden dinero",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "pago ilegal",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "desvio de fondos",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "robo de materiales",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "me pidieron plata",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "acoso",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "acosan",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "acoso sexual",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "violencia",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "golpearon",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "me golpearon",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "amenaza",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "amenazaron",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "me amenazaron",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "agresion",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "abuso",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "maltrato",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "demanda",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "demandar",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "denuncia",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "denunciar",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "abogado",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "juicio",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "fiscalia",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "querella",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "indemnizacion",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "proceso judicial",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "enfermo",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "enferma",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "enfermedad",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "intoxicado",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "intoxicacion",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "problemas de salud",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "me enferme",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "embarazada",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "asma",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "problemas respiratorios",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "grietas en mi casa",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "rajaduras",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "mi casa se agrieto",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "mi pared se rajo",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "danaron mi casa",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "dano a mi propiedad",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "danos a mi vivienda",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "se cayo mi pared",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "se inundo mi casa",
+      "idioma": "es",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "cable caido",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "cables caidos",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "cable suelto",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "cables sueltos",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "cable expuesto",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "cables expuestos",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "poste caido",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "electrocutado",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "descarga electrica",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "chispas",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "zanja sin senalizar",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "zanja abierta sin senalizar",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "hueco sin senalizar",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "hueco sin tapa",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "sin senalizacion",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "sin senalizar",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "riesgo de derrumbe",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "derrumbe",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "se va a caer",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "talud inestable",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "herido",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "herida",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "heridos",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "hay un herido",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "accidente",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "se cayo un nino",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "nino atrapado",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "atropello",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "ahogando",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "incendio",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "fuego_gas"
+    },
+    {
+      "termino": "fuego",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "fuego_gas"
+    },
+    {
+      "termino": "fuga de gas",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "fuego_gas"
+    },
+    {
+      "termino": "olor a gas",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "fuego_gas"
+    },
+    {
+      "termino": "explosion",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "fuego_gas"
+    },
+    {
+      "termino": "humo denso",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "fuego_gas"
+    },
+    {
+      "termino": "emergencia",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "emergencia"
+    },
+    {
+      "termino": "auxilio",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "emergencia"
+    },
+    {
+      "termino": "socorro",
+      "idioma": "es",
+      "tipo": "peligro",
+      "tema": "emergencia"
+    },
+    {
+      "termino": "bribe",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "bribes",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "bribery",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "kickback",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "corruption",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "corrupt",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "they asked me for money",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "illegal payment",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "corrupcion"
+    },
+    {
+      "termino": "harassment",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "sexual harassment",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "violence",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "assault",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "threatened",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "abuse",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "acoso_violencia"
+    },
+    {
+      "termino": "lawsuit",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "lawyer",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "sue",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "report them",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "prosecutor",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "legal"
+    },
+    {
+      "termino": "illness",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "sick",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "poisoned",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "health problems",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "pregnant",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "asthma attack",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "salud"
+    },
+    {
+      "termino": "cracks in my house",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "damage to my property",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "damaged my house",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "my wall collapsed",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "danos_propiedad"
+    },
+    {
+      "termino": "fallen cable",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "fallen wire",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "live wire",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "exposed wire",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "exposed cables",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "sparks",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "electrocuted",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "electrico"
+    },
+    {
+      "termino": "open trench",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "unmarked trench",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "unmarked hole",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "no signage",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "collapse",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "landslide",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "excavacion"
+    },
+    {
+      "termino": "injured",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "someone is hurt",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "hurt",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "accident",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "child fell",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "drowning",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "personas"
+    },
+    {
+      "termino": "fire",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "fuego_gas"
+    },
+    {
+      "termino": "gas leak",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "fuego_gas"
+    },
+    {
+      "termino": "smell of gas",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "fuego_gas"
+    },
+    {
+      "termino": "explosion",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "fuego_gas"
+    },
+    {
+      "termino": "emergency",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "emergencia"
+    },
+    {
+      "termino": "help me",
+      "idioma": "en",
+      "tipo": "peligro",
+      "tema": "emergencia"
+    },
+    {
+      "termino": "breathing problems",
+      "idioma": "en",
+      "tipo": "sensible",
+      "tema": "salud"
+    }
+  ]
+}

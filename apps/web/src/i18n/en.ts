@@ -707,6 +707,16 @@ export const en: Catalogo = {
       codigo_consulta_dias:
         'Days a decided proposal code keeps showing its status. Can only go down.',
     },
+    caso: {
+      pregunta_max_caracteres:
+        'Maximum length of a neighbor question, in characters. Can only go down.',
+      preguntas_por_telefono_dia: 'Questions a phone can send per day.',
+      cierre_sin_reaccion_dias:
+        'Days without a neighbor reaction after an answer before the case is closed.',
+      retencion_dias: 'Days a closed case is kept before it is deleted. Can only go down.',
+      respuesta_objetivo_dias:
+        'Days in which a case is expected to be answered before it is overdue.',
+    },
     obra: {
       puntos_max_activos: 'Maximum active photo points in the work.',
     },
@@ -717,6 +727,7 @@ export const en: Catalogo = {
       tiempo_max_s: 'Seconds to wait for an AI answer before going on without a draft.',
       modelo_bedrock: 'Amazon Bedrock model the AI uses. Only models with a known price.',
       modelo_vertex: 'Vertex AI model the AI uses. Only models with a known price.',
+      tope_mensual_usd: 'Maximum monthly AI spend, in US dollars. At the cap the AI stops.',
     },
     cron: {
       intervalo_horas: 'Hours between runs of the scheduled tasks.',

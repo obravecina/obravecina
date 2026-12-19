@@ -7,7 +7,7 @@
  */
 
 export type AmbitoIdentificador =
-  'captura_dia' | 'opinion_semana' | 'propuesta_semana' | 'huella_red_dia';
+  'captura_dia' | 'opinion_semana' | 'propuesta_semana' | 'huella_red_dia' | 'caso_dia';
 
 /** El token del teléfono: 32 bytes en base64url, sin relleno (43 caracteres). */
 const PATRON_TOKEN = /^[A-Za-z0-9_-]{43}$/;

@@ -34,7 +34,8 @@ export type Unidad =
   | 'fraccion'
   | 'cantidad'
   | 'caracteres'
-  | 'modelo';
+  | 'modelo'
+  | 'usd';
 
 interface Base {
   readonly clave: string;
@@ -182,6 +183,21 @@ export const catalogo: readonly Parametro[] = [
   entero('obra.puntos_max_activos', 'cantidad', 12, 3, 30, 'obra'),
   entero('propuesta.cupo_retencion_semanas', 'semanas', 2, 1, 2, 'instalacion', 'solo_bajar'),
   entero('propuesta.codigo_consulta_dias', 'dias', 90, 30, 180, 'municipalidad', 'solo_bajar'),
+  // 006, preguntas con código de caso (research.md D-92, D-79; inventario de la 009).
+  entero(
+    'caso.pregunta_max_caracteres',
+    'caracteres',
+    500,
+    200,
+    1000,
+    'municipalidad',
+    'solo_bajar',
+  ),
+  entero('caso.preguntas_por_telefono_dia', 'cantidad', 3, 1, 10, 'municipalidad'),
+  entero('caso.cierre_sin_reaccion_dias', 'dias', 14, 7, 30, 'municipalidad'),
+  entero('caso.retencion_dias', 'dias', 90, 30, 180, 'municipalidad', 'solo_bajar'),
+  entero('caso.respuesta_objetivo_dias', 'dias', 3, 1, 10, 'municipalidad'),
+  entero('ia.tope_mensual_usd', 'usd', 10, 0, 100, 'municipalidad'),
   // Municipalidad de demostración (principio II; 004 FR-026). Solo código: sigue el cron de 6 h.
   entero('demo.reinicio_horas', 'horas', 6, 6, 6, 'solo_codigo'),
   // Tareas programadas (ADR 0009). Solo código: el horario del workflow sigue al intervalo, y el

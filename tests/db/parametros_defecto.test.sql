@@ -2,9 +2,9 @@
 -- No editar a mano (principio XIII; 001/research.md D-17).
 
 begin;
-select plan(51);
+select plan(57);
 
-select is((select count(*)::int from public.parametros_defecto), 46,
+select is((select count(*)::int from public.parametros_defecto), 52,
   'parametros_defecto tiene exactamente las claves del catálogo');
 select is(public.parametro_vigente('no.existe'), null::jsonb, 'una clave desconocida no tiene valor');
 
@@ -16,6 +16,11 @@ select is(public.parametro_vigente('captura.fotos_por_telefono_punto_dia'), '1':
 select is(public.parametro_vigente('captura.radio_validacion_m'), '25'::jsonb, 'captura.radio_validacion_m: defecto del catálogo');
 select is(public.parametro_vigente('captura.tolerancia_inclinacion_grados'), '5'::jsonb, 'captura.tolerancia_inclinacion_grados: defecto del catálogo');
 select is(public.parametro_vigente('captura.tolerancia_rumbo_grados'), '10'::jsonb, 'captura.tolerancia_rumbo_grados: defecto del catálogo');
+select is(public.parametro_vigente('caso.cierre_sin_reaccion_dias'), '14'::jsonb, 'caso.cierre_sin_reaccion_dias: defecto del catálogo');
+select is(public.parametro_vigente('caso.pregunta_max_caracteres'), '500'::jsonb, 'caso.pregunta_max_caracteres: defecto del catálogo');
+select is(public.parametro_vigente('caso.preguntas_por_telefono_dia'), '3'::jsonb, 'caso.preguntas_por_telefono_dia: defecto del catálogo');
+select is(public.parametro_vigente('caso.respuesta_objetivo_dias'), '3'::jsonb, 'caso.respuesta_objetivo_dias: defecto del catálogo');
+select is(public.parametro_vigente('caso.retencion_dias'), '90'::jsonb, 'caso.retencion_dias: defecto del catálogo');
 select is(public.parametro_vigente('cron.intervalo_horas'), '6'::jsonb, 'cron.intervalo_horas: defecto del catálogo');
 select is(public.parametro_vigente('cron.llamadas_max_ventana'), '3'::jsonb, 'cron.llamadas_max_ventana: defecto del catálogo');
 select is(public.parametro_vigente('demo.reinicio_horas'), '6'::jsonb, 'demo.reinicio_horas: defecto del catálogo');
@@ -30,6 +35,7 @@ select is(public.parametro_vigente('fotos.cuarentena_max_dias'), '14'::jsonb, 'f
 select is(public.parametro_vigente('ia.modelo_bedrock'), '"us.amazon.nova-2-lite-v1:0"'::jsonb, 'ia.modelo_bedrock: defecto del catálogo');
 select is(public.parametro_vigente('ia.modelo_vertex'), '"gemini-3.1-flash-lite"'::jsonb, 'ia.modelo_vertex: defecto del catálogo');
 select is(public.parametro_vigente('ia.tiempo_max_s'), '30'::jsonb, 'ia.tiempo_max_s: defecto del catálogo');
+select is(public.parametro_vigente('ia.tope_mensual_usd'), '10'::jsonb, 'ia.tope_mensual_usd: defecto del catálogo');
 select is(public.parametro_vigente('obra.puntos_max_activos'), '12'::jsonb, 'obra.puntos_max_activos: defecto del catálogo');
 select is(public.parametro_vigente('opinion.comentario_max_caracteres'), '280'::jsonb, 'opinion.comentario_max_caracteres: defecto del catálogo');
 select is(public.parametro_vigente('opinion.coordinadas_max_redes'), '3'::jsonb, 'opinion.coordinadas_max_redes: defecto del catálogo');

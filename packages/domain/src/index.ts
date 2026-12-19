@@ -14,3 +14,24 @@ export * from './respuestas.js';
 export * from './motivos-rechazo-propuesta.js';
 export * from './codigo-propuesta.js';
 export * from './propuestas.js';
+export * from './codigo-caso.js';
+export * from './deteccion-sensible.js';
+export * from './idioma.js';
+// `estadoPublico` ya existe en propuestas.ts: el de los casos sale con otro nombre.
+export {
+  ESTADOS_CASO,
+  esSensible,
+  estadoPublico as estadoPublicoCaso,
+  fechaBorrado,
+  prioridad,
+  transicionCaso,
+  vencido,
+  type EstadoCaso,
+  type EstadoPublico as EstadoPublicoCaso,
+  type MarcaCaso,
+  type MotivoArchivo,
+  type ResultadoTransicion,
+  type ViaCaso,
+  type VistaPublica,
+} from './casos.js';
+export * from './ia/precios.js';

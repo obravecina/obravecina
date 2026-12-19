@@ -225,7 +225,8 @@ export interface AlmacenFotos {
 // ---------------------------------------------------------------------------------------------
 // Claves que rotan (001/research.md D-07)
 
-export type AmbitoClave = 'captura_dia' | 'opinion_semana' | 'propuesta_semana' | 'huella_red_dia';
+export type AmbitoClave =
+  'captura_dia' | 'opinion_semana' | 'propuesta_semana' | 'huella_red_dia' | 'caso_dia';
 
 export interface ProveedorClaves {
   /**

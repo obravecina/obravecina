@@ -717,6 +717,16 @@ export const es = {
       codigo_consulta_dias:
         'Días que el código de una propuesta decidida sigue mostrando su estado. Solo puede bajar.',
     },
+    caso: {
+      pregunta_max_caracteres:
+        'Largo máximo de una pregunta de la vecina, en caracteres. Solo puede bajar.',
+      preguntas_por_telefono_dia: 'Preguntas que un teléfono puede enviar por día.',
+      cierre_sin_reaccion_dias:
+        'Días sin reacción de la vecina tras una respuesta antes de cerrar el caso.',
+      retencion_dias: 'Días que se conserva un caso cerrado antes de borrarse. Solo puede bajar.',
+      respuesta_objetivo_dias:
+        'Días en que se espera responder un caso antes de marcarlo como vencido.',
+    },
     obra: {
       puntos_max_activos: 'Máximo de puntos de foto activos en la obra.',
     },
@@ -727,6 +737,7 @@ export const es = {
       tiempo_max_s: 'Segundos que se espera una respuesta de la IA antes de seguir sin borrador.',
       modelo_bedrock: 'Modelo de Amazon Bedrock que usa la IA. Solo modelos con precio conocido.',
       modelo_vertex: 'Modelo de Vertex AI que usa la IA. Solo modelos con precio conocido.',
+      tope_mensual_usd: 'Gasto mensual máximo de la IA, en dólares. Al llegar, la IA se detiene.',
     },
     cron: {
       intervalo_horas: 'Horas entre las corridas de las tareas programadas.',
