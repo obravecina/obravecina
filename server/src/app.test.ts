@@ -10,7 +10,9 @@ import {
   ProveedorClavesEnMemoria,
   RegistroCronEnMemoria,
   RelojFijo,
+  LlmFija,
   RepositorioCapturasEnMemoria,
+  RepositorioCasosEnMemoria,
   RepositorioDetectoresEnMemoria,
   RepositorioGruposEnMemoria,
   RepositorioHuellasEnMemoria,
@@ -169,6 +171,35 @@ describe('rutas de capturas sin registro del cuerpo (FR-004)', () => {
   });
 });
 
+describe('rutas de casos (006 T044)', () => {
+  const PREFIJO = '/api/v1/casos';
+
+  it('FR-001: POST /v1/casos, POST /v1/casos/estado y GET /v1/obras/:cui/ficha están montadas', () => {
+    const { app: a } = montar();
+    const rutas = a.routes.map((r) => `${r.method} ${r.path}`);
+    expect(rutas).toContain(`POST ${PREFIJO}`);
+    expect(rutas).toContain(`POST ${PREFIJO}/estado`);
+    expect(rutas).toContain('GET /api/v1/obras/:cui/ficha');
+  });
+
+  it('FR-013: toda ruta /v1/casos* lleva sinRegistroDeCuerpo() y no abre el mensaje', () => {
+    expect(rutasQueRegistrarianElCuerpo(montar().app.routes, PREFIJO)).toEqual([]);
+  });
+
+  it('FR-001: sin repositorio de casos, las rutas no existen', async () => {
+    const res = await crearApp({
+      v1: {
+        puntos: new RepositorioPuntosEnMemoria([]),
+        capturas: new RepositorioCapturasEnMemoria(),
+        claves: new ProveedorClavesEnMemoria(),
+        almacen: new AlmacenFotosEnMemoria(),
+        reloj: new RelojFijo(new Date('2026-12-15T15:00:00Z')),
+      },
+    }).request(`${PREFIJO}/estado`, { method: 'POST', body: '{}' });
+    expect(res.status).toBe(404);
+  });
+});
+
 describe('arranque del servidor (T078)', () => {
   const SECRETO = 'secreto-de-arranque-que-no-sale';
 
@@ -258,6 +289,35 @@ describe('arranque del servidor (T078)', () => {
     );
     return { a: crearApp(opciones), avisos };
   };
+
+  it('006 T036: conecta v1.casos, v1.preguntasFrecuentes y panel.casos con el traductor del panel', () => {
+    const casos = new RepositorioCasosEnMemoria();
+    const llm = new LlmFija({ modelosPermitidos: ['us.amazon.nova-2-lite-v1:0'] });
+    const { opciones } = opcionesDeArranque(
+      { OBRAVECINA_NUBE: 'aws', CRON_SECRET: SECRETO },
+      () => ({
+        ...contenedorEnMemoria(),
+        repositorioCasos: () => casos,
+        repositorioCasosPanel: () => casos,
+        repositorioPreguntasFrecuentes: () => casos,
+        llm: () => llm,
+      }),
+    );
+    expect(opciones.v1?.casos).toBe(casos);
+    expect(opciones.v1?.preguntasFrecuentes).toBe(casos);
+    expect(opciones.panel?.casos).toBe(casos);
+    // Reusa el traductor que ya existe: el mismo proveedor, sin otra dependencia `llm`.
+    expect(opciones.panel?.traductor?.llm).toBe(llm);
+  });
+
+  it('006 T036: sin esos repositorios en el contenedor, no hay casos en v1 ni en el panel', () => {
+    const { opciones } = opcionesDeArranque({ OBRAVECINA_NUBE: 'aws' }, () =>
+      contenedorEnMemoria(),
+    );
+    expect(opciones.v1?.casos).toBeUndefined();
+    expect(opciones.v1?.preguntasFrecuentes).toBeUndefined();
+    expect(opciones.panel?.casos).toBeUndefined();
+  });
 
   it('sin OBRAVECINA_NUBE solo sirve /api/salud y lo avisa', async () => {
     const { a, avisos } = appDe({ CRON_SECRET: SECRETO });

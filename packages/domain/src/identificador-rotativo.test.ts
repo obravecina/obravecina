@@ -17,7 +17,10 @@ const ambito = fc.constantFrom(
   'opinion_semana',
   'propuesta_semana',
   'huella_red_dia',
-) as fc.Arbitrary<'captura_dia' | 'opinion_semana' | 'propuesta_semana' | 'huella_red_dia'>;
+  'caso_dia',
+) as fc.Arbitrary<
+  'captura_dia' | 'opinion_semana' | 'propuesta_semana' | 'huella_red_dia' | 'caso_dia'
+>;
 const periodo = fc
   .date({
     min: new Date('2026-01-01T00:00:00Z'),
@@ -120,5 +123,17 @@ describe('periodos en la zona horaria del país', () => {
     expect(periodoSemana(new Date('2026-12-14T04:59:59Z'), 'America/Lima')).toBe('2026-W50');
     expect(periodoSemana(new Date('2027-01-01T12:00:00Z'), 'America/Lima')).toBe('2026-W53');
     expect(periodoSemana(new Date('2026-01-01T12:00:00Z'), 'America/Lima')).toBe('2026-W01');
+  });
+});
+
+describe('FR-014 D-74: ámbito caso_dia', () => {
+  it('FR-014: el mismo teléfono y día dan el mismo id, y otro día o ámbito dan otro', async () => {
+    const clave = new Uint8Array(32).fill(7);
+    const t = aBase64Url(new Uint8Array(32).fill(9));
+    const a = await identificadorRotativo(clave, t, 'caso_dia', '2026-12-18');
+    expect(a).toBe(await identificadorRotativo(clave, t, 'caso_dia', '2026-12-18'));
+    expect(a).not.toBe(await identificadorRotativo(clave, t, 'caso_dia', '2026-12-19'));
+    expect(a).not.toBe(await identificadorRotativo(clave, t, 'captura_dia', '2026-12-18'));
+    expect(a).not.toContain(t);
   });
 });

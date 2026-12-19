@@ -13,6 +13,12 @@ select ok((select relrowsecurity from pg_class where oid = 'public.obras'::regcl
 update public.puntos_foto set foto_referencia_id = null;
 delete from public.capturas;
 delete from public.opiniones;
+delete from public.casos;
+delete from public.preguntas_frecuentes;
+delete from public.fichas_obra;
+delete from public.consumo_ia;
+delete from public.canales_oficiales;
+delete from public.palabras_clave;
 delete from public.propuestas_punto;
 delete from public.cupos_propuesta;
 delete from public.valores_parametro;

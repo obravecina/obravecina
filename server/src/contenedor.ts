@@ -16,6 +16,9 @@ import {
   RepositorioGruposAmplify,
   RepositorioHuellasAmplify,
   RepositorioResultadosAmplify,
+  RepositorioCasosAmplify,
+  RepositorioCasosPanelAmplify,
+  RepositorioPreguntasFrecuentesAmplify,
   RepositorioPropuestasAmplify,
   RepositorioPropuestasPublicoAmplify,
   RepositorioTemasAmplify,
@@ -42,6 +45,9 @@ import {
   RepositorioGruposPostgrest,
   RepositorioHuellasPostgrest,
   RepositorioResultadosPostgrest,
+  RepositorioCasosPanelPostgrest,
+  RepositorioCasosPostgrest,
+  RepositorioPreguntasFrecuentesPostgrest,
   RepositorioPropuestasPostgrest,
   RepositorioPropuestasPublicoPostgrest,
   RepositorioTemasPostgrest,
@@ -65,6 +71,9 @@ import type {
   RepositorioOpiniones,
   RepositorioPuntos,
   RepositorioResultados,
+  RepositorioCasos,
+  RepositorioCasosPanel,
+  RepositorioPreguntasFrecuentes,
   RepositorioPropuestas,
   RepositorioPropuestasPanel,
   RepositorioTemas,
@@ -227,6 +236,12 @@ export interface Contenedor {
   repositorioPropuestas?(): RepositorioPropuestas;
   /** Cola y decisiones de propuestas en el panel (005). Opcional por la misma razón. */
   repositorioPropuestasPanel?(): RepositorioPropuestasPanel;
+  /** Preguntas con código de caso, lado público (006). Opcional por la misma razón. */
+  repositorioCasos?(): RepositorioCasos;
+  /** Casos en el panel (006). Opcional por la misma razón. */
+  repositorioCasosPanel?(): RepositorioCasosPanel;
+  /** Preguntas frecuentes (006). Opcional por la misma razón. */
+  repositorioPreguntasFrecuentes?(): RepositorioPreguntasFrecuentes;
   origenPedido(): OrigenPedido;
   proveedorClaves(): ProveedorClaves;
   registroCron(): RegistroCron;
@@ -332,6 +347,21 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
       eleccion.datos === 'postgrest'
         ? new RepositorioPropuestasPostgrest(postgrest())
         : new RepositorioPropuestasAmplify(backend()),
+    ),
+    repositorioCasos: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioCasosPostgrest(postgrest())
+        : new RepositorioCasosAmplify(backend()),
+    ),
+    repositorioCasosPanel: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioCasosPanelPostgrest(postgrest())
+        : new RepositorioCasosPanelAmplify(backend()),
+    ),
+    repositorioPreguntasFrecuentes: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioPreguntasFrecuentesPostgrest(postgrest())
+        : new RepositorioPreguntasFrecuentesAmplify(backend()),
     ),
     // Atado al alojamiento: solo OBRAVECINA_NUBE (D-05). GCP llega después.
     origenPedido: unaVez(() =>

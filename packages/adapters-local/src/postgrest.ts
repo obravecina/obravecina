@@ -1,4 +1,33 @@
 import type {
+  ActorPanel as ActorCasos,
+  BorradorCaso,
+  CanalOficialCaso,
+  CasoPanel,
+  CasoPublico,
+  CupoCaso,
+  FichaObraCaso,
+  MotivoArchivoCaso,
+  NuevaRespuestaCaso,
+  NuevoBorradorCaso,
+  NuevoCanalCaso,
+  NuevoCaso,
+  ObraParaCaso,
+  PalabraClaveCaso,
+  PreguntaFrecuentePanel,
+  PreguntaFrecuentePublica,
+  ReaccionCaso,
+  RespuestaDeCasoPanel,
+  RepositorioCasos,
+  RepositorioCasosPanel,
+  RepositorioPreguntasFrecuentes,
+  ResultadoArchivoCaso,
+  ResultadoCreacionCaso,
+  ResultadoPublicacionFrecuente,
+  ResultadoReaccionCaso,
+  ResultadoRespuestaCaso,
+  TotalCasos,
+} from '@obravecina/ports';
+import type {
   ActorPanel as ActorPanelPropuestas,
   AreaPorRevisar,
   CapturaDePropuesta,
@@ -1317,7 +1346,11 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
     });
     return filas<ObraPanel>(cuerpo);
   }
-  async obra(municipalidadId: string, obraId: string): Promise<DatosObraPanel | null> {
+  async obra(
+    municipalidadId: string,
+    obraId: string,
+    sensibles = false,
+  ): Promise<DatosObraPanel | null> {
     const cuerpo = await this.#pedir('GET', 'v_panel_obras', {
       municipalidad_id: 'eq.' + municipalidadId,
       id: 'eq.' + obraId,
@@ -1352,13 +1385,22 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
       limit: '1',
     });
     const grupo = filas<{ id: string; cantidad: number; dia: string }>(gruposCuerpo)[0] ?? null;
+    // 006 T056: casos sin respuesta aprobada; sin los sensibles si quien mira no los puede ver.
+    const casosCuerpo = await this.#pedir('GET', 'v_panel_casos', {
+      municipalidad_id: 'eq.' + municipalidadId,
+      obra_id: 'eq.' + obraId,
+      estado: 'in.(abierto,en_revision,atencion_personal)',
+      ...(!sensibles && { via: 'eq.consulta', marca: 'is.null' }),
+      select: 'id',
+    });
+    const preguntas = filas<{ id: string }>(casosCuerpo).length;
     return {
       obra: { id: fila.id, nombre: fila.nombre },
       diasSinFotos: Number(fila.dias_sin_fotos),
       contadores: {
         fotos: Number(fila.fotos_pendientes),
         comentarios: Number(fila.comentarios_pendientes),
-        preguntas: 0,
+        preguntas,
         propuestas: 0,
       },
       puntos,
@@ -2755,5 +2797,958 @@ export class RepositorioPropuestasPublicoPostgrest implements RepositorioPropues
       'return=minimal',
     );
     if (!r.ok) throw new ErrorDatos('el área de la propuesta', codigoError(r.cuerpo));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Preguntas con código de caso (006). Mismo SQL que `adapters-aws/src/backend.ts`.
+// ---------------------------------------------------------------------------------------------
+
+const CASO_VIGENTE = '23514';
+const PERMISO_DENEGADO = '42501';
+const ESTADOS_ABIERTOS = '(abierto,en_revision,atencion_personal)';
+
+interface FilaCasoPanel {
+  id: string;
+  obra_id: string;
+  municipalidad_id: string;
+  obra_cui: string;
+  obra_nombre: string;
+  via: CasoPanel['via'];
+  pregunta: string;
+  idioma: CasoPanel['idioma'];
+  marca: CasoPanel['marca'];
+  barrera: CasoPanel['barrera'];
+  requiere_persona: boolean;
+  estado: CasoPanel['estado'];
+  motivo_archivo: CasoPanel['motivoArchivo'];
+  nota_interna: string | null;
+  creado_en: string;
+  ultima_actualizacion_en: string;
+  ultima_respuesta_en: string | null;
+  vencido: boolean;
+  prioridad: CasoPanel['prioridad'];
+  ultimo_borrador: string | null;
+  ultima_respuesta: string | null;
+}
+
+const COLUMNAS_CASO_PANEL =
+  'id,obra_id,municipalidad_id,obra_cui,obra_nombre,via,pregunta,idioma,marca,barrera,requiere_persona,estado,motivo_archivo,nota_interna,creado_en,ultima_actualizacion_en,ultima_respuesta_en,vencido,prioridad,ultimo_borrador,ultima_respuesta';
+
+function aCasoPanel(f: FilaCasoPanel): CasoPanel {
+  return {
+    id: f.id,
+    obraId: f.obra_id,
+    municipalidadId: f.municipalidad_id,
+    obraCui: f.obra_cui,
+    obraNombre: f.obra_nombre,
+    via: f.via,
+    pregunta: f.pregunta,
+    idioma: f.idioma,
+    marca: f.marca,
+    barrera: f.barrera,
+    requierePersona: f.requiere_persona,
+    estado: f.estado,
+    motivoArchivo: f.motivo_archivo,
+    notaInterna: f.nota_interna,
+    creadoEn: new Date(f.creado_en),
+    ultimaActualizacionEn: new Date(f.ultima_actualizacion_en),
+    ultimaRespuestaEn: f.ultima_respuesta_en ? new Date(f.ultima_respuesta_en) : null,
+    vencido: f.vencido,
+    prioridad: f.prioridad,
+    ultimoBorrador: f.ultimo_borrador,
+    ultimaRespuesta: f.ultima_respuesta,
+  };
+}
+
+interface FilaCanal {
+  id: string;
+  tipo: CanalOficialCaso['tipo'];
+  tema: CanalOficialCaso['tema'];
+  nombre_es: string;
+  nombre_en: string;
+  telefono: string | null;
+  enlace: string | null;
+  orden: number;
+  activo: boolean;
+}
+const COLUMNAS_CANAL = 'id,tipo,tema,nombre_es,nombre_en,telefono,enlace,orden,activo';
+const aCanal = (f: FilaCanal): CanalOficialCaso => ({
+  id: f.id,
+  tipo: f.tipo,
+  tema: f.tema,
+  nombreEs: f.nombre_es,
+  nombreEn: f.nombre_en,
+  telefono: f.telefono,
+  enlace: f.enlace,
+  orden: Number(f.orden),
+  activo: f.activo,
+});
+
+interface FilaPalabra {
+  id: string;
+  termino: string;
+  idioma: PalabraClaveCaso['idioma'];
+  tipo: PalabraClaveCaso['tipo'];
+}
+const aPalabra = (f: FilaPalabra): PalabraClaveCaso => ({
+  id: f.id,
+  termino: f.termino,
+  idioma: f.idioma,
+  tipo: f.tipo,
+});
+
+interface FilaFichaObra {
+  que_se_construye: string;
+  ejecutor: string;
+  monto: number | string;
+  moneda: string;
+  plazo_inicio: string;
+  plazo_fin: string;
+  avance_pct: number | string;
+  fuente: string;
+  datos_al: string;
+}
+const COLUMNAS_FICHA_OBRA =
+  'que_se_construye,ejecutor,monto,moneda,plazo_inicio,plazo_fin,avance_pct,fuente,datos_al';
+const aFichaObra = (f: FilaFichaObra): FichaObraCaso => ({
+  queSeConstruye: f.que_se_construye,
+  ejecutor: f.ejecutor,
+  monto: Number(f.monto),
+  moneda: f.moneda,
+  plazoInicio: f.plazo_inicio,
+  plazoFin: f.plazo_fin,
+  avancePct: Number(f.avance_pct),
+  fuente: f.fuente,
+  datosAl: new Date(f.datos_al),
+});
+
+interface FilaFrecuente {
+  id: string;
+  obra_id: string;
+  pregunta_es: string;
+  respuesta_es: string;
+  pregunta_en: string | null;
+  respuesta_en: string | null;
+  texto_en_estado: PreguntaFrecuentePanel['textoEnEstado'];
+  texto_en_aprobado_por: string | null;
+  estado: PreguntaFrecuentePanel['estado'];
+  publicada_en: string;
+}
+const COLUMNAS_FRECUENTE =
+  'id,obra_id,pregunta_es,respuesta_es,pregunta_en,respuesta_en,texto_en_estado,texto_en_aprobado_por,estado,publicada_en';
+const aFrecuente = (f: FilaFrecuente): PreguntaFrecuentePanel => ({
+  id: f.id,
+  obraId: f.obra_id,
+  preguntaEs: f.pregunta_es,
+  respuestaEs: f.respuesta_es,
+  preguntaEn: f.pregunta_en,
+  respuestaEn: f.respuesta_en,
+  textoEnEstado: f.texto_en_estado,
+  textoEnAprobadoPor: f.texto_en_aprobado_por,
+  estado: f.estado,
+  publicadaEn: new Date(f.publicada_en),
+});
+
+/** Lado público de los casos (006), como servicio: el vecino no tiene cuenta. */
+export class RepositorioCasosPostgrest implements RepositorioCasos {
+  readonly #cliente: ClientePostgrest;
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async #vigente(clave: string, municipalidadId: string, obraId: string): Promise<number> {
+    const r = await this.#cliente.pedir('POST', 'rpc/parametro_vigente', new URLSearchParams(), {
+      p_clave: clave,
+      p_municipalidad: municipalidadId,
+      p_obra: obraId,
+    });
+    if (!r.ok) throw new ErrorDatos('valor vigente', codigoError(r.cuerpo));
+    return Number(r.cuerpo);
+  }
+
+  async #leer<T>(tabla: string, filtros: Record<string, string>, operacion: string): Promise<T[]> {
+    const r = await this.#cliente.pedir('GET', tabla, consulta(filtros));
+    if (!r.ok) throw new ErrorDatos(operacion, codigoError(r.cuerpo));
+    return filas<T>(r.cuerpo);
+  }
+
+  async canalesActivos(municipalidadId: string): Promise<readonly CanalOficialCaso[]> {
+    const f = await this.#leer<FilaCanal>(
+      'canales_oficiales',
+      {
+        municipalidad_id: `eq.${municipalidadId}`,
+        activo: 'eq.true',
+        select: COLUMNAS_CANAL,
+        order: 'orden.asc',
+      },
+      'los canales',
+    );
+    return f.map(aCanal);
+  }
+
+  async obraParaCaso(cui: string): Promise<ObraParaCaso | undefined> {
+    const [obra] = await this.#leer<{
+      id: string;
+      municipalidad_id: string;
+      cui: string;
+      nombre: string;
+    }>(
+      'obras',
+      { cui: `eq.${cui}`, select: 'id,municipalidad_id,cui,nombre', limit: '1' },
+      'la obra por CUI',
+    );
+    if (!obra) return undefined;
+    const [ficha] = await this.#leer<FilaFichaObra>(
+      'fichas_obra',
+      { obra_id: `eq.${obra.id}`, select: COLUMNAS_FICHA_OBRA },
+      'la ficha de la obra',
+    );
+    const canales = await this.#leer<FilaCanal>(
+      'canales_oficiales',
+      {
+        municipalidad_id: `eq.${obra.municipalidad_id}`,
+        activo: 'eq.true',
+        select: COLUMNAS_CANAL,
+        order: 'orden.asc',
+      },
+      'los canales',
+    );
+    const palabras = await this.#leer<FilaPalabra>(
+      'palabras_clave',
+      {
+        municipalidad_id: `eq.${obra.municipalidad_id}`,
+        retirado_en: 'is.null',
+        select: 'id,termino,idioma,tipo',
+      },
+      'las palabras clave',
+    );
+    return {
+      id: obra.id,
+      municipalidadId: obra.municipalidad_id,
+      cui: obra.cui,
+      nombre: obra.nombre,
+      ficha: ficha ? aFichaObra(ficha) : null,
+      canales: canales.map(aCanal),
+      palabrasClave: palabras.map(aPalabra),
+      preguntaMaxCaracteres: await this.#vigente(
+        'caso.pregunta_max_caracteres',
+        obra.municipalidad_id,
+        obra.id,
+      ),
+      preguntasPorDia: await this.#vigente(
+        'caso.preguntas_por_telefono_dia',
+        obra.municipalidad_id,
+        obra.id,
+      ),
+    };
+  }
+
+  async tomarCupo(cupo: CupoCaso): Promise<boolean> {
+    const r = await this.#cliente.pedir('POST', 'rpc/tomar_cupo_caso', new URLSearchParams(), {
+      p_id: cupo.idAnonimoDia,
+      p_dia: cupo.dia,
+      p_maximo: cupo.maximo,
+    });
+    if (!r.ok) throw new ErrorDatos('el cupo de casos', codigoError(r.cuerpo));
+    return r.cuerpo === true;
+  }
+
+  async crear(n: NuevoCaso): Promise<ResultadoCreacionCaso> {
+    let anterior: string | null = null;
+    if (n.casoAnteriorHash) {
+      const [a] = await this.#leer<{ id: string }>(
+        'casos',
+        {
+          codigo_hash: `eq.${n.casoAnteriorHash}`,
+          estado: 'in.(cerrado,archivado)',
+          select: 'id',
+        },
+        'el caso anterior',
+      );
+      anterior = a?.id ?? null;
+    }
+    const r = await this.#cliente.pedir(
+      'POST',
+      'casos',
+      consulta({ select: 'id' }),
+      {
+        obra_id: n.obraId,
+        codigo_hash: n.codigoHash,
+        via: n.via,
+        pregunta: n.pregunta,
+        idioma: n.idioma,
+        marca: n.marca,
+        barrera: n.barrera,
+        requiere_persona: n.requierePersona,
+        estado: n.estado ?? 'abierto',
+        caso_anterior_id: anterior,
+      },
+      'return=representation',
+    );
+    const [fila] = filas<{ id: string }>(r.cuerpo);
+    if (!r.ok || !fila) throw new ErrorDatos('el alta del caso', codigoError(r.cuerpo));
+    return { resultado: 'ok', id: fila.id };
+  }
+
+  async estadoPorCodigos(codigosHash: readonly string[]): Promise<readonly CasoPublico[]> {
+    const hashes = codigosHash.slice(0, 20).filter((h) => /^[A-Za-z0-9_-]{43}$/.test(h));
+    if (hashes.length === 0) return [];
+    const f = await this.#leer<{
+      codigo_hash: string;
+      pregunta: string;
+      estado: CasoPublico['estado'];
+      idioma: CasoPublico['idioma'];
+      ultima_actualizacion_en: string;
+      requiere_persona: boolean;
+      obra_cui: string;
+      municipalidad_id: string;
+      respuesta_id: string | null;
+      respuesta_aprobada_en: string | null;
+      respuesta_texto: string | null;
+      respuesta_idioma: 'es' | 'en' | null;
+      respuesta_reaccion: ReaccionCaso | null;
+    }>(
+      'v_caso_publico',
+      { codigo_hash: `in.(${hashes.join(',')})`, select: '*' },
+      'el estado de los casos',
+    );
+    return f.map((x) => ({
+      codigoHash: x.codigo_hash,
+      pregunta: x.pregunta,
+      estado: x.estado,
+      idioma: x.idioma,
+      ultimaActualizacionEn: new Date(x.ultima_actualizacion_en),
+      requierePersona: x.requiere_persona,
+      obraCui: x.obra_cui,
+      municipalidadId: x.municipalidad_id,
+      respuesta:
+        x.respuesta_id && x.respuesta_texto && x.respuesta_idioma
+          ? {
+              id: x.respuesta_id,
+              texto: x.respuesta_texto,
+              idioma: x.respuesta_idioma,
+              aprobadaEn: new Date(x.respuesta_aprobada_en ?? x.ultima_actualizacion_en),
+              reaccion: x.respuesta_reaccion,
+            }
+          : null,
+    }));
+  }
+
+  async reaccionar(
+    codigoHash: string,
+    respuestaId: string,
+    reaccion: ReaccionCaso,
+  ): Promise<ResultadoReaccionCaso> {
+    if (!UUID.test(respuestaId)) return 'no_encontrado';
+    const r = await this.#cliente.pedir('POST', 'rpc/reaccionar_caso', new URLSearchParams(), {
+      p_hash: codigoHash,
+      p_respuesta: respuestaId,
+      p_reaccion: reaccion,
+    });
+    if (!r.ok) throw new ErrorDatos('la reacción', codigoError(r.cuerpo));
+    return r.cuerpo as ResultadoReaccionCaso;
+  }
+
+  async sumarConsumoIa(municipalidadId: string, mes: string, usd: number): Promise<number> {
+    const r = await this.#cliente.pedir('POST', 'rpc/sumar_consumo_ia', new URLSearchParams(), {
+      p_municipalidad: municipalidadId,
+      p_mes: mes,
+      p_usd: usd,
+    });
+    if (!r.ok) throw new ErrorDatos('el consumo de IA', codigoError(r.cuerpo));
+    return Number(r.cuerpo);
+  }
+
+  async consumoIaMes(municipalidadId: string, mes: string): Promise<number> {
+    const [f] = await this.#leer<{ usd_estimado: number | string }>(
+      'consumo_ia',
+      { municipalidad_id: `eq.${municipalidadId}`, mes: `eq.${mes}`, select: 'usd_estimado' },
+      'el consumo de IA',
+    );
+    return f ? Number(f.usd_estimado) : 0;
+  }
+
+  async cerrarSinReaccion(antesDe: Date): Promise<number> {
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'casos',
+      consulta({
+        estado: 'eq.respondido',
+        ultima_respuesta_en: `lt.${antesDe.toISOString()}`,
+        select: 'id',
+      }),
+      { estado: 'cerrado' },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el cierre sin reacción', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length;
+  }
+
+  async borrarVencidos(ahora: Date): Promise<number> {
+    const r = await this.#cliente.pedir(
+      'DELETE',
+      'casos',
+      consulta({ borrar_en: `lt.${ahora.toISOString()}`, select: 'id' }),
+      undefined,
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el borrado de casos', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length;
+  }
+
+  async borrarCuposAnteriores(dia: string): Promise<number> {
+    const r = await this.#cliente.pedir(
+      'DELETE',
+      'cupos_caso',
+      consulta({ dia: `lt.${dia}`, select: 'id_anonimo_dia' }),
+      undefined,
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el borrado de cupos', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length;
+  }
+}
+
+/** Casos en el panel (006). Lecturas por vistas como servicio; escrituras con la credencial. */
+export class RepositorioCasosPanelPostgrest implements RepositorioCasosPanel {
+  readonly #cliente: ClientePostgrest;
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  #pedir(
+    metodo: string,
+    tabla: string,
+    filtros: Record<string, string>,
+    cuerpo?: unknown,
+    actor?: ActorCasos,
+  ) {
+    return this.#cliente.pedir(
+      metodo,
+      tabla,
+      consulta(filtros),
+      cuerpo,
+      cuerpo !== undefined || metodo !== 'GET' ? 'return=representation' : undefined,
+      actor?.funcionarioId,
+    );
+  }
+
+  async #leer<T>(tabla: string, filtros: Record<string, string>, operacion: string): Promise<T[]> {
+    const r = await this.#pedir('GET', tabla, filtros);
+    if (!r.ok) throw new ErrorDatos(operacion, codigoError(r.cuerpo));
+    return filas<T>(r.cuerpo);
+  }
+
+  #sinSensibles(filtros: Record<string, string>, sensibles: boolean): Record<string, string> {
+    return sensibles ? filtros : { ...filtros, via: 'eq.consulta', marca: 'is.null' };
+  }
+
+  async cola(municipalidadId: string, obraId: string, sensibles: boolean) {
+    const f = await this.#leer<FilaCasoPanel>(
+      'v_panel_casos',
+      this.#sinSensibles(
+        {
+          municipalidad_id: `eq.${municipalidadId}`,
+          obra_id: `eq.${obraId}`,
+          select: COLUMNAS_CASO_PANEL,
+          order: 'prioridad.asc,creado_en.asc',
+        },
+        sensibles,
+      ),
+      'la cola de casos',
+    );
+    return f.map(aCasoPanel);
+  }
+
+  async totales(municipalidadId: string, obraId: string): Promise<readonly TotalCasos[]> {
+    const f = await this.#leer<{
+      obra_id: string;
+      via: TotalCasos['via'];
+      barrera: TotalCasos['barrera'];
+      marca: TotalCasos['marca'];
+      estado: TotalCasos['estado'];
+      total: number;
+    }>(
+      'v_panel_casos_totales',
+      { municipalidad_id: `eq.${municipalidadId}`, obra_id: `eq.${obraId}`, select: '*' },
+      'los totales de casos',
+    );
+    return f.map((x) => ({
+      obraId: x.obra_id,
+      via: x.via,
+      barrera: x.barrera,
+      marca: x.marca,
+      estado: x.estado,
+      total: Number(x.total),
+    }));
+  }
+
+  async detalle(municipalidadId: string, casoId: string, sensibles: boolean) {
+    if (!UUID.test(casoId)) return null;
+    const [f] = await this.#leer<FilaCasoPanel>(
+      'v_panel_casos',
+      this.#sinSensibles(
+        {
+          municipalidad_id: `eq.${municipalidadId}`,
+          id: `eq.${casoId}`,
+          select: COLUMNAS_CASO_PANEL,
+        },
+        sensibles,
+      ),
+      'el caso',
+    );
+    return f ? aCasoPanel(f) : null;
+  }
+
+  async fichaDeObra(obraId: string): Promise<FichaObraCaso | null> {
+    const [f] = await this.#leer<FilaFichaObra>(
+      'fichas_obra',
+      { obra_id: `eq.${obraId}`, select: COLUMNAS_FICHA_OBRA },
+      'la ficha de la obra',
+    );
+    return f ? aFichaObra(f) : null;
+  }
+
+  async frecuentesDeObra(obraId: string): Promise<readonly PreguntaFrecuentePanel[]> {
+    const f = await this.#leer<FilaFrecuente>(
+      'preguntas_frecuentes',
+      { obra_id: `eq.${obraId}`, estado: 'eq.publicada', select: COLUMNAS_FRECUENTE },
+      'las preguntas frecuentes',
+    );
+    return f.map(aFrecuente);
+  }
+
+  async borradorVigente(casoId: string): Promise<BorradorCaso | null> {
+    if (!UUID.test(casoId)) return null;
+    const [f] = await this.#leer<{
+      id: string;
+      texto: string;
+      idioma: 'es' | 'en';
+      fuera_de_tema: boolean;
+      modelo: string;
+      prompt_version: string;
+      fuentes: string[];
+      creado_en: string;
+    }>(
+      'borradores_caso',
+      {
+        caso_id: `eq.${casoId}`,
+        select: 'id,texto,idioma,fuera_de_tema,modelo,prompt_version,fuentes,creado_en',
+        order: 'creado_en.desc',
+        limit: '1',
+      },
+      'el borrador',
+    );
+    return f
+      ? {
+          id: f.id,
+          casoId,
+          texto: f.texto,
+          idioma: f.idioma,
+          fueraDeTema: f.fuera_de_tema,
+          modelo: f.modelo,
+          promptVersion: f.prompt_version,
+          fuentes: f.fuentes,
+          creadoEn: new Date(f.creado_en),
+        }
+      : null;
+  }
+
+  async respuestasDeCaso(casoId: string): Promise<readonly RespuestaDeCasoPanel[]> {
+    if (!UUID.test(casoId)) return [];
+    const f = await this.#leer<{
+      id: string;
+      texto: string;
+      idioma: 'es' | 'en';
+      origen: RespuestaDeCasoPanel['origen'];
+      aprobada_por: string;
+      aprobada_en: string;
+      reaccion: RespuestaDeCasoPanel['reaccion'];
+    }>(
+      'respuestas_caso',
+      {
+        caso_id: `eq.${casoId}`,
+        select: 'id,texto,idioma,origen,aprobada_por,aprobada_en,reaccion',
+        order: 'aprobada_en.asc',
+      },
+      'las respuestas del caso',
+    );
+    return f.map((r) => ({
+      id: r.id,
+      texto: r.texto,
+      idioma: r.idioma,
+      origen: r.origen,
+      aprobadaPor: r.aprobada_por,
+      aprobadaEn: new Date(r.aprobada_en),
+      reaccion: r.reaccion,
+    }));
+  }
+
+  async guardarBorrador(
+    casoId: string,
+    b: NuevoBorradorCaso,
+  ): Promise<BorradorCaso | 'no_permitido'> {
+    const r = await this.#pedir(
+      'POST',
+      'borradores_caso',
+      { select: 'id' },
+      {
+        caso_id: casoId,
+        texto: b.texto,
+        idioma: b.idioma,
+        fuera_de_tema: b.fueraDeTema,
+        modelo: b.modelo,
+        prompt_version: b.promptVersion,
+        fuentes: b.fuentes,
+      },
+    );
+    if (!r.ok) {
+      if (codigoError(r.cuerpo) === CASO_VIGENTE) return 'no_permitido';
+      throw new ErrorDatos('el borrador', codigoError(r.cuerpo));
+    }
+    const [fila] = filas<{ id: string }>(r.cuerpo);
+    const p = await this.#pedir(
+      'PATCH',
+      'casos',
+      { id: `eq.${casoId}`, estado: 'eq.abierto', select: 'id' },
+      { estado: 'en_revision' },
+    );
+    if (!p.ok || !fila) throw new ErrorDatos('el estado del caso', codigoError(p.cuerpo));
+    return { ...b, id: fila.id, casoId, creadoEn: new Date() };
+  }
+
+  async responder(
+    actor: ActorCasos,
+    casoId: string,
+    r: NuevaRespuestaCaso,
+  ): Promise<ResultadoRespuestaCaso> {
+    if (!UUID.test(casoId)) return 'no_encontrado';
+    const res = await this.#cliente.pedir(
+      'POST',
+      'rpc/responder_caso',
+      new URLSearchParams(),
+      {
+        p_caso: casoId,
+        p_texto: r.texto,
+        p_idioma: r.idioma,
+        p_origen: r.origen,
+        p_borrador: r.borradorId,
+      },
+      undefined,
+      actor.funcionarioId,
+    );
+    if (!res.ok) {
+      const c = codigoError(res.cuerpo);
+      if (c === PERMISO_DENEGADO || c === CASO_VIGENTE) return 'no_permitido';
+      throw new ErrorDatos('la respuesta', c);
+    }
+    return res.cuerpo as ResultadoRespuestaCaso;
+  }
+
+  async archivar(
+    actor: ActorCasos,
+    casoId: string,
+    motivo: MotivoArchivoCaso,
+    notaInterna: string | null,
+  ): Promise<ResultadoArchivoCaso> {
+    if (!UUID.test(casoId)) return 'no_encontrado';
+    const r = await this.#pedir(
+      'PATCH',
+      'casos',
+      { id: `eq.${casoId}`, estado: `in.${ESTADOS_ABIERTOS}`, select: 'id' },
+      { estado: 'archivado', motivo_archivo: motivo, nota_interna: notaInterna },
+      actor,
+    );
+    if (!r.ok) throw new ErrorDatos('el archivo del caso', codigoError(r.cuerpo));
+    if (filas(r.cuerpo).length === 1) return 'ok';
+    const [existe] = await this.#leer<{ id: string }>(
+      'v_panel_casos',
+      { id: `eq.${casoId}`, select: 'id' },
+      'el caso',
+    );
+    return existe ? 'estado_invalido' : 'no_encontrado';
+  }
+
+  async canales(municipalidadId: string): Promise<readonly CanalOficialCaso[]> {
+    const f = await this.#leer<FilaCanal>(
+      'canales_oficiales',
+      { municipalidad_id: `eq.${municipalidadId}`, select: COLUMNAS_CANAL, order: 'orden.asc' },
+      'los canales',
+    );
+    return f.map(aCanal);
+  }
+
+  async guardarCanal(
+    actor: ActorCasos,
+    municipalidadId: string,
+    c: NuevoCanalCaso,
+    id?: string,
+  ): Promise<CanalOficialCaso | null> {
+    const cuerpo = {
+      tipo: c.tipo,
+      tema: c.tema,
+      nombre_es: c.nombreEs,
+      nombre_en: c.nombreEn,
+      telefono: c.telefono,
+      enlace: c.enlace,
+      orden: c.orden,
+      activo: c.activo,
+    };
+    const r =
+      id === undefined
+        ? await this.#pedir(
+            'POST',
+            'canales_oficiales',
+            { select: COLUMNAS_CANAL },
+            { ...cuerpo, municipalidad_id: municipalidadId },
+            actor,
+          )
+        : await this.#pedir(
+            'PATCH',
+            'canales_oficiales',
+            { id: `eq.${id}`, municipalidad_id: `eq.${municipalidadId}`, select: COLUMNAS_CANAL },
+            cuerpo,
+            actor,
+          );
+    if (!r.ok) throw new ErrorDatos('el canal', codigoError(r.cuerpo));
+    const [f] = filas<FilaCanal>(r.cuerpo);
+    return f ? aCanal(f) : null;
+  }
+
+  async palabrasClave(municipalidadId: string): Promise<readonly PalabraClaveCaso[]> {
+    const f = await this.#leer<FilaPalabra>(
+      'palabras_clave',
+      {
+        municipalidad_id: `eq.${municipalidadId}`,
+        retirado_en: 'is.null',
+        select: 'id,termino,idioma,tipo',
+        order: 'creado_en.asc',
+      },
+      'las palabras clave',
+    );
+    return f.map(aPalabra);
+  }
+
+  async agregarPalabraClave(
+    actor: ActorCasos,
+    municipalidadId: string,
+    p: Omit<PalabraClaveCaso, 'id'>,
+  ): Promise<PalabraClaveCaso> {
+    const r = await this.#pedir(
+      'POST',
+      'palabras_clave',
+      { select: 'id,termino,idioma,tipo' },
+      {
+        municipalidad_id: municipalidadId,
+        termino: p.termino,
+        idioma: p.idioma,
+        tipo: p.tipo,
+        creado_por: actor.funcionarioId,
+      },
+      actor,
+    );
+    const [f] = filas<FilaPalabra>(r.cuerpo);
+    if (!r.ok || !f) throw new ErrorDatos('la palabra clave', codigoError(r.cuerpo));
+    return aPalabra(f);
+  }
+
+  async retirarPalabraClave(
+    actor: ActorCasos,
+    municipalidadId: string,
+    id: string,
+  ): Promise<boolean> {
+    if (!UUID.test(id)) return false;
+    const r = await this.#pedir(
+      'PATCH',
+      'palabras_clave',
+      {
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        retirado_en: 'is.null',
+        select: 'id',
+      },
+      { retirado_en: new Date().toISOString() },
+      actor,
+    );
+    if (!r.ok) throw new ErrorDatos('el retiro de la palabra clave', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
+  }
+}
+
+/** Preguntas frecuentes (006): un registro aparte, sin vínculo con el caso (FR-024). */
+export class RepositorioPreguntasFrecuentesPostgrest implements RepositorioPreguntasFrecuentes {
+  readonly #cliente: ClientePostgrest;
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  #pedir(
+    metodo: string,
+    tabla: string,
+    filtros: Record<string, string>,
+    cuerpo?: unknown,
+    actor?: ActorCasos,
+  ) {
+    return this.#cliente.pedir(
+      metodo,
+      tabla,
+      consulta(filtros),
+      cuerpo,
+      metodo !== 'GET' ? 'return=representation' : undefined,
+      actor?.funcionarioId,
+    );
+  }
+
+  async #leer<T>(tabla: string, filtros: Record<string, string>, operacion: string): Promise<T[]> {
+    const r = await this.#pedir('GET', tabla, filtros);
+    if (!r.ok) throw new ErrorDatos(operacion, codigoError(r.cuerpo));
+    return filas<T>(r.cuerpo);
+  }
+
+  /** `true` si la pregunta frecuente es de una obra de la municipalidad. */
+  async #esDe(municipalidadId: string, id: string): Promise<boolean> {
+    if (!UUID.test(id)) return false;
+    const [f] = await this.#leer<{ obra_id: string }>(
+      'preguntas_frecuentes',
+      { id: `eq.${id}`, select: 'obra_id' },
+      'la pregunta frecuente',
+    );
+    if (!f) return false;
+    const [o] = await this.#leer<{ id: string }>(
+      'obras',
+      { id: `eq.${f.obra_id}`, municipalidad_id: `eq.${municipalidadId}`, select: 'id' },
+      'la obra',
+    );
+    return o !== undefined;
+  }
+
+  async publicadas(obraCui: string): Promise<readonly PreguntaFrecuentePublica[]> {
+    const [obra] = await this.#leer<{ id: string }>(
+      'obras',
+      { cui: `eq.${obraCui}`, select: 'id', limit: '1' },
+      'la obra por CUI',
+    );
+    if (!obra) return [];
+    const f = await this.#leer<FilaFrecuente>(
+      'preguntas_frecuentes',
+      {
+        obra_id: `eq.${obra.id}`,
+        estado: 'eq.publicada',
+        select: COLUMNAS_FRECUENTE,
+        order: 'publicada_en.asc',
+      },
+      'las preguntas frecuentes',
+    );
+    return f.map((x) => ({
+      id: x.id,
+      preguntaEs: x.pregunta_es,
+      respuestaEs: x.respuesta_es,
+      preguntaEn: x.texto_en_estado === 'aprobada' ? x.pregunta_en : null,
+      respuestaEn: x.texto_en_estado === 'aprobada' ? x.respuesta_en : null,
+    }));
+  }
+
+  async delPanel(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly PreguntaFrecuentePanel[]> {
+    const [o] = await this.#leer<{ id: string }>(
+      'obras',
+      { id: `eq.${obraId}`, municipalidad_id: `eq.${municipalidadId}`, select: 'id' },
+      'la obra',
+    );
+    if (!o) return [];
+    const f = await this.#leer<FilaFrecuente>(
+      'preguntas_frecuentes',
+      { obra_id: `eq.${obraId}`, select: COLUMNAS_FRECUENTE, order: 'publicada_en.desc' },
+      'las preguntas frecuentes',
+    );
+    return f.map(aFrecuente);
+  }
+
+  async porId(municipalidadId: string, id: string): Promise<PreguntaFrecuentePanel | null> {
+    if (!(await this.#esDe(municipalidadId, id))) return null;
+    const [f] = await this.#leer<FilaFrecuente>(
+      'preguntas_frecuentes',
+      { id: `eq.${id}`, select: COLUMNAS_FRECUENTE },
+      'la pregunta frecuente',
+    );
+    return f ? aFrecuente(f) : null;
+  }
+
+  async publicarDesdeCaso(
+    actor: ActorCasos,
+    casoId: string,
+    preguntaEs: string,
+    respuestaEs: string,
+  ): Promise<ResultadoPublicacionFrecuente> {
+    if (!UUID.test(casoId)) return 'no_encontrado';
+    const [caso] = await this.#leer<{ id: string }>(
+      'casos',
+      { id: `eq.${casoId}`, select: 'id' },
+      'el caso',
+    );
+    if (!caso) return 'no_encontrado';
+    const r = await this.#cliente.pedir(
+      'POST',
+      'rpc/publicar_pregunta_frecuente',
+      new URLSearchParams(),
+      {
+        p_caso: casoId,
+        p_pregunta_es: preguntaEs,
+        p_respuesta_es: respuestaEs,
+        p_por: actor.funcionarioId,
+      },
+    );
+    if (!r.ok) {
+      if (codigoError(r.cuerpo) === CASO_VIGENTE) return 'no_permitido';
+      throw new ErrorDatos('la pregunta frecuente', codigoError(r.cuerpo));
+    }
+    const [f] = await this.#leer<FilaFrecuente>(
+      'preguntas_frecuentes',
+      { id: `eq.${String(r.cuerpo)}`, select: COLUMNAS_FRECUENTE },
+      'la pregunta frecuente',
+    );
+    if (!f) throw new ErrorDatos('la pregunta frecuente', undefined);
+    return aFrecuente(f);
+  }
+
+  async guardarTextoEn(
+    actor: ActorCasos,
+    municipalidadId: string,
+    id: string,
+    texto: { readonly preguntaEn: string; readonly respuestaEn: string },
+    estado: 'propuesta' | 'aprobada',
+  ): Promise<PreguntaFrecuentePanel | null> {
+    if (!(await this.#esDe(municipalidadId, id))) return null;
+    const r = await this.#pedir(
+      'PATCH',
+      'preguntas_frecuentes',
+      { id: `eq.${id}`, select: COLUMNAS_FRECUENTE },
+      {
+        pregunta_en: texto.preguntaEn,
+        respuesta_en: texto.respuestaEn,
+        texto_en_estado: estado,
+        texto_en_aprobado_por: estado === 'aprobada' ? actor.funcionarioId : null,
+      },
+      actor,
+    );
+    if (!r.ok) throw new ErrorDatos('el texto en inglés', codigoError(r.cuerpo));
+    const [f] = filas<FilaFrecuente>(r.cuerpo);
+    return f ? aFrecuente(f) : null;
+  }
+
+  async retirar(actor: ActorCasos, municipalidadId: string, id: string): Promise<boolean> {
+    if (!(await this.#esDe(municipalidadId, id))) return false;
+    const r = await this.#pedir(
+      'PATCH',
+      'preguntas_frecuentes',
+      { id: `eq.${id}`, estado: 'eq.publicada', select: 'id' },
+      { estado: 'retirada', retirada_en: new Date().toISOString() },
+      actor,
+    );
+    if (!r.ok) throw new ErrorDatos('el retiro de la pregunta frecuente', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
   }
 }

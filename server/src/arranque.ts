@@ -14,6 +14,7 @@ import {
   tareaCuposPropuestaVencidos,
   tareaAreaPropuestas,
   tareaPropuestasArchivadas,
+  tareaCasos,
   tareaFotosPropuestaVencidas,
   tareaRevisionesPropuestas,
 } from './rutas/cron.js';
@@ -64,6 +65,10 @@ export function opcionesDeArranque(
       huellas: contenedor.repositorioHuellas(),
       grupos: contenedor.repositorioGrupos(),
       ...(contenedor.repositorioPropuestas && { propuestas: contenedor.repositorioPropuestas() }),
+      ...(contenedor.repositorioCasos && { casos: contenedor.repositorioCasos() }),
+      ...(contenedor.repositorioPreguntasFrecuentes && {
+        preguntasFrecuentes: contenedor.repositorioPreguntasFrecuentes(),
+      }),
       origen: contenedor.origenPedido(),
       claves: contenedor.proveedorClaves(),
       almacen: contenedor.almacenFotos(),
@@ -96,6 +101,11 @@ export function opcionesDeArranque(
         ...(contenedor.repositorioPropuestasPanel && {
           propuestas: contenedor.repositorioPropuestasPanel(),
         }),
+        ...(contenedor.repositorioCasosPanel && { casos: contenedor.repositorioCasosPanel() }),
+        ...(contenedor.repositorioPreguntasFrecuentes && {
+          preguntasFrecuentes: contenedor.repositorioPreguntasFrecuentes(),
+        }),
+        ...(contenedor.repositorioCasos && { consumoIa: contenedor.repositorioCasos() }),
         ...(traductor && { traductor }),
       }
     : undefined;
@@ -131,6 +141,7 @@ export function opcionesDeArranque(
             reloj: v1.reloj,
             ...(v1.detectores && { detectores: v1.detectores }),
           }),
+          ...(v1.casos ? [tareaCasos(v1.casos)] : []),
           ...(v1.propuestas
             ? [
                 tareaPropuestasVencidas(v1.propuestas, v1.almacen),

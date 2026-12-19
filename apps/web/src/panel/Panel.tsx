@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { numeroVigente, puedeAdministrar, puedeConsultarAuditoria } from '@obravecina/domain';
+import {
+  numeroVigente,
+  puedeAdministrar,
+  puedeConsultarAuditoria,
+  puedeGestionarCanales,
+} from '@obravecina/domain';
 import { Enlace, navegar } from '../componentes/Enlace.js';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
 import { Auditoria } from './Auditoria.js';
@@ -9,6 +14,7 @@ import { Entrar } from './Entrar.js';
 import { Fotos } from './Fotos.js';
 import { Funcionarios } from './Funcionarios.js';
 import { Obra } from './Obra.js';
+import { ConfiguracionPreguntas } from './ConfiguracionPreguntas.js';
 import { Preguntas } from './Preguntas.js';
 import { Propuestas } from './Propuestas.js';
 import { Respuestas } from './Respuestas.js';
@@ -175,7 +181,7 @@ export function Panel({ ruta }: { readonly ruta: string }) {
       if (!cola) return <Obra obraId={obraId} rol={actual.rol} />;
       if (cola === 'fotos') return <Fotos obraId={obraId} rol={actual.rol} />;
       if (cola === 'comentarios') return <Comentarios obraId={obraId} rol={actual.rol} />;
-      if (cola === 'preguntas') return <Preguntas obraId={obraId} />;
+      if (cola === 'preguntas') return <Preguntas obraId={obraId} rol={actual.rol} />;
       if (cola === 'propuestas') return <Propuestas obraId={obraId} rol={actual.rol} />;
       if (cola === 'respuestas')
         return (
@@ -200,6 +206,11 @@ export function Panel({ ruta }: { readonly ruta: string }) {
     if (ruta === '/panel/funcionarios' || ruta === '/panel/funcionarios/') {
       if (!veFuncionarios) return <p>{t('panel.noDisponible')}</p>;
       return <Funcionarios actualId={actual.funcionarioId} />;
+    }
+
+    if (ruta === '/panel/configuracion/preguntas' || ruta === '/panel/configuracion/preguntas/') {
+      if (!puedeGestionarCanales(actual.rol)) return <p>{t('panel.noDisponible')}</p>;
+      return <ConfiguracionPreguntas rol={actual.rol} />;
     }
 
     if (ruta === '/panel/auditoria' || ruta === '/panel/auditoria/') {
@@ -233,6 +244,9 @@ export function Panel({ ruta }: { readonly ruta: string }) {
           <Enlace href="/panel">{t('panel.obras')}</Enlace>
           {veAuditoria && <Enlace href="/panel/auditoria">{t('panel.auditoria')}</Enlace>}
           {veFuncionarios && <Enlace href="/panel/funcionarios">{t('panel.funcionarios')}</Enlace>}
+          {sesion && puedeGestionarCanales(sesion.rol) && (
+            <Enlace href="/panel/configuracion/preguntas">{t('panel.casos.config.enlace')}</Enlace>
+          )}
         </nav>
       )}
       {esDemo && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PuntoFoto } from '@obravecina/ports';
+import type { NuevoCaso, PuntoFoto } from '@obravecina/ports';
 import {
   probarAlmacenFotos,
   probarIdentidadFuncionarios,
@@ -9,6 +9,7 @@ import {
   probarRepositorioPuntos,
 } from '../../../tests/contrato/puertos.js';
 import {
+  RepositorioCasosEnMemoria,
   RepositorioPropuestasEnMemoria,
   AlmacenFotosEnMemoria,
   ProveedorClavesEnMemoria,
@@ -217,5 +218,268 @@ describe('RepositorioPropuestasEnMemoria', () => {
     expect(await repo.cupoPropuestaUsado('x')).toBe(false);
     repo.sembrarCupo('x');
     expect(await repo.cupoPropuestaUsado('x')).toBe(true);
+  });
+});
+
+describe('RepositorioCasosEnMemoria (006)', () => {
+  const ok = <T>(v: T | null | undefined): T => {
+    if (v === null || v === undefined) throw new Error('falta un valor de la prueba');
+    return v;
+  };
+  const OBRA = { id: 'o1', municipalidadId: 'm1', cui: 'CUI-1', nombre: 'Obra uno' };
+  const H = (c: string) => c.repeat(43);
+  const actor = { funcionarioId: 'func-1' };
+  const nuevo = (hash: string, extra: Partial<NuevoCaso> = {}): NuevoCaso => ({
+    obraId: 'o1',
+    codigoHash: hash,
+    via: 'consulta',
+    pregunta: '¿Cuándo termina?',
+    idioma: 'es',
+    marca: null,
+    barrera: null,
+    requierePersona: false,
+    casoAnteriorHash: null,
+    ...extra,
+  });
+  const crearRepo = (ahora = () => new Date('2026-12-18T12:00:00Z')) => {
+    const repo = new RepositorioCasosEnMemoria({ ahora });
+    repo.sembrarObra({
+      ...OBRA,
+      ficha: {
+        queSeConstruye: 'Parque',
+        ejecutor: 'Ejecutor',
+        monto: 1,
+        moneda: 'PEN',
+        plazoInicio: '2026-01-01',
+        plazoFin: '2026-12-31',
+        avancePct: 10,
+        fuente: 'Datos de demostración',
+        datosAl: new Date('2026-12-01T00:00:00Z'),
+      },
+    });
+    repo.sembrarObra({ id: 'o2', municipalidadId: 'm1', cui: 'CUI-2', nombre: 'Obra dos' });
+    return repo;
+  };
+  const borrador = {
+    texto: 'Borrador',
+    idioma: 'es' as const,
+    fueraDeTema: false,
+    modelo: 'm',
+    promptVersion: 'v1',
+    fuentes: ['ficha'],
+  };
+
+  it('FR-004: la obra con ficha la trae con su fecha y la que no tiene, null', async () => {
+    const repo = crearRepo();
+    expect((await repo.obraParaCaso('CUI-1'))?.ficha?.datosAl).toEqual(
+      new Date('2026-12-01T00:00:00Z'),
+    );
+    expect((await repo.obraParaCaso('CUI-2'))?.ficha).toBeNull();
+    expect(await repo.obraParaCaso('NO-EXISTE')).toBeUndefined();
+  });
+
+  it('FR-014: el cupo diario se agota y se reinicia al borrar los días anteriores', async () => {
+    const repo = crearRepo();
+    const cupo = { idAnonimoDia: H('z'), dia: '2026-12-17', maximo: 2 };
+    expect([
+      await repo.tomarCupo(cupo),
+      await repo.tomarCupo(cupo),
+      await repo.tomarCupo(cupo),
+    ]).toEqual([true, true, false]);
+    expect(await repo.borrarCuposAnteriores('2026-12-18')).toBe(1);
+    expect(await repo.tomarCupo({ ...cupo, dia: '2026-12-18' })).toBe(true);
+  });
+
+  it('FR-010 y FR-012: borrador, respuesta aprobada y "Me sirvió" cierran el caso', async () => {
+    const repo = crearRepo();
+    const { resultado } = await repo.crear(nuevo(H('a')));
+    expect(resultado).toBe('ok');
+    const [c] = await repo.cola('m1', 'o1', false);
+    expect(c?.estado).toBe('abierto');
+    const b = await repo.guardarBorrador(ok(c).id, borrador);
+    expect(b).not.toBe('no_permitido');
+    expect((await repo.detalle('m1', ok(c).id, false))?.estado).toBe('en_revision');
+    const r = await repo.responder(actor, ok(c).id, {
+      texto: 'Termina en marzo.',
+      idioma: 'es',
+      origen: 'borrador',
+      borradorId: (b as { id: string }).id,
+    });
+    expect(r).toBe('ok');
+    const [publico] = await repo.estadoPorCodigos([H('a'), H('q')]);
+    expect(publico?.estado).toBe('respondido');
+    expect(await repo.reaccionar(H('a'), ok(ok(publico).respuesta).id, 'me_sirvio')).toBe('ok');
+    expect((await repo.estadoPorCodigos([H('a')]))[0]?.estado).toBe('cerrado');
+    expect(await repo.reaccionar(H('a'), ok(ok(publico).respuesta).id, 'me_sirvio')).toBe(
+      'no_encontrado',
+    );
+  });
+
+  it('FR-019 y FR-020: ningún borrador para un caso con marca ni que requiere persona', async () => {
+    const repo = crearRepo();
+    await repo.crear(nuevo(H('b'), { marca: 'sensible', barrera: 'lista', requierePersona: true }));
+    const [c] = await repo.cola('m1', 'o1', true);
+    expect(await repo.guardarBorrador(ok(c).id, borrador)).toBe('no_permitido');
+    expect(
+      await repo.responder(actor, ok(c).id, {
+        texto: 'x',
+        idioma: 'es',
+        origen: 'borrador',
+        borradorId: 'b',
+      }),
+    ).toBe('no_permitido');
+    await expect(repo.crear(nuevo(H('c'), { via: 'denuncia' }))).rejects.toThrow();
+  });
+
+  it('FR-028: la cola sin sensibles no los ve y los totales no traen texto', async () => {
+    const repo = crearRepo();
+    await repo.crear(nuevo(H('a')));
+    await repo.crear(nuevo(H('b'), { via: 'denuncia', barrera: 'boton', requierePersona: true }));
+    expect((await repo.cola('m1', 'o1', false)).map((c) => c.via)).toEqual(['consulta']);
+    expect((await repo.cola('m1', 'o1', true)).map((c) => c.via)).toEqual(['denuncia', 'consulta']);
+    expect(
+      await repo.detalle('m1', ok((await repo.cola('m1', 'o1', true))[0]).id, false),
+    ).toBeNull();
+    expect(
+      await repo.detalle('otra', ok((await repo.cola('m1', 'o1', true))[0]).id, true),
+    ).toBeNull();
+    expect(JSON.stringify(await repo.totales('m1', 'o1'))).not.toContain('cobro');
+  });
+
+  it('FR-012: "No me sirvió" pasa a atención personal y requiere persona para siempre', async () => {
+    const repo = crearRepo();
+    await repo.crear(nuevo(H('a')));
+    const [c] = await repo.cola('m1', 'o1', false);
+    await repo.responder(actor, ok(c).id, {
+      texto: 'Hola',
+      idioma: 'es',
+      origen: 'persona',
+      borradorId: null,
+    });
+    const [p] = await repo.estadoPorCodigos([H('a')]);
+    expect(await repo.reaccionar(H('a'), ok(ok(p).respuesta).id, 'no_me_sirvio')).toBe('ok');
+    const d = await repo.detalle('m1', ok(c).id, false);
+    expect(d?.estado).toBe('atencion_personal');
+    expect(d?.requierePersona).toBe(true);
+    expect(await repo.guardarBorrador(ok(c).id, borrador)).toBe('no_permitido');
+  });
+
+  it('FR-026: el cierre fija borrar_en y el borrado de vencidos quita el caso y su vínculo', async () => {
+    let ahora = new Date('2026-12-01T00:00:00Z');
+    const repo = crearRepo(() => ahora);
+    await repo.crear(nuevo(H('a')));
+    const [c] = await repo.cola('m1', 'o1', false);
+    expect(await repo.archivar(actor, ok(c).id, 'spam', null)).toBe('ok');
+    expect(await repo.archivar(actor, ok(c).id, 'spam', null)).toBe('estado_invalido');
+    await repo.crear(nuevo(H('b'), { casoAnteriorHash: H('a') }));
+    expect(repo.casoPorHash(H('b'))?.casoAnteriorId).toBe(ok(c).id);
+    expect(await repo.borrarVencidos(new Date('2027-01-01T00:00:00Z'))).toBe(0);
+    ahora = new Date('2027-03-02T00:00:00Z');
+    expect(await repo.borrarVencidos(ahora)).toBe(1);
+    expect(await repo.estadoPorCodigos([H('a')])).toEqual([]);
+    expect(repo.casoPorHash(H('b'))?.casoAnteriorId).toBeNull();
+  });
+
+  it('FR-012: cierra sin reacción lo respondido antes del límite', async () => {
+    const repo = crearRepo();
+    await repo.crear(nuevo(H('a')));
+    const [c] = await repo.cola('m1', 'o1', false);
+    await repo.responder(actor, ok(c).id, {
+      texto: 'Hola',
+      idioma: 'es',
+      origen: 'persona',
+      borradorId: null,
+    });
+    expect(await repo.cerrarSinReaccion(new Date('2026-12-01T00:00:00Z'))).toBe(0);
+    expect(await repo.cerrarSinReaccion(new Date('2026-12-30T00:00:00Z'))).toBe(1);
+  });
+
+  it('FR-024: la pregunta frecuente no guarda el caso y no sale de uno sensible o archivado', async () => {
+    const repo = crearRepo();
+    await repo.crear(nuevo(H('a')));
+    await repo.crear(nuevo(H('b')));
+    await repo.crear(nuevo(H('c'), { marca: 'peligro', barrera: 'boton', requierePersona: true }));
+    const casos = await repo.cola('m1', 'o1', true);
+    const [bueno, archivado, peligro] = [H('a'), H('b'), H('c')].map((h) =>
+      ok(casos.find((x) => x.id === ok(repo.casoPorHash(h)).id)),
+    );
+    await repo.responder(actor, ok(bueno).id, {
+      texto: 'R',
+      idioma: 'es',
+      origen: 'persona',
+      borradorId: null,
+    });
+    await repo.archivar(actor, ok(archivado).id, 'otro', null);
+    expect(await repo.publicarDesdeCaso(actor, ok(archivado).id, 'P', 'R')).toBe('no_permitido');
+    expect(await repo.publicarDesdeCaso(actor, ok(peligro).id, 'P', 'R')).toBe('no_permitido');
+    expect(await repo.publicarDesdeCaso(actor, 'no-existe', 'P', 'R')).toBe('no_encontrado');
+    const f = await repo.publicarDesdeCaso(actor, ok(bueno).id, 'P', 'R');
+    expect(f).toMatchObject({ preguntaEs: 'P', estado: 'publicada', textoEnEstado: 'ausente' });
+    expect(JSON.stringify(f)).not.toContain(ok(bueno).id);
+  });
+
+  it('FR-025: el inglés solo sale publicado si está aprobado, y retirar la saca de la página', async () => {
+    const repo = crearRepo();
+    await repo.crear(nuevo(H('a')));
+    const [c] = await repo.cola('m1', 'o1', false);
+    await repo.responder(actor, ok(c).id, {
+      texto: 'R',
+      idioma: 'es',
+      origen: 'persona',
+      borradorId: null,
+    });
+    const f = (await repo.publicarDesdeCaso(actor, ok(c).id, 'P', 'R')) as { id: string };
+    const en = { preguntaEn: 'Q', respuestaEn: 'A' };
+    await repo.guardarTextoEn(actor, 'm1', f.id, en, 'propuesta');
+    expect((await repo.publicadas('CUI-1'))[0]).toMatchObject({
+      preguntaEn: null,
+      respuestaEn: null,
+    });
+    const aprobada = await repo.guardarTextoEn(actor, 'm1', f.id, en, 'aprobada');
+    expect(aprobada?.textoEnAprobadoPor).toBe('func-1');
+    expect((await repo.publicadas('CUI-1'))[0]).toMatchObject({
+      preguntaEn: 'Q',
+      respuestaEn: 'A',
+    });
+    expect(await repo.guardarTextoEn(actor, 'otra', f.id, en, 'aprobada')).toBeNull();
+    expect(await repo.retirar(actor, 'm1', f.id)).toBe(true);
+    expect(await repo.publicadas('CUI-1')).toEqual([]);
+    expect(await repo.retirar(actor, 'm1', f.id)).toBe(false);
+  });
+
+  it('D-79 y D-75: suma el consumo de IA por mes y agrega y retira palabras clave', async () => {
+    const repo = crearRepo();
+    expect(await repo.sumarConsumoIa('m1', '2026-12-01', 0.5)).toBe(0.5);
+    expect(await repo.sumarConsumoIa('m1', '2026-12-01', 0.25)).toBe(0.75);
+    expect(await repo.consumoIaMes('m1', '2026-11-01')).toBe(0);
+    const p = await repo.agregarPalabraClave(actor, 'm1', {
+      termino: 'zanja',
+      idioma: 'es',
+      tipo: 'peligro',
+    });
+    expect(await repo.palabrasClave('m1')).toEqual([p]);
+    expect(await repo.retirarPalabraClave(actor, 'm1', p.id)).toBe(true);
+    expect(await repo.palabrasClave('m1')).toEqual([]);
+  });
+
+  it('D-81: un canal pide teléfono o enlace https', async () => {
+    const repo = crearRepo();
+    const base = {
+      tipo: 'general' as const,
+      tema: null,
+      nombreEs: 'N',
+      nombreEn: 'N',
+      orden: 1,
+      activo: true,
+    };
+    await expect(
+      repo.guardarCanal(actor, 'm1', { ...base, telefono: null, enlace: null }),
+    ).rejects.toThrow();
+    await expect(
+      repo.guardarCanal(actor, 'm1', { ...base, telefono: null, enlace: 'http://x' }),
+    ).rejects.toThrow();
+    const c = await repo.guardarCanal(actor, 'm1', { ...base, telefono: '555 0100', enlace: null });
+    expect((await repo.canales('m1')).map((x) => x.id)).toEqual([ok(c).id]);
+    expect((await repo.obraParaCaso('CUI-1'))?.canales).toHaveLength(1);
   });
 });

@@ -49,3 +49,23 @@ export function puedeDecidirPropuesta(rol: RolPanel): boolean {
 export function puedeCambiarMaximoPuntos(rol: RolPanel): boolean {
   return rol === 'administracion';
 }
+
+/** Ver los casos de emergencia, denuncia o marcados como sensibles (006 FR-028). */
+export function puedeVerCasoSensible(rol: RolPanel): boolean {
+  return rol === 'moderacion' || rol === 'administracion';
+}
+
+/** Aprobar la respuesta de un caso: igual que la RLS de `respuestas_caso` (006 FR-027). */
+export function puedeAprobarRespuesta(rol: RolPanel): boolean {
+  return rol === 'moderacion' || rol === 'administracion';
+}
+
+/** Archivar un caso con motivo (006 FR-010). */
+export function puedeArchivarCaso(rol: RolPanel): boolean {
+  return rol === 'moderacion' || rol === 'administracion';
+}
+
+/** Canales oficiales y palabras clave de la municipalidad: solo administración (006 FR-022). */
+export function puedeGestionarCanales(rol: RolPanel): boolean {
+  return rol === 'administracion';
+}

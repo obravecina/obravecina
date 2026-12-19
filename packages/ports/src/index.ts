@@ -225,7 +225,8 @@ export interface AlmacenFotos {
 // ---------------------------------------------------------------------------------------------
 // Claves que rotan (001/research.md D-07)
 
-export type AmbitoClave = 'captura_dia' | 'opinion_semana' | 'propuesta_semana' | 'huella_red_dia';
+export type AmbitoClave =
+  'captura_dia' | 'opinion_semana' | 'propuesta_semana' | 'huella_red_dia' | 'caso_dia';
 
 export interface ProveedorClaves {
   /**
@@ -609,7 +610,11 @@ export interface EntradaAuditoriaNueva {
     | 'funcionario'
     | 'configuracion'
     | 'propuesta'
-    | 'punto';
+    | 'punto'
+    | 'caso'
+    | 'pregunta_frecuente'
+    | 'canal'
+    | 'palabra_clave';
   readonly elemento_id: string;
   readonly motivo?: string | null;
   readonly nota_interna?: string | null;
@@ -861,7 +866,15 @@ export interface RepositorioPanel {
   cambiarRol(municipalidadId: string, funcionarioId: string, datos: CambioRol): Promise<boolean>;
   darDeBajaFuncionario(municipalidadId: string, funcionarioId: string): Promise<boolean>;
   obras(municipalidadId: string): Promise<readonly ObraPanel[]>;
-  obra(municipalidadId: string, obraId: string): Promise<DatosObraPanel | null>;
+  /**
+   * `sensibles` dice si quien mira puede ver casos sensibles (006 FR-028): el contador de preguntas
+   * los cuenta solo entonces. Por defecto no.
+   */
+  obra(
+    municipalidadId: string,
+    obraId: string,
+    sensibles?: boolean,
+  ): Promise<DatosObraPanel | null>;
   colaFotos(municipalidadId: string, obraId: string): Promise<readonly ElementoColaFotos[]>;
   capturaParaModerar(
     municipalidadId: string,
@@ -1250,3 +1263,343 @@ export type AltaFactor =
   | { tipo: 'rechazado' };
 
 export type SesionCaducada = (id: string, inicio: Date) => Promise<boolean>;
+
+// ---------------------------------------------------------------------------------------------
+// Preguntas con código de caso (006). Sin tipos de nube. Citado: data-model.md `casos.estado` y
+// `preguntas_frecuentes.estado`. Ningún dato aquí identifica al vecino (FR-011, SC-005).
+// ---------------------------------------------------------------------------------------------
+
+export type ViaCaso = 'emergencia' | 'denuncia' | 'consulta';
+export type MarcaCaso = 'sensible' | 'peligro';
+export type BarreraCaso = 'boton' | 'lista' | 'indeterminado';
+export type IdiomaCaso = 'es' | 'en' | 'otro';
+/** `casos.estado` (data-model.md). */
+export type EstadoCaso =
+  'abierto' | 'en_revision' | 'respondido' | 'atencion_personal' | 'cerrado' | 'archivado';
+export type MotivoArchivoCaso = 'abusiva' | 'spam' | 'fuera_de_tema' | 'otro';
+export type ReaccionCaso = 'me_sirvio' | 'no_me_sirvio';
+export type OrigenRespuestaCaso = 'borrador' | 'persona';
+/** `preguntas_frecuentes.estado` y `texto_en_estado` (data-model.md). */
+export type EstadoPreguntaFrecuente = 'publicada' | 'retirada';
+export type EstadoTextoEnPreguntaFrecuente = 'ausente' | 'propuesta' | 'aprobada';
+export type TipoCanalCaso = 'emergencia' | 'denuncia' | 'tema_sensible' | 'general';
+export type TemaCanalCaso =
+  'corrupcion' | 'acoso_violencia' | 'legal' | 'salud' | 'danos_propiedad';
+
+/** Ficha oficial de la obra (D-80). Datos públicos; `datosAl` es la fecha de los datos. */
+export interface FichaObraCaso {
+  readonly queSeConstruye: string;
+  readonly ejecutor: string;
+  readonly monto: number;
+  readonly moneda: string;
+  readonly plazoInicio: string;
+  readonly plazoFin: string;
+  readonly avancePct: number;
+  readonly fuente: string;
+  readonly datosAl: Date;
+}
+
+export interface CanalOficialCaso {
+  readonly id: string;
+  readonly tipo: TipoCanalCaso;
+  readonly tema: TemaCanalCaso | null;
+  readonly nombreEs: string;
+  readonly nombreEn: string;
+  readonly telefono: string | null;
+  readonly enlace: string | null;
+  readonly orden: number;
+  readonly activo: boolean;
+}
+
+export interface PalabraClaveCaso {
+  readonly id: string;
+  readonly termino: string;
+  readonly idioma: 'es' | 'en';
+  readonly tipo: MarcaCaso;
+}
+
+/** La obra a la que se pregunta, con lo que hace falta para crear el caso (FR-001, FR-004). */
+export interface ObraParaCaso {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly cui: string;
+  readonly nombre: string;
+  readonly ficha: FichaObraCaso | null;
+  readonly canales: readonly CanalOficialCaso[];
+  readonly palabrasClave: readonly PalabraClaveCaso[];
+  /** `caso.pregunta_max_caracteres` vigente. */
+  readonly preguntaMaxCaracteres: number;
+  /** `caso.preguntas_por_telefono_dia` vigente. */
+  readonly preguntasPorDia: number;
+}
+
+/** Lo que el servidor guarda. Sin contacto, token, IP ni id anónimo (FR-011). */
+export interface NuevoCaso {
+  readonly obraId: string;
+  /** sha256 base64url con prefijo `codigo-caso` (D-72). */
+  readonly codigoHash: string;
+  readonly via: ViaCaso;
+  /** Ya filtrada (FR-013). */
+  readonly pregunta: string;
+  readonly idioma: IdiomaCaso;
+  readonly marca: MarcaCaso | null;
+  readonly barrera: BarreraCaso | null;
+  readonly requierePersona: boolean;
+  /** Código hash del caso anterior, si el vecino lo enlaza (D-89). */
+  readonly casoAnteriorHash: string | null;
+  /** `atencion_personal` si el caso requiere persona desde el inicio; si no, `abierto`. */
+  readonly estado?: 'abierto' | 'atencion_personal';
+}
+
+export interface CupoCaso {
+  /** HMAC con ámbito `caso_dia` (D-74). */
+  readonly idAnonimoDia: string;
+  /** Día local `AAAA-MM-DD` (America/Lima). */
+  readonly dia: string;
+  readonly maximo: number;
+}
+
+export type ResultadoCreacionCaso =
+  { readonly resultado: 'ok'; readonly id: string } | { readonly resultado: 'cupo_usado' };
+
+export interface RespuestaCasoPublica {
+  readonly id: string;
+  readonly texto: string;
+  readonly idioma: 'es' | 'en';
+  readonly aprobadaEn: Date;
+  readonly reaccion: ReaccionCaso | null;
+}
+
+/** Lo mínimo de "Ver mi caso" (`v_caso_publico`). Sin marca, barrera ni notas. */
+export interface CasoPublico {
+  readonly codigoHash: string;
+  readonly pregunta: string;
+  readonly estado: EstadoCaso;
+  readonly idioma: IdiomaCaso;
+  readonly ultimaActualizacionEn: Date;
+  readonly requierePersona: boolean;
+  readonly obraCui: string;
+  readonly municipalidadId: string;
+  readonly respuesta: RespuestaCasoPublica | null;
+}
+
+export type ResultadoReaccionCaso = 'ok' | 'no_encontrado' | 'ya_reaccionada';
+
+/** Lado público de los casos (006). El vecino no tiene cuenta: el servidor actúa como servicio. */
+export interface RepositorioCasos {
+  /** La obra por su CUI con ficha, canales y palabras clave; `undefined` si no existe. */
+  obraParaCaso(cui: string): Promise<ObraParaCaso | undefined>;
+  /** Canales oficiales activos de la municipalidad, por orden (FR-009, FR-019). */
+  canalesActivos(municipalidadId: string): Promise<readonly CanalOficialCaso[]>;
+  /** Gasta un cupo del día; `false` si ya no queda (atómico, D-74). */
+  tomarCupo(cupo: CupoCaso): Promise<boolean>;
+  /** Guarda el caso (el cupo se toma antes con `tomarCupo`). */
+  crear(caso: NuevoCaso): Promise<ResultadoCreacionCaso>;
+  /** Estado de hasta 20 códigos por su hash; los desconocidos no aparecen (FR-003). */
+  estadoPorCodigos(codigosHash: readonly string[]): Promise<readonly CasoPublico[]>;
+  /** "Me sirvió" cierra; "No me sirvió" pasa a atención personal (FR-012). */
+  reaccionar(
+    codigoHash: string,
+    respuestaId: string,
+    reaccion: ReaccionCaso,
+  ): Promise<ResultadoReaccionCaso>;
+  /** Suma el gasto estimado del mes y devuelve el total del mes (D-79). */
+  sumarConsumoIa(municipalidadId: string, mes: string, usd: number): Promise<number>;
+  /** Gasto estimado del mes `AAAA-MM-01`; `0` si no hay. */
+  consumoIaMes(municipalidadId: string, mes: string): Promise<number>;
+  /** Cierra los `respondido` sin reacción desde antes de `antesDe` y dice cuántos (FR-012). */
+  cerrarSinReaccion(antesDe: Date): Promise<number>;
+  /** Borra en cascada los casos con `borrar_en` anterior a `ahora` y dice cuántos (FR-026). */
+  borrarVencidos(ahora: Date): Promise<number>;
+  /** Borra los cupos con `dia` anterior a la fecha `AAAA-MM-DD` y dice cuántos. */
+  borrarCuposAnteriores(dia: string): Promise<number>;
+}
+
+export interface CasoPanel {
+  readonly id: string;
+  readonly obraId: string;
+  readonly municipalidadId: string;
+  readonly obraCui: string;
+  readonly obraNombre: string;
+  readonly via: ViaCaso;
+  readonly pregunta: string;
+  readonly idioma: IdiomaCaso;
+  readonly marca: MarcaCaso | null;
+  readonly barrera: BarreraCaso | null;
+  readonly requierePersona: boolean;
+  readonly estado: EstadoCaso;
+  readonly motivoArchivo: MotivoArchivoCaso | null;
+  readonly notaInterna: string | null;
+  readonly creadoEn: Date;
+  readonly ultimaActualizacionEn: Date;
+  readonly ultimaRespuestaEn: Date | null;
+  readonly vencido: boolean;
+  /** 1 emergencia, 2 denuncia o sensible, 3 peligro, 4 vencido, 5 el resto (D-83). */
+  readonly prioridad: 1 | 2 | 3 | 4 | 5;
+  readonly ultimoBorrador: string | null;
+  readonly ultimaRespuesta: string | null;
+}
+
+export interface TotalCasos {
+  readonly obraId: string;
+  readonly via: ViaCaso;
+  readonly barrera: BarreraCaso | null;
+  readonly marca: MarcaCaso | null;
+  readonly estado: EstadoCaso;
+  readonly total: number;
+}
+
+export interface NuevoBorradorCaso {
+  readonly texto: string;
+  readonly idioma: 'es' | 'en';
+  readonly fueraDeTema: boolean;
+  readonly modelo: string;
+  readonly promptVersion: string;
+  readonly fuentes: readonly string[];
+}
+
+export interface BorradorCaso extends NuevoBorradorCaso {
+  readonly id: string;
+  readonly casoId: string;
+  readonly creadoEn: Date;
+}
+
+export interface RespuestaDeCasoPanel {
+  readonly id: string;
+  readonly texto: string;
+  readonly idioma: 'es' | 'en';
+  readonly origen: OrigenRespuestaCaso;
+  readonly aprobadaPor: string;
+  readonly aprobadaEn: Date;
+  readonly reaccion: ReaccionCaso | null;
+}
+
+export interface NuevaRespuestaCaso {
+  readonly texto: string;
+  readonly idioma: 'es' | 'en';
+  readonly origen: OrigenRespuestaCaso;
+  readonly borradorId: string | null;
+}
+
+export type ResultadoRespuestaCaso = 'ok' | 'no_encontrado' | 'estado_invalido' | 'no_permitido';
+export type ResultadoArchivoCaso = 'ok' | 'no_encontrado' | 'estado_invalido';
+
+export interface NuevoCanalCaso {
+  readonly tipo: TipoCanalCaso;
+  readonly tema: TemaCanalCaso | null;
+  readonly nombreEs: string;
+  readonly nombreEn: string;
+  readonly telefono: string | null;
+  readonly enlace: string | null;
+  readonly orden: number;
+  readonly activo: boolean;
+}
+
+/**
+ * Casos en el panel (006). Aparte de `RepositorioPanel`. Las lecturas salen de vistas `service_role`
+ * y el servidor aplica `puedeVerCasoSensible`; las escrituras llevan la credencial del funcionario
+ * y la RLS vuelve a comprobar el rol (D-86). La auditoría la escribe la ruta, sin el texto.
+ */
+export interface RepositorioCasosPanel {
+  /** Cola de la obra por prioridad; sin sensibles si `sensibles` es `false` (FR-028). */
+  cola(municipalidadId: string, obraId: string, sensibles: boolean): Promise<readonly CasoPanel[]>;
+  /** Conteos sin texto ni ids, de toda la obra (FR-022). */
+  totales(municipalidadId: string, obraId: string): Promise<readonly TotalCasos[]>;
+  /** El caso; `null` si no existe, es de otra municipalidad o es sensible y `sensibles` es `false`. */
+  detalle(municipalidadId: string, casoId: string, sensibles: boolean): Promise<CasoPanel | null>;
+  /** Ficha oficial de la obra, para armar el borrador (D-80). */
+  fichaDeObra(obraId: string): Promise<FichaObraCaso | null>;
+  /** Preguntas frecuentes publicadas de la obra, para armar el borrador. */
+  frecuentesDeObra(obraId: string): Promise<readonly PreguntaFrecuentePanel[]>;
+  /** El borrador más reciente del caso, o `null`. Nunca lo ve el vecino. */
+  borradorVigente(casoId: string): Promise<BorradorCaso | null>;
+  /** Respuestas aprobadas del caso, de la más antigua a la más nueva. */
+  respuestasDeCaso(casoId: string): Promise<readonly RespuestaDeCasoPanel[]>;
+  /** Guarda el borrador y pasa `abierto` a `en_revision`; `no_permitido` si el caso no admite borrador. */
+  guardarBorrador(
+    casoId: string,
+    borrador: NuevoBorradorCaso,
+  ): Promise<BorradorCaso | 'no_permitido'>;
+  /** Respuesta aprobada: el caso pasa a `respondido` (FR-027). */
+  responder(
+    actor: ActorPanel,
+    casoId: string,
+    respuesta: NuevaRespuestaCaso,
+  ): Promise<ResultadoRespuestaCaso>;
+  archivar(
+    actor: ActorPanel,
+    casoId: string,
+    motivo: MotivoArchivoCaso,
+    notaInterna: string | null,
+  ): Promise<ResultadoArchivoCaso>;
+  canales(municipalidadId: string): Promise<readonly CanalOficialCaso[]>;
+  guardarCanal(
+    actor: ActorPanel,
+    municipalidadId: string,
+    canal: NuevoCanalCaso,
+    id?: string,
+  ): Promise<CanalOficialCaso | null>;
+  palabrasClave(municipalidadId: string): Promise<readonly PalabraClaveCaso[]>;
+  agregarPalabraClave(
+    actor: ActorPanel,
+    municipalidadId: string,
+    palabra: Omit<PalabraClaveCaso, 'id'>,
+  ): Promise<PalabraClaveCaso>;
+  /** Retira una palabra agregada; `false` si no existe o ya estaba retirada. */
+  retirarPalabraClave(actor: ActorPanel, municipalidadId: string, id: string): Promise<boolean>;
+}
+
+export interface PreguntaFrecuentePanel {
+  readonly id: string;
+  readonly obraId: string;
+  readonly preguntaEs: string;
+  readonly respuestaEs: string;
+  readonly preguntaEn: string | null;
+  readonly respuestaEn: string | null;
+  readonly textoEnEstado: EstadoTextoEnPreguntaFrecuente;
+  readonly textoEnAprobadoPor: string | null;
+  readonly estado: EstadoPreguntaFrecuente;
+  readonly publicadaEn: Date;
+}
+
+export interface PreguntaFrecuentePublica {
+  readonly id: string;
+  readonly preguntaEs: string;
+  readonly respuestaEs: string;
+  /** Solo con texto en inglés aprobado (004 FR-028 a FR-030). */
+  readonly preguntaEn: string | null;
+  readonly respuestaEn: string | null;
+}
+
+export type ResultadoPublicacionFrecuente =
+  'no_encontrado' | 'no_permitido' | PreguntaFrecuentePanel;
+
+/**
+ * Preguntas frecuentes (006 FR-023 a FR-025): un registro aparte, sin vínculo con el caso.
+ */
+export interface RepositorioPreguntasFrecuentes {
+  /** Las `publicada` de la obra por su CUI, para la página pública. */
+  publicadas(obraCui: string): Promise<readonly PreguntaFrecuentePublica[]>;
+  delPanel(municipalidadId: string, obraId: string): Promise<readonly PreguntaFrecuentePanel[]>;
+  /** Una pregunta frecuente de la municipalidad; `null` si no existe o es de otra. */
+  porId(municipalidadId: string, id: string): Promise<PreguntaFrecuentePanel | null>;
+  /**
+   * Publica desde un caso sin guardar el vínculo. `no_permitido` si el caso es sensible, de
+   * emergencia o archivado, o no tiene respuesta aprobada (D-85).
+   */
+  publicarDesdeCaso(
+    actor: ActorPanel,
+    casoId: string,
+    preguntaEs: string,
+    respuestaEs: string,
+  ): Promise<ResultadoPublicacionFrecuente>;
+  /** Guarda la traducción propuesta (`propuesta`) o aprobada (`aprobada`) en inglés. */
+  guardarTextoEn(
+    actor: ActorPanel,
+    municipalidadId: string,
+    id: string,
+    texto: { readonly preguntaEn: string; readonly respuestaEn: string },
+    estado: 'propuesta' | 'aprobada',
+  ): Promise<PreguntaFrecuentePanel | null>;
+  retirar(actor: ActorPanel, municipalidadId: string, id: string): Promise<boolean>;
+}

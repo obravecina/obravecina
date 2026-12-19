@@ -37,3 +37,15 @@
   descripción.
 - Las decisiones abiertas (cómo se detectan los temas sensibles sin la IA, si las respuestas son
   públicas, cuándo se cierra un caso) las confirma `/speckit-clarify`.
+
+## Pendiente para la 009
+
+- Sumar al inventario de parámetros de la 009 las dos claves nuevas de la 006 (research.md
+  D-92), sin editar la 009 en esta rama:
+  - `caso.retencion_dias`: 90 días; 30–180; municipalidad; ↓ (solo bajar); 006 FR-026.
+  - `caso.respuesta_objetivo_dias`: 3 días; 1–10; municipalidad; 006 FR-029.
+- Las claves `caso.pregunta_max_caracteres`, `caso.preguntas_por_telefono_dia` y
+  `caso.cierre_sin_reaccion_dias` (y `ia.tope_mensual_usd`, por D-79) ya están en el
+  inventario: solo entran al catálogo del código.
+- El perfil de país de la 009 (FR-015) debe absorber `packages/domain/src/datos/perfil-pais-pe.json`
+  (D-81).

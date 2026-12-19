@@ -47,6 +47,23 @@ registerRoute(
   'GET',
 );
 
+// Canales oficiales de la municipalidad (006 FR-009, D-81): se sirven de la caché mientras se
+// actualizan, para que la pantalla de Emergencia los muestre sin red. Los teléfonos nacionales de
+// emergencia del perfil de país van dentro del paquete de la app, que Workbox ya precarga arriba.
+registerRoute(
+  ({ url, sameOrigin }) =>
+    sameOrigin &&
+    /^\/api\/v1\/(?:obras\/[^/]+|municipalidades\/[^/]+)\/canales$/.test(url.pathname),
+  new StaleWhileRevalidate({
+    cacheName: 'canales',
+    plugins: plugins(
+      new ExpirationPlugin({ maxEntries: 30 }),
+      new CacheableResponsePlugin({ statuses: [200] }),
+    ),
+  }),
+  'GET',
+);
+
 // La silueta llega con una URL firmada que cambia en cada ficha: se busca sin la consulta, para
 // que la firma nueva no deje la copia guardada sin usar.
 registerRoute(

@@ -3,6 +3,9 @@ import {
   ErrorDatos,
   ProveedorClavesAmplify,
   RepositorioCapturasAmplify,
+  RepositorioCasosAmplify,
+  RepositorioCasosPanelAmplify,
+  RepositorioPreguntasFrecuentesAmplify,
   RepositorioPropuestasAmplify,
   RepositorioPropuestasPublicoAmplify,
   RepositorioPuntosAmplify,
@@ -447,5 +450,154 @@ describe('RepositorioPropuestasPublicoAmplify', () => {
     expect(
       await new RepositorioPropuestasPublicoAmplify(opciones).borrarCuposAnteriores('2026-11-30'),
     ).toBe(1);
+  });
+});
+
+describe('Casos (006) con la Data API', () => {
+  const parte = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const jwt = `${parte({ alg: 'none', typ: 'JWT' })}.${parte({ sub: 'func-moderacion', role: 'authenticated', exp: 4_102_444_800 })}.firma`;
+  const actor = { funcionarioId: 'func-moderacion', credencial: jwt };
+  const conClave = (o: OpcionesBackendAmplify): OpcionesBackendAmplify => ({
+    ...o,
+    clavePublicable: 'clave-publicable',
+  });
+  const HASH = 'a'.repeat(43);
+  const UUID1 = '00000000-0000-4000-8000-000000000001';
+
+  it('FR-011: el alta guarda solo las columnas de data-model.md, sin contacto ni token', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 201, cuerpo: [{ id: UUID1 }] }));
+    const r = await new RepositorioCasosAmplify(opciones).crear({
+      obraId: 'o1',
+      codigoHash: HASH,
+      via: 'consulta',
+      pregunta: '¿Cuándo termina?',
+      idioma: 'es',
+      marca: null,
+      barrera: null,
+      requierePersona: false,
+      casoAnteriorHash: null,
+    });
+    expect(r).toEqual({ resultado: 'ok', id: UUID1 });
+    expect(Object.keys(pedidos[0]?.cuerpo as object).sort()).toEqual([
+      'barrera',
+      'caso_anterior_id',
+      'codigo_hash',
+      'estado',
+      'idioma',
+      'marca',
+      'obra_id',
+      'pregunta',
+      'requiere_persona',
+      'via',
+    ]);
+  });
+
+  it('FR-014: el cupo es atómico en la base (rpc tomar_cupo_caso)', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: true }));
+    const ok = await new RepositorioCasosAmplify(opciones).tomarCupo({
+      idAnonimoDia: HASH,
+      dia: '2026-12-18',
+      maximo: 3,
+    });
+    expect(ok).toBe(true);
+    expect(pedidos[0]?.url.pathname).toBe('/rest/rpc/tomar_cupo_caso');
+    expect(pedidos[0]?.cuerpo).toEqual({ p_id: HASH, p_dia: '2026-12-18', p_maximo: 3 });
+  });
+
+  it('FR-003: pide como mucho 20 hashes válidos a v_caso_publico', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    const repo = new RepositorioCasosAmplify(opciones);
+    expect(await repo.estadoPorCodigos(['mal'])).toEqual([]);
+    expect(pedidos).toHaveLength(0);
+    await repo.estadoPorCodigos(Array.from({ length: 30 }, (_, i) => String(i).padStart(43, 'x')));
+    expect(pedidos[0]?.url.pathname).toBe('/rest/v_caso_publico');
+    expect((pedidos[0]?.url.searchParams.get('codigo_hash') ?? '').split(',')).toHaveLength(20);
+  });
+
+  it('FR-012: la reacción pasa por la función reaccionar_caso', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: 'ok' }));
+    expect(
+      await new RepositorioCasosAmplify(opciones).reaccionar(HASH, UUID1, 'no_me_sirvio'),
+    ).toBe('ok');
+    expect(pedidos[0]?.url.pathname).toBe('/rest/rpc/reaccionar_caso');
+  });
+
+  it('FR-026: borrar vencidos filtra por borrar_en y cuenta filas', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [{ id: 1 }] }));
+    expect(
+      await new RepositorioCasosAmplify(opciones).borrarVencidos(new Date('2026-12-18T00:00:00Z')),
+    ).toBe(1);
+    expect(pedidos[0]?.metodo).toBe('DELETE');
+    expect(pedidos[0]?.url.searchParams.get('borrar_en')).toBe('lt.2026-12-18T00:00:00.000Z');
+  });
+
+  it('FR-028: la cola sin permiso para sensibles filtra vía y marca, y no pide codigo_hash', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    const repo = new RepositorioCasosPanelAmplify(opciones);
+    await repo.cola('m1', 'o1', false);
+    await repo.cola('m1', 'o1', true);
+    expect(pedidos[0]?.url.pathname).toBe('/rest/v_panel_casos');
+    expect(pedidos[0]?.url.searchParams.get('via')).toBe('eq.consulta');
+    expect(pedidos[0]?.url.searchParams.get('marca')).toBe('is.null');
+    expect(pedidos[1]?.url.searchParams.get('via')).toBeNull();
+    expect(pedidos[0]?.url.searchParams.get('select')).not.toContain('codigo_hash');
+  });
+
+  it('FR-027: responder va con la credencial del funcionario y la base decide', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: 'ok' }));
+    const r = await new RepositorioCasosPanelAmplify(conClave(opciones)).responder(actor, UUID1, {
+      texto: 'Hola',
+      idioma: 'es',
+      origen: 'persona',
+      borradorId: null,
+    });
+    expect(r).toBe('ok');
+    expect(pedidos[0]?.url.pathname).toBe('/rest/rpc/responder_caso');
+    expect(pedidos[0]?.cabeceras.get('authorization')).toBe(`Bearer ${jwt}`);
+  });
+
+  it('FR-027: sin credencial del funcionario no escribe', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: 'ok' }));
+    await expect(
+      new RepositorioCasosPanelAmplify(conClave(opciones)).responder(
+        { funcionarioId: 'x' },
+        UUID1,
+        {
+          texto: 'Hola',
+          idioma: 'es',
+          origen: 'persona',
+          borradorId: null,
+        },
+      ),
+    ).rejects.toBeInstanceOf(ErrorDatos);
+  });
+
+  it('FR-020: un borrador que la base rechaza (check) da no_permitido', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 400, cuerpo: { code: '23514' } }));
+    const r = await new RepositorioCasosPanelAmplify(opciones).guardarBorrador(UUID1, {
+      texto: 'x',
+      idioma: 'es',
+      fueraDeTema: false,
+      modelo: 'm',
+      promptVersion: 'v1',
+      fuentes: [],
+    });
+    expect(r).toBe('no_permitido');
+  });
+
+  it('D-85: un caso sensible o archivado (check) da no_permitido y el resultado no lleva el id del caso', async () => {
+    const { opciones } = transporteFalso((p) =>
+      p.url.pathname === '/rest/casos'
+        ? { estado: 200, cuerpo: [{ id: UUID1 }] }
+        : { estado: 400, cuerpo: { code: '23514' } },
+    );
+    expect(
+      await new RepositorioPreguntasFrecuentesAmplify(opciones).publicarDesdeCaso(
+        actor,
+        UUID1,
+        'P',
+        'R',
+      ),
+    ).toBe('no_permitido');
   });
 });

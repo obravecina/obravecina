@@ -3,6 +3,10 @@ import {
   ErrorDatos,
   ProveedorClavesPostgrest,
   RepositorioCapturasPostgrest,
+  RepositorioCasosPanelPostgrest,
+  RepositorioCasosPostgrest,
+  RepositorioPanelPostgrest,
+  RepositorioPreguntasFrecuentesPostgrest,
   RepositorioPropuestasPostgrest,
   RepositorioPropuestasPublicoPostgrest,
   RepositorioPuntosPostgrest,
@@ -479,5 +483,311 @@ describe('RepositorioPropuestasPublicoPostgrest', () => {
       await new RepositorioPropuestasPublicoPostgrest(opciones).borrarCuposAnteriores('2026-11-30'),
     ).toBe(2);
     expect(pedidos[0]?.url.searchParams.get('semana')).toBe('lt.2026-11-30');
+  });
+});
+
+describe('Casos (006) con PostgREST', () => {
+  const actor = { funcionarioId: 'func-moderacion' };
+  const HASH = 'a'.repeat(43);
+  const UUID1 = '00000000-0000-4000-8000-000000000001';
+  const rol = (p: { cabeceras: Headers } | undefined) => {
+    const jwt = (p?.cabeceras.get('authorization') ?? '').replace('Bearer ', '');
+    return JSON.parse(Buffer.from(jwt.split('.')[1] ?? '', 'base64url').toString()) as {
+      role: string;
+      sub?: string;
+    };
+  };
+
+  it('FR-011: el alta guarda solo las columnas de data-model.md, sin contacto ni token', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 201, cuerpo: [{ id: UUID1 }] }));
+    const r = await new RepositorioCasosPostgrest(opciones).crear({
+      obraId: 'o1',
+      codigoHash: HASH,
+      via: 'consulta',
+      pregunta: '¿Cuándo termina?',
+      idioma: 'es',
+      marca: null,
+      barrera: null,
+      requierePersona: false,
+      casoAnteriorHash: null,
+    });
+    expect(r).toEqual({ resultado: 'ok', id: UUID1 });
+    expect(pedidos).toHaveLength(1);
+    expect(Object.keys(pedidos[0]?.cuerpo as object).sort()).toEqual([
+      'barrera',
+      'caso_anterior_id',
+      'codigo_hash',
+      'estado',
+      'idioma',
+      'marca',
+      'obra_id',
+      'pregunta',
+      'requiere_persona',
+      'via',
+    ]);
+    expect(rol(pedidos[0]).role).toBe('service_role');
+  });
+
+  it('D-89: el caso anterior solo se enlaza si está cerrado o archivado', async () => {
+    const { opciones, pedidos } = transporteFalso((p) =>
+      p.metodo === 'GET'
+        ? { estado: 200, cuerpo: [{ id: 'ant' }] }
+        : { estado: 201, cuerpo: [{ id: UUID1 }] },
+    );
+    await new RepositorioCasosPostgrest(opciones).crear({
+      obraId: 'o1',
+      codigoHash: HASH,
+      via: 'consulta',
+      pregunta: 'x',
+      idioma: 'es',
+      marca: null,
+      barrera: null,
+      requierePersona: false,
+      casoAnteriorHash: 'b'.repeat(43),
+    });
+    expect(pedidos[0]?.url.searchParams.get('estado')).toBe('in.(cerrado,archivado)');
+    expect(pedidos[1]?.cuerpo).toMatchObject({ caso_anterior_id: 'ant' });
+  });
+
+  it('FR-014: el cupo es atómico en la base (rpc tomar_cupo_caso)', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: false }));
+    const ok = await new RepositorioCasosPostgrest(opciones).tomarCupo({
+      idAnonimoDia: HASH,
+      dia: '2026-12-18',
+      maximo: 3,
+    });
+    expect(ok).toBe(false);
+    expect(pedidos[0]?.url.pathname).toBe('/rpc/tomar_cupo_caso');
+    expect(pedidos[0]?.cuerpo).toEqual({ p_id: HASH, p_dia: '2026-12-18', p_maximo: 3 });
+  });
+
+  it('FR-003: el estado por códigos pide hasta 20 hashes válidos y ninguno si no hay', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    const repo = new RepositorioCasosPostgrest(opciones);
+    expect(await repo.estadoPorCodigos(['mal', 'tambien mal'])).toEqual([]);
+    expect(pedidos).toHaveLength(0);
+    const muchos = Array.from({ length: 30 }, (_, i) => String(i % 10).repeat(43));
+    await repo.estadoPorCodigos(muchos);
+    const filtro = pedidos[0]?.url.searchParams.get('codigo_hash') ?? '';
+    expect(pedidos[0]?.url.pathname).toBe('/v_caso_publico');
+    expect(filtro.split(',')).toHaveLength(20);
+  });
+
+  it('FR-012: la reacción pasa por la función reaccionar_caso', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: 'ya_reaccionada',
+    }));
+    const repo = new RepositorioCasosPostgrest(opciones);
+    expect(await repo.reaccionar(HASH, UUID1, 'me_sirvio')).toBe('ya_reaccionada');
+    expect(pedidos[0]?.url.pathname).toBe('/rpc/reaccionar_caso');
+    expect(await repo.reaccionar(HASH, 'no-es-uuid', 'me_sirvio')).toBe('no_encontrado');
+    expect(pedidos).toHaveLength(1);
+  });
+
+  it('FR-026: el borrado y el cierre usan filtros por fecha y cuentan filas', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ id: 1 }, { id: 2 }],
+    }));
+    const repo = new RepositorioCasosPostgrest(opciones);
+    expect(await repo.borrarVencidos(new Date('2026-12-18T00:00:00Z'))).toBe(2);
+    expect(await repo.cerrarSinReaccion(new Date('2026-12-04T00:00:00Z'))).toBe(2);
+    expect(await repo.borrarCuposAnteriores('2026-12-18')).toBe(2);
+    expect(pedidos.map((p) => [p.metodo, p.url.pathname])).toEqual([
+      ['DELETE', '/casos'],
+      ['PATCH', '/casos'],
+      ['DELETE', '/cupos_caso'],
+    ]);
+    expect(pedidos[0]?.url.searchParams.get('borrar_en')).toBe('lt.2026-12-18T00:00:00.000Z');
+    expect(pedidos[1]?.url.searchParams.get('estado')).toBe('eq.respondido');
+  });
+
+  it('FR-028: la cola sin permiso para sensibles filtra vía y marca en la consulta', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    const repo = new RepositorioCasosPanelPostgrest(opciones);
+    await repo.cola('m1', 'o1', false);
+    await repo.cola('m1', 'o1', true);
+    expect(pedidos[0]?.url.searchParams.get('via')).toBe('eq.consulta');
+    expect(pedidos[0]?.url.searchParams.get('marca')).toBe('is.null');
+    expect(pedidos[0]?.url.searchParams.get('order')).toBe('prioridad.asc,creado_en.asc');
+    expect(pedidos[1]?.url.searchParams.get('via')).toBeNull();
+    expect(pedidos[0]?.url.pathname).toBe('/v_panel_casos');
+    expect(pedidos[0]?.url.searchParams.get('select')).not.toContain('codigo_hash');
+  });
+
+  it('FR-020: un borrador que la base rechaza (check) da no_permitido', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 400, cuerpo: { code: '23514' } }));
+    const r = await new RepositorioCasosPanelPostgrest(opciones).guardarBorrador(UUID1, {
+      texto: 'x',
+      idioma: 'es',
+      fueraDeTema: false,
+      modelo: 'm',
+      promptVersion: 'v1',
+      fuentes: [],
+    });
+    expect(r).toBe('no_permitido');
+  });
+
+  it('FR-027: responder va con la credencial del funcionario y la base decide el resultado', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: 'estado_invalido',
+    }));
+    const repo = new RepositorioCasosPanelPostgrest(opciones);
+    const r = await repo.responder(actor, UUID1, {
+      texto: 'Hola',
+      idioma: 'es',
+      origen: 'persona',
+      borradorId: null,
+    });
+    expect(r).toBe('estado_invalido');
+    expect(pedidos[0]?.url.pathname).toBe('/rpc/responder_caso');
+    expect(rol(pedidos[0])).toMatchObject({ role: 'authenticated', sub: 'func-moderacion' });
+  });
+
+  it('FR-027: archivar distingue "otro estado" de "no existe"', async () => {
+    let n = 0;
+    const { opciones } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: n++ === 0 ? [] : [{ id: UUID1 }],
+    }));
+    const repo = new RepositorioCasosPanelPostgrest(opciones);
+    expect(await repo.archivar(actor, UUID1, 'spam', null)).toBe('estado_invalido');
+    const vacio = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(
+      await new RepositorioCasosPanelPostgrest(vacio.opciones).archivar(actor, UUID1, 'spam', null),
+    ).toBe('no_encontrado');
+  });
+
+  it('FR-024: publicar desde un caso llama a la función que no guarda el vínculo', async () => {
+    const { opciones, pedidos } = transporteFalso((p) => {
+      if (p.url.pathname === '/casos') return { estado: 200, cuerpo: [{ id: UUID1 }] };
+      if (p.url.pathname === '/rpc/publicar_pregunta_frecuente')
+        return { estado: 200, cuerpo: 'f1' };
+      return {
+        estado: 200,
+        cuerpo: [
+          {
+            id: 'f1',
+            obra_id: 'o1',
+            pregunta_es: 'P',
+            respuesta_es: 'R',
+            pregunta_en: null,
+            respuesta_en: null,
+            texto_en_estado: 'ausente',
+            texto_en_aprobado_por: null,
+            estado: 'publicada',
+            publicada_en: '2026-12-18T00:00:00Z',
+          },
+        ],
+      };
+    });
+    const f = await new RepositorioPreguntasFrecuentesPostgrest(opciones).publicarDesdeCaso(
+      actor,
+      UUID1,
+      'P',
+      'R',
+    );
+    expect(f).toMatchObject({ id: 'f1', preguntaEs: 'P' });
+    expect(JSON.stringify(f)).not.toContain(UUID1);
+    expect(pedidos[1]?.cuerpo).toMatchObject({ p_caso: UUID1, p_por: 'func-moderacion' });
+  });
+
+  it('D-85: un caso sensible o archivado (check) da no_permitido', async () => {
+    const { opciones } = transporteFalso((p) =>
+      p.url.pathname === '/casos'
+        ? { estado: 200, cuerpo: [{ id: UUID1 }] }
+        : { estado: 400, cuerpo: { code: '23514' } },
+    );
+    expect(
+      await new RepositorioPreguntasFrecuentesPostgrest(opciones).publicarDesdeCaso(
+        actor,
+        UUID1,
+        'P',
+        'R',
+      ),
+    ).toBe('no_permitido');
+  });
+
+  it('FR-025: la lista pública solo trae el inglés aprobado', async () => {
+    const fila = (id: string, estadoEn: string) => ({
+      id,
+      obra_id: 'o1',
+      pregunta_es: 'P',
+      respuesta_es: 'R',
+      pregunta_en: 'Q',
+      respuesta_en: 'A',
+      texto_en_estado: estadoEn,
+      texto_en_aprobado_por: null,
+      estado: 'publicada',
+      publicada_en: '2026-12-18T00:00:00Z',
+    });
+    const { opciones } = transporteFalso((p) =>
+      p.url.pathname === '/obras'
+        ? { estado: 200, cuerpo: [{ id: 'o1' }] }
+        : { estado: 200, cuerpo: [fila('a', 'aprobada'), fila('b', 'propuesta')] },
+    );
+    const r = await new RepositorioPreguntasFrecuentesPostgrest(opciones).publicadas('CUI-1');
+    expect(r.map((x) => x.preguntaEn)).toEqual(['Q', null]);
+  });
+
+  it('FR-006: un error de la base no filtra datos de la fila', async () => {
+    const { opciones } = transporteFalso(() => ({
+      estado: 500,
+      cuerpo: { code: 'XX000', message: 'pregunta secreta del vecino' },
+    }));
+    let error: unknown;
+    try {
+      await new RepositorioCasosPostgrest(opciones).obraParaCaso('CUI-1');
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(ErrorDatos);
+    expect((error as Error).message).not.toContain('secreta');
+  });
+});
+
+describe('Contador de preguntas del panel (006 T056)', () => {
+  const OBRA = 'd0000000-0000-4000-8000-000000000011';
+  const MUNI = 'd0000000-0000-4000-8000-000000000001';
+  const respuestas = (p: Pedido): Respuesta => {
+    if (p.url.pathname.endsWith('/v_panel_obras')) {
+      return {
+        estado: 200,
+        cuerpo: [
+          {
+            id: OBRA,
+            nombre: 'Obra',
+            dias_sin_fotos: 1,
+            fotos_pendientes: 3,
+            comentarios_pendientes: 5,
+          },
+        ],
+      };
+    }
+    if (p.url.pathname.endsWith('/v_panel_casos')) {
+      return { estado: 200, cuerpo: [{ id: 'a' }, { id: 'b' }] };
+    }
+    return { estado: 200, cuerpo: [] };
+  };
+  const pedidoDeCasos = (pedidos: readonly Pedido[]) =>
+    pedidos.find((p) => p.url.pathname.endsWith('/v_panel_casos'));
+
+  it('FR-029: cuenta los casos sin respuesta aprobada de la obra', async () => {
+    const { opciones, pedidos } = transporteFalso(respuestas);
+    const info = await new RepositorioPanelPostgrest(opciones).obra(MUNI, OBRA, true);
+    expect(info?.contadores.preguntas).toBe(2);
+    const q = pedidoDeCasos(pedidos)?.url.searchParams;
+    expect(q?.get('estado')).toBe('in.(abierto,en_revision,atencion_personal)');
+    expect(q?.get('via')).toBeNull();
+  });
+
+  it('FR-028: para quien no ve sensibles, el contador deja fuera denuncias, emergencias y marcados', async () => {
+    const { opciones, pedidos } = transporteFalso(respuestas);
+    await new RepositorioPanelPostgrest(opciones).obra(MUNI, OBRA);
+    const q = pedidoDeCasos(pedidos)?.url.searchParams;
+    expect(q?.get('via')).toBe('eq.consulta');
+    expect(q?.get('marca')).toBe('is.null');
   });
 });

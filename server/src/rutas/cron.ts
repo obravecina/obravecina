@@ -4,6 +4,8 @@ import { Hono } from 'hono';
 import {
   areaNoCumple,
   numeroVigente,
+  periodoDia,
+  ZONA_HORARIA_PAIS,
   RESERVA_VENCE_MS,
   semanaLimiteCupos,
   type AreaGeoJson,
@@ -16,6 +18,7 @@ import type {
   RegistroCron,
   Reloj,
   RepositorioCapturas,
+  RepositorioCasos,
   RepositorioDetectores,
   RepositorioHuellas,
   RepositorioPropuestas,
@@ -198,6 +201,26 @@ export function tareaCuposPropuestaVencidos(propuestas: RepositorioPropuestas): 
       propuestas.borrarCuposAnteriores(
         semanaLimiteCupos(ahora, numeroVigente('propuesta.cupo_retencion_semanas')),
       ),
+  };
+}
+
+/**
+ * Mantenimiento de los casos (006 FR-012, FR-014, FR-026): cierra los `respondido` sin reacción tras
+ * `caso.cierre_sin_reaccion_dias` (el cierre fija `borrar_en` con `caso.retencion_dias`), borra en
+ * cascada los casos con `borrar_en` vencido y los cupos de días anteriores. Las preguntas frecuentes
+ * no dependen del caso y siguen. Idempotente: una segunda pasada no encuentra nada que hacer.
+ */
+export function tareaCasos(casos: RepositorioCasos): TareaCron {
+  return {
+    nombre: 'casos',
+    async correr(ahora) {
+      const cerrados = await casos.cerrarSinReaccion(
+        new Date(ahora.getTime() - numeroVigente('caso.cierre_sin_reaccion_dias') * DIA_MS),
+      );
+      const borrados = await casos.borrarVencidos(ahora);
+      const cupos = await casos.borrarCuposAnteriores(periodoDia(ahora, ZONA_HORARIA_PAIS));
+      return cerrados + borrados + cupos;
+    },
   };
 }
 

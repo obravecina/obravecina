@@ -158,4 +158,116 @@ describe('catálogos de mensajes (principio IX)', () => {
     );
     expect(en.panel.respuestas.etiquetaPublicadoEspanol).toBe('Published in Spanish');
   });
+  it('FR-016: las pantallas de preguntas con código y sus errores existen en es.ts y en.ts', () => {
+    const obligatorias = [
+      'caso.titulo',
+      'caso.etiqueta',
+      'caso.contador',
+      'caso.avisoDatos',
+      'caso.sinContacto',
+      'caso.enviar',
+      'caso.enviado.titulo',
+      'caso.enviado.codigo',
+      'caso.enviado.copiar',
+      'caso.ficha.titulo',
+      'caso.ficha.noDisponible',
+      'caso.ficha.datosAl',
+      'caso.mis.titulo',
+      'caso.mis.quitar',
+      'caso.mis.otro.titulo',
+      'caso.mis.ver',
+      ...[
+        'pregunta',
+        'meSirvio',
+        'noMeSirvio',
+        'error',
+        'noDisponible',
+        'soloLectura',
+        'nueva',
+        'anterior',
+      ].map((c) => `caso.reaccion.${c}`),
+      ...[
+        'en_revision',
+        'atencion_personal',
+        'respondido',
+        'cerrado',
+        'archivado',
+        'no_encontrado',
+      ].map((e) => `caso.estado.${e}`),
+      'caso.vencido',
+      'caso.archivadoCanal',
+      ...[
+        'pedido_invalido',
+        'campo_no_permitido',
+        'obra_no_encontrada',
+        'pregunta_vacia',
+        'pregunta_larga',
+        'limite_diario',
+        'sin_conexion',
+      ].map((c) => `errores.casos.${c}`),
+    ];
+    const clavesEs = new Set(claves(es));
+    const clavesEn = new Set(claves(en));
+    for (const clave of obligatorias) {
+      expect(clavesEs.has(clave), `es: ${clave}`).toBe(true);
+      expect(clavesEn.has(clave), `en: ${clave}`).toBe(true);
+    }
+  });
+
+  it('FR-016: las pantallas de emergencia, denuncia, configuración y preguntas frecuentes existen en es.ts y en.ts', () => {
+    const obligatorias = [
+      ...[
+        'titulo',
+        'emergencia',
+        'denuncia',
+        'consulta',
+        'ayudaEmergencia',
+        'ayudaDenuncia',
+        'ayudaConsulta',
+      ].map((k) => `caso.via.${k}`),
+      ...['titulo', 'intro', 'llamar', 'municipalidad', 'pregunta', 'seguir', 'volver'].map(
+        (k) => `caso.emergencia.${k}`,
+      ),
+      ...['titulo', 'intro', 'sinCanal', 'llamar', 'abrir', 'aviso', 'seguir', 'volver'].map(
+        (k) => `caso.denuncia.${k}`,
+      ),
+      ...[
+        'titulo',
+        'obra',
+        'cargando',
+        'vacia',
+        'error',
+        'traduccionAprobada',
+        'publicadaEnEspanol',
+        'enlace',
+      ].map((k) => `caso.frecuentes.${k}`),
+      'panel.casos.config.titulo',
+      'panel.casos.config.enlace',
+      'panel.casos.config.soloAdministracion',
+      'panel.casos.config.canales.titulo',
+      'panel.casos.config.canales.guardar',
+      'panel.casos.config.palabras.defecto',
+      'panel.casos.config.palabras.agregar',
+      'panel.casos.config.palabras.soloAgregar',
+      'panel.casos.errores.palabra_del_dominio',
+      'panel.casos.errores.frecuente_no_permitida',
+      'panel.casos.frecuente.publicar',
+      'panel.casos.frecuente.aviso',
+      'panel.casos.frecuente.proponerEn',
+      'panel.casos.frecuente.aprobarEn',
+    ];
+    const clavesEs = new Set(claves(es));
+    const clavesEn = new Set(claves(en));
+    for (const clave of obligatorias) {
+      expect(clavesEs.has(clave), `es: ${clave}`).toBe(true);
+      expect(clavesEn.has(clave), `en: ${clave}`).toBe(true);
+    }
+  });
+
+  it('FR-025: las notas de las preguntas frecuentes en inglés son las del contrato', () => {
+    expect(en.caso.frecuentes.traduccionAprobada).toBe(
+      'Machine translation approved by the municipality',
+    );
+    expect(en.caso.frecuentes.publicadaEnEspanol).toBe('Published in Spanish');
+  });
 });

@@ -46,7 +46,18 @@ const NIVEL: Record<string, string> = {
 
 const inventario = leerInventario();
 const PREFIJOS = ['captura.', 'difuminado.', 'opinion.', 'cron.'];
-const CLAVES_IA = ['ia.modelo_bedrock', 'ia.modelo_vertex', 'ia.tiempo_max_s'];
+const CLAVES_IA = [
+  'ia.modelo_bedrock',
+  'ia.modelo_vertex',
+  'ia.tiempo_max_s',
+  'ia.tope_mensual_usd',
+];
+/** Claves de la 006 que el inventario de la 009 ya trae (006 FR-001, FR-014 y FR-012). */
+const CLAVES_CASO_009 = [
+  'caso.pregunta_max_caracteres',
+  'caso.preguntas_por_telefono_dia',
+  'caso.cierre_sin_reaccion_dias',
+];
 const CLAVES_PANEL = [
   'panel.sesion_max_horas',
   'panel.sesion_inactividad_min',
@@ -98,6 +109,24 @@ const INVENTARIO_005: Record<
   },
 };
 
+/**
+ * Claves de la 006 que el inventario de la 009 todavía no trae (D-92). Mismo trato que la 005:
+ * cuando la 009 las traiga, estas filas se borran y el inventario manda.
+ */
+const INVENTARIO_006: Record<
+  string,
+  { defecto: number; min: number; max: number; nivel: string; privacidad?: string }
+> = {
+  'caso.retencion_dias': {
+    defecto: 90,
+    min: 30,
+    max: 180,
+    nivel: 'municipalidad',
+    privacidad: 'solo_bajar',
+  },
+  'caso.respuesta_objetivo_dias': { defecto: 3, min: 1, max: 10, nivel: 'municipalidad' },
+};
+
 describe('catálogo frente al inventario de la 009 (principio XIII)', () => {
   it('tiene todas las claves de 001 a 003, las de IA, las del cron y las de la 005, y ninguna otra', () => {
     const esperadas = [
@@ -105,9 +134,11 @@ describe('catálogo frente al inventario de la 009 (principio XIII)', () => {
         (k) =>
           PREFIJOS.some((p) => k.startsWith(p)) ||
           CLAVES_IA.includes(k) ||
+          CLAVES_CASO_009.includes(k) ||
           CLAVES_PANEL.includes(k),
       ),
       ...Object.keys(INVENTARIO_005),
+      ...Object.keys(INVENTARIO_006),
     ];
     expect([...new Set(catalogo.map((p) => p.clave))].sort()).toEqual(
       [...new Set(esperadas)].sort(),
@@ -115,7 +146,7 @@ describe('catálogo frente al inventario de la 009 (principio XIII)', () => {
   });
 
   it.each(catalogo.map((p) => [p.clave, p] as const))('%s coincide con su fila', (clave, p) => {
-    const de005 = INVENTARIO_005[clave];
+    const de005 = INVENTARIO_005[clave] ?? INVENTARIO_006[clave];
     if (de005) {
       expect(p.cambiaDesde).toBe(de005.nivel);
       expect(p.privacidad).toBe(de005.privacidad);

@@ -20,6 +20,9 @@ import { Mapa } from './mapa/Mapa.js';
 import { PaginaPrivacidad } from './privacidad/AvisoPrivacidad.js';
 import { PantallaPunto } from './punto/PantallaPunto.js';
 import { MisPropuestas } from './propuesta/MisPropuestas.js';
+import { MisCasos } from './caso/MisCasos.js';
+import { Preguntar } from './caso/Preguntar.js';
+import { PreguntasFrecuentes } from './caso/PreguntasFrecuentes.js';
 import { guardarMiPropuesta } from './propuesta/mis-propuestas.js';
 import { Proponer } from './propuesta/Proponer.js';
 
@@ -133,6 +136,8 @@ function Vecinos({ ruta }: { ruta: string }) {
   }
 
   const proponer = /^\/obras\/([^/]+)\/proponer\/?$/.exec(ruta);
+  const preguntar = /^\/obras\/([^/]+)\/preguntar\/?$/.exec(ruta);
+  const frecuentes = /^\/obras\/([^/]+)\/preguntas-frecuentes\/?$/.exec(ruta);
   const punto = /^\/p\/([^/]+)(?:\/(llegada|captura))?\/?$/.exec(ruta);
   return (
     <>
@@ -140,7 +145,8 @@ function Vecinos({ ruta }: { ruta: string }) {
         <SelectorIdioma />
         <Enlace href="/mapa">{t('mapa.enlace')}</Enlace>{' '}
         <Enlace href="/pendientes">{t('pendientes.enlace')}</Enlace>{' '}
-        <Enlace href="/propuestas">{t('propuesta.mis.enlace')}</Enlace>
+        <Enlace href="/propuestas">{t('propuesta.mis.enlace')}</Enlace>{' '}
+        <Enlace href="/casos">{t('caso.mis.enlace')}</Enlace>
       </header>
       {vencidas > 0 && <p role="alert">{t('pendientes.vencidas', { n: vencidas })}</p>}
       {vencidasDifuminado > 0 && (
@@ -159,6 +165,12 @@ function Vecinos({ ruta }: { ruta: string }) {
         <PantallaPunto codigo={decodeURIComponent(punto[1])} paso={punto[2]} />
       ) : proponer?.[1] ? (
         <Proponer cui={decodeURIComponent(proponer[1])} />
+      ) : preguntar?.[1] ? (
+        <Preguntar cui={decodeURIComponent(preguntar[1])} />
+      ) : frecuentes?.[1] ? (
+        <PreguntasFrecuentes cui={decodeURIComponent(frecuentes[1])} />
+      ) : ruta === '/casos' ? (
+        <MisCasos />
       ) : ruta === '/propuestas' ? (
         <MisPropuestas />
       ) : ruta === '/privacidad' ? (

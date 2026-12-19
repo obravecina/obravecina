@@ -5,9 +5,11 @@ import type {
   RepositorioCapturas,
   RepositorioDetectores,
   OrigenPedido,
+  RepositorioCasos,
   RepositorioGrupos,
   RepositorioHuellas,
   RepositorioOpiniones,
+  RepositorioPreguntasFrecuentes,
   RepositorioPropuestas,
   RepositorioPuntos,
   RepositorioResultados,
@@ -31,4 +33,8 @@ export interface DependenciasV1 {
   readonly origen?: OrigenPedido;
   /** Propuestas de puntos de los vecinos (005). Sin él, esas rutas no existen. */
   readonly propuestas?: RepositorioPropuestas;
+  /** Preguntas con código de caso (006). Sin él, esas rutas no existen. */
+  readonly casos?: RepositorioCasos;
+  /** Preguntas frecuentes (006). Sin él, esas rutas no existen. */
+  readonly preguntasFrecuentes?: RepositorioPreguntasFrecuentes;
 }

@@ -198,3 +198,84 @@ export interface ColaPropuestasWeb {
   }[];
   readonly propuestas: readonly PropuestaColaWeb[];
 }
+
+/** Un caso en la cola del panel (006 US2; contracts/casos.openapi.yaml `CasoEnCola`). */
+export interface CasoColaWeb {
+  readonly id: string;
+  readonly via: 'emergencia' | 'denuncia' | 'consulta';
+  readonly marca: 'peligro' | 'sensible' | null;
+  readonly barrera: 'boton' | 'lista' | 'indeterminado' | null;
+  readonly estado: string;
+  readonly idioma: string;
+  readonly idiomaNoSoportado: boolean;
+  readonly requierePersona: boolean;
+  readonly vencido: boolean;
+  readonly prioridad: number;
+  readonly pregunta: string;
+  readonly creadoEn: string;
+}
+
+export interface BorradorCasoWeb {
+  readonly id: string;
+  readonly texto: string;
+  readonly idioma: 'es' | 'en';
+  readonly fueraDeTema: boolean;
+  readonly idiomaNoSoportado: boolean;
+}
+
+export interface DetalleCasoWeb extends CasoColaWeb {
+  readonly borrador: BorradorCasoWeb | null;
+  readonly respuestas: readonly { id: string; texto: string; aprobadaEn: string }[];
+  readonly ficha: { readonly queSeConstruye: string; readonly datosAl: string } | null;
+  readonly puedeBorrador: boolean;
+  readonly puedePublicarFrecuente?: boolean;
+}
+
+export interface TotalesCasosWeb {
+  readonly porEstado: Readonly<Record<string, number>>;
+  readonly porVia: Readonly<Record<string, number>>;
+  readonly derivadosPorBarrera: {
+    readonly boton: number;
+    readonly lista: number;
+    readonly indeterminado: number;
+  };
+  readonly vencidos: number;
+}
+
+/** Un canal oficial en la configuración del panel (006 US4; `PUT /v1/panel/municipalidad/canales`). */
+export interface CanalConfigWeb {
+  readonly id?: string;
+  readonly tipo: 'emergencia' | 'denuncia' | 'tema_sensible' | 'general';
+  readonly tema: string | null;
+  readonly nombreEs: string;
+  readonly nombreEn: string;
+  readonly telefono: string | null;
+  readonly enlace: string | null;
+  readonly orden: number;
+  readonly activo: boolean;
+}
+
+export interface PalabrasClaveWeb {
+  readonly porDefecto: readonly {
+    readonly termino: string;
+    readonly idioma: string;
+    readonly tipo: 'sensible' | 'peligro';
+  }[];
+  readonly agregadas: readonly {
+    readonly id: string;
+    readonly termino: string;
+    readonly idioma: string;
+    readonly tipo: 'sensible' | 'peligro';
+  }[];
+}
+
+/** Una pregunta frecuente en el panel (006 US3). */
+export interface FrecuentePanelWeb {
+  readonly id: string;
+  readonly preguntaEs: string;
+  readonly respuestaEs: string;
+  readonly preguntaEn: string | null;
+  readonly respuestaEn: string | null;
+  readonly textoEnEstado: 'ausente' | 'propuesta' | 'aprobada';
+  readonly estado: 'publicada' | 'retirada';
+}

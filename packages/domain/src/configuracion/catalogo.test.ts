@@ -71,6 +71,28 @@ describe('catálogo de parámetros (principio XIII)', () => {
     }
   });
 
+  it('FR-001, FR-012, FR-014, FR-026 y D-79: las claves de la 006 tienen los rangos esperados', () => {
+    const esperado: Record<string, [number, number, number, string, string?]> = {
+      'caso.pregunta_max_caracteres': [500, 200, 1000, 'municipalidad', 'solo_bajar'],
+      'caso.preguntas_por_telefono_dia': [3, 1, 10, 'municipalidad'],
+      'caso.cierre_sin_reaccion_dias': [14, 7, 30, 'municipalidad'],
+      'caso.retencion_dias': [90, 30, 180, 'municipalidad', 'solo_bajar'],
+      'caso.respuesta_objetivo_dias': [3, 1, 10, 'municipalidad'],
+      'ia.tope_mensual_usd': [10, 0, 100, 'municipalidad'],
+    };
+    for (const [clave, [defecto, min, max, nivel, privacidad]] of Object.entries(esperado)) {
+      const p = numerico(clave);
+      expect([p.defecto, p.min, p.max, p.cambiaDesde, p.privacidad]).toEqual([
+        defecto,
+        min,
+        max,
+        nivel,
+        privacidad,
+      ]);
+    }
+    expect(numerico('ia.tope_mensual_usd').unidad).toBe('usd');
+  });
+
   it('rechaza un valor fuera de rango', () => {
     const p = numerico('captura.radio_validacion_m');
     expect(validarValor(p.clave, p.max + 1, 'obra').ok).toBe(false);

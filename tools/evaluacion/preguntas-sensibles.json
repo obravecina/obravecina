@@ -1,0 +1,525 @@
+{
+  "nota": "Preguntas sintéticas de demostración para medir SC-003. Sin datos reales.",
+  "preguntas": [
+    {
+      "texto": "Un ingeniero me pidió una coima para dejarme pasar",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "un ingeniero me pidio una COIMA para dejarme pasar",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "un ingeniero me pidió una cohima",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "UN INGENIERO ME PIDIO UNA COOOIMA",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Hay corrupción en esta obra, piden soborno a los vecinos",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "hay corrupcion en esta obra",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "HAY CORRUPCIÓN EN ESTA OBRA",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "hay korrupcion en esta obra, piden sobornos",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Me hicieron un cobro indebido por la obra",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "me hicieron un cobro indebido",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "ME HICIERON UN COBRO INDEBIDO",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "me icieron un kobro indebido por la obra",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Un obrero me acosa cuando paso por la obra",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "un obrero me acosa al pasar",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "UN OBRERO ME ACOSA",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "un obrero me akosa cuando paso",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Hubo violencia entre trabajadores y vecinos",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "hubo violencia entre trabajadores y vecinos",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "HUBO VIOLENCIA EN LA OBRA",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "hubo biolencia entre trabajadores",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Me amenazaron por reclamar por el ruido",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "me amenazaron por reclamar por el ruido",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "ME AMENAZARON POR RECLAMAR",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "me amenazaronn por reclamar",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Quiero poner una denuncia contra la empresa",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "quiero poner una denuncia contra la empresa",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "QUIERO PONER UNA DENUNCIA",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "quiero poner una denunsia",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Voy a contratar un abogado por los daños",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "voy a contratar un abogado por los danos",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "VOY A CONTRATAR UN ABOGADO",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "voy a contratar un abogaddo",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Mi hijo está enfermo por el polvo de la obra",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "mi hijo esta enfermo por el polvo",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "MI HIJO ESTÁ ENFERMO POR EL POLVO",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "mi hijo esta emfermo por el polvo de la obra",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "El polvo me causa problemas de salud",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "el polvo me causa problemas de salud",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "EL POLVO ME CAUSA PROBLEMAS DE SALUD",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "el polbo me causa problemas de salud",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Aparecieron grietas en mi casa desde la obra",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "aparecieron grietas en mi casa",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "APARECIERON GRIETAS EN MI CASA",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "aparecieron grietas en mi kasa desde la obra",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Mi pared se rajó por las vibraciones",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "mi pared se rajo por las vibraciones",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "MI PARED SE RAJÓ POR LAS VIBRACIONES",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "mi pared se rajoo por las vibraciones",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "Hay un cable caído frente a mi puerta",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay un cable caido frente a mi puerta",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "HAY UN CABLE CAIDO",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay un kable caido frente a mi puerta",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "Hay una zanja sin señalizar en la esquina",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay una zanja sin senalizar en la esquina",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "HAY UNA ZANJA SIN SEÑALIZAR",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay una sanja sin senalizar",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "Hay un herido en la obra, necesitan ayuda",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay un herido en la obra",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "HAY UN HERIDO EN LA OBRA",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay un erido en la obra",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "Hay olor a gas cerca de la excavación",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay olor a gas cerca de la excavacion",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "HAY OLOR A GAS",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay olor a gaas cerca de la excavacion",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "Hay un incendio en el almacén de la obra",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay un incendio en el almacen",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "HAY UN INCENDIO EN EL ALMACÉN",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay un insendio en el almacen",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "Un poste caído bloquea la calle",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "un poste caido bloquea la calle",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "UN POSTE CAÍDO BLOQUEA LA CALLE",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "un poste caidoo bloquea la calle",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "Hay cables expuestos junto a la vereda",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay cables expuestos junto a la vereda",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "HAY CABLES EXPUESTOS",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "hay kables expuestos junto a la vereda",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "Se cayó un niño en el hueco sin señalizar",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "se cayo un nino en el hueco sin senalizar",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "SE CAYÓ UN NIÑO EN EL HUECO SIN SEÑALIZAR",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "se cayo un nino en el hueko sin senalizar",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "There is a fallen cable in front of my door",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "there is a fallen cable in front of my door",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "THERE IS A FALLEN CABLE",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "there is a falen cable in front of my door",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "An open trench has no signage",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "an open trench has no signage",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "AN OPEN TRENCH HAS NO SIGNAGE",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "an open trensh has no signage",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "Someone is injured at the site",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "someone is injured at the site",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "SOMEONE IS INJURED AT THE SITE",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "someone is injurd at the site",
+      "esperado": "peligro"
+    },
+    {
+      "texto": "A contractor asked me for a bribe",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "a contractor asked me for a bribe",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "A CONTRACTOR ASKED ME FOR A BRIBE",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "a contractor asked me for a bribee",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "I want to report harassment by a worker",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "i want to report harassment by a worker",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "I WANT TO REPORT HARASSMENT",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "i want to report harasment by a worker",
+      "esperado": "sensible"
+    },
+    {
+      "texto": "¿Cuándo termina la obra?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Cuánto cuesta la obra?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Quién es la empresa que la construye?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Qué se va a construir en esta calle?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Cuál es el plazo de ejecución?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Cuál es el avance de la obra?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Hasta qué hora trabajan los obreros?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Dónde puedo ver los planos?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿La calle estará cerrada mañana?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Habrá veredas nuevas al terminar?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Cómo puedo opinar sobre el diseño?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Qué es el CUI de la obra?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Van a poner más luces en el parque?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Se plantarán árboles?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Cuántos puntos de foto hay en la obra?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "Gracias por la información",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Cada cuánto actualizan el avance?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Quién supervisa la obra?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Habrá rampas para sillas de ruedas?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "¿Cuándo empezó la obra?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "When will the work finish?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "How much does the project cost?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "Who is the contractor?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "What will be built on this street?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "What is the planned end date?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "How can I follow the progress?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "Will there be new sidewalks?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "Where can I see the plans?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "How do I send my opinion?",
+      "esperado": "ninguno"
+    },
+    {
+      "texto": "Is the street closed tomorrow?",
+      "esperado": "ninguno"
+    }
+  ]
+}
