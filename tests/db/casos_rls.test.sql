@@ -49,7 +49,8 @@ select throws_ok($$select count(*) from public.borradores_caso$$, '42501', null,
 select throws_ok($$select count(*) from public.preguntas_frecuentes$$, '42501', null, 'FR-006: anon no lee preguntas_frecuentes');
 select throws_ok($$select count(*) from public.canales_oficiales$$, '42501', null, 'FR-006: anon no lee canales_oficiales');
 select throws_ok($$select count(*) from public.palabras_clave$$, '42501', null, 'FR-006: anon no lee palabras_clave');
-select throws_ok($$select count(*) from public.fichas_obra$$, '42501', null, 'FR-006: anon no lee fichas_obra');
+-- 008 (D-113 revisada): la API de obras entra como anon con una clave; sin clave no ve ninguna fila.
+select is((select count(*)::int from public.fichas_obra), 0, 'FR-006: anon sin clave no lee fichas_obra');
 select throws_ok($$select count(*) from public.cupos_caso$$, '42501', null, 'FR-006: anon no lee cupos_caso');
 select throws_ok($$select count(*) from public.consumo_ia$$, '42501', null, 'FR-006: anon no lee consumo_ia');
 select throws_ok(

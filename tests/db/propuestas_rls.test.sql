@@ -1,7 +1,7 @@
 -- 005 T007: RLS de propuestas_punto, cupos_propuesta y valores_parametro (FR-006, FR-015, FR-026).
 -- Debe fallar hasta T011 y T012. Solo datos de demostración.
 begin;
-select plan(15);
+select plan(16);
 
 insert into public.municipalidades (id, nombre) values
   ('00000000-0000-4000-8000-000000000501', 'Municipalidad propuestas A'),
@@ -41,8 +41,12 @@ select ok(
 
 -- anon no lee ni escribe.
 set local role anon;
-select throws_ok($$select count(*) from public.propuestas_punto$$, '42501', null,
+-- 008 (D-113 revisada): anon ve `obra_id` y `estado` solo con el contexto de una clave (para marcar
+-- `area_revisar`); sin él no ve filas, y nunca ve el resto de las columnas.
+select is((select count(*)::int from public.propuestas_punto), 0,
   'FR-006: anon no lee propuestas_punto');
+select throws_ok($$select codigo_hash from public.propuestas_punto$$, '42501', null,
+  'FR-006: anon no lee las columnas privadas de propuestas_punto');
 select throws_ok($$select count(*) from public.cupos_propuesta$$, '42501', null,
   'FR-006: anon no lee cupos_propuesta');
 select is((select count(*)::int from public.valores_parametro), 0,
