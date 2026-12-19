@@ -1,3 +1,5 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -6,9 +8,11 @@ import { expect, test, type Page } from '@playwright/test';
  * UI/UX: comprueba cabeceras, pedidos, cookies y aislamiento desde una página anfitriona en otro
  * origen, con el iframe de `contracts/insertar.md` (`sandbox` sin `allow-same-origin`).
  * La API se simula con las mismas cabeceras CORS que pone el servidor (`app.insertar.test.ts`).
+ * La página anfitriona es un servidor HTTP real en `127.0.0.1` (otro origen que `localhost`, pero
+ * también local): una página «pública» simulada con `page.route` hace que Chromium bloquee el
+ * acceso a `localhost` por las reglas de red local, y el marco nunca llegaría a cargar.
  */
 const CUI = 'DEMO-0001';
-const ANFITRION = 'https://anfitrion.example';
 const IFRAME = (origen: string, lang: 'es' | 'en') =>
   `<iframe src="${origen}/insertar/obras/${CUI}?lang=${lang}" title="Marco" loading="lazy" ` +
   'sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" ' +
@@ -42,6 +46,55 @@ const VISTA = {
   generadaEn: '2026-12-19T15:00:00Z',
 };
 
+interface Anfitrion {
+  readonly origen: string;
+}
+
+const abiertos: Server[] = [];
+
+/** Sirve una página con el iframe del contrato desde otro origen (`http://127.0.0.1:{puerto}`). */
+async function servirAnfitrion(iframe: string): Promise<Anfitrion> {
+  const servidor: Server = createServer((_req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end(`<!doctype html><html lang="es"><title>Anfitrión</title><body>${iframe}</body></html>`);
+  });
+  await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok));
+  abiertos.push(servidor);
+  const { port } = servidor.address() as AddressInfo;
+  return { origen: `http://127.0.0.1:${port}` };
+}
+
+/** Lo que pasó en la página, para que un fallo en CI diga por qué el marco no cargó. */
+function diagnosticar(page: Page): string[] {
+  const lineas: string[] = [];
+  page.on('console', (m) => lineas.push(`console.${m.type()}: ${m.text()}`));
+  page.on('pageerror', (e) => lineas.push(`pageerror: ${e.message}`));
+  page.on('requestfailed', (r) =>
+    lineas.push(`requestfailed: ${r.url()} ${r.failure()?.errorText ?? ''}`),
+  );
+  page.on('response', (r) => lineas.push(`response: ${r.status()} ${r.url()}`));
+  return lineas;
+}
+
+test.afterEach(async ({ page }, info) => {
+  void page;
+  await Promise.all(
+    abiertos.splice(0).map(
+      (s) =>
+        new Promise((ok) => {
+          s.close(ok);
+          s.closeAllConnections();
+        }),
+    ),
+  );
+  if (info.status !== info.expectedStatus) {
+    console.log(
+      `Diagnóstico de «${info.title}»:\n${(diagnosticosPorPrueba.get(info.testId) ?? []).join('\n')}`,
+    );
+  }
+});
+const diagnosticosPorPrueba = new Map<string, string[]>();
+
 async function simularApi(page: Page): Promise<void> {
   await page.route('**/api/v1/publica/obras/**', (r) => r.fulfill({ json: VISTA, headers: CORS }));
 }
@@ -52,21 +105,17 @@ test('FR-012: el marco carga bajo sandbox sin cookies, sin pedidos a terceros y 
   baseURL,
 }) => {
   const origenApp = new URL(baseURL ?? 'http://localhost:5173').origin;
+  diagnosticosPorPrueba.set(test.info().testId, diagnosticar(page));
   await simularApi(page);
+  const anfitrion = await servirAnfitrion(IFRAME(origenApp, 'es'));
   const pedidos: string[] = [];
   const errores: string[] = [];
   page.on('request', (r) => pedidos.push(r.url()));
   page.on('console', (m) => {
     if (m.type() === 'error') errores.push(m.text());
   });
-  await page.route(`${ANFITRION}/**`, (r) =>
-    r.fulfill({
-      contentType: 'text/html',
-      body: `<!doctype html><title>Anfitrión</title>${IFRAME(origenApp, 'es')}`,
-    }),
-  );
   const respuestaApi = page.waitForResponse((r) => r.url().includes('/api/v1/publica/obras/'));
-  await page.goto(`${ANFITRION}/`);
+  await page.goto(`${anfitrion.origen}/`);
   expect((await respuestaApi).status()).toBe(200);
 
   const marco = page.frameLocator('iframe');
@@ -82,7 +131,7 @@ test('FR-012: el marco carga bajo sandbox sin cookies, sin pedidos a terceros y 
   // SC-004: ningún pedido fuera del origen de la app (el anfitrión es la página de prueba).
   const ajenos = pedidos.filter((u) => {
     const origen = new URL(u).origin;
-    return origen !== origenApp && origen !== ANFITRION;
+    return origen !== origenApp && origen !== anfitrion.origen;
   });
   expect(ajenos).toEqual([]);
   // Principio III: ninguna cookie.
@@ -94,14 +143,10 @@ test('FR-012: el anfitrión no lee el marco y el marco no lee al anfitrión', as
   baseURL,
 }) => {
   const origenApp = new URL(baseURL ?? 'http://localhost:5173').origin;
+  diagnosticosPorPrueba.set(test.info().testId, diagnosticar(page));
   await simularApi(page);
-  await page.route(`${ANFITRION}/**`, (r) =>
-    r.fulfill({
-      contentType: 'text/html',
-      body: `<!doctype html><title>Anfitrión</title>${IFRAME(origenApp, 'en')}`,
-    }),
-  );
-  await page.goto(`${ANFITRION}/`);
+  const anfitrion = await servirAnfitrion(IFRAME(origenApp, 'en'));
+  await page.goto(`${anfitrion.origen}/`);
   await expect(page.frameLocator('iframe').getByRole('heading', { level: 1 })).toBeVisible();
 
   const desdeAnfitrion = await page.evaluate(() => {
