@@ -4,6 +4,8 @@ import {
   MOTIVOS_RECHAZO_PROPUESTA,
   NOMBRE_PUNTO_MAX_CARACTERES,
   numeroVigente,
+  parametro,
+  puedeCambiarMaximoPuntos,
   puedeDecidirPropuesta,
   type MotivoRechazoPropuesta,
   type RolPanel,
@@ -72,6 +74,13 @@ export function Propuestas({ obraId, rol }: { readonly obraId: string; readonly 
           </p>
           {!puedeDecidir && <p>{t('panel.propuestas.soloLectura')}</p>}
           {mensaje && <p role="status">{mensaje}</p>}
+          <PuntosDeObra
+            obraId={obraId}
+            cola={cola}
+            puedeDecidir={puedeDecidir}
+            puedeCambiarMaximo={puedeCambiarMaximoPuntos(rol)}
+            alCambiar={alDecidir}
+          />
           {cola.propuestas.length === 0 ? (
             <p>{t('panel.propuestas.vacia')}</p>
           ) : (
@@ -366,4 +375,132 @@ function FilaPropuesta({
 
 function esMotivo(valor: string | undefined): valor is MotivoRechazoPropuesta {
   return (MOTIVOS_RECHAZO_PROPUESTA as readonly string[]).includes(valor ?? '');
+}
+
+/** Puntos de la obra con desactivar, reactivar y el máximo (005 US5; FR-012, FR-022, FR-026). */
+function PuntosDeObra({
+  obraId,
+  cola,
+  puedeDecidir,
+  puedeCambiarMaximo,
+  alCambiar,
+}: {
+  readonly obraId: string;
+  readonly cola: ColaPropuestasWeb;
+  readonly puedeDecidir: boolean;
+  readonly puedeCambiarMaximo: boolean;
+  readonly alCambiar: (mensaje: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [errorCodigo, setErrorCodigo] = useState<string>();
+  const [valor, setValor] = useState(String(cola.maximo));
+  const rango = parametro('obra.puntos_max_activos');
+  const min = rango.tipo === 'texto' ? 0 : rango.min;
+  const max = rango.tipo === 'texto' ? 0 : rango.max;
+
+  const llamar = async (ruta: string, metodo: 'POST' | 'PUT', exito: string, cuerpo?: unknown) => {
+    setErrorCodigo(undefined);
+    try {
+      const r = await fetch(`/api/v1/panel${ruta}`, {
+        method: metodo,
+        ...(cuerpo !== undefined && {
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(cuerpo),
+        }),
+      });
+      if (!r.ok) {
+        const data = (await r.json().catch(() => null)) as { codigo?: unknown } | null;
+        setErrorCodigo(typeof data?.codigo === 'string' ? data.codigo : 'conexion');
+        return;
+      }
+      alCambiar(exito);
+    } catch {
+      setErrorCodigo('conexion');
+    }
+  };
+
+  const cambiarEstado = (id: string, accion: 'desactivar' | 'reactivar') =>
+    llamar(
+      `/puntos/${encodeURIComponent(id)}/${accion}`,
+      'POST',
+      t(
+        accion === 'desactivar'
+          ? 'panel.propuestas.puntos.desactivado'
+          : 'panel.propuestas.puntos.reactivado',
+      ),
+    );
+
+  const guardarMaximo = (e: FormEvent) => {
+    e.preventDefault();
+    void llamar(
+      `/obras/${encodeURIComponent(obraId)}/puntos-max-activos`,
+      'PUT',
+      t('panel.propuestas.maximo.guardado', { valor }),
+      { valor: Number(valor) },
+    );
+  };
+
+  return (
+    <section>
+      <h2>{t('panel.propuestas.puntos.titulo')}</h2>
+      <p>{t('panel.propuestas.puntos.aviso')}</p>
+      <h3>{t('panel.propuestas.puntos.activos')}</h3>
+      {cola.puntosActivos.length === 0 && <p>{t('panel.propuestas.puntos.ninguno')}</p>}
+      <ul>
+        {cola.puntosActivos.map((p) => (
+          <li key={p.id}>
+            {p.nombrePublico} ({p.codigo}){' '}
+            {puedeDecidir && (
+              <button type="button" onClick={() => void cambiarEstado(p.id, 'desactivar')}>
+                {t('panel.propuestas.puntos.desactivar', { nombre: p.nombrePublico })}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <h3>{t('panel.propuestas.puntos.inactivos')}</h3>
+      {(cola.puntosInactivos ?? []).length === 0 && <p>{t('panel.propuestas.puntos.ninguno')}</p>}
+      <ul>
+        {(cola.puntosInactivos ?? []).map((p) => (
+          <li key={p.id}>
+            {p.nombrePublico} ({p.codigo}){' '}
+            {puedeDecidir && (
+              <button
+                type="button"
+                disabled={cola.puntosActivos.length >= cola.maximo}
+                onClick={() => void cambiarEstado(p.id, 'reactivar')}
+              >
+                {t('panel.propuestas.puntos.reactivar', { nombre: p.nombrePublico })}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <h3>{t('panel.propuestas.maximo.titulo')}</h3>
+      {puedeCambiarMaximo ? (
+        <form onSubmit={guardarMaximo}>
+          <label>
+            {t('panel.propuestas.maximo.etiqueta', {
+              min,
+              max,
+              activos: cola.puntosActivos.length,
+            })}
+            <input
+              type="number"
+              min={Math.max(min, cola.puntosActivos.length)}
+              max={max}
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+            />
+          </label>{' '}
+          <button type="submit">{t('panel.propuestas.maximo.guardar')}</button>
+        </form>
+      ) : (
+        <p>{t('panel.propuestas.maximo.soloAdmin')}</p>
+      )}
+      {errorCodigo && (
+        <p role="alert">{t(`errores.panel.${errorCodigo}` as 'errores.panel.conexion')}</p>
+      )}
+    </section>
+  );
 }

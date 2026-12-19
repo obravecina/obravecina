@@ -191,5 +191,10 @@ export interface PuntoActivoWeb {
 export interface ColaPropuestasWeb {
   readonly maximo: number;
   readonly puntosActivos: readonly PuntoActivoWeb[];
+  readonly puntosInactivos?: readonly {
+    readonly id: string;
+    readonly codigo: string;
+    readonly nombrePublico: string;
+  }[];
   readonly propuestas: readonly PropuestaColaWeb[];
 }

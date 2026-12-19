@@ -6,6 +6,7 @@ import {
   type AreaGeoJson,
   type Coordenada,
 } from './geo.js';
+import { validarValor } from './configuracion/catalogo.js';
 import { generarCodigoPropuesta } from './codigo-propuesta.js';
 import { identificadorRotativo } from './identificador-rotativo.js';
 import { finDeRetencionClaveSemana } from './opiniones.js';
@@ -326,4 +327,24 @@ export function estadoPublico(
 ): EstadoPublicoPropuesta {
   if (archivada || estado === 'reservada' || estado === 'vencida') return 'archivada';
   return estado;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Máximo de puntos activos (005 US5; FR-012, FR-026, SC-006; data-model.md `valores_parametro.valor`)
+
+export type ResultadoMaximo = 'ok' | 'fuera_de_rango' | 'maximo_bajo_activos';
+
+/** Un punto más solo cabe si los activos no alcanzan el máximo. */
+export function hayCupoDePuntos(activos: number, maximo: number): boolean {
+  return activos + 1 <= maximo;
+}
+
+/**
+ * Valida el nuevo `obra.puntos_max_activos`: entero dentro del rango del catálogo y nunca menor
+ * que los puntos activos de la obra. La base lo vuelve a hacer cumplir con un disparador.
+ */
+export function validarMaximoPuntos(valor: unknown, activos: number): ResultadoMaximo {
+  if (typeof valor !== 'number') return 'fuera_de_rango';
+  if (!validarValor('obra.puntos_max_activos', valor, 'obra').ok) return 'fuera_de_rango';
+  return valor < activos ? 'maximo_bajo_activos' : 'ok';
 }

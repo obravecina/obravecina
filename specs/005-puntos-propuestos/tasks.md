@@ -188,14 +188,14 @@ prueba con su ID en el nombre.
 
 ### Tests for User Story 5
 
-- [ ] T048 [P] [US5] Prueba de ruta en `server/src/rutas/v1/panel.puntos.test.ts` con los nombres `FR-012`, `FR-022` y `FR-026`: aprobar en el máximo responde `obra_en_maximo`; desactivar saca el punto del mapa y el QR responde `punto_inactivo`; reactivar sin cupo da 409; solo administración cambia el máximo, nunca por debajo de los activos, con valor anterior y nuevo en la auditoría. Debe fallar antes de T050.
+- [x] T048 [P] [US5] Prueba de ruta en `server/src/rutas/v1/panel.puntos.test.ts` con los nombres `FR-012`, `FR-022` y `FR-026`: aprobar en el máximo responde `obra_en_maximo`; desactivar saca el punto del mapa y el QR responde `punto_inactivo`; reactivar sin cupo da 409; solo administración cambia el máximo, nunca por debajo de los activos, con valor anterior y nuevo en la auditoría. Debe fallar antes de T050.
 
 ### Implementation for User Story 5
 
-- [ ] T049 [US5] Agregar a `packages/domain/src/propuestas.ts` la regla del máximo y la de no bajar de los activos (citar `data-model.md` `valores_parametro.valor`).
-- [ ] T050 [US5] Agregar a `server/src/rutas/v1/panel.ts` desactivar y reactivar punto y `PUT puntos-max-activos`, con la auditoría `configuracion.cambiada`.
-- [ ] T051 [US5] Agregar a `apps/web/src/panel/Propuestas.tsx` la lista de puntos de la obra con desactivar, reactivar y el diálogo del máximo, y a la pantalla de la vecina el aviso de obra en su máximo (FR-012).
-- [ ] T052 [P] [US5] Agregar los textos de esta historia a `apps/web/src/i18n/es.ts` y `en.ts`.
+- [x] T049 [US5] Agregar a `packages/domain/src/propuestas.ts` la regla del máximo y la de no bajar de los activos (citar `data-model.md` `valores_parametro.valor`).
+- [x] T050 [US5] Agregar a `server/src/rutas/v1/panel.ts` desactivar y reactivar punto y `PUT puntos-max-activos`, con la auditoría `configuracion.cambiada`.
+- [x] T051 [US5] Agregar a `apps/web/src/panel/Propuestas.tsx` la lista de puntos de la obra con desactivar, reactivar y el diálogo del máximo, y a la pantalla de la vecina el aviso de obra en su máximo (FR-012).
+- [x] T052 [P] [US5] Agregar los textos de esta historia a `apps/web/src/i18n/es.ts` y `en.ts`.
 
 **Gate**: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`.
 
@@ -203,12 +203,12 @@ prueba con su ID en el nombre.
 
 ## Phase 8: Polish
 
-- [ ] T053 [P] Prueba pgTAP en `tests/db/propuestas_demo.test.sql` (con apoyo en `server/src/rutas/cron.demo.test.ts`) con el nombre `demo propuestas` y `004 FR-026`: el reinicio de demostración borra propuestas, cupos y valores de la municipalidad de demostración y no toca otras. Ampliar `reiniciar_demostracion()` (última versión en `migrations/20261218133000_panel_respuestas.sql`) en una migración nueva `migrations/<UTC>_propuestas_reinicio_demo.sql`.
-- [ ] T054 [P] Prueba e2e de accesibilidad en `tests/e2e/propuesta-a11y.spec.ts` (teclado, foco, alternativa en texto del mapa) con el nombre `FR-016`. No toca el backlog diferido.
-- [ ] T055 [P] Prueba e2e de privacidad en `tests/e2e/propuesta-privacidad.spec.ts` con los nombres `FR-014` y `FR-018`: la página del punto muestra el nombre del funcionario y nunca el motivo; la respuesta pública no trae datos del teléfono.
-- [ ] T056 Verificar que todo FR-001 a FR-026 y SC-001 a SC-008 aparece en el nombre de al menos una prueba, y que `apps/web` no tiene textos fijos (`pnpm lint`, regla `obravecina/sin-textos-fijos`).
-- [ ] T057 Correr la comprobación final de [quickstart.md](./quickstart.md): `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db && pnpm test:e2e`. Anotar en la nota de relevo lo que quede pendiente de CI.
-- [ ] T058 Agregar al `docs/build-log.md` las filas de «Uso del skill aws-amplify» que correspondan a este PR (regla del repositorio). No mencionar concursos.
+- [x] T053 [P] Prueba pgTAP en `tests/db/propuestas_demo.test.sql` (con apoyo en `server/src/rutas/cron.demo.test.ts`) con el nombre `demo propuestas` y `004 FR-026`: el reinicio de demostración borra propuestas, cupos y valores de la municipalidad de demostración y no toca otras. Ampliar `reiniciar_demostracion()` (última versión en `migrations/20261218133000_panel_respuestas.sql`) en una migración nueva `migrations/<UTC>_propuestas_reinicio_demo.sql`.
+- [x] T054 [P] Prueba e2e de accesibilidad en `tests/e2e/propuesta-a11y.spec.ts` (teclado, foco, alternativa en texto del mapa) con el nombre `FR-016`. No toca el backlog diferido.
+- [x] T055 [P] Prueba e2e de privacidad en `tests/e2e/propuesta-privacidad.spec.ts` con los nombres `FR-014` y `FR-018`: la página del punto muestra el nombre del funcionario y nunca el motivo; la respuesta pública no trae datos del teléfono.
+- [x] T056 Verificar que todo FR-001 a FR-026 y SC-001 a SC-008 aparece en el nombre de al menos una prueba, y que `apps/web` no tiene textos fijos (`pnpm lint`, regla `obravecina/sin-textos-fijos`).
+- [x] T057 Correr la comprobación final de [quickstart.md](./quickstart.md): `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db && pnpm test:e2e`. Anotar en la nota de relevo lo que quede pendiente de CI.
+- [x] T058 Agregar al `docs/build-log.md` las filas de «Uso del skill aws-amplify» que correspondan a este PR (regla del repositorio). No mencionar concursos.
 
 **Gate**: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`.
 

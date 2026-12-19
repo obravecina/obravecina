@@ -4,6 +4,8 @@ import {
   compararCola,
   estadoPublico,
   generarCodigoPunto,
+  hayCupoDePuntos,
+  validarMaximoPuntos,
   motivoSugeridoPorArea,
   nombrePublicoValido,
   NOMBRE_PUNTO_MAX_CARACTERES,
@@ -122,5 +124,21 @@ describe('otras reglas', () => {
   });
   it('D-64: el código de un punto nuevo tiene 8 caracteres del alfabeto de D-25', () => {
     for (let i = 0; i < 50; i++) expect(generarCodigoPunto()).toMatch(/^[2-9A-HJKMNP-TV-Z]{8}$/);
+  });
+});
+
+describe('máximo de puntos', () => {
+  it('FR-012: un punto más cabe solo si los activos no alcanzan el máximo', () => {
+    expect(hayCupoDePuntos(11, 12)).toBe(true);
+    expect(hayCupoDePuntos(12, 12)).toBe(false);
+  });
+  it('FR-026 SC-006: no baja de los activos ni sale del rango del catálogo', () => {
+    expect(validarMaximoPuntos(8, 5)).toBe('ok');
+    expect(validarMaximoPuntos(5, 5)).toBe('ok');
+    expect(validarMaximoPuntos(4, 5)).toBe('maximo_bajo_activos');
+    expect(validarMaximoPuntos(2, 0)).toBe('fuera_de_rango');
+    expect(validarMaximoPuntos(31, 0)).toBe('fuera_de_rango');
+    expect(validarMaximoPuntos(4.5, 0)).toBe('fuera_de_rango');
+    expect(validarMaximoPuntos('8', 0)).toBe('fuera_de_rango');
   });
 });

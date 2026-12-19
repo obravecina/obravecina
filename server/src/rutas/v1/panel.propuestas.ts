@@ -14,7 +14,9 @@ import {
   numeroVigente,
   plazoFoto,
   propuestaAtrasada,
+  puedeCambiarMaximoPuntos,
   puedeDecidirPropuesta,
+  validarMaximoPuntos,
   type AjusteSolicitado,
   type AreaGeoJson,
 } from '@obravecina/domain';
@@ -226,6 +228,10 @@ export function registrarRutasPropuestasPanel(
         lng: x.lng,
         rumbo: x.rumbo,
       })),
+      // Para reactivar (FR-022): fuera del contrato base, aditivo.
+      puntosInactivos: contexto.puntos
+        .filter((x) => x.estado === 'inactivo')
+        .map((x) => ({ id: x.id, codigo: x.codigo, nombrePublico: x.nombrePublico })),
       ...(contexto.area ? { area: contexto.area } : {}),
       propuestas: elementos.map((e) => e.vista),
     });
@@ -417,5 +423,73 @@ export function registrarRutasPropuestasPanel(
       detalle: { obraId: p.obraId },
     });
     return c.json({ estado: 'rechazada' });
+  });
+
+  // FR-022, D-65: desactivar conserva las fotos y el QR deja de aceptar capturas; reactivar pasa
+  // por el disparador del máximo. Las dos son idempotentes.
+  const cambiarEstado = (estado: 'activo' | 'inactivo') => async (c: Context) => {
+    const perfil = (c as Context<VariablesPanel>).get('perfil');
+    const sesion = (c as Context<VariablesPanel>).get('sesion');
+    if (!puedeDecidirPropuesta(perfil.rol)) return NO_PERMISO(c);
+    const puntoId = c.req.param('puntoId') ?? '';
+    if (!esUuid(puntoId)) return problema(c, 404, 'punto_no_encontrado', 'Not Found');
+    const r = await propuestas.cambiarEstadoPunto(actorActual(perfil, sesion), puntoId, estado);
+    if (r === 'no_encontrado') return problema(c, 404, 'punto_no_encontrado', 'Not Found');
+    if (r === 'obra_en_maximo') return problema(c, 409, 'obra_en_maximo', 'Conflict');
+    const ahora = reloj.ahora();
+    await datos.auditar({
+      municipalidad_id: perfil.municipalidadId,
+      persona_id: perfil.id,
+      persona_nombre: perfil.nombre,
+      accion: estado === 'inactivo' ? 'punto.desactivado' : 'punto.reactivado',
+      elemento_tipo: 'punto',
+      elemento_id: puntoId,
+      detalle: {},
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, perfil),
+    });
+    return c.body(null, 204);
+  };
+  app.post('/puntos/:puntoId/desactivar', cambiarEstado('inactivo'));
+  app.post('/puntos/:puntoId/reactivar', cambiarEstado('activo'));
+
+  // FR-026, D-66: solo administración; con el valor anterior y el nuevo en la auditoría.
+  app.put('/obras/:obraId/puntos-max-activos', async (c) => {
+    const perfil = c.get('perfil');
+    const sesion = c.get('sesion');
+    if (!puedeCambiarMaximoPuntos(perfil.rol) || perfil.cuentaDemo || perfil.funcionarioPrueba)
+      return NO_PERMISO(c);
+    const obraId = c.req.param('obraId');
+    if (!esUuid(obraId)) return problema(c, 404, 'obra_no_encontrada', 'Not Found');
+    const cuerpo = await leerCuerpo(c);
+    const valor = cuerpo?.['valor'];
+    if (typeof valor !== 'number') return INVALIDO(c);
+    const actual = await propuestas.maximoPuntos(perfil.municipalidadId, obraId);
+    if (!actual) return problema(c, 404, 'obra_no_encontrada', 'Not Found');
+    const veredicto = validarMaximoPuntos(valor, actual.activos);
+    if (veredicto === 'fuera_de_rango') return problema(c, 422, 'fuera_de_rango', 'Unprocessable');
+    if (veredicto === 'maximo_bajo_activos')
+      return problema(c, 409, 'maximo_bajo_activos', 'Conflict');
+    const r = await propuestas.cambiarMaximoPuntos(
+      actorActual(perfil, sesion),
+      perfil.municipalidadId,
+      obraId,
+      valor,
+    );
+    if (r === 'fuera_de_rango') return problema(c, 422, 'fuera_de_rango', 'Unprocessable');
+    if (r === 'maximo_bajo_activos') return problema(c, 409, 'maximo_bajo_activos', 'Conflict');
+    const ahora = reloj.ahora();
+    await datos.auditar({
+      municipalidad_id: perfil.municipalidadId,
+      persona_id: perfil.id,
+      persona_nombre: perfil.nombre,
+      accion: 'configuracion.cambiada',
+      elemento_tipo: 'configuracion',
+      elemento_id: obraId,
+      detalle: { clave: 'obra.puntos_max_activos', anterior: actual.maximo, nuevo: valor, obraId },
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, perfil),
+    });
+    return c.json({ valor, activos: actual.activos });
   });
 }
