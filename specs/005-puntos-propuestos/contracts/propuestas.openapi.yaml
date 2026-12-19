@@ -1,0 +1,627 @@
+openapi: 3.1.0
+info:
+  title: ObraVecina, puntos propuestos
+  version: 1.0.0
+  description: >
+    Rutas de la especificación 005. Las de /v1/propuestas son públicas y sin cuenta: el servidor
+    revisa todo y escribe como service_role (001 D-04). Las de /v1/panel exigen sesión de
+    funcionario; los roles se leen en roles_funcionario en cada pedido (004 D-50) y el cambio
+    corre con la credencial del funcionario (004 D-55). La ubicación, el motivo y la foto del
+    vecino nunca salen por las rutas públicas. Errores en formato Problema (RFC 9457); el texto
+    sale del catálogo con errores.propuestas.<codigo>.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: /api
+tags:
+  - name: vecino
+  - name: panel
+paths:
+  /v1/obras/{cui}/propuestas/disponibilidad:
+    get:
+      tags: [vecino]
+      operationId: disponibilidadPropuesta
+      summary: >
+        Antes de empezar: dice si la obra acepta propuestas, si está en su máximo de puntos (para
+        el aviso de FR-012) y entrega el área y los valores vigentes que la app necesita para
+        guiar (D-60). No recibe ubicación ni token.
+      parameters:
+        - $ref: '#/components/parameters/Cui'
+      responses:
+        '200':
+          description: Estado de la obra para proponer.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Disponibilidad' }
+        '404':
+          description: La obra no existe o no es visible (`obra_no_encontrada`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/propuestas:
+    post:
+      tags: [vecino]
+      operationId: reservarPropuesta
+      summary: >
+        Revisa en el servidor distancia, área, hora de captura y cupo semanal (FR-003, FR-011,
+        FR-021). Si todo cumple, crea la propuesta `reservada`, filtra el motivo (FR-013) y
+        entrega un POST firmado para subir la foto ya difuminada a la cuarentena (FR-002). El
+        cupo solo se consulta aquí; se gasta al confirmar (FR-020). Si algo no cumple, no crea
+        nada.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PedidoPropuesta' }
+      responses:
+        '201':
+          description: Propuesta reservada. Subir el archivo antes de `expiraEn` y confirmar.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PropuestaReservada' }
+        '400':
+          description: El pedido no cumple el esquema (`pedido_invalido`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '404':
+          description: La obra no existe o no es visible (`obra_no_encontrada`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '409':
+          description: Ya hay una propuesta de este teléfono en esta obra esta semana (`ya_propuso_esta_semana`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '422':
+          description: >
+            `demasiado_lejos`, `dentro_de_la_obra`, `ubicacion_imprecisa`, `obra_sin_area` u
+            `obra_cerrada`, o la captura es más vieja que captura.envio_pendiente_max_horas
+            (`captura_vencida`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '429':
+          description: Demasiados pedidos.
+  /v1/propuestas/{id}/confirmar:
+    post:
+      tags: [vecino]
+      operationId: confirmarPropuesta
+      summary: >
+        Avisa que la foto ya está en la cuarentena. En una sola transacción gasta el cupo, pasa la
+        propuesta a `en_revision`, calcula el posible duplicado en las dos direcciones (FR-004,
+        FR-023) y empieza la revisión del servidor (002). Devuelve el código de propuesta una sola
+        vez (FR-005).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [secretoSubida, tokenDispositivo]
+              additionalProperties: false
+              properties:
+                secretoSubida: { $ref: '#/components/schemas/Secreto' }
+                tokenDispositivo: { $ref: '#/components/schemas/TokenDispositivo' }
+      responses:
+        '201':
+          description: Propuesta en revisión.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [codigo]
+                additionalProperties: false
+                properties:
+                  codigo: { $ref: '#/components/schemas/CodigoPropuesta' }
+        '404':
+          description: No hay una reserva vigente con ese id y ese secreto (`propuesta_no_encontrada`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '409':
+          description: >
+            `archivo_no_recibido`, o el cupo se gastó entre la reserva y la confirmación
+            (`ya_propuso_esta_semana`; la reserva se borra con su foto).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/propuestas/estado:
+    post:
+      tags: [vecino]
+      operationId: consultarPropuestas
+      summary: >
+        Estado de una o varias propuestas por código (FR-010, FR-025). El código va en el cuerpo
+        para que no quede en registros de acceso (D-62). Un código desconocido responde igual que
+        uno archivado sin enlace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigos]
+              additionalProperties: false
+              properties:
+                codigos:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items: { $ref: '#/components/schemas/CodigoPropuesta' }
+      responses:
+        '200':
+          description: Un resultado por código, en el mismo orden.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/EstadoPublico' }
+        '400':
+          description: El pedido no cumple el esquema (`pedido_invalido`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '429':
+          description: Demasiados pedidos.
+  /v1/panel/obras/{obraId}/propuestas:
+    get:
+      tags: [panel]
+      operationId: listarPropuestas
+      summary: >
+        Cola de propuestas en revisión de la obra, con foto revisada, mapa (área, puntos activos,
+        otras propuestas), motivo filtrado, marca de duplicado, marca de área nueva, atrasada y
+        por vencer. Antes de responder recalcula las marcadas con `area_revisar` (D-68). Los tres
+        roles de la municipalidad.
+      parameters:
+        - $ref: '#/components/parameters/ObraId'
+      responses:
+        '200':
+          description: Cola de la obra.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ColaPropuestas' }
+        '404':
+          description: La obra no existe o es de otra municipalidad (`obra_no_encontrada`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/panel/propuestas/{propuestaId}/aprobar:
+    post:
+      tags: [panel]
+      operationId: aprobarPropuesta
+      summary: >
+        Aprueba, o ajusta y aprueba si trae `ajuste` (FR-006, FR-007, FR-018). Crea el punto
+        activo con QR y nombre público; la foto entra a la moderación como captura del punto
+        nuevo. El ajuste pasa por las reglas de distancia y área. Moderación y administración.
+      parameters:
+        - $ref: '#/components/parameters/PropuestaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombrePublico]
+              additionalProperties: false
+              properties:
+                nombrePublico:
+                  type: string
+                  minLength: 1
+                  description: Hasta punto.nombre_max_caracteres. Se filtra como dato público (D-64).
+                ajuste:
+                  type: object
+                  additionalProperties: false
+                  minProperties: 1
+                  properties:
+                    lat: { type: number, minimum: -90, maximum: 90 }
+                    lng: { type: number, minimum: -180, maximum: 180 }
+                    rumbo: { type: integer, minimum: 0, maximum: 359 }
+      responses:
+        '200':
+          description: Punto creado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Decision' }
+        '403':
+          description: El rol no puede decidir (`sin_permiso`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '404':
+          description: No existe o es de otra municipalidad (`propuesta_no_encontrada`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '409':
+          description: >
+            `ya_decidida`, u `obra_en_maximo` (el panel ofrece fusionar o desactivar, FR-012).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '422':
+          description: >
+            El ajuste cae `dentro_de_la_obra` o queda `demasiado_lejos`, o el nombre no es válido
+            (`nombre_invalido`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/panel/propuestas/{propuestaId}/fusionar:
+    post:
+      tags: [panel]
+      operationId: fusionarPropuesta
+      summary: >
+        Fusiona con un punto activo de la misma obra (FR-008, FR-023). No crea punto; la foto
+        entra a la moderación como captura del punto elegido. Moderación y administración.
+      parameters:
+        - $ref: '#/components/parameters/PropuestaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [puntoId]
+              additionalProperties: false
+              properties:
+                puntoId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Propuesta fusionada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Decision' }
+        '403':
+          description: '`sin_permiso`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '404':
+          description: '`propuesta_no_encontrada` o `punto_no_encontrado`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '409':
+          description: >
+            `ya_decidida`, `punto_inactivo`, o hay que decidir antes la propuesta parecida
+            (`decidir_duplicado_primero`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/panel/propuestas/{propuestaId}/rechazar:
+    post:
+      tags: [panel]
+      operationId: rechazarPropuesta
+      summary: >
+        Rechaza con un motivo de la lista y una nota opcional (FR-006, FR-009). La foto se borra
+        del almacén antes de confirmar; si el borrado falla, no hay cambio de estado ni
+        auditoría (como 004 D-52). Moderación y administración.
+      parameters:
+        - $ref: '#/components/parameters/PropuestaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              additionalProperties: false
+              properties:
+                motivo: { $ref: '#/components/schemas/MotivoRechazoPropuesta' }
+                nota:
+                  type: string
+                  description: Hasta panel.nota_rechazo_max_caracteres. Solo panel y auditoría.
+      responses:
+        '200':
+          description: Propuesta rechazada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Decision' }
+        '403':
+          description: '`sin_permiso`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '404':
+          description: '`propuesta_no_encontrada`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '409':
+          description: '`ya_decidida`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/panel/puntos/{puntoId}/desactivar:
+    post:
+      tags: [panel]
+      operationId: desactivarPunto
+      summary: >
+        Pasa el punto a `inactivo` (001). Conserva fotos y time-lapse; el QR deja de aceptar
+        capturas (FR-022). Moderación y administración.
+      parameters:
+        - $ref: '#/components/parameters/PuntoId'
+      responses:
+        '204':
+          description: Punto inactivo (también si ya lo estaba).
+        '403':
+          description: '`sin_permiso`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '404':
+          description: '`punto_no_encontrado`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/panel/puntos/{puntoId}/reactivar:
+    post:
+      tags: [panel]
+      operationId: reactivarPunto
+      summary: Vuelve a `activo` solo si la obra tiene cupo (FR-022). Moderación y administración.
+      parameters:
+        - $ref: '#/components/parameters/PuntoId'
+      responses:
+        '204':
+          description: Punto activo (también si ya lo estaba).
+        '403':
+          description: '`sin_permiso`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '404':
+          description: '`punto_no_encontrado`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '409':
+          description: '`obra_en_maximo`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/panel/obras/{obraId}/puntos-max-activos:
+    put:
+      tags: [panel]
+      operationId: cambiarMaximoPuntos
+      summary: >
+        Cambia obra.puntos_max_activos de la obra (FR-026, D-66). Solo administración, dentro del
+        rango del catálogo y nunca por debajo de los puntos activos. Queda en la auditoría con el
+        valor anterior y el nuevo.
+      parameters:
+        - $ref: '#/components/parameters/ObraId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valor]
+              additionalProperties: false
+              properties:
+                valor: { type: integer }
+      responses:
+        '200':
+          description: Valor vigente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valor, activos]
+                properties:
+                  valor: { type: integer }
+                  activos: { type: integer }
+        '403':
+          description: '`sin_permiso` (moderación, lectura o la sesión de demostración sin administración).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '409':
+          description: '`maximo_bajo_activos`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '422':
+          description: '`fuera_de_rango`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+components:
+  parameters:
+    Cui:
+      name: cui
+      in: path
+      required: true
+      schema: { type: string, minLength: 1 }
+    ObraId:
+      name: obraId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    PropuestaId:
+      name: propuestaId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    PuntoId:
+      name: puntoId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    TokenDispositivo:
+      type: string
+      description: 256 bits aleatorios en base64url (001 D-07). El servidor nunca lo guarda ni lo registra.
+      pattern: '^[A-Za-z0-9_-]{43}$'
+    Secreto:
+      type: string
+      description: Secreto de subida de un solo uso (D-62).
+      pattern: '^[A-Za-z0-9_-]{43}$'
+    CodigoPropuesta:
+      type: string
+      description: 12 caracteres del alfabeto de 001 D-25, con o sin guiones; se normaliza antes del hash.
+      pattern: '^[2-9A-HJKMNP-TV-Z]{4}-?[2-9A-HJKMNP-TV-Z]{4}-?[2-9A-HJKMNP-TV-Z]{4}$'
+    MotivoRechazoPropuesta:
+      type: string
+      enum: [no_muestra_la_obra, ya_existe_punto, lugar_no_seguro, lugar_privado, otro]
+    EstadoPropuesta:
+      type: string
+      enum: [en_revision, aprobada, ajustada, fusionada, rechazada]
+    PedidoPropuesta:
+      type: object
+      required: [cui, tokenDispositivo, lat, lng, precisionM, rumbo, rumboOrigen, motivo, capturadaEn]
+      additionalProperties: false
+      properties:
+        cui: { type: string, minLength: 1 }
+        tokenDispositivo: { $ref: '#/components/schemas/TokenDispositivo' }
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+        precisionM: { type: number, minimum: 0 }
+        rumbo: { type: integer, minimum: 0, maximum: 359 }
+        rumboOrigen: { type: string, enum: [brujula, mapa] }
+        inclinacion: { type: integer, minimum: -90, maximum: 90 }
+        motivo:
+          type: string
+          minLength: 1
+          description: Hasta propuesta.motivo_max_caracteres. Se filtra antes de guardar (FR-013).
+        capturadaEn: { type: string, format: date-time }
+        desdeCola: { type: boolean, default: false }
+    PropuestaReservada:
+      type: object
+      required: [id, secretoSubida, subida, expiraEn]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        secretoSubida: { $ref: '#/components/schemas/Secreto' }
+        subida:
+          type: object
+          description: POST firmado al prefijo cuarentena/ (001 D-08).
+          required: [url, campos]
+          properties:
+            url: { type: string, format: uri }
+            campos: { type: object, additionalProperties: { type: string } }
+        expiraEn: { type: string, format: date-time }
+    Disponibilidad:
+      type: object
+      required: [aceptaPropuestas, enMaximo, parametros]
+      additionalProperties: false
+      properties:
+        aceptaPropuestas: { type: boolean }
+        motivo:
+          type: string
+          enum: [obra_sin_area, obra_cerrada]
+        enMaximo: { type: boolean, description: Muestra el aviso de FR-012 antes de empezar. }
+        area: { type: object, description: GeoJSON Polygon o MultiPolygon del área de la obra. }
+        parametros:
+          type: object
+          required: [distanciaMaxM, motivoMaxCaracteres, esperaGpsS]
+          properties:
+            distanciaMaxM: { type: integer }
+            motivoMaxCaracteres: { type: integer }
+            esperaGpsS: { type: integer }
+    EstadoPublico:
+      type: object
+      required: [estado]
+      additionalProperties: false
+      description: Nunca incluye foto, motivo del vecino ni ubicación (FR-010).
+      properties:
+        estado:
+          oneOf:
+            - $ref: '#/components/schemas/EstadoPropuesta'
+            - type: string
+              enum: [archivada]
+        motivoRechazo: { $ref: '#/components/schemas/MotivoRechazoPropuesta' }
+        punto:
+          type: object
+          required: [codigo, nombrePublico]
+          properties:
+            codigo: { type: string, pattern: '^[2-9A-HJKMNP-TV-Z]{8}$' }
+            nombrePublico: { type: string }
+    Decision:
+      type: object
+      required: [estado]
+      additionalProperties: false
+      properties:
+        estado: { $ref: '#/components/schemas/EstadoPropuesta' }
+        puntoId: { type: string, format: uuid }
+        capturaId:
+          type: string
+          format: uuid
+          description: La captura que entra a la moderación; ausente si la foto había vencido (D-70).
+    ColaPropuestas:
+      type: object
+      required: [propuestas, puntosActivos, maximo]
+      properties:
+        maximo: { type: integer }
+        puntosActivos:
+          type: array
+          items:
+            type: object
+            required: [id, codigo, nombrePublico, lat, lng, rumbo]
+            properties:
+              id: { type: string, format: uuid }
+              codigo: { type: string }
+              nombrePublico: { type: string }
+              lat: { type: number }
+              lng: { type: number }
+              rumbo: { type: integer }
+        area: { type: object }
+        propuestas:
+          type: array
+          items:
+            type: object
+            required: [id, lat, lng, rumbo, rumboOrigen, motivo, creadaEn, atrasada, fotoVencida]
+            properties:
+              id: { type: string, format: uuid }
+              lat: { type: number }
+              lng: { type: number }
+              rumbo: { type: integer }
+              rumboOrigen: { type: string, enum: [brujula, mapa] }
+              motivo: { type: string, description: Ya filtrado. Solo para la municipalidad. }
+              fotoUrl: { type: string, format: uri, description: URL firmada corta a revisadas/; ausente si la foto aún está en revisión o venció. }
+              creadaEn: { type: string, format: date-time }
+              duplicadoDe:
+                type: object
+                properties:
+                  tipo: { type: string, enum: [punto, propuesta] }
+                  id: { type: string, format: uuid }
+              areaNoCumple: { type: string, enum: [dentro, lejos] }
+              atrasada: { type: boolean, description: Sin decisión desde propuesta.atrasada_dias. }
+              porVencer: { type: string, format: date, description: Fecha de borrado de la foto si está a fotos.aviso_por_vencer_dias o menos. }
+              fotoVencida: { type: boolean }
+    Problema:
+      type: object
+      description: RFC 9457, como la 001. `codigo` elige el mensaje del catálogo es/en.
+      required: [type, title, status, codigo]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        codigo:
+          type: string
+          enum:
+            - pedido_invalido
+            - obra_no_encontrada
+            - obra_sin_area
+            - obra_cerrada
+            - demasiado_lejos
+            - dentro_de_la_obra
+            - ubicacion_imprecisa
+            - captura_vencida
+            - ya_propuso_esta_semana
+            - propuesta_no_encontrada
+            - archivo_no_recibido
+            - sin_permiso
+            - ya_decidida
+            - obra_en_maximo
+            - decidir_duplicado_primero
+            - punto_no_encontrado
+            - punto_inactivo
+            - nombre_invalido
+            - maximo_bajo_activos
+            - fuera_de_rango
