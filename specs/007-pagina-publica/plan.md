@@ -120,7 +120,7 @@ server/src/
 │                                  # respuestas: + regenerar
 ├── rutas/v1/panel.preguntas-frecuentes.ts  # + regenerar al publicar/retirar
 ├── rutas/v1/opiniones.ts          # + marcarSucia
-├── rutas/cron.ts                  # + tareas 'pagina_publica' y 'reducidas'; reinicio_demo borra
+├── rutas/cron.ts                  # + tareas 'pagina_publica' y 'reducidas'; reinicio_demostracion borra
 │                                  #   antes los objetos reducidos de la demostración
 └── app.ts                         # conFallbackSpa: og en /obras/:cui; /insertar/* con sus cabeceras
 
@@ -150,7 +150,7 @@ tests/
 ├── parametros/inventario.test.ts  # + publica.actualizacion_max_min en la lista de claves de la 009
 ├── build/insertar-peso.test.ts    # SC-004
 ├── e2e/insertar.contrato.spec.ts  # aislamiento, cookies, terceros (contrato, no backlog UI/UX)
-└── carga/                         # SC-002 con el espía del puerto de la 008
+└── carga/                         # SC-002 con un centinela (la 008 aún no define puerto de fuente oficial)
 ```
 
 **Structure Decision**: Se sigue el monorepo existente. La lógica nueva va en `packages/domain`

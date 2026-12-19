@@ -135,5 +135,5 @@ mismo SQL), `adapters-gcp` si el adaptador tiene repositorios. `ReductorImagenes
 
 `reiniciar_demostracion()` (D-107) borra, antes de `capturas`, las filas de `versiones_reducidas`
 de capturas de la demostración y las de `instantaneas_publicas` de sus obras, y vuelve a sembrar
-las capturas aprobadas del time-lapse y sus claves fijas. La tarea `reinicio_demo` borra antes los
+las capturas aprobadas del time-lapse y sus claves fijas. La tarea `reinicio_demostracion` borra antes los
 objetos `reducidas/v-*` de esas claves.

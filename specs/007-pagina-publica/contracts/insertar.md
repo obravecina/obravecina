@@ -62,7 +62,7 @@ Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'
   connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors *
 Cross-Origin-Resource-Policy: cross-origin
 Referrer-Policy: no-referrer
-Cache-Control: public, max-age=300
+Cache-Control: public, max-age=<publica.actualizacion_max_min·60>   # 300 con 5 min
 ```
 
 - Sin `X-Frame-Options`, sin COOP ni COEP, sin `Set-Cookie`.
@@ -73,9 +73,9 @@ Cache-Control: public, max-age=300
 
 | Medida | Límite | Prueba |
 |---|---|---|
-| HTML + JS + CSS del marco, sin comprimir | < 70 KB | `tests/build/insertar-peso.test.ts` sobre `apps/web/dist` |
-| JSON de la obra de demostración más grande, sin comprimir | < 30 KB | misma prueba, contra la respuesta de la API local |
-| Total antes de imágenes | < 100 KB | suma de las dos |
+| HTML + JS + CSS del marco, sin comprimir | < 70 KB | `tests/build/insertar-peso.test.ts`, que construye el marco con `configInsertar()` (el mismo del build real) |
+| JSON de `vistaPublica` del peor caso (30 puntos, 300 cuadros en el punto principal), sin comprimir | < 30 KB | misma prueba, sobre una instantánea sintética |
+| Total antes de imágenes | < 100 KB (estricto) | suma de las dos |
 | Pedidos a otros dominios | 0 | Playwright con `page.on('request')` en una página anfitriona de prueba |
 | Cookies | 0 | Playwright: `context.cookies()` vacío y ninguna `Set-Cookie` |
 

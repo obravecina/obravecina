@@ -8,7 +8,7 @@ info:
     resto de la API.
 
     Cabeceras comunes de las respuestas 200:
-    - `Cache-Control: public, max-age=60, s-maxage=<publica.actualizacion_max_min·60 − 60>, stale-if-error=86400`
+    - `Cache-Control: public, max-age=<maxMin·12>, s-maxage=<maxMin·48>, stale-if-error=<maxMin·17280>` con `maxMin = publica.actualizacion_max_min` (60, 240 y 86400 con 5 min)
     - `ETag: "<version>"` (304 con `If-None-Match`)
     - `Access-Control-Allow-Origin: *` (sin `Access-Control-Allow-Credentials`)
     - `Cross-Origin-Resource-Policy: cross-origin`
@@ -97,7 +97,7 @@ paths:
               required: [motivo]
               additionalProperties: false
               properties:
-                motivo: { type: string, minLength: 1, maxLength: 280 }
+                motivo: { type: string, minLength: 1, description: 'Hasta panel.nota_rechazo_max_caracteres caracteres (catálogo)' }
       responses:
         '200':
           description: Retirada; versiones reducidas borradas e instantánea regenerada (o marcada sucia)

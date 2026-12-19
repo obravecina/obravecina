@@ -41,8 +41,8 @@ especificación y de las clarificaciones del 2026-12-19 (Q1 a Q5).
      regenera una sola vez (actualización condicional sobre `version`; si otra instancia ganó, usa
      la suya). Así una obra con mucha participación no regenera en cada opinión y el ánimo no
      queda 6 horas atrasado.
-  3. **Cron** (tarea `pagina_publica`, cada 6 h): regenera las sucias y todas las que tengan más
-     de 6 h, para que la semana actual de las metas cambie el lunes y no se pierda ninguna.
+  3. **Cron** (tarea `pagina_publica`, cada `cron.intervalo_horas`, 6 h): regenera las sucias y todas las que tengan más
+     de `cron.intervalo_horas` horas, para que la semana actual de las metas cambie el lunes y no se pierda ninguna.
 - **Por qué pedía aprobación**: el camino 2 regenera en una lectura anónima (con la CDN delante es
   raro, pero existe). La alternativa simple es que las opiniones esperen al cron (hasta 6 h de
   atraso en el ánimo y en "N opiniones"). FR-010 no incluye las opiniones, así que las dos
@@ -60,7 +60,7 @@ especificación y de las clarificaciones del 2026-12-19 (Q1 a Q5).
   reservaba "para la 007"), con clave no adivinable, y se leen **públicamente por el mismo origen**
   con `GET /api/v1/publica/imagenes/{clave}-{variante}.webp`. La ruta comprueba que la clave
   exista en `versiones_reducidas` (una foto retirada responde 404 aunque el objeto tardara en
-  borrarse), lee el objeto y responde con `Cache-Control: public, max-age=60, s-maxage=240`,
+  borrarse), lee el objeto y responde con `Cache-Control: public` con `max-age` y `s-maxage` de D-100 (60 s y 240 s con 5 min),
   `Cross-Origin-Resource-Policy: cross-origin` y `ETag`. La CDN de Amplify guarda la imagen;
   ninguna URL firmada.
 - **Efecto**: cumple la intención de Q2 (URL estable, cacheable, que sirve para la vista previa de
@@ -124,13 +124,16 @@ especificación y de las clarificaciones del 2026-12-19 (Q1 a Q5).
 ## D-100. Caché HTTP y frescura total (FR-009, FR-010, SC-002)
 
 - **Decision**: la frescura de punta a punta no pasa de `publica.actualizacion_max_min`. La
-  función pura `cabecerasCachePublica(maxMin)` reparte el tiempo: navegador `max-age=60`, CDN
-  `s-maxage = maxMin·60 − 60` (240 s con 5 min), más `stale-if-error=86400` para que la CDN siga
-  sirviendo si el servidor falla (FR-011). Rige para el JSON público y las imágenes reducidas.
+  función pura `cabecerasCachePublica(maxMin)` reparte el tiempo: navegador `max-age = maxMin·12`, CDN
+  `s-maxage = maxMin·48` (la quinta y las cuatro quintas partes de `maxMin·60`; suman la ventana
+  entera: 60 s y 240 s con 5 min), más `stale-if-error = maxMin·17280` (24 h con 5 min) para que la
+  CDN siga sirviendo si el servidor falla (FR-011). Las tres cifras se derivan de la única clave
+  `publica.actualizacion_max_min`; no hay otro número fijo (principio XIII). Rige para el JSON público y las imágenes reducidas.
   `ETag` = `version` de la instantánea.
 - **Fuente oficial**: la página lee la ficha copiada en la instantánea, que viene de
   `fichas_obra` (llena la 008 una vez al día). La ruta pública nunca llama a la fuente oficial ni
-  a ningún adaptador externo (SC-002 se prueba con un espía en el puerto de la 008).
+  a ningún adaptador externo (SC-002 se prueba de forma estructural: la 008 todavía no define un puerto de fuente oficial, así
+  que la prueba usa un centinela que lanza si la ruta toca algo distinto de la instantánea).
 
 ## D-101. Rutas de la página y del marco **[aprobada]**
 - **Decision**:
@@ -147,8 +150,13 @@ especificación y de las clarificaciones del 2026-12-19 (Q1 a Q5).
 - **Decision**: segunda entrada de Vite, `apps/web/insertar.html` + `apps/web/src/insertar/`,
   en TypeScript sin React ni i18next. Solo trae los textos `insertar.*` del catálogo: un paso de
   build (`tools/i18n/extraer-insertar.ts`) genera `insertar/textos.generados.ts` desde `es.ts` y
-  `en.ts`, y la regla `obravecina/sin-textos-fijos` aplica igual. CSS propio en línea, fuentes del
-  sistema, sin service worker ni manifiesto.
+  `en.ts`, y la regla `obravecina/sin-textos-fijos` aplica igual. CSS en un archivo propio (la CSP `style-src 'self'` no admite estilos en línea), fuentes del
+  sistema, sin service worker ni manifiesto. **Compilación**: build de Vite aparte
+  (`apps/web/vite.insertar.config.ts`, modo biblioteca, formato **IIFE**) que emite `insertar.js` e
+  `insertar.css` con nombres fijos, más `insertar.html` con `<script src defer>` clásico y sin
+  `type="module"`. Motivo: el marco corre con origen opaco (`sandbox` sin `allow-same-origin`) y un
+  módulo se pide con CORS, que el hosting estático de `/assets/*` no responde; un script clásico no
+  lo necesita.
 - **Presupuesto**: HTML + JS + CSS + JSON de datos < 100 KB **sin comprimir** antes de imágenes
   (más estricto que medir con gzip). Una prueba de build (`tests/build/insertar-peso.test.ts`)
   suma los archivos del build y la respuesta JSON de la obra de demostración más grande y falla
@@ -185,7 +193,7 @@ especificación y de las clarificaciones del 2026-12-19 (Q1 a Q5).
   pero el panel no tiene la ruta. Sin ella, el caso límite "una foto aprobada se retira" no se
   puede probar de punta a punta.
 - **Decision**: agregar `POST /api/v1/panel/fotos/{capturaId}/retirar` (moderación y
-  administración, motivo obligatorio de hasta 280 caracteres, auditado como `foto.retirada`) y un
+  administración, motivo obligatorio de hasta `panel.nota_rechazo_max_caracteres` caracteres, auditado como `foto.retirada`) y un
   botón mínimo en `panel/Fotos.tsx`. El retiro borra las versiones reducidas y regenera la
   instantánea (D-96). La foto de `aprobadas/` se conserva para la auditoría según D-08.
 - **Alternatives considered**: dejar el retiro para una especificación del panel y probar el caso
@@ -222,7 +230,7 @@ especificación y de las clarificaciones del 2026-12-19 (Q1 a Q5).
      con el cuerpo de `20261219004800` más el borrado de `instantaneas_publicas` y
      `versiones_reducidas` de la demostración (antes de `capturas`) y las semillas del punto 4.
 - **Objetos del bucket en el reinicio**: la función SQL no puede borrar objetos. La tarea del cron
-  `reinicio_demo` primero pide las claves reducidas de la demostración, borra sus objetos y luego
+  `reinicio_demostracion` primero pide las claves reducidas de la demostración, borra sus objetos y luego
   llama a la función. Las semillas apuntan a claves fijas cuyas imágenes sintéticas (colores lisos
   con la fecha, sin personas) genera un script nuevo, `pnpm demo:fotos`
   (`tools/demo/generar-fotos-demo.ts`), solo contra el almacén local (SeaweedFS o memoria).
