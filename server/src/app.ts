@@ -14,7 +14,8 @@ import { crearRutasDetectores } from './rutas/v1/detectores.js';
 import { crearRutasOpiniones } from './rutas/v1/opiniones.js';
 import { crearRutasDisponibilidadPropuesta, crearRutasPropuestas } from './rutas/v1/propuestas.js';
 import { crearRutasCasos } from './rutas/v1/casos.js';
-import { crearRutaFicha } from './rutas/v1/fichas.js';
+import { crearRutaCanalesDeObra, crearRutasCanales } from './rutas/v1/canales.js';
+import { crearRutaFicha, crearRutaPreguntasFrecuentes } from './rutas/v1/fichas.js';
 import { crearRutasResultadoObra, crearRutasResultadoPunto } from './rutas/v1/resultados.js';
 import { crearRutasTemas } from './rutas/v1/temas.js';
 import { crearRutasMapa, crearRutasPuntos } from './rutas/v1/puntos.js';
@@ -95,6 +96,9 @@ export function crearApp(opciones: OpcionesApp = {}) {
     }
     if (opciones.v1.casos) {
       app.route('/v1/obras', crearRutaFicha(opciones.v1));
+      app.route('/v1/obras', crearRutaCanalesDeObra(opciones.v1));
+      app.route('/v1/obras', crearRutaPreguntasFrecuentes(opciones.v1));
+      app.route('/v1/municipalidades', crearRutasCanales(opciones.v1));
       app.route('/v1/casos', crearRutasCasos(opciones.v1));
     }
   }

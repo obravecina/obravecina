@@ -109,7 +109,13 @@ function clasificar(via: ViaCaso, pregunta: string, obra: ObraParaCaso) {
   if (via === 'denuncia') {
     return { marca: null, barrera: 'boton' as const, mostrarEmergencia: false };
   }
-  const d = detectarSensible(pregunta, palabrasDe(obra));
+  let d: ReturnType<typeof detectarSensible>;
+  try {
+    d = detectarSensible(pregunta, palabrasDe(obra));
+  } catch {
+    // La lista de la municipalidad no cargó bien: se trata como no revisada (FR-020).
+    d = { resultado: 'indeterminado', mostrarEmergencia: false };
+  }
   if (d.resultado === 'peligro') {
     return { marca: 'peligro' as MarcaCaso, barrera: 'lista' as const, mostrarEmergencia: true };
   }

@@ -8,10 +8,20 @@ import {
   type RolPanel,
 } from '@obravecina/domain';
 import { Enlace } from '../componentes/Enlace.js';
-import type { CasoColaWeb, DetalleCasoWeb, TotalesCasosWeb } from './tipos.js';
+import type { CasoColaWeb, DetalleCasoWeb, FrecuentePanelWeb, TotalesCasosWeb } from './tipos.js';
 
 const MOTIVOS = ['abusiva', 'spam', 'fuera_de_tema', 'otro'] as const;
-const ERRORES_CONOCIDOS = ['borrador_no_permitido', 'ya_moderado', 'prohibido', 'pedido_invalido'];
+const ERRORES_CONOCIDOS = [
+  'borrador_no_permitido',
+  'ya_moderado',
+  'prohibido',
+  'pedido_invalido',
+  'frecuente_no_permitida',
+  'ingles_desactivado',
+  'ingles_sin_aprobacion',
+  'traduccion_fallida',
+  'traduccion_no_disponible',
+];
 
 const api = (obraId: string) => `/api/v1/panel/obras/${encodeURIComponent(obraId)}`;
 
@@ -33,6 +43,128 @@ function Insignias({ caso }: { readonly caso: CasoColaWeb }) {
         </span>
       ))}
     </>
+  );
+}
+
+/**
+ * "Publicar como pregunta frecuente" (006 US3; FR-023 a FR-025). Los campos se reescriben a mano:
+ * la pregunta no se copia del caso para no arrastrar nada que identifique a quien preguntó.
+ * Después, si la municipalidad publica en inglés, se propone la traducción y una persona la aprueba.
+ */
+function PublicarFrecuente({
+  casoId,
+  textoRespuesta,
+}: {
+  readonly casoId: string;
+  readonly textoRespuesta: string;
+}) {
+  const { t } = useTranslation();
+  const [pregunta, setPregunta] = useState('');
+  const [respuesta, setRespuesta] = useState(textoRespuesta);
+  const [frecuente, setFrecuente] = useState<FrecuentePanelWeb>();
+  const [mensaje, setMensaje] = useState<string>();
+  const [error, setError] = useState<string>();
+  const [retirada, setRetirada] = useState(false);
+
+  async function llamar(ruta: string, cuerpo: unknown, hecho: string) {
+    setError(undefined);
+    setMensaje(undefined);
+    const r = await fetch(ruta, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      ...(cuerpo !== undefined && { body: JSON.stringify(cuerpo) }),
+    });
+    if (!r.ok) {
+      const p = (await r.json().catch(() => ({}))) as { codigo?: string };
+      setError(p.codigo && ERRORES_CONOCIDOS.includes(p.codigo) ? p.codigo : 'conexion');
+      return undefined;
+    }
+    setMensaje(hecho);
+    return (await r.json()) as FrecuentePanelWeb;
+  }
+
+  async function publicar(e: FormEvent) {
+    e.preventDefault();
+    const f = await llamar(
+      `/api/v1/panel/casos/${casoId}/publicar-frecuente`,
+      { preguntaEs: pregunta, respuestaEs: respuesta },
+      t('panel.casos.frecuente.publicada'),
+    );
+    if (f) setFrecuente(f);
+  }
+
+  const base = frecuente ? `/api/v1/panel/preguntas-frecuentes/${frecuente.id}` : '';
+  if (retirada) return <p role="status">{t('panel.casos.frecuente.retirada')}</p>;
+  return (
+    <section>
+      <h3>{t('panel.casos.frecuente.publicar')}</h3>
+      {error && (
+        <p role="alert">
+          {error === 'conexion'
+            ? t('errores.panel.conexion')
+            : t(`panel.casos.errores.${error}` as 'panel.casos.errores.ya_moderado')}
+        </p>
+      )}
+      {mensaje && <p role="status">{mensaje}</p>}
+      {!frecuente ? (
+        <form onSubmit={(e) => void publicar(e)}>
+          <p>{t('panel.casos.frecuente.aviso')}</p>
+          <label>
+            {t('panel.casos.frecuente.pregunta')}
+            <textarea value={pregunta} onChange={(e) => setPregunta(e.target.value)} rows={2} />
+          </label>
+          <label>
+            {t('panel.casos.frecuente.respuesta')}
+            <textarea value={respuesta} onChange={(e) => setRespuesta(e.target.value)} rows={4} />
+          </label>
+          <button type="submit" disabled={!pregunta.trim() || !respuesta.trim()}>
+            {t('panel.casos.frecuente.enviar')}
+          </button>
+        </form>
+      ) : (
+        <div>
+          <p>{t(`panel.casos.frecuente.estadoEn.${frecuente.textoEnEstado}`)}</p>
+          {frecuente.preguntaEn && (
+            <p>
+              {frecuente.preguntaEn} — {frecuente.respuestaEn}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              void llamar(`${base}/traducir`, undefined, t('panel.casos.frecuente.traducida')).then(
+                (f) => f && setFrecuente(f),
+              )
+            }
+          >
+            {t('panel.casos.frecuente.proponerEn')}
+          </button>{' '}
+          <button
+            type="button"
+            disabled={frecuente.textoEnEstado !== 'propuesta'}
+            onClick={() =>
+              void llamar(
+                `${base}/aprobar-ingles`,
+                undefined,
+                t('panel.casos.frecuente.aprobada'),
+              ).then((f) => f && setFrecuente(f))
+            }
+          >
+            {t('panel.casos.frecuente.aprobarEn')}
+          </button>{' '}
+          <button
+            type="button"
+            onClick={() =>
+              void llamar(`${base}/retirar`, undefined, t('panel.casos.frecuente.retirada')).then(
+                (f) => f && setRetirada(true),
+              )
+            }
+          >
+            {t('panel.casos.frecuente.retirar')}
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -198,6 +330,9 @@ function Detalle({
             {t('panel.casos.archivar')}
           </button>
         </form>
+      )}
+      {caso.puedePublicarFrecuente && puedeAprobarRespuesta(rol) && (
+        <PublicarFrecuente casoId={casoId} textoRespuesta={caso.respuestas.at(-1)?.texto ?? ''} />
       )}
     </article>
   );

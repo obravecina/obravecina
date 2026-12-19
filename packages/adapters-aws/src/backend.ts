@@ -2688,6 +2688,17 @@ export class RepositorioCasosAmplify implements RepositorioCasos {
     return Number(data);
   }
 
+  async canalesActivos(municipalidadId: string): Promise<readonly CanalOficialCaso[]> {
+    const { data, error } = await this.#cliente
+      .from('canales_oficiales')
+      .select(COLUMNAS_CANAL_CASO)
+      .eq('municipalidad_id', municipalidadId)
+      .eq('activo', true)
+      .order('orden', { ascending: true });
+    if (error) throw new ErrorDatos('los canales', error.code);
+    return ((data ?? []) as unknown as FilaCanalCaso[]).map(aCanalCaso);
+  }
+
   async obraParaCaso(cui: string): Promise<ObraParaCaso | undefined> {
     const { data: obra, error } = await this.#cliente
       .from('obras')
@@ -3270,6 +3281,17 @@ export class RepositorioPreguntasFrecuentesAmplify implements RepositorioPregunt
       .order('publicada_en', { ascending: false });
     if (error) throw new ErrorDatos('las preguntas frecuentes', error.code);
     return ((data ?? []) as unknown as FilaFrecuente[]).map(aFrecuente);
+  }
+
+  async porId(municipalidadId: string, id: string): Promise<PreguntaFrecuentePanel | null> {
+    if (!(await this.#esDe(municipalidadId, id))) return null;
+    const { data, error } = await this.#cliente
+      .from('preguntas_frecuentes')
+      .select(COLUMNAS_FRECUENTE)
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new ErrorDatos('la pregunta frecuente', error.code);
+    return data ? aFrecuente(data as unknown as FilaFrecuente) : null;
   }
 
   async publicarDesdeCaso(

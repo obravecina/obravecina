@@ -4,6 +4,9 @@ import { detectarSensible, LISTA_POR_DEFECTO, numeroVigente } from '@obravecina/
 import { Enlace } from '../componentes/Enlace.js';
 import { tokenDispositivo } from '../dispositivo/token.js';
 import { IDIOMAS, esIdioma } from '../i18n/index.js';
+import { Denuncia } from './Denuncia.js';
+import { Emergencia, Telefonos } from './Emergencia.js';
+import { TELEFONOS_EMERGENCIA } from './canales.js';
 import { guardarFichaCaso, guardarMiCaso, leerFichaCaso, type FichaGuardada } from './mis-casos.js';
 
 interface Creado {
@@ -42,13 +45,20 @@ function Ficha({ ficha }: { readonly ficha: FichaGuardada | null | undefined }) 
 }
 
 /**
- * `/obras/:cui/preguntar`: formulario, envío y código (006 US1; FR-001, FR-004, FR-011). El primer
- * paso de tres botones llega con US4: aquí la vía es siempre `consulta`. El token y el código no
- * van en la URL; el código solo se guarda en «Mis casos».
+ * `/obras/:cui/preguntar`: paso 1 con tres botones (Emergencia, Denuncia, Consulta; sin campo de
+ * texto antes de elegir, FR-008), formulario, envío y código (006 US1 y US4; FR-001, FR-004,
+ * FR-009, FR-011, FR-019). Emergencia y Denuncia muestran sus teléfonos o canal antes del
+ * formulario y no guardan nada hasta que el vecino sigue. El token y el código no van en la URL;
+ * el código solo se guarda en «Mis casos».
  */
+type Paso = 'elegir' | 'emergencia' | 'denuncia' | 'formulario';
+type Via = 'emergencia' | 'denuncia' | 'consulta';
+
 export function Preguntar({ cui, ejecutar }: { cui: string; ejecutar?: typeof fetch }) {
   const { t } = useTranslation();
   const max = numeroVigente('caso.pregunta_max_caracteres');
+  const [paso, setPaso] = useState<Paso>('elegir');
+  const [via, setVia] = useState<Via>('consulta');
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string>();
@@ -61,7 +71,9 @@ export function Preguntar({ cui, ejecutar }: { cui: string; ejecutar?: typeof fe
   }, [cui]);
 
   const peligro =
-    texto.trim().length > 0 && detectarSensible(texto, LISTA_POR_DEFECTO).resultado === 'peligro';
+    via === 'consulta' &&
+    texto.trim().length > 0 &&
+    detectarSensible(texto, LISTA_POR_DEFECTO).resultado === 'peligro';
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -73,7 +85,7 @@ export function Preguntar({ cui, ejecutar }: { cui: string; ejecutar?: typeof fe
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           obraCui: cui,
-          via: 'consulta',
+          via,
           pregunta: texto,
           tokenDispositivo: await tokenDispositivo(),
         }),
@@ -103,7 +115,12 @@ export function Preguntar({ cui, ejecutar }: { cui: string; ejecutar?: typeof fe
     return (
       <main>
         <h1>{t('caso.enviado.titulo')}</h1>
-        {creado.mostrarEmergencia && <p role="alert">{t('caso.enviado.emergencia')}</p>}
+        {creado.mostrarEmergencia && (
+          <>
+            <p role="alert">{t('caso.enviado.emergencia')}</p>
+            <Telefonos canales={TELEFONOS_EMERGENCIA} />
+          </>
+        )}
         {creado.mostrarCanalDenuncia && <p>{t('caso.enviado.denuncia')}</p>}
         <p>{t('caso.enviado.codigo', { codigo: creado.codigo })}</p>
         <p>{t('caso.enviado.guardalo')}</p>
@@ -119,10 +136,69 @@ export function Preguntar({ cui, ejecutar }: { cui: string; ejecutar?: typeof fe
     );
   }
 
+  const irAlFormulario = (v: Via) => {
+    setVia(v);
+    setPaso('formulario');
+  };
+  if (paso === 'elegir') {
+    return (
+      <main>
+        <h1>{t('caso.titulo')}</h1>
+        <p>{t('caso.obra', { cui })}</p>
+        <h2>{t('caso.via.titulo')}</h2>
+        <p>
+          <button type="button" onClick={() => setPaso('emergencia')}>
+            {t('caso.via.emergencia')}
+          </button>{' '}
+          {t('caso.via.ayudaEmergencia')}
+        </p>
+        <p>
+          <button type="button" onClick={() => setPaso('denuncia')}>
+            {t('caso.via.denuncia')}
+          </button>{' '}
+          {t('caso.via.ayudaDenuncia')}
+        </p>
+        <p>
+          <button type="button" onClick={() => irAlFormulario('consulta')}>
+            {t('caso.via.consulta')}
+          </button>{' '}
+          {t('caso.via.ayudaConsulta')}
+        </p>
+        <p>
+          <Enlace href={`/obras/${encodeURIComponent(cui)}/preguntas-frecuentes`}>
+            {t('caso.frecuentes.enlace')}
+          </Enlace>
+        </p>
+        <Ficha ficha={fichaGuardada} />
+      </main>
+    );
+  }
+  if (paso === 'emergencia') {
+    return (
+      <Emergencia
+        cui={cui}
+        {...(ejecutar && { ejecutar })}
+        alSeguir={() => irAlFormulario('emergencia')}
+        alVolver={() => setPaso('elegir')}
+      />
+    );
+  }
+  if (paso === 'denuncia') {
+    return (
+      <Denuncia
+        cui={cui}
+        {...(ejecutar && { ejecutar })}
+        alSeguir={() => irAlFormulario('denuncia')}
+        alVolver={() => setPaso('elegir')}
+      />
+    );
+  }
+
   return (
     <main>
       <h1>{t('caso.titulo')}</h1>
       <p>{t('caso.obra', { cui })}</p>
+      {via !== 'consulta' && <p>{t('caso.avisoPersona')}</p>}
       <form onSubmit={(e) => void enviar(e)}>
         <label>
           {t('caso.etiqueta')}
@@ -136,7 +212,12 @@ export function Preguntar({ cui, ejecutar }: { cui: string; ejecutar?: typeof fe
         <p>{t('caso.contador', { n: texto.length, max })}</p>
         <p>{t('caso.avisoDatos')}</p>
         <p>{t('caso.sinContacto')}</p>
-        {peligro && <p role="alert">{t('caso.peligroAntes')}</p>}
+        {peligro && (
+          <>
+            <p role="alert">{t('caso.peligroAntes')}</p>
+            <Telefonos canales={TELEFONOS_EMERGENCIA} />
+          </>
+        )}
         {error && (
           <p role="alert">{t(`errores.casos.${error}` as 'errores.casos.pedido_invalido')}</p>
         )}

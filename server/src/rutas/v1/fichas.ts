@@ -44,3 +44,40 @@ export function crearRutaFicha(d: DependenciasV1) {
     return c.json(vistaFicha(ficha));
   });
 }
+
+/**
+ * `GET /v1/obras/{cui}/preguntas-frecuentes` (006 FR-023, FR-025): solo las `publicada`. Con
+ * `lang=en`, el inglés solo sale si una persona lo aprobó; si no, el texto en español con la
+ * marca `publicadaEnEspanol` ("Published in Spanish"). Nunca lleva el caso de origen (FR-024).
+ */
+export function crearRutaPreguntasFrecuentes(d: DependenciasV1) {
+  return new Hono().get('/:cui/preguntas-frecuentes', async (c) => {
+    const { casos, preguntasFrecuentes } = d;
+    if (!casos || !preguntasFrecuentes) return problema(c, 404, 'no_encontrado', 'Not Found');
+    const lang = c.req.query('lang') ?? 'es';
+    if (lang !== 'es' && lang !== 'en') return problema(c, 400, 'pedido_invalido', 'Bad Request');
+    const cui = c.req.param('cui');
+    if (!(await casos.obraParaCaso(cui)))
+      return problema(c, 404, 'obra_no_encontrada', 'Not Found');
+    const lista = await preguntasFrecuentes.publicadas(cui);
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.json(
+      lista.map((f) => {
+        if (lang === 'en' && f.preguntaEn !== null && f.respuestaEn !== null) {
+          return {
+            pregunta: f.preguntaEn,
+            respuesta: f.respuestaEn,
+            idioma: 'en',
+            traduccionAprobada: true,
+          };
+        }
+        return {
+          pregunta: f.preguntaEs,
+          respuesta: f.respuestaEs,
+          idioma: 'es',
+          ...(lang === 'en' && { publicadaEnEspanol: true }),
+        };
+      }),
+    );
+  });
+}

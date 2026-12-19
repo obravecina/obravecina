@@ -101,6 +101,9 @@ export function opcionesDeArranque(
           propuestas: contenedor.repositorioPropuestasPanel(),
         }),
         ...(contenedor.repositorioCasosPanel && { casos: contenedor.repositorioCasosPanel() }),
+        ...(contenedor.repositorioPreguntasFrecuentes && {
+          preguntasFrecuentes: contenedor.repositorioPreguntasFrecuentes(),
+        }),
         ...(contenedor.repositorioCasos && { consumoIa: contenedor.repositorioCasos() }),
         ...(traductor && { traductor }),
       }

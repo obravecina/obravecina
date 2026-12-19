@@ -22,6 +22,7 @@ import { PantallaPunto } from './punto/PantallaPunto.js';
 import { MisPropuestas } from './propuesta/MisPropuestas.js';
 import { MisCasos } from './caso/MisCasos.js';
 import { Preguntar } from './caso/Preguntar.js';
+import { PreguntasFrecuentes } from './caso/PreguntasFrecuentes.js';
 import { guardarMiPropuesta } from './propuesta/mis-propuestas.js';
 import { Proponer } from './propuesta/Proponer.js';
 
@@ -136,6 +137,7 @@ function Vecinos({ ruta }: { ruta: string }) {
 
   const proponer = /^\/obras\/([^/]+)\/proponer\/?$/.exec(ruta);
   const preguntar = /^\/obras\/([^/]+)\/preguntar\/?$/.exec(ruta);
+  const frecuentes = /^\/obras\/([^/]+)\/preguntas-frecuentes\/?$/.exec(ruta);
   const punto = /^\/p\/([^/]+)(?:\/(llegada|captura))?\/?$/.exec(ruta);
   return (
     <>
@@ -165,6 +167,8 @@ function Vecinos({ ruta }: { ruta: string }) {
         <Proponer cui={decodeURIComponent(proponer[1])} />
       ) : preguntar?.[1] ? (
         <Preguntar cui={decodeURIComponent(preguntar[1])} />
+      ) : frecuentes?.[1] ? (
+        <PreguntasFrecuentes cui={decodeURIComponent(frecuentes[1])} />
       ) : ruta === '/casos' ? (
         <MisCasos />
       ) : ruta === '/propuestas' ? (

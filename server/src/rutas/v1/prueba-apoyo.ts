@@ -180,6 +180,7 @@ export function montar(ahora: Date = AHORA) {
       origen,
       propuestas,
       casos,
+      preguntasFrecuentes: casos,
     },
   });
   const post = (ruta: string, cuerpo: unknown) =>

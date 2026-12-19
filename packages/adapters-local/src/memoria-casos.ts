@@ -192,6 +192,10 @@ export class RepositorioCasosEnMemoria
     };
   }
 
+  async canalesActivos(municipalidadId: string): Promise<readonly CanalOficialCaso[]> {
+    return (await this.canales(municipalidadId)).filter((c) => c.activo);
+  }
+
   async tomarCupo(cupo: CupoCaso): Promise<boolean> {
     const actual = this.#cupos.get(cupo.idAnonimoDia);
     if (!actual) {
@@ -602,6 +606,11 @@ export class RepositorioCasosEnMemoria
   ): Promise<readonly PreguntaFrecuentePanel[]> {
     if (this.#obras.get(obraId)?.municipalidadId !== municipalidadId) return [];
     return [...this.#frecuentes.values()].filter((f) => f.obraId === obraId);
+  }
+
+  async porId(municipalidadId: string, id: string): Promise<PreguntaFrecuentePanel | null> {
+    const f = this.#frecuentes.get(id);
+    return f && this.#obras.get(f.obraId)?.municipalidadId === municipalidadId ? f : null;
   }
 
   async publicarDesdeCaso(

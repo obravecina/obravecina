@@ -2,10 +2,13 @@ import type { Context, Hono } from 'hono';
 import {
   armarPedidoBorrador,
   costoEstimadoUsd,
+  LISTA_POR_DEFECTO,
   numeroVigente,
+  plegar,
   periodoDia,
   puedeAprobarRespuesta,
   puedeArchivarCaso,
+  puedeGestionarCanales,
   puedeVerCasoSensible,
   topeAlcanzado,
   validarBorrador,
@@ -18,6 +21,9 @@ import {
   type CasoPanel,
   type LlmProvider,
   type MotivoArchivoCaso,
+  type NuevoCanalCaso,
+  type TemaCanalCaso,
+  type TipoCanalCaso,
   type PerfilPanel,
   type Reloj,
   type RepositorioCasos,
@@ -44,6 +50,32 @@ export interface OpcionesRutasCasosPanel {
   readonly reloj: Reloj;
 }
 
+const TIPOS_CANAL: readonly TipoCanalCaso[] = [
+  'emergencia',
+  'denuncia',
+  'tema_sensible',
+  'general',
+];
+const TEMAS_CANAL: readonly TemaCanalCaso[] = [
+  'corrupcion',
+  'acoso_violencia',
+  'legal',
+  'salud',
+  'danos_propiedad',
+];
+const CLAVES_CANAL = [
+  'id',
+  'tipo',
+  'tema',
+  'nombreEs',
+  'nombreEn',
+  'telefono',
+  'enlace',
+  'orden',
+  'activo',
+];
+const CLAVES_PALABRA = ['termino', 'idioma', 'tipo'];
+
 const MOTIVOS: readonly MotivoArchivoCaso[] = ['abusiva', 'spam', 'fuera_de_tema', 'otro'];
 const PROMPT_VERSION = 'borrador-caso-1';
 
@@ -59,7 +91,7 @@ async function leerCuerpo(c: Context): Promise<Record<string, unknown> | undefin
     : undefined;
 }
 
-function anonimizarEn(ahora: Date, perfil: PerfilPanel): string {
+export function anonimizarEn(ahora: Date, perfil: PerfilPanel): string {
   const fin = new Date(ahora);
   fin.setUTCFullYear(
     fin.getUTCFullYear() +
@@ -68,7 +100,7 @@ function anonimizarEn(ahora: Date, perfil: PerfilPanel): string {
   return fin.toISOString();
 }
 
-const actorActual = (perfil: PerfilPanel, sesion: SesionFuncionario): ActorPanel => ({
+export const actorActual = (perfil: PerfilPanel, sesion: SesionFuncionario): ActorPanel => ({
   funcionarioId: perfil.id,
   ...(sesion.credencial && { credencial: sesion.credencial }),
 });
@@ -105,6 +137,48 @@ const admiteBorrador = (k: CasoPanel): boolean =>
   k.via === 'consulta' &&
   (k.estado === 'abierto' || k.estado === 'en_revision');
 
+const textoCorto = (v: unknown, max: number): v is string =>
+  typeof v === 'string' && v.trim().length >= 1 && v.trim().length <= max;
+
+/** Un canal del cuerpo: `undefined` si algo no vale (FR-019, `canales_oficiales`). */
+function leerCanal(v: unknown): (NuevoCanalCaso & { id?: string }) | undefined {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const k = v as Record<string, unknown>;
+  if (Object.keys(k).some((x) => !CLAVES_CANAL.includes(x))) return undefined;
+  if (typeof k['tipo'] !== 'string' || !TIPOS_CANAL.includes(k['tipo'] as TipoCanalCaso)) {
+    return undefined;
+  }
+  const tema = k['tema'] ?? null;
+  if (tema !== null && !TEMAS_CANAL.includes(tema as TemaCanalCaso)) return undefined;
+  if (!textoCorto(k['nombreEs'], 120) || !textoCorto(k['nombreEn'], 120)) return undefined;
+  const telefono = k['telefono'] ?? null;
+  const enlace = k['enlace'] ?? null;
+  if (telefono !== null && !textoCorto(telefono, 30)) return undefined;
+  if (enlace !== null && (!textoCorto(enlace, 300) || !enlace.startsWith('https://'))) {
+    return undefined;
+  }
+  if (telefono === null && enlace === null) return undefined;
+  const orden = k['orden'] ?? 0;
+  if (typeof orden !== 'number' || !Number.isInteger(orden) || orden < 0 || orden > 99) {
+    return undefined;
+  }
+  const activo = k['activo'] ?? true;
+  if (typeof activo !== 'boolean') return undefined;
+  const id = k['id'];
+  if (id !== undefined && (typeof id !== 'string' || !esUuid(id))) return undefined;
+  return {
+    tipo: k['tipo'] as TipoCanalCaso,
+    tema: tema as TemaCanalCaso | null,
+    nombreEs: (k['nombreEs'] as string).trim(),
+    nombreEn: (k['nombreEn'] as string).trim(),
+    telefono: telefono === null ? null : (telefono as string).trim(),
+    enlace: enlace === null ? null : (enlace as string).trim(),
+    orden,
+    activo,
+    ...(id !== undefined && { id: id as string }),
+  };
+}
+
 export function registrarRutasCasosPanel(app: Hono<VariablesPanel>, o: OpcionesRutasCasosPanel) {
   const { datos, casos, reloj } = o;
 
@@ -113,6 +187,7 @@ export function registrarRutasCasosPanel(app: Hono<VariablesPanel>, o: OpcionesR
     accion: string,
     casoId: string,
     detalle: Readonly<Record<string, unknown>>,
+    elementoTipo: 'caso' | 'canal' | 'palabra_clave' = 'caso',
   ) => {
     const ahora = reloj.ahora();
     await datos.auditar({
@@ -120,7 +195,7 @@ export function registrarRutasCasosPanel(app: Hono<VariablesPanel>, o: OpcionesR
       persona_id: perfil.id,
       persona_nombre: perfil.nombre,
       accion,
-      elemento_tipo: 'caso',
+      elemento_tipo: elementoTipo,
       elemento_id: casoId,
       detalle,
       creada_en: ahora.toISOString(),
@@ -356,5 +431,115 @@ export function registrarRutasCasosPanel(app: Hono<VariablesPanel>, o: OpcionesR
     if (r === 'estado_invalido') return problema(c, 409, 'ya_moderado', 'Conflict');
     await auditar(perfil, 'caso.archivado', k.id, { obraId: k.obraId, motivo });
     return c.json({ estado: 'archivado' });
+  });
+
+  // --- Palabras clave y canales de la municipalidad (006 US4; solo administración) ---------
+  app.get('/municipalidad/palabras-clave', async (c) => {
+    const perfil = c.get('perfil');
+    if (!puedeGestionarCanales(perfil.rol)) return PROHIBIDO(c);
+    const agregadas = await casos.palabrasClave(perfil.municipalidadId);
+    return c.json({
+      // La lista del dominio es de solo lectura: la municipalidad solo agrega (D-75).
+      porDefecto: LISTA_POR_DEFECTO.map((p) => ({
+        termino: p.termino,
+        idioma: p.idioma ?? 'es',
+        tipo: p.tipo,
+      })),
+      agregadas: agregadas.map((p) => ({
+        id: p.id,
+        termino: p.termino,
+        idioma: p.idioma,
+        tipo: p.tipo,
+      })),
+    });
+  });
+
+  app.post('/municipalidad/palabras-clave', async (c) => {
+    const perfil = c.get('perfil');
+    const sesion = c.get('sesion');
+    if (!puedeGestionarCanales(perfil.rol)) return PROHIBIDO(c);
+    const cuerpo = await leerCuerpo(c);
+    if (!cuerpo || Object.keys(cuerpo).some((x) => !CLAVES_PALABRA.includes(x))) return INVALIDO(c);
+    const { termino, idioma, tipo } = cuerpo;
+    if (
+      typeof termino !== 'string' ||
+      termino.trim().length < 2 ||
+      termino.trim().length > 60 ||
+      (idioma !== 'es' && idioma !== 'en') ||
+      (tipo !== 'sensible' && tipo !== 'peligro')
+    ) {
+      return INVALIDO(c);
+    }
+    const nueva = await casos.agregarPalabraClave(
+      actorActual(perfil, sesion),
+      perfil.municipalidadId,
+      {
+        termino: termino.trim(),
+        idioma,
+        tipo,
+      },
+    );
+    await auditar(perfil, 'palabra_clave.agregada', nueva.id, { idioma, tipo }, 'palabra_clave');
+    return c.json(nueva, 201);
+  });
+
+  app.post('/municipalidad/palabras-clave/:id/retirar', async (c) => {
+    const perfil = c.get('perfil');
+    const sesion = c.get('sesion');
+    if (!puedeGestionarCanales(perfil.rol)) return PROHIBIDO(c);
+    const id = c.req.param('id');
+    if (!esUuid(id)) {
+      // Las palabras del dominio no tienen id: se reconocen por el término (D-75).
+      const buscada = plegar(id);
+      return LISTA_POR_DEFECTO.some((p) => plegar(p.termino) === buscada)
+        ? problema(c, 409, 'palabra_del_dominio', 'Conflict')
+        : NO_ENCONTRADO(c);
+    }
+    const ok = await casos.retirarPalabraClave(
+      actorActual(perfil, sesion),
+      perfil.municipalidadId,
+      id,
+    );
+    if (!ok) return NO_ENCONTRADO(c);
+    await auditar(perfil, 'palabra_clave.retirada', id, {}, 'palabra_clave');
+    return c.json({ retirada: true });
+  });
+
+  app.get('/municipalidad/canales', async (c) => {
+    const perfil = c.get('perfil');
+    if (!puedeGestionarCanales(perfil.rol)) return PROHIBIDO(c);
+    return c.json(await casos.canales(perfil.municipalidadId));
+  });
+
+  app.put('/municipalidad/canales', async (c) => {
+    const perfil = c.get('perfil');
+    const sesion = c.get('sesion');
+    if (!puedeGestionarCanales(perfil.rol)) return PROHIBIDO(c);
+    if (c.req.header('content-type')?.split(';')[0] !== 'application/json') return INVALIDO(c);
+    const cuerpo: unknown = await c.req.json().catch(() => undefined);
+    if (!Array.isArray(cuerpo) || cuerpo.length > 20) return INVALIDO(c);
+    const canales = cuerpo.map(leerCanal);
+    if (canales.some((x) => x === undefined)) return INVALIDO(c);
+    const guardados = [];
+    for (const canal of canales as (NuevoCanalCaso & { id?: string })[]) {
+      const { id, ...datosCanal } = canal;
+      const g = await casos.guardarCanal(
+        actorActual(perfil, sesion),
+        perfil.municipalidadId,
+        datosCanal,
+        id,
+      );
+      if (!g) return NO_ENCONTRADO(c);
+      guardados.push(g);
+    }
+    // La auditoría guarda cuántos y de qué tipo, no los nombres, teléfonos ni enlaces.
+    await auditar(
+      perfil,
+      'canales.configurados',
+      perfil.municipalidadId,
+      { cantidad: guardados.length, tipos: [...new Set(guardados.map((g) => g.tipo))] },
+      'canal',
+    );
+    return c.json(guardados);
   });
 }

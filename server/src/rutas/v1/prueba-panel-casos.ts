@@ -86,6 +86,7 @@ export function prepararCasos(opciones: { conIa?: boolean } = {}) {
     actividad: async (id: string) => actividad.get(id) ?? null,
     registrar: async (id: string, valor: ActividadPanel) => void actividad.set(id, valor),
     activar: async () => {},
+    publicarEnIngles: async () => true,
     auditar: async (entrada: EntradaAuditoriaNueva) => void auditoria.push(entrada),
   } as unknown as RepositorioPanel;
 
@@ -136,6 +137,7 @@ export function prepararCasos(opciones: { conIa?: boolean } = {}) {
       reloj,
       datos,
       casos,
+      preguntasFrecuentes: casos,
       ...(opciones.conIa !== false && {
         consumoIa: casos,
         traductor: { llm, modelo: MODELO },

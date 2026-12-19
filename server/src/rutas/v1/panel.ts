@@ -30,6 +30,7 @@ import {
   type RepositorioPanel,
   type RepositorioCasos,
   type RepositorioCasosPanel,
+  type RepositorioPreguntasFrecuentes,
   type RepositorioPropuestasPanel,
   type RepositorioResultados,
   type RepositorioTemas,
@@ -48,6 +49,7 @@ import {
 import { sinRegistroDeCuerpo } from '../../middleware/sin-registro-de-cuerpo.js';
 import { problema } from '../../problema.js';
 import { registrarRutasCasosPanel } from './panel.casos.js';
+import { registrarRutasFrecuentesPanel } from './panel.preguntas-frecuentes.js';
 import { registrarRutasPropuestasPanel } from './panel.propuestas.js';
 import { esUuid } from './validacion.js';
 
@@ -65,6 +67,8 @@ export interface OpcionesPanel {
   readonly propuestas?: RepositorioPropuestasPanel;
   /** Casos en el panel (006). Sin él, esas rutas no existen. */
   readonly casos?: RepositorioCasosPanel;
+  /** Preguntas frecuentes (006). Sin él, esas rutas no existen. */
+  readonly preguntasFrecuentes?: RepositorioPreguntasFrecuentes;
   /** Gasto de IA del mes de los borradores (006 D-79). Sin él no hay borrador. */
   readonly consumoIa?: Pick<RepositorioCasos, 'consumoIaMes' | 'sumarConsumoIa'>;
   /**
@@ -324,6 +328,15 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
     registrarRutasCasosPanel(app, {
       datos,
       casos: opciones.casos,
+      reloj,
+      ...(opciones.consumoIa && { consumoIa: opciones.consumoIa }),
+      ...(opciones.traductor && { traductor: opciones.traductor }),
+    });
+  if (opciones.casos && opciones.preguntasFrecuentes)
+    registrarRutasFrecuentesPanel(app, {
+      datos,
+      casos: opciones.casos,
+      frecuentes: opciones.preguntasFrecuentes,
       reloj,
       ...(opciones.consumoIa && { consumoIa: opciones.consumoIa }),
       ...(opciones.traductor && { traductor: opciones.traductor }),

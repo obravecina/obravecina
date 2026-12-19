@@ -1389,6 +1389,8 @@ export type ResultadoReaccionCaso = 'ok' | 'no_encontrado' | 'ya_reaccionada';
 export interface RepositorioCasos {
   /** La obra por su CUI con ficha, canales y palabras clave; `undefined` si no existe. */
   obraParaCaso(cui: string): Promise<ObraParaCaso | undefined>;
+  /** Canales oficiales activos de la municipalidad, por orden (FR-009, FR-019). */
+  canalesActivos(municipalidadId: string): Promise<readonly CanalOficialCaso[]>;
   /** Gasta un cupo del día; `false` si ya no queda (atómico, D-74). */
   tomarCupo(cupo: CupoCaso): Promise<boolean>;
   /** Guarda el caso (el cupo se toma antes con `tomarCupo`). */
@@ -1579,6 +1581,8 @@ export interface RepositorioPreguntasFrecuentes {
   /** Las `publicada` de la obra por su CUI, para la página pública. */
   publicadas(obraCui: string): Promise<readonly PreguntaFrecuentePublica[]>;
   delPanel(municipalidadId: string, obraId: string): Promise<readonly PreguntaFrecuentePanel[]>;
+  /** Una pregunta frecuente de la municipalidad; `null` si no existe o es de otra. */
+  porId(municipalidadId: string, id: string): Promise<PreguntaFrecuentePanel | null>;
   /**
    * Publica desde un caso sin guardar el vínculo. `no_permitido` si el caso es sensible, de
    * emergencia o archivado, o no tiene respuesta aprobada (D-85).

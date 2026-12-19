@@ -16,6 +16,7 @@ export * from './codigo-propuesta.js';
 export * from './propuestas.js';
 export * from './codigo-caso.js';
 export * from './deteccion-sensible.js';
+export * from './perfil-pais.js';
 export * from './idioma.js';
 // `estadoPublico` ya existe en propuestas.ts: el de los casos sale con otro nombre.
 export {

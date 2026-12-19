@@ -2973,6 +2973,20 @@ export class RepositorioCasosPostgrest implements RepositorioCasos {
     return filas<T>(r.cuerpo);
   }
 
+  async canalesActivos(municipalidadId: string): Promise<readonly CanalOficialCaso[]> {
+    const f = await this.#leer<FilaCanal>(
+      'canales_oficiales',
+      {
+        municipalidad_id: `eq.${municipalidadId}`,
+        activo: 'eq.true',
+        select: COLUMNAS_CANAL,
+        order: 'orden.asc',
+      },
+      'los canales',
+    );
+    return f.map(aCanal);
+  }
+
   async obraParaCaso(cui: string): Promise<ObraParaCaso | undefined> {
     const [obra] = await this.#leer<{
       id: string;
@@ -3651,6 +3665,16 @@ export class RepositorioPreguntasFrecuentesPostgrest implements RepositorioPregu
       'las preguntas frecuentes',
     );
     return f.map(aFrecuente);
+  }
+
+  async porId(municipalidadId: string, id: string): Promise<PreguntaFrecuentePanel | null> {
+    if (!(await this.#esDe(municipalidadId, id))) return null;
+    const [f] = await this.#leer<FilaFrecuente>(
+      'preguntas_frecuentes',
+      { id: `eq.${id}`, select: COLUMNAS_FRECUENTE },
+      'la pregunta frecuente',
+    );
+    return f ? aFrecuente(f) : null;
   }
 
   async publicarDesdeCaso(
