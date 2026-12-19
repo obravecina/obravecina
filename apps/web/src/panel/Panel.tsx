@@ -13,6 +13,7 @@ import { Comentarios } from './Comentarios.js';
 import { Entrar } from './Entrar.js';
 import { Fotos } from './Fotos.js';
 import { Funcionarios } from './Funcionarios.js';
+import { Claves } from './integracion/Claves.js';
 import { Obra } from './Obra.js';
 import { ConfiguracionPreguntas } from './ConfiguracionPreguntas.js';
 import { Preguntas } from './Preguntas.js';
@@ -132,6 +133,8 @@ export function Panel({ ruta }: { readonly ruta: string }) {
 
   const esDemo = sesion?.demostracion === true;
   const veFuncionarios = sesion !== undefined && puedeAdministrar(sesion.rol) && !esDemo;
+  const veIntegracion =
+    sesion !== undefined && puedeAdministrar(sesion.rol) && sesion.funcionarioPrueba !== true;
   const veAuditoria = sesion !== undefined && (puedeConsultarAuditoria(sesion.rol) || esDemo);
 
   const obraCoincide =
@@ -208,6 +211,11 @@ export function Panel({ ruta }: { readonly ruta: string }) {
       return <Funcionarios actualId={actual.funcionarioId} />;
     }
 
+    if (ruta === '/panel/integracion/claves' || ruta === '/panel/integracion/claves/') {
+      if (!veIntegracion) return <p>{t('panel.noDisponible')}</p>;
+      return <Claves />;
+    }
+
     if (ruta === '/panel/configuracion/preguntas' || ruta === '/panel/configuracion/preguntas/') {
       if (!puedeGestionarCanales(actual.rol)) return <p>{t('panel.noDisponible')}</p>;
       return <ConfiguracionPreguntas rol={actual.rol} />;
@@ -244,6 +252,9 @@ export function Panel({ ruta }: { readonly ruta: string }) {
           <Enlace href="/panel">{t('panel.obras')}</Enlace>
           {veAuditoria && <Enlace href="/panel/auditoria">{t('panel.auditoria')}</Enlace>}
           {veFuncionarios && <Enlace href="/panel/funcionarios">{t('panel.funcionarios')}</Enlace>}
+          {veIntegracion && (
+            <Enlace href="/panel/integracion/claves">{t('panel.integracion.claves.enlace')}</Enlace>
+          )}
           {sesion && puedeGestionarCanales(sesion.rol) && (
             <Enlace href="/panel/configuracion/preguntas">{t('panel.casos.config.enlace')}</Enlace>
           )}

@@ -58,6 +58,7 @@ import { sinRegistroDeCuerpo } from '../../middleware/sin-registro-de-cuerpo.js'
 import { problema } from '../../problema.js';
 import { registrarRutasCasosPanel } from './panel.casos.js';
 import { registrarRutasFrecuentesPanel } from './panel.preguntas-frecuentes.js';
+import { registrarRutasIntegracionPanel } from './panel.integracion.js';
 import { registrarRutasPropuestasPanel } from './panel.propuestas.js';
 import { esUuid } from './validacion.js';
 import { regenerarInstantanea } from '../../publica/regenerar.js';
@@ -371,6 +372,13 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       ...(opciones.paginaPublica && { paginaPublica: opciones.paginaPublica }),
       ...(opciones.consumoIa && { consumoIa: opciones.consumoIa }),
       ...(opciones.traductor && { traductor: opciones.traductor }),
+    });
+  if (opciones.clavesApi)
+    registrarRutasIntegracionPanel(app, {
+      datos,
+      claves: opciones.clavesApi,
+      reloj,
+      ...(opciones.webhooks && { webhooks: opciones.webhooks }),
     });
   app.get('/sesion', (c) => c.json(publica(c.get('perfil'), c.get('sesion'), reloj.ahora())));
   app.get('/obras', async (c) => {

@@ -243,6 +243,8 @@ function guardarEnObras(
   const hash = createHash('sha256').update(canonico(datos)).digest('hex');
   const actual = obras.get(cui);
   if (!actual) {
+    // Igual que la base: con una versión esperada, una obra que no existe es `version_distinta`.
+    if (versionEsperada !== null) return { resultado: 'version_distinta', version: 0 };
     obras.set(cui, { municipalidadId, version: 1, hash, datos });
     return { resultado: 'creada', version: 1 };
   }

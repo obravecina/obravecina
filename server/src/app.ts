@@ -14,6 +14,7 @@ import { crearRutaCron, type OpcionesCron } from './rutas/cron.js';
 import { crearRutasCapturas } from './rutas/v1/capturas.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
 import { crearRutasDetectores } from './rutas/v1/detectores.js';
+import { crearRutasObrasApi } from './rutas/v1/obras-api.js';
 import { crearRutasOpiniones } from './rutas/v1/opiniones.js';
 import { crearRutasDisponibilidadPropuesta, crearRutasPropuestas } from './rutas/v1/propuestas.js';
 import { crearRutasCasos } from './rutas/v1/casos.js';
@@ -90,6 +91,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
   if (opciones.v1) {
     app.route('/v1/puntos', crearRutasResultadoPunto(opciones.v1));
     app.route('/v1/puntos', crearRutasPuntos(opciones.v1));
+    app.route('/v1/obras', crearRutasObrasApi(opciones.v1));
     app.route('/v1/obras', crearRutasResultadoObra(opciones.v1));
     app.route('/v1/mapa', crearRutasMapa(opciones.v1));
     app.route('/v1/capturas', crearRutasCapturas(opciones.v1));

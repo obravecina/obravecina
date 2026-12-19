@@ -281,3 +281,19 @@ export interface FrecuentePanelWeb {
   readonly textoEnEstado: 'ausente' | 'propuesta' | 'aprobada';
   readonly estado: 'publicada' | 'retirada';
 }
+
+export type AlcanceClaveWeb = 'obras:escribir' | 'webhooks:suscribir';
+
+/** Una clave de la API como la lista el panel (008): nunca trae la clave, solo su prefijo. */
+export interface ClaveApiWeb {
+  readonly id: string;
+  readonly nombre: string;
+  readonly prefijo: string;
+  readonly alcances: readonly AlcanceClaveWeb[];
+  readonly estado: 'activa' | 'revocada';
+  readonly creadaEn: string;
+  readonly revocadaEn: string | null;
+  readonly ultimoUsoEn: string | null;
+  /** Solo en la respuesta que crea o rota la clave, una vez. */
+  readonly clave?: string;
+}
