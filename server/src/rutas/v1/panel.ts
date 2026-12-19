@@ -22,6 +22,7 @@ import {
   ErrorLlm,
   type ActorPanel,
   type AlmacenFotos,
+  type ColaDeEnvios,
   type IdentidadFuncionarios,
   type LlmProvider,
   type OrigenPedido,
@@ -29,7 +30,10 @@ import {
   type Reloj,
   type RepositorioPanel,
   type RepositorioCasos,
+  type RepositorioCargasCsv,
   type RepositorioCasosPanel,
+  type RepositorioClavesApi,
+  type RepositorioEventosHechos,
   type RepositorioPreguntasFrecuentes,
   type RepositorioPaginaPublica,
   type RepositorioReducidas,
@@ -37,6 +41,7 @@ import {
   type RepositorioPropuestasPanel,
   type RepositorioResultados,
   type RepositorioTemas,
+  type RepositorioWebhooks,
   type RespuestaPanelDatos,
   type SesionFuncionario,
   type TipoFoto,
@@ -88,6 +93,18 @@ export interface OpcionesPanel {
    * está disponible y el resto del panel sigue igual.
    */
   readonly traductor?: { readonly llm: LlmProvider; readonly modelo: string };
+  /** Claves de cliente de la API (008). Sin ellas, esas rutas del panel no existen. */
+  readonly clavesApi?: RepositorioClavesApi;
+  /** Suscripciones y envíos (008). Solo con `OBRAVECINA_CIFRADO_WEBHOOKS` válida. */
+  readonly webhooks?: RepositorioWebhooks;
+  /** Clave que cifra los secretos de las suscripciones (32 bytes). Va con `webhooks`. */
+  readonly claveCifradoWebhooks?: Uint8Array;
+  /** Cola de envíos: el panel avisa de los eventos que deja al aprobar o cambiar un punto. */
+  readonly colaDeEnvios?: ColaDeEnvios;
+  /** Aprobar una captura o cambiar un punto y dejar su evento en una sola acción (008). */
+  readonly eventosHechos?: RepositorioEventosHechos;
+  /** Cargas del CSV de obras (008). */
+  readonly cargasCsv?: RepositorioCargasCsv;
 }
 
 const INSTRUCCIONES_TRADUCCION =

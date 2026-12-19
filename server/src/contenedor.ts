@@ -25,8 +25,19 @@ import {
   RepositorioPropuestasPublicoAmplify,
   RepositorioTemasAmplify,
   crearOrigenPedidoAws,
+  ColaDeEnviosEnLinea,
+  ContadorLimitesAmplify,
+  RepositorioCargasCsvAmplify,
+  RepositorioClavesApiAmplify,
+  RepositorioEventosHechosAmplify,
+  RepositorioObrasApiAmplify,
+  RepositorioWebhooksAmplify,
 } from '@obravecina/adapters-aws';
-import { LlmVertex, opcionesVertexDesdeEntorno } from '@obravecina/adapters-gcp';
+import {
+  ColaDeEnviosEnLineaGcp,
+  LlmVertex,
+  opcionesVertexDesdeEntorno,
+} from '@obravecina/adapters-gcp';
 import {
   crearIdentidadBetterAuth,
   opcionesIdentidadDesdeEntorno,
@@ -56,10 +67,30 @@ import {
   RepositorioPropuestasPublicoPostgrest,
   RepositorioTemasPostgrest,
   crearOrigenPedidoLocal,
+  ColaDeEnviosProceso,
+  ContadorLimitesPostgrest,
+  RepositorioCargasCsvPostgrest,
+  RepositorioClavesApiPostgrest,
+  RepositorioEventosHechosPostgrest,
+  RepositorioObrasApiPostgrest,
+  RepositorioWebhooksPostgrest,
 } from '@obravecina/adapters-local';
 import { numeroVigente, parametro, valorVigente } from '@obravecina/domain';
 import { ReductorImagenesSharp } from './publica/reductor-sharp.js';
+import { despachar } from './webhooks/despachador.js';
+import { EmisorHttp } from './webhooks/emisor-http.js';
+import { ResolvedorDnsNode } from './webhooks/resolvedor-dns.js';
 import type {
+  ColaDeEnvios,
+  ContadorLimites,
+  Drenador,
+  EmisorWebhook,
+  RepositorioCargasCsv,
+  RepositorioClavesApi,
+  RepositorioEventosHechos,
+  RepositorioObrasApi,
+  RepositorioWebhooks,
+  ResolvedorDns,
   IdentidadFuncionarios,
   RepositorioPanel,
   AlmacenFotos,
@@ -256,6 +287,29 @@ export interface Contenedor {
   repositorioReducidas?(): RepositorioReducidas;
   /** Reducción de imágenes a WebP (007; sharp vive en el servidor). */
   reductorImagenes?(): ReductorImagenes;
+  /**
+   * Avisos que deja crear el contenedor. Nombran variables, nunca sus valores. El servidor los
+   * suma a los suyos.
+   */
+  readonly avisos?: readonly string[];
+  /** Claves de cliente de la API (008). Opcional por la misma razón. */
+  repositorioClavesApi?(): RepositorioClavesApi;
+  /** Altas y cambios de obras por clave (008). Entra como `anon` (D-113). */
+  repositorioObrasApi?(): RepositorioObrasApi;
+  /** Contador de pedidos de la API para los límites (008 FR-007). */
+  contadorLimites?(): ContadorLimites;
+  /** Cargas del CSV de obras (008). */
+  repositorioCargasCsv?(): RepositorioCargasCsv;
+  /** Hechos que además dejan un evento de salida (008). */
+  repositorioEventosHechos?(): RepositorioEventosHechos;
+  /** Suscripciones y envíos. Solo existe con `OBRAVECINA_CIFRADO_WEBHOOKS` válida. */
+  repositorioWebhooks?(): RepositorioWebhooks;
+  /** Clave de `OBRAVECINA_CIFRADO_WEBHOOKS` (32 bytes). Mismo caso que `repositorioWebhooks`. */
+  claveCifradoWebhooks?(): Uint8Array;
+  resolvedorDns?(): ResolvedorDns;
+  emisorWebhook?(): EmisorWebhook;
+  /** La cola de envíos de la nube elegida (D-112). Mismo caso que `repositorioWebhooks`. */
+  colaDeEnvios?(): ColaDeEnvios;
   origenPedido(): OrigenPedido;
   proveedorClaves(): ProveedorClaves;
   registroCron(): RegistroCron;
@@ -285,8 +339,34 @@ function unaVez<T>(crear: () => T): () => T {
   return () => (instancia ??= crear());
 }
 
+const VARIABLE_CIFRADO = 'OBRAVECINA_CIFRADO_WEBHOOKS';
+const BYTES_CIFRADO = 32;
+
+/**
+ * La clave que cifra los secretos de los webhooks (D-115): 32 bytes en base64. Si falta o no es
+ * válida no se tumba el servidor: solo no habrá suscripciones. El aviso nombra la variable, nunca
+ * su valor.
+ */
+export function leerClaveCifrado(
+  entorno: Entorno,
+): { readonly clave: Uint8Array } | { readonly aviso: string } {
+  const valor = leer(entorno, VARIABLE_CIFRADO);
+  if (valor === undefined) {
+    return { aviso: `Sin ${VARIABLE_CIFRADO}: no se montan las suscripciones de webhooks.` };
+  }
+  const normal = valor.replaceAll('-', '+').replaceAll('_', '/').replace(/=+$/, '');
+  const bytes = /^[A-Za-z0-9+/]+$/.test(normal) ? Buffer.from(normal, 'base64') : undefined;
+  if (bytes?.length !== BYTES_CIFRADO) {
+    return {
+      aviso: `${VARIABLE_CIFRADO} no es base64 de ${BYTES_CIFRADO} bytes: no se montan las suscripciones de webhooks.`,
+    };
+  }
+  return { clave: new Uint8Array(bytes) };
+}
+
 export function crearContenedor(entorno: Entorno = process.env): Contenedor {
   const eleccion = validarEntorno(entorno);
+  const cifrado = leerClaveCifrado(entorno);
 
   const backend = unaVez(() => {
     if (eleccion.datos !== 'amplify') noExiste('OBRAVECINA_DATOS', eleccion.datos);
@@ -297,8 +377,104 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
     return opcionesPostgrestDesdeEntorno(entorno);
   });
 
+  const repositorioPanel = unaVez(() =>
+    eleccion.datos === 'postgrest'
+      ? new RepositorioPanelPostgrest(postgrest())
+      : new RepositorioPanelAmplify(backend()),
+  );
+  const reloj = unaVez(() => new RelojDelSistema());
+  const repositorioWebhooks = unaVez(() =>
+    eleccion.datos === 'postgrest'
+      ? new RepositorioWebhooksPostgrest(postgrest())
+      : new RepositorioWebhooksAmplify(backend()),
+  );
+  const resolvedorDns = unaVez(() => new ResolvedorDnsNode());
+  const emisorWebhook = unaVez(() => new EmisorHttp());
+
+  /** Solo con la clave de cifrado: el despachador descifra los secretos para firmar. */
+  const conCifrado =
+    'clave' in cifrado
+      ? (() => {
+          const claveCifrado = cifrado.clave;
+          const drenador: Drenador = (pedido) =>
+            despachar(
+              {
+                webhooks: repositorioWebhooks(),
+                dns: resolvedorDns(),
+                emisor: emisorWebhook(),
+                claveCifrado,
+                reloj: reloj(),
+                parametros: {
+                  timeoutEnvioSeg: numeroVigente('webhook.timeout_envio_seg'),
+                  reintentosMaxHoras: numeroVigente('webhook.reintentos_max_horas'),
+                  conservacionAuditoriaAnios: numeroVigente('auditoria.conservacion_anios'),
+                },
+                auditar: (entrada) => repositorioPanel().auditar(entrada),
+              },
+              pedido,
+            );
+          // Un fallo al drenar no tumba nada: el cron reintenta. Solo el nombre del error, sin datos.
+          const alFallar = (error: unknown): void => {
+            console.error(
+              `Fallo al drenar los envíos de webhooks (${error instanceof Error ? error.name : 'desconocido'}).`,
+            );
+          };
+          const timeoutEnvioSeg = numeroVigente('webhook.timeout_envio_seg');
+          const colaDeEnvios = unaVez((): ColaDeEnvios => {
+            switch (eleccion.nube) {
+              case 'aws':
+                return new ColaDeEnviosEnLinea({ drenador, timeoutEnvioSeg, alFallar });
+              case 'gcp':
+                return new ColaDeEnviosEnLineaGcp({ drenador, timeoutEnvioSeg, alFallar });
+              case 'local':
+                return new ColaDeEnviosProceso({
+                  drenador,
+                  proximoIntentoEn: () => repositorioWebhooks().proximoIntentoEn(),
+                  presupuestoMs: timeoutEnvioSeg * 1000,
+                  alFallar,
+                });
+            }
+          });
+          return {
+            repositorioWebhooks,
+            claveCifradoWebhooks: () => claveCifrado,
+            resolvedorDns,
+            emisorWebhook,
+            colaDeEnvios,
+          };
+        })()
+      : {};
+
   return {
     eleccion,
+    ...('aviso' in cifrado && { avisos: [cifrado.aviso] }),
+    ...conCifrado,
+    repositorioClavesApi: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioClavesApiPostgrest(postgrest())
+        : new RepositorioClavesApiAmplify(backend()),
+    ),
+    // La clave de cliente entra como `anon` en las dos nubes (D-113): lo hace el adaptador.
+    repositorioObrasApi: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioObrasApiPostgrest(postgrest())
+        : new RepositorioObrasApiAmplify(backend()),
+    ),
+    contadorLimites: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new ContadorLimitesPostgrest(postgrest())
+        : new ContadorLimitesAmplify(backend()),
+    ),
+    repositorioCargasCsv: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioCargasCsvPostgrest(postgrest())
+        : new RepositorioCargasCsvAmplify(backend()),
+    ),
+    repositorioEventosHechos: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioEventosHechosPostgrest(postgrest())
+        : new RepositorioEventosHechosAmplify(backend()),
+    ),
     identidad: unaVez(() => {
       const segundos = numeroVigente('panel.sesion_max_horas') * 3600;
       if (eleccion.identidad === 'amplify')
@@ -307,11 +483,7 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
       if (!entorno['BETTER_AUTH_SECRET'] || !entorno['DATABASE_URL']) return undefined;
       return crearIdentidadBetterAuth(opcionesIdentidadDesdeEntorno(entorno, segundos));
     }),
-    repositorioPanel: unaVez(() =>
-      eleccion.datos === 'postgrest'
-        ? new RepositorioPanelPostgrest(postgrest())
-        : new RepositorioPanelAmplify(backend()),
-    ),
+    repositorioPanel,
     repositorioPuntos: unaVez(() =>
       eleccion.datos === 'postgrest'
         ? new RepositorioPuntosPostgrest(postgrest())
@@ -439,6 +611,6 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
       }
     }),
     // El reloj sigue al alojamiento (D-05): todas las nubes usan el del sistema.
-    reloj: unaVez(() => new RelojDelSistema()),
+    reloj,
   };
 }

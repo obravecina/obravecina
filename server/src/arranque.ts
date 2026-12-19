@@ -1,6 +1,7 @@
 import type { OpcionesApp } from './app.js';
 import { valorVigente } from '@obravecina/domain';
 import type { LlmProvider } from '@obravecina/ports';
+import type { TareaCron } from './rutas/cron.js';
 import { crearContenedor, ErrorConfiguracion, type Contenedor } from './contenedor.js';
 import {
   tareaAnonimizarAuditoria,
@@ -90,6 +91,12 @@ export function opcionesDeArranque(
     return { opciones: base, avisos };
   }
 
+  // API y webhooks (008): cada pieza entra solo si el contenedor la ofrece. Sin
+  // OBRAVECINA_CIFRADO_WEBHOOKS el contenedor no ofrece las suscripciones y deja su aviso.
+  avisos.push(...(contenedor.avisos ?? []));
+  const api = dependenciasApi(contenedor, avisos);
+  v1 = { ...v1, ...api };
+
   const identidad = contenedor.identidad();
   // La IA que propone el inglés es opcional: sin ella el panel sigue y solo la traducción falta.
   let traductor: { llm: LlmProvider; modelo: string } | undefined;
@@ -124,6 +131,12 @@ export function opcionesDeArranque(
             reductor: v1.reductor,
           }),
         ...(traductor && { traductor }),
+        ...(api.clavesApi && { clavesApi: api.clavesApi }),
+        ...(api.webhooks && { webhooks: api.webhooks }),
+        ...(api.claveCifradoWebhooks && { claveCifradoWebhooks: api.claveCifradoWebhooks }),
+        ...(api.colaDeEnvios && { colaDeEnvios: api.colaDeEnvios }),
+        ...(api.eventosHechos && { eventosHechos: api.eventosHechos }),
+        ...(api.cargasCsv && { cargasCsv: api.cargasCsv }),
       }
     : undefined;
   if (!panel) avisos.push('Sin BETTER_AUTH_SECRET o DATABASE_URL no se monta el panel.');
@@ -152,6 +165,9 @@ export function opcionesDeArranque(
                 tareaAnonimizarAuditoria(panel.datos),
               ]
             : []),
+          // Lugar de las tareas de cron de la API y los webhooks (008 US3): drenar la cola de
+          // envíos, limpiar contadores y cargas vencidas.
+          ...tareasApi(),
           tareaClavesVencidas(v1.claves),
           ...(v1.huellas ? [tareaHuellasVencidas(v1.huellas, v1.claves)] : []),
           tareaReservasVencidas(v1.capturas),
@@ -204,4 +220,64 @@ export function opcionesDeArranque(
     },
     avisos,
   };
+}
+
+type DependenciasApi = Pick<
+  DependenciasV1,
+  | 'clavesApi'
+  | 'obrasApi'
+  | 'contadorLimites'
+  | 'cargasCsv'
+  | 'webhooks'
+  | 'claveCifradoWebhooks'
+  | 'colaDeEnvios'
+  | 'eventosHechos'
+>;
+
+/**
+ * Lo que la API y los webhooks (008) suman a `v1`, según lo que ofrezca el contenedor. Una pieza
+ * que no se puede crear no tumba el servidor: se avisa y esa pieza no se monta. Los mensajes
+ * nombran variables, nunca sus valores.
+ */
+function dependenciasApi(contenedor: Contenedor, avisos: string[]): DependenciasApi {
+  const api: { -readonly [K in keyof DependenciasApi]: DependenciasApi[K] } = {};
+  try {
+    if (contenedor.repositorioClavesApi) api.clavesApi = contenedor.repositorioClavesApi();
+    if (contenedor.repositorioObrasApi) api.obrasApi = contenedor.repositorioObrasApi();
+    if (contenedor.contadorLimites) api.contadorLimites = contenedor.contadorLimites();
+    if (contenedor.repositorioCargasCsv) api.cargasCsv = contenedor.repositorioCargasCsv();
+    if (contenedor.repositorioEventosHechos) {
+      api.eventosHechos = contenedor.repositorioEventosHechos();
+    }
+  } catch (error) {
+    avisos.push(`${mensajeDe(error)}: no se monta la API de obras.`);
+    return {};
+  }
+  // Las suscripciones van completas o no van: repositorio, clave de cifrado y cola.
+  if (
+    contenedor.repositorioWebhooks &&
+    contenedor.claveCifradoWebhooks &&
+    contenedor.colaDeEnvios
+  ) {
+    try {
+      api.webhooks = contenedor.repositorioWebhooks();
+      api.claveCifradoWebhooks = contenedor.claveCifradoWebhooks();
+      api.colaDeEnvios = contenedor.colaDeEnvios();
+    } catch (error) {
+      avisos.push(`${mensajeDe(error)}: no se montan las suscripciones de webhooks.`);
+      delete api.webhooks;
+      delete api.claveCifradoWebhooks;
+      delete api.colaDeEnvios;
+    }
+  }
+  return api;
+}
+
+function mensajeDe(error: unknown): string {
+  return error instanceof Error ? error.message : 'Error de configuración';
+}
+
+/** Tareas de cron de la API y los webhooks. Aquí entran las de la historia US3 (T087). */
+function tareasApi(): TareaCron[] {
+  return [];
 }

@@ -47,3 +47,4 @@ export * from './webhooks/cuerpo-evento.js';
 export * from './webhooks/esperas.js';
 export * from './webhooks/cifrado.js';
 export * from './claves-api.js';
+export * from './problema.js';
