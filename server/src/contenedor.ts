@@ -30,6 +30,7 @@ import {
   RepositorioCargasCsvAmplify,
   RepositorioClavesApiAmplify,
   RepositorioEventosHechosAmplify,
+  RepositorioEventosProgramadosAmplify,
   RepositorioObrasApiAmplify,
   RepositorioWebhooksAmplify,
 } from '@obravecina/adapters-aws';
@@ -72,6 +73,7 @@ import {
   RepositorioCargasCsvPostgrest,
   RepositorioClavesApiPostgrest,
   RepositorioEventosHechosPostgrest,
+  RepositorioEventosProgramadosPostgrest,
   RepositorioObrasApiPostgrest,
   RepositorioWebhooksPostgrest,
 } from '@obravecina/adapters-local';
@@ -88,6 +90,7 @@ import type {
   RepositorioCargasCsv,
   RepositorioClavesApi,
   RepositorioEventosHechos,
+  RepositorioEventosProgramados,
   RepositorioObrasApi,
   RepositorioWebhooks,
   ResolvedorDns,
@@ -302,6 +305,8 @@ export interface Contenedor {
   repositorioCargasCsv?(): RepositorioCargasCsv;
   /** Hechos que además dejan un evento de salida (008). */
   repositorioEventosHechos?(): RepositorioEventosHechos;
+  /** Lo que leen y escriben las tareas de cron de los eventos (008 D-129). */
+  repositorioEventosProgramados?(): RepositorioEventosProgramados;
   /** Suscripciones y envíos. Solo existe con `OBRAVECINA_CIFRADO_WEBHOOKS` válida. */
   repositorioWebhooks?(): RepositorioWebhooks;
   /** Clave de `OBRAVECINA_CIFRADO_WEBHOOKS` (32 bytes). Mismo caso que `repositorioWebhooks`. */
@@ -474,6 +479,11 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
       eleccion.datos === 'postgrest'
         ? new RepositorioEventosHechosPostgrest(postgrest())
         : new RepositorioEventosHechosAmplify(backend()),
+    ),
+    repositorioEventosProgramados: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioEventosProgramadosPostgrest(postgrest())
+        : new RepositorioEventosProgramadosAmplify(backend()),
     ),
     identidad: unaVez(() => {
       const segundos = numeroVigente('panel.sesion_max_horas') * 3600;

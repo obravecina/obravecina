@@ -125,7 +125,9 @@ describe('despachar (FR-009, FR-010, D-111)', () => {
       'ObraVecina-Evento-Id': w.evento.id,
       'Idempotency-Key': 'captura:c1:aprobada',
     });
-    expect(JSON.parse(e.cuerpo)).toEqual({ id: 'ev-1', tipo: 'captura.aprobada' });
+    // El `id` del cuerpo es siempre el del evento (el mismo del encabezado), aunque el cuerpo
+    // guardado traiga otro valor de relleno (008 US3).
+    expect(JSON.parse(e.cuerpo)).toEqual({ id: w.evento.id, tipo: 'captura.aprobada' });
     expect(w.webhooks.enviosDe(w.evento.id)[0]).toMatchObject({
       estado: 'entregado',
       intentos: 1,

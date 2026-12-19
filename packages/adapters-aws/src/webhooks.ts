@@ -10,6 +10,10 @@ import type {
   EnvioParaEnviar,
   EstadoEnvio,
   EventoHecho,
+  EventoProgramado,
+  ObraVisibleParaEvento,
+  PuntoActivoParaAviso,
+  RepositorioEventosProgramados,
   FilaLoteObras,
   NuevaCargaCsv,
   NuevaClaveApi,
@@ -310,6 +314,30 @@ export class RepositorioWebhooksAmplify implements RepositorioWebhooks {
       .select('id');
     if (error) throw new ErrorDatos('la desactivación de la suscripción', error.code);
     return Array.isArray(data) && data.length === 1;
+  }
+
+  async cambiarSuscripcion(
+    municipalidadId: string,
+    id: string,
+    cambios: {
+      readonly url?: string;
+      readonly tipos?: readonly TipoEventoSalida[];
+      readonly estado?: 'activa' | 'desactivada';
+    },
+  ): Promise<SuscripcionWebhookDatos | null> {
+    const { data, error } = await this.#cliente
+      .from('suscripciones_webhook')
+      .update({
+        ...(cambios.url !== undefined && { url: cambios.url }),
+        ...(cambios.tipos !== undefined && { tipos: [...cambios.tipos] }),
+        ...(cambios.estado !== undefined && { estado: cambios.estado }),
+      })
+      .eq('id', id)
+      .eq('municipalidad_id', municipalidadId)
+      .select(COLUMNAS_SUSCRIPCION)
+      .maybeSingle<FilaSuscripcion>();
+    if (error) throw new ErrorDatos('el cambio de la suscripción', error.code);
+    return data ? aSuscripcion(data) : null;
   }
 
   async desactivarDeClave(claveId: string): Promise<number> {
@@ -746,5 +774,89 @@ export class RepositorioEventosHechosAmplify implements RepositorioEventosHechos
     );
     if (error) throw new ErrorDatos('guardar_punto_con_evento', error.code);
     return data === true;
+  }
+
+  async idsDeEventos(claves: readonly string[]): Promise<readonly string[]> {
+    if (claves.length === 0) return [];
+    const { data, error } = await crearClienteServicio(this.#opciones)
+      .from('eventos_salida')
+      .select('id')
+      .in('clave_idempotencia', [...claves]);
+    if (error) throw new ErrorDatos('los eventos por clave', error.code);
+    return ((data ?? []) as { id: string }[]).map((f) => f.id);
+  }
+}
+
+interface FilaPuntoParaAviso {
+  punto_id: string;
+  obra_id: string;
+  municipalidad_id: string;
+  cui: string;
+  codigo: string;
+  nombre_publico: string;
+  creado_en: string;
+  ultima_foto_en: string | null;
+  avisado: boolean;
+  avisos_emitidos: number;
+}
+
+/** Lo que leen y escriben las tareas de cron de los eventos (D-129), como `service_role`. */
+export class RepositorioEventosProgramadosAmplify implements RepositorioEventosProgramados {
+  readonly #cliente: Cliente;
+
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async puntosActivos(): Promise<readonly PuntoActivoParaAviso[]> {
+    const { data, error } = await this.#cliente.rpc('puntos_activos_para_aviso', {});
+    if (error) throw new ErrorDatos('puntos_activos_para_aviso', error.code);
+    return ((data ?? []) as FilaPuntoParaAviso[]).map((f) => ({
+      puntoId: f.punto_id,
+      obraId: f.obra_id,
+      municipalidadId: f.municipalidad_id,
+      cui: f.cui,
+      codigo: f.codigo,
+      nombrePublico: f.nombre_publico,
+      creadoEn: new Date(f.creado_en),
+      ultimaFotoEn: aFecha(f.ultima_foto_en),
+      avisado: f.avisado,
+      avisosEmitidos: Number(f.avisos_emitidos),
+    }));
+  }
+
+  async obrasVisibles(): Promise<readonly ObraVisibleParaEvento[]> {
+    const { data, error } = await this.#cliente
+      .from('obras')
+      .select('id,cui,municipalidad_id')
+      .in('estado', ['activa', 'terminada']);
+    if (error) throw new ErrorDatos('las obras visibles', error.code);
+    return ((data ?? []) as { id: string; cui: string; municipalidad_id: string }[]).map((f) => ({
+      obraId: f.id,
+      municipalidadId: f.municipalidad_id,
+      cui: f.cui,
+    }));
+  }
+
+  async emitir(evento: EventoProgramado): Promise<string | null> {
+    const { data, error } = await this.#cliente.rpc('emitir_evento_programado', {
+      p_municipalidad_id: evento.municipalidadId,
+      p_tipo: evento.tipo,
+      p_clave: evento.clave,
+      p_cuerpo: evento.cuerpo,
+      p_obra_id: evento.obraId,
+      p_punto_id: evento.puntoId,
+      p_n_aviso: evento.nAviso ?? null,
+    });
+    if (error) throw new ErrorDatos('emitir_evento_programado', error.code);
+    return typeof data === 'string' ? data : null;
+  }
+
+  async limpiarContadores(antes: Date): Promise<number> {
+    const { data, error } = await this.#cliente.rpc('limpiar_contadores_api', {
+      p_antes: antes.toISOString(),
+    });
+    if (error) throw new ErrorDatos('limpiar_contadores_api', error.code);
+    return Number(data);
   }
 }

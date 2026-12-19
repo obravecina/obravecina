@@ -1857,6 +1857,19 @@ export interface RepositorioWebhooks {
   obtenerSuscripcion(municipalidadId: string, id: string): Promise<SuscripcionWebhookDatos | null>;
   /** `activa → desactivada`; sus envíos pendientes pasan a `fallido`. `false` si no aplica. */
   desactivarSuscripcion(municipalidadId: string, id: string): Promise<boolean>;
+  /**
+   * Cambia la URL, los tipos o el estado de una suscripción de esa municipalidad (PATCH). Al pasar
+   * a `desactivada` sus envíos pendientes pasan a `fallido`. `null` si no existe o es de otra.
+   */
+  cambiarSuscripcion(
+    municipalidadId: string,
+    id: string,
+    cambios: {
+      readonly url?: string;
+      readonly tipos?: readonly TipoEventoSalida[];
+      readonly estado?: 'activa' | 'desactivada';
+    },
+  ): Promise<SuscripcionWebhookDatos | null>;
   /** Desactiva las suscripciones que creó una clave (al revocarla). Devuelve cuántas. */
   desactivarDeClave(claveId: string): Promise<number>;
   /** Guarda el secreto nuevo y deja el vigente como anterior hasta `anteriorHasta`. */
@@ -2033,4 +2046,52 @@ export interface RepositorioEventosHechos {
     },
     evento: EventoHecho,
   ): Promise<boolean>;
+  /**
+   * Ids de `eventos_salida` de esas claves de idempotencia (los eventos que dejaron los hechos),
+   * para avisar a la cola de envíos. Las claves que no existen no aparecen.
+   */
+  idsDeEventos(claves: readonly string[]): Promise<readonly string[]>;
+}
+
+/** Un punto activo de una obra visible, con lo que hace falta para saber si lleva días sin fotos. */
+export interface PuntoActivoParaAviso {
+  readonly puntoId: string;
+  readonly obraId: string;
+  readonly municipalidadId: string;
+  readonly cui: string;
+  readonly codigo: string;
+  readonly nombrePublico: string;
+  /** Cuándo se creó el punto: la referencia si nunca tuvo fotos aprobadas. */
+  readonly creadoEn: Date;
+  /** Última foto aprobada; `null` si nunca tuvo. */
+  readonly ultimaFotoEn: Date | null;
+  /** Hay un aviso vigente: no se vuelve a avisar hasta que se apruebe otra foto. */
+  readonly avisado: boolean;
+  /** Eventos `punto.sin_fotos` ya emitidos para este punto (el siguiente es `+ 1`). */
+  readonly avisosEmitidos: number;
+}
+
+export interface ObraVisibleParaEvento {
+  readonly obraId: string;
+  readonly municipalidadId: string;
+  readonly cui: string;
+}
+
+/** Un evento que no nace de una acción del panel, sino del cron (`punto.sin_fotos`, `resumen.semanal`). */
+export interface EventoProgramado extends EventoHecho {
+  readonly tipo: 'punto.sin_fotos' | 'resumen.semanal';
+  readonly obraId: string;
+  readonly puntoId: string | null;
+  /** Solo `punto.sin_fotos`: deja el aviso del punto con este número. */
+  readonly nAviso?: number;
+}
+
+/** Lo que leen y escriben las tareas de cron de los eventos (008 D-129). Solo como servicio. */
+export interface RepositorioEventosProgramados {
+  puntosActivos(): Promise<readonly PuntoActivoParaAviso[]>;
+  obrasVisibles(): Promise<readonly ObraVisibleParaEvento[]>;
+  /** Escribe el evento y, si trae `aviso`, el aviso del punto. Devuelve el id, o `null` si la clave ya existía. */
+  emitir(evento: EventoProgramado): Promise<string | null>;
+  /** Borra los contadores de límites de ventanas anteriores a `antes`. Devuelve cuántos. */
+  limpiarContadores(antes: Date): Promise<number>;
 }

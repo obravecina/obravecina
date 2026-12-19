@@ -28,7 +28,10 @@ export type Comprobaciones = [
   Afirmar<Igual<Awaited<ReturnType<EmisorWebhook['enviar']>>, ResultadoEnvioWebhook>>,
   Afirmar<Igual<Awaited<ReturnType<RepositorioObrasApi['guardar']>>, ResultadoGuardarObra>>,
   Afirmar<
-    Igual<keyof RepositorioEventosHechos, 'aprobarCapturaConEvento' | 'guardarPuntoConEvento'>
+    Igual<
+      keyof RepositorioEventosHechos,
+      'aprobarCapturaConEvento' | 'guardarPuntoConEvento' | 'idsDeEventos'
+    >
   >,
   // `tomar` acepta ids de evento opcionales; `marcarUso` recibe la clave y la hora.
   Afirmar<Igual<Parameters<RepositorioWebhooks['tomar']>[2], readonly string[] | undefined>>,

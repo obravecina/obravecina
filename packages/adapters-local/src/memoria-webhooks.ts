@@ -14,6 +14,10 @@ import type {
   EnvioParaEnviar,
   EstadoEnvio,
   EventoHecho,
+  EventoProgramado,
+  ObraVisibleParaEvento,
+  PuntoActivoParaAviso,
+  RepositorioEventosProgramados,
   FilaLoteObras,
   NuevaCargaCsv,
   NuevaClaveApi,
@@ -113,7 +117,11 @@ export class AlmacenWebhooksMemoria {
   readonly cargas = new Map<string, FilaCarga>();
   readonly contadores = new Map<string, number>();
   readonly capturasRevisadas = new Map<string, string>();
+  readonly puntoDeCaptura = new Map<string, string>();
   readonly puntos = new Map<string, string>();
+  /** Para las pruebas del cron: puntos activos y obras visibles sembrados a mano. */
+  readonly puntosActivos = new Map<string, PuntoActivoParaAviso>();
+  readonly obrasVisibles: ObraVisibleParaEvento[] = [];
 
   constructor(opciones: OpcionesAlmacenWebhooks = {}) {
     this.reloj = opciones.reloj ?? { ahora: () => new Date() };
@@ -122,8 +130,9 @@ export class AlmacenWebhooksMemoria {
   }
 
   /** Para las pruebas: una captura en `revisada` que `aprobarCapturaConEvento` puede aprobar. */
-  sembrarCapturaRevisada(id: string, municipalidadId: string): void {
+  sembrarCapturaRevisada(id: string, municipalidadId: string, puntoId?: string): void {
     this.capturasRevisadas.set(id, municipalidadId);
+    if (puntoId !== undefined) this.puntoDeCaptura.set(id, puntoId);
   }
 
   /** Escribe un evento. Falla con la misma restricción que la base si la clave ya existe. */
@@ -354,6 +363,25 @@ export class RepositorioWebhooksMemoria implements RepositorioWebhooks {
       return false;
     this.#desactivar(f);
     return true;
+  }
+
+  async cambiarSuscripcion(
+    municipalidadId: string,
+    id: string,
+    cambios: {
+      readonly url?: string;
+      readonly tipos?: readonly TipoEventoSalida[];
+      readonly estado?: 'activa' | 'desactivada';
+    },
+  ): Promise<SuscripcionWebhookDatos | null> {
+    const f = this.#a.suscripciones.get(id);
+    if (!f || f.datos.municipalidadId !== municipalidadId) return null;
+    if (cambios.url !== undefined) f.datos.url = cambios.url;
+    if (cambios.tipos !== undefined) f.datos.tipos = [...cambios.tipos];
+    if (cambios.estado === 'desactivada' && f.datos.estado === 'activa') this.#desactivar(f);
+    else if (cambios.estado === 'activa') f.datos.estado = 'activa';
+    f.datos.actualizadaEn = this.#a.reloj.ahora();
+    return copiaSuscripcion(f);
   }
 
   async desactivarDeClave(claveId: string): Promise<number> {
@@ -664,6 +692,16 @@ export class RepositorioEventosHechosMemoria implements RepositorioEventosHechos
     if (muni === undefined || muni !== evento.municipalidadId) return false;
     this.#a.agregarEvento(evento.municipalidadId, 'captura.aprobada', evento.clave, evento.cuerpo);
     this.#a.capturasRevisadas.delete(captura.id);
+    // Como la función SQL: una foto aprobada borra el aviso de «punto sin fotos» del punto.
+    const puntoId = this.#a.puntoDeCaptura.get(captura.id);
+    const punto = puntoId === undefined ? undefined : this.#a.puntosActivos.get(puntoId);
+    if (puntoId !== undefined && punto) {
+      this.#a.puntosActivos.set(puntoId, {
+        ...punto,
+        avisado: false,
+        ultimaFotoEn: this.#a.reloj.ahora(),
+      });
+    }
     return true;
   }
 
@@ -676,6 +714,58 @@ export class RepositorioEventosHechosMemoria implements RepositorioEventosHechos
     this.#a.puntos.set(punto.id, punto.estado);
     this.#a.agregarEvento(evento.municipalidadId, 'punto.actualizado', evento.clave, evento.cuerpo);
     return true;
+  }
+
+  async idsDeEventos(claves: readonly string[]): Promise<readonly string[]> {
+    return [...this.#a.eventos.values()].filter((e) => claves.includes(e.clave)).map((e) => e.id);
+  }
+}
+
+export class RepositorioEventosProgramadosMemoria implements RepositorioEventosProgramados {
+  readonly #a: AlmacenWebhooksMemoria;
+  constructor(almacen: AlmacenWebhooksMemoria) {
+    this.#a = almacen;
+  }
+
+  async puntosActivos(): Promise<readonly PuntoActivoParaAviso[]> {
+    return [...this.#a.puntosActivos.values()];
+  }
+
+  async obrasVisibles(): Promise<readonly ObraVisibleParaEvento[]> {
+    return [...this.#a.obrasVisibles];
+  }
+
+  async emitir(evento: EventoProgramado): Promise<string | null> {
+    for (const e of this.#a.eventos.values()) if (e.clave === evento.clave) return null;
+    const creado = this.#a.agregarEvento(
+      evento.municipalidadId,
+      evento.tipo,
+      evento.clave,
+      evento.cuerpo,
+    );
+    if (evento.nAviso !== undefined && evento.puntoId) {
+      const punto = this.#a.puntosActivos.get(evento.puntoId);
+      if (punto) {
+        this.#a.puntosActivos.set(evento.puntoId, {
+          ...punto,
+          avisado: true,
+          avisosEmitidos: punto.avisosEmitidos + 1,
+        });
+      }
+    }
+    return creado.id;
+  }
+
+  async limpiarContadores(antes: Date): Promise<number> {
+    let borrados = 0;
+    for (const k of [...this.#a.contadores.keys()]) {
+      const ventana = new Date(k.slice(k.indexOf('|') + 1));
+      if (ventana.getTime() < antes.getTime()) {
+        this.#a.contadores.delete(k);
+        borrados++;
+      }
+    }
+    return borrados;
   }
 }
 
@@ -715,5 +805,6 @@ export function crearMemoriaWebhooks(opciones: OpcionesAlmacenWebhooks = {}) {
     cargas: new RepositorioCargasCsvMemoria(almacen),
     contadores: new ContadorLimitesMemoria(almacen),
     hechos: new RepositorioEventosHechosMemoria(almacen),
+    programados: new RepositorioEventosProgramadosMemoria(almacen),
   };
 }

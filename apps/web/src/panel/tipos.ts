@@ -297,3 +297,32 @@ export interface ClaveApiWeb {
   /** Solo en la respuesta que crea o rota la clave, una vez. */
   readonly clave?: string;
 }
+
+export type TipoEventoWeb =
+  | 'captura.aprobada'
+  | 'punto.actualizado'
+  | 'resumen.semanal'
+  | 'respuesta.publicada'
+  | 'punto.sin_fotos';
+
+/** Una suscripción de webhooks como la lista el panel (008): nunca trae el secreto. */
+export interface SuscripcionWebhookWeb {
+  readonly id: string;
+  readonly url: string;
+  readonly tipos: readonly TipoEventoWeb[];
+  readonly estado: 'activa' | 'desactivada';
+  readonly creadaEn: string;
+  readonly rotacionHasta: string | null;
+}
+
+/** Un envío que no se pudo entregar (008): fecha, tipo y motivo, sin el cuerpo del evento. */
+export interface EnvioFallidoWeb {
+  readonly id: string;
+  readonly eventoId: string;
+  readonly suscripcionId: string;
+  readonly tipo: TipoEventoWeb;
+  readonly intentos: number;
+  readonly ultimoCodigo: number | null;
+  readonly ultimoMotivo: string | null;
+  readonly creadoEn: string;
+}

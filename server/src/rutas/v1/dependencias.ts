@@ -1,5 +1,6 @@
 import type {
   AlmacenFotos,
+  EntradaAuditoriaNueva,
   ColaDeEnvios,
   ContadorLimites,
   RepositorioCargasCsv,
@@ -7,6 +8,7 @@ import type {
   RepositorioEventosHechos,
   RepositorioObrasApi,
   RepositorioWebhooks,
+  ResolvedorDns,
   ProveedorClaves,
   Reloj,
   RepositorioCapturas,
@@ -67,6 +69,10 @@ export interface DependenciasV1 {
   readonly claveCifradoWebhooks?: Uint8Array;
   /** Cola de envíos de la nube elegida. Va con `webhooks`. */
   readonly colaDeEnvios?: ColaDeEnvios;
+  /** Deja una entrada en la auditoría de la municipalidad (las acciones hechas con una clave de la API). */
+  readonly auditar?: (entrada: EntradaAuditoriaNueva) => Promise<void>;
+  /** Resolución de nombres para validar el destino de las suscripciones (008 D-114). Va con `webhooks`. */
+  readonly dns?: ResolvedorDns;
   /** Hechos que además dejan un evento de salida (008). */
   readonly eventosHechos?: RepositorioEventosHechos;
 }

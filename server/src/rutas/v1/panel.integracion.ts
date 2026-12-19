@@ -9,11 +9,13 @@ import {
 import type {
   AlcanceClaveApi,
   ClaveApiDatos,
+  ColaDeEnvios,
   PerfilPanel,
   Reloj,
   RepositorioClavesApi,
   RepositorioPanel,
   RepositorioWebhooks,
+  SuscripcionWebhookDatos,
 } from '@obravecina/ports';
 import type { VariablesPanel } from '../../middleware/segundo-factor.js';
 import { problema } from '../../problema.js';
@@ -30,7 +32,19 @@ import { esUuid } from './validacion.js';
 export interface OpcionesRutasIntegracionPanel {
   readonly datos: Pick<RepositorioPanel, 'auditar'>;
   readonly claves: RepositorioClavesApi;
-  readonly webhooks?: Pick<RepositorioWebhooks, 'desactivarDeClave'>;
+  /**
+   * Suscripciones y envíos. Con solo `desactivarDeClave` (revocar una clave) no hay pantalla de
+   * envíos; con el repositorio completo, sí.
+   */
+  readonly webhooks?: Pick<RepositorioWebhooks, 'desactivarDeClave'> &
+    Partial<
+      Pick<
+        RepositorioWebhooks,
+        'listarSuscripciones' | 'desactivarSuscripcion' | 'fallidos' | 'reintentar'
+      >
+    >;
+  /** Para sacar enseguida el envío que una administradora reintenta a mano. */
+  readonly cola?: Pick<ColaDeEnvios, 'avisar'>;
   readonly reloj: Reloj;
 }
 
@@ -39,6 +53,20 @@ const NO_ENCONTRADO = (c: Context) => problema(c, 404, 'no_encontrado', 'Not Fou
 const INVALIDO = (c: Context) => problema(c, 422, 'pedido_invalido', 'Unprocessable Entity');
 
 const NOMBRE_MAX = 80;
+/** Cuántos envíos fallidos muestra la pantalla: los más recientes. */
+const FALLIDOS_MAX = 100;
+
+const vistaSuscripcion = (s: SuscripcionWebhookDatos, ahora: Date) => ({
+  id: s.id,
+  url: s.url,
+  tipos: s.tipos,
+  estado: s.estado,
+  creadaEn: s.creadaEn.toISOString(),
+  rotacionHasta:
+    s.secretoAnteriorHasta && s.secretoAnteriorHasta.getTime() > ahora.getTime()
+      ? s.secretoAnteriorHasta.toISOString()
+      : null,
+});
 
 const vista = (k: ClaveApiDatos) => ({
   id: k.id,
@@ -68,7 +96,7 @@ export function registrarRutasIntegracionPanel(
   app: Hono<VariablesPanel>,
   o: OpcionesRutasIntegracionPanel,
 ) {
-  const { datos, claves, webhooks, reloj } = o;
+  const { datos, claves, webhooks, cola, reloj } = o;
 
   const auditar = (perfil: PerfilPanel, accion: string, claveId: string, detalle: object) => {
     const ahora = reloj.ahora();
@@ -165,4 +193,68 @@ export function registrarRutasIntegracionPanel(
     });
     return c.body(null, 204);
   });
+  // Suscripciones y envíos fallidos (US3; FR-011, FR-021, FR-022). Solo administración; nunca
+  // devuelven secretos ni cuerpos de eventos.
+  if (webhooks?.listarSuscripciones && webhooks.desactivarSuscripcion) {
+    const listar = webhooks.listarSuscripciones.bind(webhooks);
+    const desactivar = webhooks.desactivarSuscripcion.bind(webhooks);
+
+    app.get('/integracion/suscripciones', async (c) => {
+      const perfil = c.get('perfil');
+      if (!puede(perfil)) return PROHIBIDO(c);
+      const ahora = reloj.ahora();
+      const lista = await listar(perfil.municipalidadId);
+      return c.json(lista.map((x) => vistaSuscripcion(x, ahora)));
+    });
+
+    app.post('/integracion/suscripciones/:id/desactivar', async (c) => {
+      const perfil = c.get('perfil');
+      if (!puede(perfil)) return PROHIBIDO(c);
+      const id = c.req.param('id');
+      if (!esUuid(id)) return NO_ENCONTRADO(c);
+      if (!(await desactivar(perfil.municipalidadId, id))) return NO_ENCONTRADO(c);
+      await auditar(perfil, 'suscripcion.desactivada', id, { origen: 'panel' });
+      return c.body(null, 204);
+    });
+  }
+
+  if (webhooks?.fallidos && webhooks.reintentar) {
+    const fallidos = webhooks.fallidos.bind(webhooks);
+    const reintentar = webhooks.reintentar.bind(webhooks);
+
+    app.get('/integracion/envios-fallidos', async (c) => {
+      const perfil = c.get('perfil');
+      if (!puede(perfil)) return PROHIBIDO(c);
+      const lista = await fallidos(perfil.municipalidadId, FALLIDOS_MAX);
+      return c.json(
+        lista.map((e) => ({
+          id: e.id,
+          eventoId: e.eventoId,
+          suscripcionId: e.suscripcionId,
+          tipo: e.tipo,
+          intentos: e.intentos,
+          ultimoCodigo: e.ultimoCodigo,
+          ultimoMotivo: e.ultimoMotivo,
+          creadoEn: e.creadoEn.toISOString(),
+        })),
+      );
+    });
+
+    app.post('/integracion/envios/:id/reintentar', async (c) => {
+      const perfil = c.get('perfil');
+      if (!puede(perfil)) return PROHIBIDO(c);
+      const id = c.req.param('id');
+      if (!esUuid(id)) return NO_ENCONTRADO(c);
+      const envio = (await fallidos(perfil.municipalidadId, FALLIDOS_MAX)).find((e) => e.id === id);
+      if (!envio || !(await reintentar(perfil.municipalidadId, id, reloj.ahora())))
+        return NO_ENCONTRADO(c);
+      await auditar(perfil, 'envio.reintentado', id, {
+        eventoId: envio.eventoId,
+        tipo: envio.tipo,
+      });
+      // Sacarlo ya; si la cola falla, el envío queda pendiente y lo toma el cron.
+      if (cola) await cola.avisar([envio.eventoId]).catch(() => undefined);
+      return c.body(null, 204);
+    });
+  }
 }

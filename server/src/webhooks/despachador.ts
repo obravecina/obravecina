@@ -95,8 +95,9 @@ async function intentar(
       await descifrarSecreto(d.claveCifrado, envio.suscripcionId, secretoAnteriorCifrado),
     );
   }
-  // Los mismos bytes que se firman son los que se envían.
-  const cuerpo = JSON.stringify(envio.cuerpo);
+  // Los mismos bytes que se firman son los que se envían. El `id` del cuerpo es siempre el del
+  // evento (`ObraVecina-Evento-Id`): quien arma el cuerpo no conoce todavía el id que da la base.
+  const cuerpo = JSON.stringify({ ...envio.cuerpo, id: envio.eventoId });
   const encabezados = {
     'Content-Type': 'application/json',
     'ObraVecina-Evento': envio.tipo,

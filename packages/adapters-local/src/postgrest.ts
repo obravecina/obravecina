@@ -86,6 +86,10 @@ import type {
   EnvioParaEnviar,
   EstadoEnvio,
   EventoHecho,
+  EventoProgramado,
+  ObraVisibleParaEvento,
+  PuntoActivoParaAviso,
+  RepositorioEventosProgramados,
   FilaLoteObras,
   NuevaCargaCsv,
   NuevaClaveApi,
@@ -4626,6 +4630,35 @@ export class RepositorioWebhooksPostgrest implements RepositorioWebhooks {
     );
   }
 
+  async cambiarSuscripcion(
+    municipalidadId: string,
+    id: string,
+    cambios: {
+      readonly url?: string;
+      readonly tipos?: readonly TipoEventoSalida[];
+      readonly estado?: 'activa' | 'desactivada';
+    },
+  ): Promise<SuscripcionWebhookDatos | null> {
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'suscripciones_webhook',
+      consulta({
+        id: `eq.${id}`,
+        municipalidad_id: `eq.${municipalidadId}`,
+        select: COLUMNAS_SUSCRIPCION,
+      }),
+      {
+        ...(cambios.url !== undefined && { url: cambios.url }),
+        ...(cambios.tipos !== undefined && { tipos: [...cambios.tipos] }),
+        ...(cambios.estado !== undefined && { estado: cambios.estado }),
+      },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el cambio de la suscripción', codigoError(r.cuerpo));
+    const [fila] = filas<FilaSuscripcion>(r.cuerpo);
+    return fila ? aSuscripcion(fila) : null;
+  }
+
   desactivarDeClave(claveId: string): Promise<number> {
     return this.#desactivar({ clave_id: `eq.${claveId}` });
   }
@@ -5106,5 +5139,92 @@ export class RepositorioEventosHechosPostgrest implements RepositorioEventosHech
     );
     if (!r.ok) throw new ErrorDatos('guardar_punto_con_evento', codigoError(r.cuerpo));
     return r.cuerpo === true;
+  }
+
+  async idsDeEventos(claves: readonly string[]): Promise<readonly string[]> {
+    if (claves.length === 0) return [];
+    const lista = claves.map((c) => `"${c.replace(/(["\\])/g, '\\$1')}"`).join(',');
+    const r = await this.#cliente.pedir(
+      'GET',
+      'eventos_salida',
+      consulta({ select: 'id', clave_idempotencia: `in.(${lista})` }),
+    );
+    if (!r.ok) throw new ErrorDatos('los eventos por clave', codigoError(r.cuerpo));
+    return filas<{ id: string }>(r.cuerpo).map((f) => f.id);
+  }
+}
+
+interface FilaPuntoParaAviso {
+  punto_id: string;
+  obra_id: string;
+  municipalidad_id: string;
+  cui: string;
+  codigo: string;
+  nombre_publico: string;
+  creado_en: string;
+  ultima_foto_en: string | null;
+  avisado: boolean;
+  avisos_emitidos: number;
+}
+
+/** Lo que leen y escriben las tareas de cron de los eventos (D-129), como `service_role`. */
+export class RepositorioEventosProgramadosPostgrest implements RepositorioEventosProgramados {
+  readonly #cliente: ClientePostgrest;
+
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async puntosActivos(): Promise<readonly PuntoActivoParaAviso[]> {
+    const r = await this.#cliente.pedir('POST', 'rpc/puntos_activos_para_aviso', consulta({}), {});
+    if (!r.ok) throw new ErrorDatos('puntos_activos_para_aviso', codigoError(r.cuerpo));
+    return filas<FilaPuntoParaAviso>(r.cuerpo).map((f) => ({
+      puntoId: f.punto_id,
+      obraId: f.obra_id,
+      municipalidadId: f.municipalidad_id,
+      cui: f.cui,
+      codigo: f.codigo,
+      nombrePublico: f.nombre_publico,
+      creadoEn: new Date(f.creado_en),
+      ultimaFotoEn: f.ultima_foto_en === null ? null : new Date(f.ultima_foto_en),
+      avisado: f.avisado,
+      avisosEmitidos: Number(f.avisos_emitidos),
+    }));
+  }
+
+  async obrasVisibles(): Promise<readonly ObraVisibleParaEvento[]> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'obras',
+      consulta({ select: 'id,cui,municipalidad_id', estado: 'in.(activa,terminada)' }),
+    );
+    if (!r.ok) throw new ErrorDatos('las obras visibles', codigoError(r.cuerpo));
+    return filas<{ id: string; cui: string; municipalidad_id: string }>(r.cuerpo).map((f) => ({
+      obraId: f.id,
+      municipalidadId: f.municipalidad_id,
+      cui: f.cui,
+    }));
+  }
+
+  async emitir(evento: EventoProgramado): Promise<string | null> {
+    const r = await this.#cliente.pedir('POST', 'rpc/emitir_evento_programado', consulta({}), {
+      p_municipalidad_id: evento.municipalidadId,
+      p_tipo: evento.tipo,
+      p_clave: evento.clave,
+      p_cuerpo: evento.cuerpo,
+      p_obra_id: evento.obraId,
+      p_punto_id: evento.puntoId,
+      p_n_aviso: evento.nAviso ?? null,
+    });
+    if (!r.ok) throw new ErrorDatos('emitir_evento_programado', codigoError(r.cuerpo));
+    return typeof r.cuerpo === 'string' ? r.cuerpo : null;
+  }
+
+  async limpiarContadores(antes: Date): Promise<number> {
+    const r = await this.#cliente.pedir('POST', 'rpc/limpiar_contadores_api', consulta({}), {
+      p_antes: antes.toISOString(),
+    });
+    if (!r.ok) throw new ErrorDatos('limpiar_contadores_api', codigoError(r.cuerpo));
+    return Number(r.cuerpo);
   }
 }

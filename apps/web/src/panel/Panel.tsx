@@ -14,6 +14,7 @@ import { Entrar } from './Entrar.js';
 import { Fotos } from './Fotos.js';
 import { Funcionarios } from './Funcionarios.js';
 import { Claves } from './integracion/Claves.js';
+import { Envios } from './integracion/Envios.js';
 import { Obra } from './Obra.js';
 import { ConfiguracionPreguntas } from './ConfiguracionPreguntas.js';
 import { Preguntas } from './Preguntas.js';
@@ -216,6 +217,11 @@ export function Panel({ ruta }: { readonly ruta: string }) {
       return <Claves />;
     }
 
+    if (ruta === '/panel/integracion/envios' || ruta === '/panel/integracion/envios/') {
+      if (!veIntegracion) return <p>{t('panel.noDisponible')}</p>;
+      return <Envios />;
+    }
+
     if (ruta === '/panel/configuracion/preguntas' || ruta === '/panel/configuracion/preguntas/') {
       if (!puedeGestionarCanales(actual.rol)) return <p>{t('panel.noDisponible')}</p>;
       return <ConfiguracionPreguntas rol={actual.rol} />;
@@ -254,6 +260,9 @@ export function Panel({ ruta }: { readonly ruta: string }) {
           {veFuncionarios && <Enlace href="/panel/funcionarios">{t('panel.funcionarios')}</Enlace>}
           {veIntegracion && (
             <Enlace href="/panel/integracion/claves">{t('panel.integracion.claves.enlace')}</Enlace>
+          )}
+          {veIntegracion && (
+            <Enlace href="/panel/integracion/envios">{t('panel.integracion.envios.enlace')}</Enlace>
           )}
           {sesion && puedeGestionarCanales(sesion.rol) && (
             <Enlace href="/panel/configuracion/preguntas">{t('panel.casos.config.enlace')}</Enlace>
