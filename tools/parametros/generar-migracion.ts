@@ -4,16 +4,17 @@
  *   `parametro_vigente` ya existe y no se vuelve a crear: una versión nueva pisaría la actual);
  * - la prueba pgTAP que verifica que la base tiene los mismos valores que el catálogo.
  *
- * Uso: `pnpm parametros:generar`. Una migración aplicada no se edita: cuando el catálogo cambie,
+ * Uso: `pnpm parametros:generar` (con `--check` no escribe: sale con error si los archivos del disco
+ * difieren de los generados). Una migración aplicada no se edita: cuando el catálogo cambie,
  * se crea una migración nueva (`aws amplifygen3 local migration create`) y se cambia
  * `ARCHIVOS.migracion` por ella; su `insert ... on conflict` deja la tabla igual al catálogo.
  */
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Parametro } from '../../packages/domain/src/configuracion/catalogo.js';
 
 export const ARCHIVOS = {
-  migracion: 'migrations/20261219004000_parametros_casos.sql',
+  migracion: 'migrations/20261219005000_parametros_publica.sql',
   prueba: 'tests/db/parametros_defecto.test.sql',
 } as const;
 
@@ -120,10 +121,33 @@ rollback;
 `;
 }
 
+/** Archivos del disco que difieren de los generados desde `catalogo` (o que no existen). */
+export function archivosDesactualizados(catalogo: readonly Parametro[], raiz: URL): string[] {
+  const esperado: Record<string, string> = {
+    [ARCHIVOS.migracion]: sqlMigracion(catalogo),
+    [ARCHIVOS.prueba]: sqlPrueba(catalogo),
+  };
+  return Object.entries(esperado)
+    .filter(([ruta, sql]) => {
+      const url = new URL(ruta, raiz);
+      return !existsSync(url) || readFileSync(url, 'utf8') !== sql;
+    })
+    .map(([ruta]) => ruta);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { catalogo } = await import('../../packages/domain/src/configuracion/catalogo.js');
   const raiz = new URL('../../', import.meta.url);
-  writeFileSync(new URL(ARCHIVOS.migracion, raiz), sqlMigracion(catalogo));
-  writeFileSync(new URL(ARCHIVOS.prueba, raiz), sqlPrueba(catalogo));
-  console.log(`Generados ${ARCHIVOS.migracion} y ${ARCHIVOS.prueba}`);
+  if (process.argv.includes('--check')) {
+    const distintos = archivosDesactualizados(catalogo, raiz);
+    if (distintos.length > 0) {
+      console.error(`Desactualizados (ejecuta pnpm parametros:generar): ${distintos.join(', ')}`);
+      process.exit(1);
+    }
+    console.log('Migración y prueba al día con el catálogo.');
+  } else {
+    writeFileSync(new URL(ARCHIVOS.migracion, raiz), sqlMigracion(catalogo));
+    writeFileSync(new URL(ARCHIVOS.prueba, raiz), sqlPrueba(catalogo));
+    console.log(`Generados ${ARCHIVOS.migracion} y ${ARCHIVOS.prueba}`);
+  }
 }

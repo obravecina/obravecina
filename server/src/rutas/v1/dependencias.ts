@@ -10,6 +10,9 @@ import type {
   RepositorioHuellas,
   RepositorioOpiniones,
   RepositorioPreguntasFrecuentes,
+  RepositorioPaginaPublica,
+  RepositorioReducidas,
+  ReductorImagenes,
   RepositorioPropuestas,
   RepositorioPuntos,
   RepositorioResultados,
@@ -37,4 +40,10 @@ export interface DependenciasV1 {
   readonly casos?: RepositorioCasos;
   /** Preguntas frecuentes (006). Sin él, esas rutas no existen. */
   readonly preguntasFrecuentes?: RepositorioPreguntasFrecuentes;
+  /** Instantánea de la página pública (007 D-94). Sin ella y `reducidas`, esas rutas no existen. */
+  readonly paginaPublica?: RepositorioPaginaPublica;
+  /** Versiones livianas de las fotos aprobadas (007 D-96). */
+  readonly reducidas?: RepositorioReducidas;
+  /** Reducción de imágenes a WebP (007 D-96). */
+  readonly reductor?: ReductorImagenes;
 }

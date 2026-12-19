@@ -31,6 +31,9 @@ import {
   type RepositorioCasos,
   type RepositorioCasosPanel,
   type RepositorioPreguntasFrecuentes,
+  type RepositorioPaginaPublica,
+  type RepositorioReducidas,
+  type ReductorImagenes,
   type RepositorioPropuestasPanel,
   type RepositorioResultados,
   type RepositorioTemas,
@@ -69,6 +72,13 @@ export interface OpcionesPanel {
   readonly casos?: RepositorioCasosPanel;
   /** Preguntas frecuentes (006). Sin él, esas rutas no existen. */
   readonly preguntasFrecuentes?: RepositorioPreguntasFrecuentes;
+  /**
+   * Página pública (007 D-94, D-96): al aprobar o retirar una foto, o cambiar lo que se publica,
+   * se regenera la instantánea. Sin ellos el panel sigue igual.
+   */
+  readonly paginaPublica?: RepositorioPaginaPublica;
+  readonly reducidas?: RepositorioReducidas;
+  readonly reductor?: ReductorImagenes;
   /** Gasto de IA del mes de los borradores (006 D-79). Sin él no hay borrador. */
   readonly consumoIa?: Pick<RepositorioCasos, 'consumoIaMes' | 'sumarConsumoIa'>;
   /**

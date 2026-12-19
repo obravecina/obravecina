@@ -161,6 +161,26 @@ describe('crearContenedor (D-05)', () => {
     expect(local.repositorioPreguntasFrecuentes?.()).toBeDefined();
   });
 
+  it('007 T020: crea la instantánea pública, las versiones livianas y el reductor, en AWS y en local', () => {
+    const aws = crearContenedor({ OBRAVECINA_NUBE: 'aws', ...VARIABLES_AWS });
+    expect(aws.repositorioPaginaPublica?.()).toBeDefined();
+    expect(aws.repositorioReducidas?.()).toBeDefined();
+    expect(aws.reductorImagenes?.()).toBeDefined();
+    const local = crearContenedor({
+      OBRAVECINA_NUBE: 'local',
+      OBRAVECINA_POSTGREST_URL: 'http://localhost:3009',
+      PGRST_JWT_SECRET: 'secreto-de-prueba-solo-local-0123456789',
+      OBRAVECINA_S3_ENDPOINT: 'http://localhost:8333',
+      OBRAVECINA_S3_BUCKET: 'fotos-de-prueba',
+      OBRAVECINA_S3_ACCESS_KEY: 'clave-de-prueba',
+      OBRAVECINA_S3_SECRET_KEY: 'secreto-de-prueba',
+    });
+    expect(local.repositorioPaginaPublica?.()).toBeDefined();
+    expect(local.repositorioReducidas?.()).toBeDefined();
+    expect(local.reductorImagenes?.()).toBeDefined();
+    expect(local.repositorioPaginaPublica?.()).toBe(local.repositorioPaginaPublica?.());
+  });
+
   it('con OBRAVECINA_IA=vertex y sus variables, crea el proveedor de Vertex', () => {
     const contenedor = crearContenedor({
       OBRAVECINA_NUBE: 'aws',

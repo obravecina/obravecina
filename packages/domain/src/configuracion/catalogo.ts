@@ -198,6 +198,14 @@ export const catalogo: readonly Parametro[] = [
   entero('caso.retencion_dias', 'dias', 90, 30, 180, 'municipalidad', 'solo_bajar'),
   entero('caso.respuesta_objetivo_dias', 'dias', 3, 1, 10, 'municipalidad'),
   entero('ia.tope_mensual_usd', 'usd', 10, 0, 100, 'municipalidad'),
+  // 007, página pública y time-lapse (research.md D-96, D-98, D-108). Las de "solo código" fijan
+  // el tamaño de las versiones livianas de las fotos; ninguna lleva sentido de privacidad.
+  entero('publica.actualizacion_max_min', 'minutos', 5, 1, 15, 'instalacion'),
+  entero('publica.racha_min_semanas', 'semanas', 2, 2, 12, 'municipalidad'),
+  entero('publica.reducida_ancho_px', 'pixeles', 480, 480, 480, 'solo_codigo'),
+  entero('publica.ampliada_ancho_px', 'pixeles', 1280, 1280, 1280, 'solo_codigo'),
+  entero('publica.webp_calidad', 'cantidad', 70, 70, 70, 'solo_codigo'),
+  entero('publica.reducidas_por_corrida', 'cantidad', 200, 50, 500, 'instalacion'),
   // Municipalidad de demostración (principio II; 004 FR-026). Solo código: sigue el cron de 6 h.
   entero('demo.reinicio_horas', 'horas', 6, 6, 6, 'solo_codigo'),
   // Tareas programadas (ADR 0009). Solo código: el horario del workflow sigue al intervalo, y el

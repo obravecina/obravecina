@@ -75,6 +75,14 @@ import type {
 } from '@obravecina/ports';
 import { createHmac } from 'node:crypto';
 import type {
+  EntradaInstantanea,
+  FilaInstantanea,
+  InstantaneaPublica,
+  RepositorioPaginaPublica,
+  RepositorioReducidas,
+  VersionReducida,
+} from '@obravecina/ports';
+import type {
   AmbitoClave,
   Captura,
   EstadoCaptura,
@@ -1486,6 +1494,27 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
       },
       'return=representation',
       actor.funcionarioId,
+    );
+    return filas(cuerpo).length === 1;
+  }
+  async retirarCaptura(
+    _actor: ActorPanel,
+    capturaId: string,
+    datos: { readonly motivo: string; readonly municipalidadId: string },
+  ): Promise<boolean> {
+    // Como service_role: la política de la moderación solo deja actualizar capturas `revisada`.
+    const propia = await this.#pedir('GET', 'v_panel_capturas_aprobadas', {
+      id: 'eq.' + capturaId,
+      municipalidad_id: 'eq.' + datos.municipalidadId,
+      select: 'id',
+    });
+    if (filas(propia).length !== 1) return false;
+    const cuerpo = await this.#pedir(
+      'PATCH',
+      'capturas',
+      { id: 'eq.' + capturaId, estado: 'eq.aprobada', select: 'id' },
+      { estado: 'retirada', nota_interna: datos.motivo },
+      'return=representation',
     );
     return filas(cuerpo).length === 1;
   }
@@ -3750,5 +3779,336 @@ export class RepositorioPreguntasFrecuentesPostgrest implements RepositorioPregu
     );
     if (!r.ok) throw new ErrorDatos('el retiro de la pregunta frecuente', codigoError(r.cuerpo));
     return filas(r.cuerpo).length === 1;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Página pública y versiones livianas (007; research.md D-93 a D-96)
+
+interface FilaInstantaneaPg {
+  datos: InstantaneaPublica;
+  version: number | string;
+  generada_en: string;
+  sucia: boolean;
+  sucia_desde: string | null;
+}
+
+const SIN_CIFRAS = {
+  base: 0,
+  pocasOpiniones: true,
+  promedio: null,
+  distribucion: null,
+  temasTop: null,
+} as const;
+
+/** `in.(a,b,c)` de PostgREST para una lista de ids ya validados. */
+function enLista(ids: readonly string[]): string {
+  return `in.(${ids.join(',')})`;
+}
+
+/**
+ * La instantánea de la página pública. Habla como `service_role`: la ruta pública solo usa
+ * `leer`; el resto lo usan la regeneración y las tareas programadas (D-93, D-94).
+ */
+export class RepositorioPaginaPublicaPostgrest implements RepositorioPaginaPublica {
+  readonly #cliente: ClientePostgrest;
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async #leer<T>(tabla: string, filtros: Record<string, string>, operacion: string): Promise<T[]> {
+    const r = await this.#cliente.pedir('GET', tabla, consulta(filtros));
+    if (!r.ok) throw new ErrorDatos(operacion, codigoError(r.cuerpo));
+    return filas<T>(r.cuerpo);
+  }
+
+  async leer(cui: string): Promise<FilaInstantanea | undefined> {
+    const [f] = await this.#leer<FilaInstantaneaPg & { obras: { estado: string } | null }>(
+      'instantaneas_publicas',
+      {
+        cui: `eq.${cui}`,
+        select: 'datos,version,generada_en,sucia,sucia_desde,obras!inner(estado)',
+        'obras.estado': 'in.(activa,terminada)',
+        limit: '1',
+      },
+      'la instantánea pública',
+    );
+    if (!f) return undefined;
+    return {
+      datos: f.datos,
+      version: Number(f.version),
+      generadaEn: new Date(f.generada_en),
+      sucia: f.sucia,
+      suciaDesde: f.sucia_desde ? new Date(f.sucia_desde) : null,
+    };
+  }
+
+  async entradaInstantanea(obraId: string): Promise<EntradaInstantanea | undefined> {
+    if (!UUID.test(obraId)) return undefined;
+    const [obra] = await this.#leer<{
+      id: string;
+      cui: string;
+      nombre: string;
+      estado: 'activa' | 'terminada' | 'inactiva';
+      municipalidad_id: string;
+    }>('obras', { id: `eq.${obraId}`, select: 'id,cui,nombre,estado,municipalidad_id' }, 'la obra');
+    if (!obra || obra.estado === 'inactiva') return undefined;
+    const [muni] = await this.#leer<{ nombre: string }>(
+      'municipalidades',
+      { id: `eq.${obra.municipalidad_id}`, select: 'nombre' },
+      'la municipalidad',
+    );
+    const [ficha] = await this.#leer<FilaFichaObra>(
+      'fichas_obra',
+      { obra_id: `eq.${obraId}`, select: COLUMNAS_FICHA_OBRA },
+      'la ficha de la obra',
+    );
+    const puntos = await this.#leer<{
+      id: string;
+      codigo: string;
+      nombre_publico: string;
+      estado: 'activo' | 'inactivo';
+    }>(
+      'puntos_foto',
+      { obra_id: `eq.${obraId}`, select: 'id,codigo,nombre_publico,estado', order: 'codigo.asc' },
+      'los puntos',
+    );
+    const fotos: { puntoId: string; clave: string; capturadaEn: Date }[] = [];
+    if (puntos.length > 0) {
+      const capturas = await this.#leer<{ id: string; punto_id: string; capturada_en: string }>(
+        'capturas',
+        {
+          punto_id: enLista(puntos.map((p) => p.id)),
+          estado: 'eq.aprobada',
+          select: 'id,punto_id,capturada_en',
+        },
+        'las fotos aprobadas',
+      );
+      if (capturas.length > 0) {
+        const versiones = await this.#leer<{ captura_id: string; clave: string }>(
+          'versiones_reducidas',
+          { captura_id: enLista(capturas.map((c) => c.id)), select: 'captura_id,clave' },
+          'las versiones livianas',
+        );
+        const clavePorCaptura = new Map(versiones.map((v) => [v.captura_id, v.clave]));
+        for (const c of capturas) {
+          const clave = clavePorCaptura.get(c.id);
+          if (clave) {
+            fotos.push({ puntoId: c.punto_id, clave, capturadaEn: new Date(c.capturada_en) });
+          }
+        }
+      }
+    }
+    // Resultados, temas, respuestas y preguntas frecuentes se suman en T051.
+    return {
+      obra: {
+        cui: obra.cui,
+        nombre: obra.nombre,
+        estado: obra.estado,
+        municipalidad: muni?.nombre ?? '',
+      },
+      ficha: ficha ? aFichaObra(ficha) : null,
+      resultados: { obra: SIN_CIFRAS, puntos: {} },
+      temas: [],
+      puntos: puntos.map((p) => ({
+        id: p.id,
+        codigo: p.codigo,
+        nombre: p.nombre_publico,
+        estado: p.estado,
+      })),
+      fotos,
+      respuestas: [],
+      preguntasFrecuentes: [],
+    };
+  }
+
+  async guardar(
+    obraId: string,
+    cui: string,
+    datos: InstantaneaPublica,
+    versionAnterior: number | null,
+  ): Promise<boolean> {
+    if (versionAnterior === null) {
+      const r = await this.#cliente.pedir(
+        'POST',
+        'instantaneas_publicas',
+        consulta({}),
+        {
+          obra_id: obraId,
+          cui,
+          esquema: 1,
+          version: 1,
+          datos,
+          generada_en: datos.generadaEn,
+          sucia: false,
+          sucia_desde: null,
+        },
+        'return=representation',
+      );
+      if (r.ok) return true;
+      if (codigoError(r.cuerpo) === UNICIDAD) return false;
+      throw new ErrorDatos('la instantánea pública', codigoError(r.cuerpo));
+    }
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'instantaneas_publicas',
+      consulta({ obra_id: `eq.${obraId}`, version: `eq.${versionAnterior}`, select: 'obra_id' }),
+      {
+        version: versionAnterior + 1,
+        datos,
+        generada_en: datos.generadaEn,
+        sucia: false,
+        sucia_desde: null,
+      },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('la instantánea pública', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
+  }
+
+  async marcarSucia(obraId: string, ahora: Date): Promise<void> {
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'instantaneas_publicas',
+      consulta({ obra_id: `eq.${obraId}`, sucia: 'eq.false' }),
+      { sucia: true, sucia_desde: ahora.toISOString() },
+    );
+    if (!r.ok) throw new ErrorDatos('la marca de instantánea sucia', codigoError(r.cuerpo));
+  }
+
+  async porRegenerar(ahora: Date, maxEdadHoras: number): Promise<readonly string[]> {
+    const limite = new Date(ahora.getTime() - maxEdadHoras * 3_600_000).toISOString();
+    const f = await this.#leer<{ obra_id: string }>(
+      'instantaneas_publicas',
+      {
+        select: 'obra_id,obras!inner(estado)',
+        'obras.estado': 'in.(activa,terminada)',
+        or: `(sucia.eq.true,generada_en.lt.${limite})`,
+      },
+      'las instantáneas por regenerar',
+    );
+    return f.map((x) => x.obra_id);
+  }
+
+  async obraDeCaptura(capturaId: string): Promise<string | undefined> {
+    if (!UUID.test(capturaId)) return undefined;
+    const [f] = await this.#leer<{ puntos_foto: { obra_id: string } | null }>(
+      'capturas',
+      { id: `eq.${capturaId}`, select: 'puntos_foto(obra_id)' },
+      'la obra de la captura',
+    );
+    return f?.puntos_foto?.obra_id;
+  }
+
+  async obraDePunto(puntoId: string): Promise<string | undefined> {
+    if (!UUID.test(puntoId)) return undefined;
+    const [f] = await this.#leer<{ obra_id: string }>(
+      'puntos_foto',
+      { id: `eq.${puntoId}`, select: 'obra_id' },
+      'la obra del punto',
+    );
+    return f?.obra_id;
+  }
+}
+
+/** Versiones livianas de las fotos aprobadas (D-95, D-96). Solo `service_role`. */
+export class RepositorioReducidasPostgrest implements RepositorioReducidas {
+  readonly #cliente: ClientePostgrest;
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async #leer<T>(tabla: string, filtros: Record<string, string>, operacion: string): Promise<T[]> {
+    const r = await this.#cliente.pedir('GET', tabla, consulta(filtros));
+    if (!r.ok) throw new ErrorDatos(operacion, codigoError(r.cuerpo));
+    return filas<T>(r.cuerpo);
+  }
+
+  async guardar(capturaId: string, clave: string, anchos: readonly number[]): Promise<void> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'versiones_reducidas',
+      consulta({}),
+      { captura_id: capturaId, clave, anchos },
+      'return=minimal',
+    );
+    if (!r.ok) throw new ErrorDatos('la versión liviana', codigoError(r.cuerpo));
+  }
+
+  async porClave(clave: string): Promise<{ readonly capturaId: string } | undefined> {
+    const [f] = await this.#leer<{ captura_id: string }>(
+      'versiones_reducidas',
+      { clave: `eq.${clave}`, select: 'captura_id', limit: '1' },
+      'la versión liviana por clave',
+    );
+    return f && { capturaId: f.captura_id };
+  }
+
+  async deCaptura(capturaId: string): Promise<VersionReducida | undefined> {
+    const [f] = await this.#leer<{ clave: string; anchos: number[] }>(
+      'versiones_reducidas',
+      { captura_id: `eq.${capturaId}`, select: 'clave,anchos' },
+      'la versión liviana de la captura',
+    );
+    return f && { clave: f.clave, anchos: f.anchos };
+  }
+
+  async borrar(capturaId: string): Promise<void> {
+    const r = await this.#cliente.pedir(
+      'DELETE',
+      'versiones_reducidas',
+      consulta({ captura_id: `eq.${capturaId}` }),
+    );
+    if (!r.ok) throw new ErrorDatos('el borrado de la versión liviana', codigoError(r.cuerpo));
+  }
+
+  async aprobadasSinReducida(
+    limite: number,
+  ): Promise<readonly { readonly capturaId: string; readonly objeto: string }[]> {
+    const f = await this.#leer<{ id: string; objeto: string }>(
+      'capturas',
+      {
+        estado: 'eq.aprobada',
+        select: 'id,objeto,versiones_reducidas(captura_id)',
+        versiones_reducidas: 'is.null',
+        order: 'capturada_en.asc',
+        limit: String(limite),
+      },
+      'las fotos sin versión liviana',
+    );
+    return f.map((x) => ({ capturaId: x.id, objeto: x.objeto }));
+  }
+
+  async clavesDeDemostracion(): Promise<readonly VersionReducida[]> {
+    const municipalidades = await this.#leer<{ id: string }>(
+      'municipalidades',
+      { es_demostracion: 'eq.true', select: 'id' },
+      'la municipalidad de demostración',
+    );
+    if (municipalidades.length === 0) return [];
+    const obras = await this.#leer<{ id: string }>(
+      'obras',
+      { municipalidad_id: enLista(municipalidades.map((m) => m.id)), select: 'id' },
+      'las obras de demostración',
+    );
+    if (obras.length === 0) return [];
+    const puntos = await this.#leer<{ id: string }>(
+      'puntos_foto',
+      { obra_id: enLista(obras.map((o) => o.id)), select: 'id' },
+      'los puntos de demostración',
+    );
+    if (puntos.length === 0) return [];
+    const capturas = await this.#leer<{ id: string }>(
+      'capturas',
+      { punto_id: enLista(puntos.map((p) => p.id)), select: 'id' },
+      'las capturas de demostración',
+    );
+    if (capturas.length === 0) return [];
+    const f = await this.#leer<{ clave: string; anchos: number[] }>(
+      'versiones_reducidas',
+      { captura_id: enLista(capturas.map((c) => c.id)), select: 'clave,anchos' },
+      'las versiones livianas de demostración',
+    );
+    return f.map((x) => ({ clave: x.clave, anchos: x.anchos }));
   }
 }

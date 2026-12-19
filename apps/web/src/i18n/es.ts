@@ -956,6 +956,15 @@ export const es = {
       respuesta_objetivo_dias:
         'Días en que se espera responder un caso antes de marcarlo como vencido.',
     },
+    publica: {
+      actualizacion_max_min:
+        'Minutos como máximo que tarda la página pública en mostrar un cambio.',
+      racha_min_semanas: 'Semanas seguidas con foto para mostrar la racha del barrio.',
+      reducida_ancho_px: 'Ancho en píxeles de la foto liviana del time-lapse. Fijo en el código.',
+      ampliada_ancho_px: 'Ancho en píxeles de la foto ampliada del time-lapse. Fijo en el código.',
+      webp_calidad: 'Calidad de compresión WebP de las fotos livianas. Fija en el código.',
+      reducidas_por_corrida: 'Fotos livianas que se generan por corrida de las tareas programadas.',
+    },
     obra: {
       puntos_max_activos: 'Máximo de puntos de foto activos en la obra.',
     },

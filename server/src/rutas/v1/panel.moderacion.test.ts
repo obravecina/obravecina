@@ -167,6 +167,7 @@ function preparar(opts?: {
       capturasMap.set(id, { ...cap, estado: 'aprobada', objeto });
       return true;
     },
+    retirarCaptura: async () => false,
     rechazarCaptura: async (actor, id) => {
       actoresUsados.push(actor);
       ordenEventos.push('db:rechazar');

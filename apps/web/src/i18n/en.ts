@@ -948,6 +948,14 @@ export const en: Catalogo = {
       respuesta_objetivo_dias:
         'Days in which a case is expected to be answered before it is overdue.',
     },
+    publica: {
+      actualizacion_max_min: 'Maximum minutes the public page takes to show a change.',
+      racha_min_semanas: 'Consecutive weeks with a photo needed to show the neighborhood streak.',
+      reducida_ancho_px: 'Width in pixels of the light time-lapse photo. Fixed in code.',
+      ampliada_ancho_px: 'Width in pixels of the enlarged time-lapse photo. Fixed in code.',
+      webp_calidad: 'WebP compression quality of the light photos. Fixed in code.',
+      reducidas_por_corrida: 'Light photos generated per run of the scheduled tasks.',
+    },
     obra: {
       puntos_max_activos: 'Maximum active photo points in the work.',
     },

@@ -2,9 +2,9 @@
 -- No editar a mano (principio XIII; 001/research.md D-17).
 
 begin;
-select plan(57);
+select plan(63);
 
-select is((select count(*)::int from public.parametros_defecto), 52,
+select is((select count(*)::int from public.parametros_defecto), 58,
   'parametros_defecto tiene exactamente las claves del catálogo');
 select is(public.parametro_vigente('no.existe'), null::jsonb, 'una clave desconocida no tiene valor');
 
@@ -60,6 +60,12 @@ select is(public.parametro_vigente('propuesta.duplicado_distancia_m'), '15'::jso
 select is(public.parametro_vigente('propuesta.duplicado_rumbo_grados'), '30'::jsonb, 'propuesta.duplicado_rumbo_grados: defecto del catálogo');
 select is(public.parametro_vigente('propuesta.motivo_max_caracteres'), '200'::jsonb, 'propuesta.motivo_max_caracteres: defecto del catálogo');
 select is(public.parametro_vigente('propuesta.por_telefono_obra_semana'), '1'::jsonb, 'propuesta.por_telefono_obra_semana: defecto del catálogo');
+select is(public.parametro_vigente('publica.actualizacion_max_min'), '5'::jsonb, 'publica.actualizacion_max_min: defecto del catálogo');
+select is(public.parametro_vigente('publica.ampliada_ancho_px'), '1280'::jsonb, 'publica.ampliada_ancho_px: defecto del catálogo');
+select is(public.parametro_vigente('publica.racha_min_semanas'), '2'::jsonb, 'publica.racha_min_semanas: defecto del catálogo');
+select is(public.parametro_vigente('publica.reducida_ancho_px'), '480'::jsonb, 'publica.reducida_ancho_px: defecto del catálogo');
+select is(public.parametro_vigente('publica.reducidas_por_corrida'), '200'::jsonb, 'publica.reducidas_por_corrida: defecto del catálogo');
+select is(public.parametro_vigente('publica.webp_calidad'), '70'::jsonb, 'publica.webp_calidad: defecto del catálogo');
 
 set local role anon;
 select is(public.parametro_vigente('auditoria.conservacion_anios'), '5'::jsonb,

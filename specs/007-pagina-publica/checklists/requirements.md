@@ -49,3 +49,7 @@ Claves nuevas de la 007 ([research.md](../research.md) D-108). Esta especificaci
 | `publica.ampliada_ancho_px` | 1280 px | 1280 | Solo código | | 007 FR-018 |
 | `publica.webp_calidad` | 70 | 70 | Solo código | | 007 FR-018 |
 | `publica.reducidas_por_corrida` | 200 | 50–500 | I | | 007 FR-018 |
+
+Confirmado contra `packages/domain/src/configuracion/catalogo.ts` y la tabla `INVENTARIO_007` de
+`tests/parametros/inventario.test.ts` (T001, T003, T005): las cinco claves coinciden en defecto,
+rango y nivel.

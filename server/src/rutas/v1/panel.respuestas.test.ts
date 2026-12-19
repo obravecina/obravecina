@@ -132,6 +132,7 @@ function preparar() {
     capturaParaModerar: async () => null,
     aprobarCaptura: async () => false,
     rechazarCaptura: async () => false,
+    retirarCaptura: async () => false,
     comentariosPendientes: async () => [],
     comentarioParaModerar: async () => null,
     decidirComentario: async () => false,

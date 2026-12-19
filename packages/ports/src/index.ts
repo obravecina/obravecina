@@ -5,6 +5,10 @@
  * los límites llegan como argumentos, leídos del catálogo de parámetros.
  */
 
+import type { EntradaInstantanea, InstantaneaPublica } from '../../domain/src/pagina-publica.js';
+
+export type { EntradaInstantanea, InstantaneaPublica };
+
 // ---------------------------------------------------------------------------------------------
 // Puntos y capturas (001/data-model.md)
 
@@ -885,6 +889,16 @@ export interface RepositorioPanel {
     capturaId: string,
     datos: { readonly objeto: string; readonly moderadaEn: Date },
   ): Promise<boolean>;
+  /**
+   * Retira una foto aprobada (`aprobada → retirada`; 007 D-104). El motivo queda en `nota_interna`.
+   * `false` si la captura no está aprobada, no existe o es de otra municipalidad. Escribe como
+   * `service_role`: la política de la moderación solo deja actualizar capturas `revisada`.
+   */
+  retirarCaptura(
+    actor: ActorPanel,
+    capturaId: string,
+    datos: { readonly motivo: string; readonly municipalidadId: string },
+  ): Promise<boolean>;
   rechazarCaptura(
     actor: ActorPanel,
     capturaId: string,
@@ -1602,4 +1616,67 @@ export interface RepositorioPreguntasFrecuentes {
     estado: 'propuesta' | 'aprobada',
   ): Promise<PreguntaFrecuentePanel | null>;
   retirar(actor: ActorPanel, municipalidadId: string, id: string): Promise<boolean>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Página pública y time-lapse (007; research.md D-93 a D-96, data-model.md «Puertos nuevos»)
+
+/** Fila de `instantaneas_publicas` tal como la lee la ruta pública. */
+export interface FilaInstantanea {
+  readonly datos: InstantaneaPublica;
+  /** Sube en cada regeneración: es el `ETag` y el control de carrera. */
+  readonly version: number;
+  readonly generadaEn: Date;
+  readonly sucia: boolean;
+  readonly suciaDesde: Date | null;
+}
+
+export interface RepositorioPaginaPublica {
+  /** Lo único que lee la ruta pública. `undefined` si no hay fila o la obra no es visible. */
+  leer(cui: string): Promise<FilaInstantanea | undefined>;
+  /**
+   * Lo que alimenta una regeneración: solo columnas que `EntradaInstantanea` admite (nunca
+   * comentarios, casos ni propuestas). `undefined` si la obra es `inactiva` o no existe.
+   */
+  entradaInstantanea(obraId: string): Promise<EntradaInstantanea | undefined>;
+  /**
+   * Guarda la instantánea y la deja limpia. Con `versionAnterior` solo actualiza si la versión
+   * sigue siendo esa (`false` = otra instancia ganó); con `null` solo inserta (`false` si ya hay).
+   */
+  guardar(
+    obraId: string,
+    cui: string,
+    datos: InstantaneaPublica,
+    versionAnterior: number | null,
+  ): Promise<boolean>;
+  /** Marca la instantánea como sucia desde `ahora` (si ya lo estaba, conserva la fecha). */
+  marcarSucia(obraId: string, ahora: Date): Promise<void>;
+  /** Obras con instantánea sucia o más vieja que `maxEdadHoras` (D-94, camino 3). */
+  porRegenerar(ahora: Date, maxEdadHoras: number): Promise<readonly string[]>;
+  /** `undefined` si no existe. */
+  obraDeCaptura(capturaId: string): Promise<string | undefined>;
+  obraDePunto(puntoId: string): Promise<string | undefined>;
+}
+
+export interface VersionReducida {
+  readonly clave: string;
+  readonly anchos: readonly number[];
+}
+
+export interface RepositorioReducidas {
+  guardar(capturaId: string, clave: string, anchos: readonly number[]): Promise<void>;
+  porClave(clave: string): Promise<{ readonly capturaId: string } | undefined>;
+  deCaptura(capturaId: string): Promise<VersionReducida | undefined>;
+  borrar(capturaId: string): Promise<void>;
+  /** Fotos aprobadas sin versiones livianas, `objeto` es el de `aprobadas/`. */
+  aprobadasSinReducida(
+    limite: number,
+  ): Promise<readonly { readonly capturaId: string; readonly objeto: string }[]>;
+  /** Claves de las capturas de la demostración, para borrar sus objetos antes del reinicio. */
+  clavesDeDemostracion(): Promise<readonly VersionReducida[]>;
+}
+
+/** Reduce una imagen a WebP del ancho pedido, sin ningún metadato (principio I). */
+export interface ReductorImagenes {
+  reducir(bytes: Uint8Array, anchoPx: number, calidad: number): Promise<Uint8Array>;
 }
