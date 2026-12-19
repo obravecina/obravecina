@@ -26,12 +26,14 @@ import type {
   PerfilPanel,
   PropuestaPanel,
   Reloj,
+  RepositorioPaginaPublica,
   RepositorioPanel,
   RepositorioPropuestasPanel,
   SesionFuncionario,
 } from '@obravecina/ports';
 import type { VariablesPanel } from '../../middleware/segundo-factor.js';
 import { problema } from '../../problema.js';
+import { regenerarInstantanea } from '../../publica/regenerar.js';
 import { esUuid } from './validacion.js';
 
 /**
@@ -45,6 +47,8 @@ export interface OpcionesRutasPropuestasPanel {
   readonly propuestas: RepositorioPropuestasPanel;
   readonly almacen?: AlmacenFotos;
   readonly reloj: Reloj;
+  /** 007: si está, aprobar una propuesta o cambiar un punto regenera la instantánea (D-94). */
+  readonly paginaPublica?: RepositorioPaginaPublica;
 }
 
 const NO_PERMISO = (c: Context) => problema(c, 403, 'sin_permiso', 'Forbidden');
@@ -109,7 +113,10 @@ export function registrarRutasPropuestasPanel(
   app: Hono<VariablesPanel>,
   opciones: OpcionesRutasPropuestasPanel,
 ): void {
-  const { datos, propuestas, reloj } = opciones;
+  const { datos, propuestas, reloj, paginaPublica } = opciones;
+  const regenerar = async (obraId: string | undefined) => {
+    if (paginaPublica && obraId) await regenerarInstantanea({ paginaPublica, reloj }, obraId);
+  };
 
   const auditar = async (
     actor: PerfilPanel,
@@ -318,6 +325,7 @@ export function registrarRutasPropuestasPanel(
       return YA_DECIDIDA(c);
     }
     const capturaId = await enviarFotoAModeracion(actor, p, puntoId);
+    await regenerar(p.obraId);
     await auditar(perfil, ajustada ? 'propuesta.ajustada' : 'propuesta.aprobada', id, {
       detalle: {
         obraId: p.obraId,
@@ -436,6 +444,7 @@ export function registrarRutasPropuestasPanel(
     const r = await propuestas.cambiarEstadoPunto(actorActual(perfil, sesion), puntoId, estado);
     if (r === 'no_encontrado') return problema(c, 404, 'punto_no_encontrado', 'Not Found');
     if (r === 'obra_en_maximo') return problema(c, 409, 'obra_en_maximo', 'Conflict');
+    await regenerar(await paginaPublica?.obraDePunto(puntoId).catch(() => undefined));
     const ahora = reloj.ahora();
     await datos.auditar({
       municipalidad_id: perfil.municipalidadId,

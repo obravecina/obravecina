@@ -19,6 +19,8 @@ import {
   RepositorioCasosAmplify,
   RepositorioCasosPanelAmplify,
   RepositorioPreguntasFrecuentesAmplify,
+  RepositorioPaginaPublicaAmplify,
+  RepositorioReducidasAmplify,
   RepositorioPropuestasAmplify,
   RepositorioPropuestasPublicoAmplify,
   RepositorioTemasAmplify,
@@ -48,12 +50,15 @@ import {
   RepositorioCasosPanelPostgrest,
   RepositorioCasosPostgrest,
   RepositorioPreguntasFrecuentesPostgrest,
+  RepositorioPaginaPublicaPostgrest,
+  RepositorioReducidasPostgrest,
   RepositorioPropuestasPostgrest,
   RepositorioPropuestasPublicoPostgrest,
   RepositorioTemasPostgrest,
   crearOrigenPedidoLocal,
 } from '@obravecina/adapters-local';
 import { numeroVigente, parametro, valorVigente } from '@obravecina/domain';
+import { ReductorImagenesSharp } from './publica/reductor-sharp.js';
 import type {
   IdentidadFuncionarios,
   RepositorioPanel,
@@ -74,6 +79,9 @@ import type {
   RepositorioCasos,
   RepositorioCasosPanel,
   RepositorioPreguntasFrecuentes,
+  RepositorioPaginaPublica,
+  RepositorioReducidas,
+  ReductorImagenes,
   RepositorioPropuestas,
   RepositorioPropuestasPanel,
   RepositorioTemas,
@@ -242,6 +250,12 @@ export interface Contenedor {
   repositorioCasosPanel?(): RepositorioCasosPanel;
   /** Preguntas frecuentes (006). Opcional por la misma razón. */
   repositorioPreguntasFrecuentes?(): RepositorioPreguntasFrecuentes;
+  /** Instantánea de la página pública (007). Opcional por la misma razón. */
+  repositorioPaginaPublica?(): RepositorioPaginaPublica;
+  /** Versiones livianas de las fotos aprobadas (007). Opcional por la misma razón. */
+  repositorioReducidas?(): RepositorioReducidas;
+  /** Reducción de imágenes a WebP (007; sharp vive en el servidor). */
+  reductorImagenes?(): ReductorImagenes;
   origenPedido(): OrigenPedido;
   proveedorClaves(): ProveedorClaves;
   registroCron(): RegistroCron;
@@ -363,6 +377,17 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
         ? new RepositorioPreguntasFrecuentesPostgrest(postgrest())
         : new RepositorioPreguntasFrecuentesAmplify(backend()),
     ),
+    repositorioPaginaPublica: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioPaginaPublicaPostgrest(postgrest())
+        : new RepositorioPaginaPublicaAmplify(backend()),
+    ),
+    repositorioReducidas: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioReducidasPostgrest(postgrest())
+        : new RepositorioReducidasAmplify(backend()),
+    ),
+    reductorImagenes: unaVez(() => new ReductorImagenesSharp()),
     // Atado al alojamiento: solo OBRAVECINA_NUBE (D-05). GCP llega después.
     origenPedido: unaVez(() =>
       eleccion.nube === 'aws' ? crearOrigenPedidoAws() : crearOrigenPedidoLocal(),

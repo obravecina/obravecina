@@ -11,3 +11,6 @@ CLAUDE.md
 
 # amplify.jsonc: el CLI de Amplify Gen 3 rechaza las comas finales (ADR 0004).
 amplify.jsonc
+
+# Generado por tools/i18n/extraer-insertar.ts (se versiona para que typecheck no dependa del build).
+apps/web/src/insertar/textos.generados.ts

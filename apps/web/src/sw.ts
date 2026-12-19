@@ -30,8 +30,11 @@ clientsClaim();
 
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
+// `/insertar/*` es el marco para otras webs (007 US5): nunca recibe el `index.html` de la app.
 registerRoute(
-  new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/api\//] }),
+  new NavigationRoute(createHandlerBoundToURL('/index.html'), {
+    denylist: [/^\/api\//, /^\/insertar\//],
+  }),
 );
 
 // Solo la ficha GET /api/v1/puntos/{codigo}; la disponibilidad y las capturas nunca.

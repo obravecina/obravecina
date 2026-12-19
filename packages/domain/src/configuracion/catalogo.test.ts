@@ -93,6 +93,44 @@ describe('catálogo de parámetros (principio XIII)', () => {
     expect(numerico('ia.tope_mensual_usd').unidad).toBe('usd');
   });
 
+  it('FR-009, FR-010 y FR-018: las claves de la 007 tienen los rangos esperados', () => {
+    const esperado: Record<string, [number, number, number, string, string?]> = {
+      'publica.actualizacion_max_min': [5, 1, 15, 'instalacion'],
+      'publica.racha_min_semanas': [2, 2, 12, 'municipalidad'],
+      'publica.reducida_ancho_px': [480, 480, 480, 'solo_codigo'],
+      'publica.ampliada_ancho_px': [1280, 1280, 1280, 'solo_codigo'],
+      'publica.webp_calidad': [70, 70, 70, 'solo_codigo'],
+      'publica.reducidas_por_corrida': [200, 50, 500, 'instalacion'],
+    };
+    for (const [clave, [defecto, min, max, nivel, privacidad]] of Object.entries(esperado)) {
+      const p = numerico(clave);
+      expect([p.defecto, p.min, p.max, p.cambiaDesde, p.privacidad]).toEqual([
+        defecto,
+        min,
+        max,
+        nivel,
+        privacidad,
+      ]);
+    }
+    expect(numerico('publica.actualizacion_max_min').unidad).toBe('minutos');
+    expect(numerico('publica.racha_min_semanas').unidad).toBe('semanas');
+    expect(numerico('publica.reducida_ancho_px').unidad).toBe('pixeles');
+    expect(numerico('publica.webp_calidad').unidad).toBe('cantidad');
+  });
+
+  it('FR-018: las de solo código de la 007 no aceptan otro valor', () => {
+    for (const clave of [
+      'publica.reducida_ancho_px',
+      'publica.ampliada_ancho_px',
+      'publica.webp_calidad',
+    ]) {
+      const p = numerico(clave);
+      expect(validarValor(clave, p.defecto, 'obra')).toEqual({ ok: false, motivo: 'solo_codigo' });
+      expect(validarValor(clave, p.defecto + 1, 'instalacion').ok).toBe(false);
+      expect(valorVigente(clave, { instalacion: p.defecto + 1 })).toBe(p.defecto);
+    }
+  });
+
   it('rechaza un valor fuera de rango', () => {
     const p = numerico('captura.radio_validacion_m');
     expect(validarValor(p.clave, p.max + 1, 'obra').ok).toBe(false);

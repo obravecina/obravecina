@@ -177,3 +177,36 @@ describe('FR-025: inglés con aprobación de una persona', () => {
     expect((await t.enviar('mod', `/preguntas-frecuentes/${f.id}/retirar`)).status).toBe(404);
   });
 });
+
+describe('007 FR-010: la página pública se actualiza en la misma acción', () => {
+  it('FR-010: publicar, aprobar el inglés y retirar una pregunta frecuente suben la versión', async () => {
+    const t = prepararCasos();
+    t.llm.respuesta = TRADUCCION;
+    const version = async () => (await t.paginaPublica.leer('DEMO-0001'))?.version;
+    await responder(t, t.consulta.id);
+    const f = (await (await publicar(t, t.consulta.id)).json()) as Frecuente;
+    expect(await version()).toBe(1);
+
+    await t.enviar('mod', `/preguntas-frecuentes/${f.id}/traducir`);
+    expect(await version()).toBe(1);
+    await t.enviar('mod', `/preguntas-frecuentes/${f.id}/aprobar-ingles`);
+    expect(await version()).toBe(2);
+
+    const r = await t.enviar('mod', `/preguntas-frecuentes/${f.id}/retirar`);
+    expect(r.status).toBe(200);
+    expect(await version()).toBe(3);
+  });
+
+  it('FR-010: si la regeneración falla, la acción queda hecha y la fila queda sucia', async () => {
+    const t = prepararCasos();
+    await responder(t, t.consulta.id);
+    const f = (await (await publicar(t, t.consulta.id)).json()) as Frecuente;
+    t.paginaPublica.entradaInstantanea = async () => {
+      throw new Error('base caída');
+    };
+    const r = await t.enviar('mod', `/preguntas-frecuentes/${f.id}/retirar`);
+    expect(r.status).toBe(200);
+    expect(await t.casos.publicadas('1234567')).toEqual([]);
+    expect(await t.paginaPublica.leer('DEMO-0001')).toMatchObject({ version: 1, sucia: true });
+  });
+});

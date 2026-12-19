@@ -4,6 +4,7 @@ import {
   AlmacenFotosEnMemoria,
   IdentidadEnMemoria,
   RelojFijo,
+  RepositorioPaginaPublicaEnMemoria,
   RepositorioPropuestasEnMemoria,
   type PropuestaEnMemoria,
 } from '@obravecina/adapters-local';
@@ -137,7 +138,25 @@ function preparar(propuestas: readonly PropuestaEnMemoria[] = [propuesta(P1)]) {
     return decidir(actor, id, d);
   };
 
-  const app = crearApp({ panel: { identidad, reloj, datos, almacen, propuestas: repo } });
+  // 007 FR-010: la página pública de la obra; aprobar una propuesta o cambiar un punto la regenera.
+  const paginaPublica = new RepositorioPaginaPublicaEnMemoria();
+  paginaPublica.sembrarObra(OBRA_ID, 'DEMO-0001', 'activa', {
+    obra: { cui: 'DEMO-0001', nombre: 'Obra', estado: 'activa', municipalidad: 'Muni' },
+    ficha: null,
+    resultados: {
+      obra: { base: 0, pocasOpiniones: true, promedio: null, distribucion: null, temasTop: null },
+      puntos: {},
+    },
+    temas: [],
+    puntos: [],
+    fotos: [],
+    respuestas: [],
+    preguntasFrecuentes: [],
+  });
+  paginaPublica.sembrarPunto(PUNTO_ACTIVO, OBRA_ID);
+  const app = crearApp({
+    panel: { identidad, reloj, datos, almacen, propuestas: repo, paginaPublica },
+  });
   async function cookieDe(id: string) {
     const r = await app.request('/api/v1/panel/sesion', {
       method: 'POST',
@@ -157,6 +176,7 @@ function preparar(propuestas: readonly PropuestaEnMemoria[] = [propuesta(P1)]) {
   }
   return {
     repo,
+    paginaPublica,
     almacen,
     auditoria,
     eventos,
@@ -380,5 +400,35 @@ describe('T036 decisiones de propuestas de punto (005 US3)', () => {
     const cola = (await r.json()) as { propuestas: { id: string; atrasada: boolean }[] };
     expect(cola.propuestas.map((p) => p.id)).toEqual([P3, P2, P1]);
     expect(cola.propuestas.find((p) => p.id === P2)?.atrasada).toBe(true);
+  });
+});
+
+describe('007 FR-010: la página pública se actualiza en la misma acción', () => {
+  it('FR-010: aprobar una propuesta de punto y desactivar o reactivar un punto suben la versión', async () => {
+    const t = preparar();
+    const version = async () => (await t.paginaPublica.leer('DEMO-0001'))?.version;
+    await t.almacen.guardar(`revisadas/${P1}.webp`, new Uint8Array([1]), 'image/webp');
+    const r = await t.enviar('mod', `/propuestas/${P1}/aprobar`, {
+      nombrePublico: 'Esquina norte',
+    });
+    expect(r.status).toBe(200);
+    expect(await version()).toBe(1);
+
+    expect((await t.enviar('mod', `/puntos/${PUNTO_ACTIVO}/desactivar`)).status).toBe(204);
+    expect(await version()).toBe(2);
+    expect((await t.enviar('mod', `/puntos/${PUNTO_ACTIVO}/reactivar`)).status).toBe(204);
+    expect(await version()).toBe(3);
+  });
+
+  it('FR-010: si la regeneración falla, la acción queda hecha y la fila queda sucia', async () => {
+    const t = preparar();
+    await t.paginaPublica.guardar(OBRA_ID, 'DEMO-0001', {} as never, null);
+    t.paginaPublica.entradaInstantanea = async () => {
+      throw new Error('base caída');
+    };
+    const r = await t.enviar('mod', `/puntos/${PUNTO_ACTIVO}/desactivar`);
+    expect(r.status).toBe(204);
+    expect(t.repo.estadoDelPunto(PUNTO_ACTIVO)).toBe('inactivo');
+    expect(await t.paginaPublica.leer('DEMO-0001')).toMatchObject({ version: 1, sucia: true });
   });
 });

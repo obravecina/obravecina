@@ -31,6 +31,9 @@ import {
   type RepositorioCasos,
   type RepositorioCasosPanel,
   type RepositorioPreguntasFrecuentes,
+  type RepositorioPaginaPublica,
+  type RepositorioReducidas,
+  type ReductorImagenes,
   type RepositorioPropuestasPanel,
   type RepositorioResultados,
   type RepositorioTemas,
@@ -52,6 +55,8 @@ import { registrarRutasCasosPanel } from './panel.casos.js';
 import { registrarRutasFrecuentesPanel } from './panel.preguntas-frecuentes.js';
 import { registrarRutasPropuestasPanel } from './panel.propuestas.js';
 import { esUuid } from './validacion.js';
+import { regenerarInstantanea } from '../../publica/regenerar.js';
+import { borrarObjetosReducidos, reducirFoto } from '../../publica/reducir.js';
 
 const DIA_MS = 86_400_000;
 
@@ -69,6 +74,13 @@ export interface OpcionesPanel {
   readonly casos?: RepositorioCasosPanel;
   /** Preguntas frecuentes (006). Sin él, esas rutas no existen. */
   readonly preguntasFrecuentes?: RepositorioPreguntasFrecuentes;
+  /**
+   * Página pública (007 D-94, D-96): al aprobar o retirar una foto, o cambiar lo que se publica,
+   * se regenera la instantánea. Sin ellos el panel sigue igual.
+   */
+  readonly paginaPublica?: RepositorioPaginaPublica;
+  readonly reducidas?: RepositorioReducidas;
+  readonly reductor?: ReductorImagenes;
   /** Gasto de IA del mes de los borradores (006 D-79). Sin él no hay borrador. */
   readonly consumoIa?: Pick<RepositorioCasos, 'consumoIaMes' | 'sumarConsumoIa'>;
   /**
@@ -322,6 +334,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       datos,
       propuestas: opciones.propuestas,
       reloj,
+      ...(opciones.paginaPublica && { paginaPublica: opciones.paginaPublica }),
       ...(opciones.almacen && { almacen: opciones.almacen }),
     });
   if (opciones.casos)
@@ -338,6 +351,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       casos: opciones.casos,
       frecuentes: opciones.preguntasFrecuentes,
       reloj,
+      ...(opciones.paginaPublica && { paginaPublica: opciones.paginaPublica }),
       ...(opciones.consumoIa && { consumoIa: opciones.consumoIa }),
       ...(opciones.traductor && { traductor: opciones.traductor }),
     });
@@ -370,8 +384,14 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       resultado !== undefined &&
       puedePublicarResultado(resultado.base) &&
       !resultado.pocasOpiniones;
+    // 007: la obra tiene página pública solo si no está inactiva (D-105); de ahí sale el código de inserción.
+    const cuiPublico = await opciones.paginaPublica
+      ?.entradaInstantanea(obraId)
+      .then((entrada) => entrada?.obra.cui)
+      .catch(() => undefined);
     const vista: VistaObra = {
       obra: info.obra,
+      ...(cuiPublico && { cuiPublico }),
       base: resultado?.base ?? 0,
       pocasOpiniones: !visible,
       promedio: visible ? resultado.promedio : null,
@@ -527,7 +547,91 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       creada_en: ahora.toISOString(),
       anonimizar_en: anonimizarEn(ahora, actor),
     });
+    await publicarFoto(cap.obraId, capturaId, nuevoObjeto);
     return c.json({ id: capturaId, estado: 'aprobada', objeto: nuevoObjeto });
+  });
+
+  /**
+   * 007 D-94 camino 1: regenera la instantánea después de confirmar en la base. Nunca lanza: si
+   * falla, la instantánea queda `sucia` y la acción del funcionario no se deshace.
+   */
+  async function regenerarPagina(obraId: string): Promise<void> {
+    if (opciones.paginaPublica) {
+      await regenerarInstantanea({ paginaPublica: opciones.paginaPublica, reloj }, obraId);
+    }
+  }
+
+  /**
+   * 007 D-94, D-96: genera las dos versiones livianas y regenera la instantánea. Cualquier fallo
+   * deja la foto aprobada y la instantánea `sucia`: el cron la reintenta y no se deshace nada.
+   */
+  async function publicarFoto(obraId: string, capturaId: string, objeto: string): Promise<void> {
+    const { almacen, paginaPublica, reducidas, reductor } = opciones;
+    if (!almacen || !paginaPublica || !reducidas || !reductor) return;
+    try {
+      await reducirFoto({ almacen, reducidas, reductor }, capturaId, objeto);
+      await regenerarInstantanea({ paginaPublica, reloj }, obraId);
+    } catch {
+      await paginaPublica.marcarSucia(obraId, reloj.ahora()).catch(() => {});
+    }
+  }
+
+  app.post('/fotos/:capturaId/retirar', async (c) => {
+    const actor = c.get('perfil');
+    const sesion = c.get('sesion');
+    if (!puedeModerar(actor.rol)) return problema(c, 403, 'prohibido', 'Forbidden');
+    const capturaId = c.req.param('capturaId');
+    if (!esUuid(capturaId)) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (c.req.header('content-type')?.split(';')[0] !== 'application/json')
+      return problema(c, 400, 'pedido_invalido', 'Bad Request');
+    const cuerpo: unknown = await c.req.json().catch(() => null);
+    const motivo =
+      cuerpo && typeof cuerpo === 'object' ? (cuerpo as Record<string, unknown>)['motivo'] : null;
+    if (typeof motivo !== 'string' || motivo.trim().length === 0)
+      return problema(c, 400, 'motivo_invalido', 'Bad Request');
+
+    const cap = await datos.capturaParaModerar(actor.municipalidadId, capturaId);
+    if (!cap) return problema(c, 404, 'no_encontrado', 'Not Found');
+    if (cap.estado !== 'aprobada') return problema(c, 409, 'ya_moderado', 'Conflict');
+    const maxMotivo = numeroVigente('panel.nota_rechazo_max_caracteres', {
+      municipalidad: cap.notaRechazoMax,
+    });
+    if (motivo.length > maxMotivo) return problema(c, 400, 'motivo_muy_largo', 'Bad Request');
+
+    const ahora = reloj.ahora();
+    const ok = await datos.retirarCaptura(actorActual(actor, sesion), capturaId, {
+      motivo,
+      municipalidadId: actor.municipalidadId,
+    });
+    if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+
+    // Primero la fila: sin ella la imagen deja de servirse aunque el objeto siga (D-95). El objeto
+    // de `aprobadas/` se conserva para la auditoría (D-08).
+    const { almacen, paginaPublica, reducidas } = opciones;
+    if (reducidas) {
+      try {
+        const version = await reducidas.deCaptura(capturaId);
+        await reducidas.borrar(capturaId);
+        if (version && almacen) await borrarObjetosReducidos(almacen, version).catch(() => {});
+      } catch {
+        // La acción del funcionario ya está hecha; la instantánea se marca sucia abajo.
+        await paginaPublica?.marcarSucia(cap.obraId, ahora).catch(() => {});
+      }
+    }
+    await datos.auditar({
+      municipalidad_id: actor.municipalidadId,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: 'foto.retirada',
+      elemento_tipo: 'foto',
+      elemento_id: capturaId,
+      motivo,
+      detalle: { obraId: cap.obraId },
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora, actor),
+    });
+    if (paginaPublica) await regenerarInstantanea({ paginaPublica, reloj }, cap.obraId);
+    return c.json({ id: capturaId, estado: 'retirada' });
   });
 
   app.post('/fotos/:capturaId/rechazar', async (c) => {
@@ -1135,6 +1239,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       [r.estado],
     );
     if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+    if (r.estado === 'publicada') await regenerarPagina(r.obraId);
 
     // FR-013, D-53: editar una publicada guarda la versión anterior y no escribe otro evento.
     if (r.estado === 'publicada' && edicion.editada) {
@@ -1213,6 +1318,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       [r.estado],
     );
     if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+    if (r.estado === 'publicada') await regenerarPagina(r.obraId);
     const ahora = reloj.ahora();
     await datos.auditar({
       municipalidad_id: actor.municipalidadId,
@@ -1275,6 +1381,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       throw error;
     }
     if (!ok) return problema(c, 409, 'ya_publicada', 'Conflict');
+    await regenerarPagina(r.obraId);
     const registro = {
       municipalidad_id: actor.municipalidadId,
       persona_id: actor.id,
@@ -1317,6 +1424,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       retiradaEn: ahora,
     });
     if (!ok) return problema(c, 409, 'ya_moderado', 'Conflict');
+    await regenerarPagina(r.obraId);
     // Retirar no escribe otro `respuesta.publicada` (FR-036); solo queda en la auditoría.
     await datos.auditar({
       municipalidad_id: actor.municipalidadId,

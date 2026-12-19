@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server';
 import { conFallbackSpa, crearApp, leerIndiceSpa } from './app.js';
+import htmlInsertar from '../../apps/web/insertar.html';
 import { opcionesDeArranque } from './arranque.js';
 import { registradorConsola } from './middleware/sin-registro-de-cuerpo.js';
 import { instalarSinIpEnRegistros } from './middleware/sin-ip-en-registros.js';
@@ -16,6 +17,13 @@ const htmlSpa = leerIndiceSpa(import.meta.url);
 if (htmlSpa === undefined) {
   console.warn('Sin index.html de la SPA: solo se responde bajo /api.');
 }
-const app = htmlSpa === undefined ? api : conFallbackSpa(api, htmlSpa);
+const paginaPublica = opciones.v1?.paginaPublica;
+const app =
+  htmlSpa === undefined
+    ? api
+    : conFallbackSpa(api, htmlSpa, {
+        ...(paginaPublica && { paginaPublica }),
+        htmlInsertar,
+      });
 serve({ fetch: app.fetch, port: puerto, hostname: host });
 console.log(`API en http://${host}:${puerto}/api`);

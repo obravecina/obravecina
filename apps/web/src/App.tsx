@@ -1,6 +1,6 @@
 import { Panel } from './panel/Panel.js';
 import { numeroVigente } from '@obravecina/domain';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { anotarCaptura, enviarPendientes, type EntradaCola } from './cola/cola.js';
 import { enviarEntrada } from './cola/envio.js';
@@ -26,6 +26,11 @@ import { PreguntasFrecuentes } from './caso/PreguntasFrecuentes.js';
 import { guardarMiPropuesta } from './propuesta/mis-propuestas.js';
 import { Proponer } from './propuesta/Proponer.js';
 
+// 007: la página pública de la obra se carga aparte; no arrastra el mapa, ONNX ni el panel.
+const PaginaObra = lazy(() =>
+  import('./publica/PaginaObra.js').then((m) => ({ default: m.PaginaObra })),
+);
+
 const enviar = async (entrada: EntradaCola) =>
   enviarEntrada(entrada, await tokenDispositivo(), {
     anotarCaptura: (capturaId) => anotarCaptura(entrada.id, capturaId),
@@ -41,6 +46,14 @@ const enviar = async (entrada: EntradaCola) =>
 
 export function App() {
   const ruta = useRuta();
+  const publica = /^\/obras\/([^/]+)\/?$/.exec(ruta);
+  if (publica?.[1]) {
+    return (
+      <Suspense fallback={null}>
+        <PaginaObra cui={decodeURIComponent(publica[1])} />
+      </Suspense>
+    );
+  }
   return /^\/panel(?:\/|$)/.test(ruta) ? <Panel ruta={ruta} /> : <Vecinos ruta={ruta} />;
 }
 function Vecinos({ ruta }: { ruta: string }) {

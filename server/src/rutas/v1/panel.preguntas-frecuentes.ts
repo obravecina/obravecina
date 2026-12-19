@@ -16,12 +16,14 @@ import {
   type Reloj,
   type RepositorioCasos,
   type RepositorioCasosPanel,
+  type RepositorioPaginaPublica,
   type RepositorioPanel,
   type RepositorioPreguntasFrecuentes,
 } from '@obravecina/ports';
 import type { VariablesPanel } from '../../middleware/segundo-factor.js';
 import { problema } from '../../problema.js';
 import { actorActual, anonimizarEn } from './panel.casos.js';
+import { regenerarInstantanea } from '../../publica/regenerar.js';
 import { esUuid } from './validacion.js';
 
 /**
@@ -39,6 +41,8 @@ export interface OpcionesRutasFrecuentesPanel {
   readonly consumoIa?: Pick<RepositorioCasos, 'consumoIaMes' | 'sumarConsumoIa'>;
   readonly traductor?: { readonly llm: LlmProvider; readonly modelo: string };
   readonly reloj: Reloj;
+  /** 007: si está, cada cambio regenera la instantánea de la obra (D-94 camino 1). */
+  readonly paginaPublica?: RepositorioPaginaPublica;
 }
 
 const INSTRUCCIONES_TRADUCCION =
@@ -81,7 +85,10 @@ export function registrarRutasFrecuentesPanel(
   app: Hono<VariablesPanel>,
   o: OpcionesRutasFrecuentesPanel,
 ) {
-  const { datos, casos, frecuentes, reloj } = o;
+  const { datos, casos, frecuentes, reloj, paginaPublica } = o;
+  const regenerar = async (obraId: string) => {
+    if (paginaPublica) await regenerarInstantanea({ paginaPublica, reloj }, obraId);
+  };
 
   const auditar = async (
     perfil: PerfilPanel,
@@ -145,6 +152,7 @@ export function registrarRutasFrecuentesPanel(
     if (r === 'no_encontrado') return NO_ENCONTRADO(c);
     if (r === 'no_permitido') return problema(c, 409, 'frecuente_no_permitida', 'Conflict');
     // Dos entradas separadas: ninguna lleva el id de la otra ni el texto (FR-024, D-87).
+    await regenerar(r.obraId);
     await auditar(perfil, 'caso.publicado_frecuente', 'caso', k.id, { obraId: k.obraId });
     await auditar(perfil, 'pregunta_frecuente.publicada', 'pregunta_frecuente', r.id, {
       obraId: r.obraId,
@@ -246,6 +254,7 @@ export function registrarRutasFrecuentesPanel(
       'aprobada',
     );
     if (!g) return NO_ENCONTRADO(c);
+    await regenerar(f.obraId);
     await auditar(perfil, 'pregunta_frecuente.ingles_aprobado', 'pregunta_frecuente', f.id, {
       obraId: f.obraId,
     });
@@ -260,6 +269,7 @@ export function registrarRutasFrecuentesPanel(
     if (!(await frecuentes.retirar(actorActual(perfil, sesion), perfil.municipalidadId, f.id))) {
       return NO_ENCONTRADO(c);
     }
+    await regenerar(f.obraId);
     await auditar(perfil, 'pregunta_frecuente.retirada', 'pregunta_frecuente', f.id, {
       obraId: f.obraId,
     });

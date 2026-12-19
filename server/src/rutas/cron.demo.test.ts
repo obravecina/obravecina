@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { IdentidadEnMemoria, RegistroCronEnMemoria, RelojFijo } from '@obravecina/adapters-local';
+import {
+  AlmacenFotosEnMemoria,
+  IdentidadEnMemoria,
+  RegistroCronEnMemoria,
+  RelojFijo,
+  RepositorioReducidasEnMemoria,
+} from '@obravecina/adapters-local';
+import { objetoReducido } from '@obravecina/domain';
 import type {
   ActividadPanel,
   AuditoriaReinicio,
@@ -119,6 +126,7 @@ function crearEstado() {
     capturaParaModerar: async () => null,
     aprobarCaptura: async () => false,
     rechazarCaptura: async () => false,
+    retirarCaptura: async () => false,
     comentariosPendientes: async () => [],
     comentarioParaModerar: async () => null,
     decidirComentario: async () => false,
@@ -318,6 +326,37 @@ describe('demostración y reinicio periódico (T019)', () => {
     expect(await segunda.json()).toMatchObject({
       tareas: [{ tarea: 'reinicio_demostracion', estado: 'ya_hecha' }],
     });
+  });
+
+  it('007 D-107: antes de reiniciar borra los objetos reducidos de la demostración y no otros', async () => {
+    const almacen = new AlmacenFotosEnMemoria();
+    const reducidas = new RepositorioReducidasEnMemoria();
+    const claveDemo = 'D'.repeat(22);
+    const claveOtra = 'O'.repeat(22);
+    reducidas.sembrarAprobada('c-demo', 'aprobadas/c-demo.webp', true);
+    reducidas.sembrarAprobada('c-otra', 'aprobadas/c-otra.webp', false);
+    await reducidas.guardar('c-demo', claveDemo, [480, 1280]);
+    await reducidas.guardar('c-otra', claveOtra, [480, 1280]);
+    for (const clave of [claveDemo, claveOtra])
+      for (const ancho of [480, 1280])
+        await almacen.guardar(objetoReducido(clave, ancho), new Uint8Array([1]), 'image/webp');
+
+    const orden: string[] = [];
+    const datos = {
+      reiniciarDemostracion: async () => {
+        orden.push(
+          `reinicio con ${(await almacen.existe(objetoReducido(claveDemo, 480))) ? 'objetos' : 'sin objetos'}`,
+        );
+        return 0;
+      },
+    };
+    const tarea = tareaReinicioDemostracion(datos, { reducidas, almacen });
+    expect(tarea.nombre).toBe('reinicio_demostracion');
+    await tarea.correr(AHORA);
+    expect(orden).toEqual(['reinicio con sin objetos']);
+    expect(await almacen.existe(objetoReducido(claveDemo, 480))).toBe(false);
+    expect(await almacen.existe(objetoReducido(claveDemo, 1280))).toBe(false);
+    expect(await almacen.existe(objetoReducido(claveOtra, 480))).toBe(true);
   });
 
   it('FR-027: el panel no expone ruta para poner ni quitar la marca de demostración', async () => {

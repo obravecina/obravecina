@@ -3,6 +3,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crearRutasPanel, type OpcionesPanel } from './rutas/v1/panel.js';
 import { Hono } from 'hono';
+import { numeroVigente } from '@obravecina/domain';
+import type { RepositorioPaginaPublica } from '@obravecina/ports';
+import { conVistaPrevia } from './publica/og.js';
 import { secureHeaders } from 'hono/secure-headers';
 import { problema } from './problema.js';
 import { registrarPedidos, type Registrador } from './middleware/sin-registro-de-cuerpo.js';
@@ -19,6 +22,7 @@ import { crearRutaFicha, crearRutaPreguntasFrecuentes } from './rutas/v1/fichas.
 import { crearRutasResultadoObra, crearRutasResultadoPunto } from './rutas/v1/resultados.js';
 import { crearRutasTemas } from './rutas/v1/temas.js';
 import { crearRutasMapa, crearRutasPuntos } from './rutas/v1/puntos.js';
+import { conCabecerasPublicas, crearRutasPublica } from './rutas/v1/publica.js';
 
 /**
  * API de ObraVecina (001/research.md D-01 y D-02). Vive bajo /api: el adaptador de Node.js de
@@ -55,6 +59,8 @@ export function crearApp(opciones: OpcionesApp = {}) {
     );
   }
 
+  // Va antes de `secureHeaders` para que sus cabeceras finales (CORP cruzada) ganen en la página pública.
+  app.use('/v1/publica/*', conCabecerasPublicas);
   app.use(
     '*',
     secureHeaders({
@@ -90,6 +96,8 @@ export function crearApp(opciones: OpcionesApp = {}) {
     app.route('/v1/detectores', crearRutasDetectores(opciones.v1));
     app.route('/v1/municipalidades', crearRutasTemas(opciones.v1));
     app.route('/v1/opiniones', crearRutasOpiniones(opciones.v1));
+    if (opciones.v1.paginaPublica && opciones.v1.reducidas)
+      app.route('/v1/publica', crearRutasPublica(opciones.v1));
     if (opciones.v1.propuestas) {
       app.route('/v1/obras', crearRutasDisponibilidadPropuesta(opciones.v1));
       app.route('/v1/propuestas', crearRutasPropuestas(opciones.v1));
@@ -110,40 +118,115 @@ export function crearApp(opciones: OpcionesApp = {}) {
 }
 
 /**
+ * Lee el primer archivo que exista de la lista. Las rutas de cada archivo van escritas completas y
+ * sin plantillas: el trazador de dependencias de `adapter-nodejs` trata una ruta con partes
+ * variables como un patrón y recorre `static/assets/` del frontend, que no puede analizar.
+ */
+function primeroQueExista(candidatas: readonly string[]): string | undefined {
+  const ruta = candidatas.find((c) => existsSync(c));
+  return ruta === undefined ? undefined : readFileSync(ruta, 'utf8');
+}
+
+/**
  * Busca y lee el `index.html` compilado de la SPA. Prioriza `static/index.html` respecto a
  * `process.cwd()` (en Lambda, `.amplify/compute/default/static/index.html`), y recurre a rutas
  * relativas a `baseUrl` para ejecuciones locales o desde el monorepo.
  */
 export function leerIndiceSpa(baseUrl: string, cwd = process.cwd()): string | undefined {
-  const candidatas = [
+  return primeroQueExista([
     resolve(cwd, 'static/index.html'),
     fileURLToPath(new URL('../../../static/index.html', baseUrl)),
     fileURLToPath(new URL('../../apps/web/dist/index.html', baseUrl)),
     fileURLToPath(new URL('../../../../../static/index.html', baseUrl)),
-  ];
-  for (const ruta of candidatas) {
-    if (existsSync(ruta)) return readFileSync(ruta, 'utf8');
-  }
-  return undefined;
+  ]);
 }
 
 interface ServidorFetch {
   readonly fetch: (request: Request, env?: unknown) => Response | Promise<Response>;
 }
 
+export interface OpcionesFallbackSpa {
+  /** Con él, `GET /obras/{cui}` lleva `og:*` y `twitter:card` de la instantánea (FR-016). */
+  readonly paginaPublica?: RepositorioPaginaPublica;
+  /** Origen absoluto para `og:image`; sin él, el origen del pedido. */
+  readonly origenPublico?: string;
+  /** Contenido de `insertar.html` (va dentro del bundle): con él se sirve `/insertar/obras/{cui}` con las cabeceras del marco (D-103). */
+  readonly htmlInsertar?: string;
+}
+
+const HOST_VALIDO = /^[a-z0-9.-]+(:\d{1,5})?$/i;
+
+/**
+ * Origen público del pedido. Detrás de CloudFront el servidor ve `http` y su propio host, así que
+ * se respetan `X-Forwarded-Proto` y `X-Forwarded-Host` (el primer valor de cada lista) cuando son
+ * válidos; si no, el origen de la URL del pedido.
+ */
+export function origenDelPedido(pedido: Request): string {
+  const url = new URL(pedido.url);
+  const proto = pedido.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const host = pedido.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const esquema = proto === 'https' || proto === 'http' ? proto : url.protocol.replace(':', '');
+  return `${esquema}://${host && HOST_VALIDO.test(host) ? host : url.host}`;
+}
+
+/**
+ * Cabeceras del marco insertable (contracts/insertar.md). Sin `X-Frame-Options`, COOP, COEP ni
+ * cookies; solo archivos propios y `frame-ancestors *`. La caché sale de `publica.actualizacion_max_min`.
+ */
+function cabecerasMarco(): Record<string, string> {
+  return {
+    'Content-Security-Policy': [
+      "default-src 'none'",
+      "script-src 'self'",
+      "style-src 'self'",
+      "img-src 'self'",
+      "connect-src 'self'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      'frame-ancestors *',
+    ].join('; '),
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+    'Referrer-Policy': 'no-referrer',
+    'Cache-Control': `public, max-age=${numeroVigente('publica.actualizacion_max_min') * 60}`,
+  };
+}
+
 /**
  * Envuelve la API `/api` con un fallback GET/HEAD para rutas de la SPA (p. ej. `/panel/obras`).
  * Toda ruta bajo `/api` o `/health` (incluidas las inexistentes, 404 RFC 9457), los métodos
  * distintos de GET/HEAD y las rutas cuyo último segmento tiene extensión (archivos estáticos
- * faltantes) pasan a `api`.
+ * faltantes) pasan a `api`. `/insertar/obras/{cui}` sirve el marco insertable y `/obras/{cui}`
+ * agrega la vista previa en redes; sin instantánea, sirve el HTML de la SPA sin cambios.
  */
-export function conFallbackSpa(api: ServidorFetch, htmlSpa: string): Hono {
+export function conFallbackSpa(
+  api: ServidorFetch,
+  htmlSpa: string,
+  opciones: OpcionesFallbackSpa = {},
+): Hono {
   const servidor = new Hono();
   const delegar = (c: { req: { raw: Request }; env: unknown }) => api.fetch(c.req.raw, c.env);
   servidor.all('/api', delegar);
   servidor.all('/api/*', delegar);
   servidor.all('/health', delegar);
   servidor.all('/health/*', delegar);
+  const { htmlInsertar, paginaPublica } = opciones;
+  if (htmlInsertar !== undefined) {
+    servidor.get('/insertar/obras/:cui', (c) => c.html(htmlInsertar, 200, cabecerasMarco()));
+  }
+  if (paginaPublica) {
+    servidor.get('/obras/:cui', async (c) => {
+      const cabeceras = { 'Cache-Control': 'no-cache' };
+      try {
+        const fila = await paginaPublica.leer(c.req.param('cui'));
+        if (!fila) return c.html(htmlSpa, 200, cabeceras);
+        const origen = opciones.origenPublico ?? origenDelPedido(c.req.raw);
+        return c.html(conVistaPrevia(htmlSpa, fila.datos, origen), 200, cabeceras);
+      } catch {
+        // La vista previa es un extra: si el repositorio falla, la página sigue sirviéndose.
+        return c.html(htmlSpa, 200, cabeceras);
+      }
+    });
+  }
   servidor.get('*', (c) => {
     const ultimoSegmento = c.req.path.slice(c.req.path.lastIndexOf('/') + 1);
     if (ultimoSegmento.includes('.')) return api.fetch(c.req.raw, c.env);

@@ -1,4 +1,12 @@
 import type {
+  EntradaInstantanea,
+  FilaInstantanea,
+  InstantaneaPublica,
+  RepositorioPaginaPublica,
+  RepositorioReducidas,
+  VersionReducida,
+} from '@obravecina/ports';
+import type {
   ActorPanel as ActorCasos,
   BorradorCaso,
   CanalOficialCaso,
@@ -796,6 +804,8 @@ export class RepositorioOpinionesAmplify implements RepositorioOpiniones {
 }
 
 interface FilaResultado {
+  punto_id?: string;
+  obra_id?: string;
   base: number;
   pocas_opiniones: boolean;
   promedio: number | string | null;
@@ -1276,6 +1286,29 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
       .eq('estado', 'revisada')
       .select('id');
     if (error) throw new ErrorDatos('aprobación de captura', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+  async retirarCaptura(
+    _actor: ActorPanel,
+    capturaId: string,
+    datos: { readonly motivo: string; readonly municipalidadId: string },
+  ): Promise<boolean> {
+    // Como service_role: la política de la moderación solo deja actualizar capturas `revisada`.
+    const propia = await this.#cliente
+      .from('v_panel_capturas_aprobadas')
+      .select('id')
+      .eq('id', capturaId)
+      .eq('municipalidad_id', datos.municipalidadId)
+      .maybeSingle<{ id: string }>();
+    if (propia.error) throw new ErrorDatos('la foto por retirar', propia.error.code);
+    if (!propia.data) return false;
+    const { data, error } = await this.#cliente
+      .from('capturas')
+      .update({ estado: 'retirada', nota_interna: datos.motivo })
+      .eq('id', capturaId)
+      .eq('estado', 'aprobada')
+      .select('id');
+    if (error) throw new ErrorDatos('el retiro de la foto', error.code);
     return Array.isArray(data) && data.length === 1;
   }
   async rechazarCaptura(
@@ -3360,5 +3393,429 @@ export class RepositorioPreguntasFrecuentesAmplify implements RepositorioPregunt
       .select('id');
     if (error) throw new ErrorDatos('el retiro de la pregunta frecuente', error.code);
     return (data ?? []).length === 1;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Página pública y versiones livianas (007; research.md D-93 a D-96). Mismo SQL que el adaptador
+// local: el adaptador habla como `service_role` y la ruta pública solo usa `leer`.
+
+interface FilaInstantaneaAmplify {
+  datos: InstantaneaPublica;
+  version: number | string;
+  generada_en: string;
+  sucia: boolean;
+  sucia_desde: string | null;
+}
+
+type CifrasPublicas = EntradaInstantanea['resultados']['obra'];
+
+const SIN_CIFRAS_PUBLICA: CifrasPublicas = {
+  base: 0,
+  pocasOpiniones: true,
+  promedio: null,
+  distribucion: null,
+  temasTop: null,
+};
+
+/** De una fila de `v_resultado_*` a las cifras de la instantánea (sin `ventana`). */
+function aCifras(f: FilaResultado | undefined): CifrasPublicas {
+  if (!f) return SIN_CIFRAS_PUBLICA;
+  return {
+    base: f.base,
+    pocasOpiniones: f.pocas_opiniones,
+    promedio: f.pocas_opiniones ? null : numeroONulo(f.promedio),
+    distribucion: f.pocas_opiniones ? null : f.distribucion,
+    temasTop: f.pocas_opiniones ? null : temasTop(f.temas_top),
+  };
+}
+
+export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica {
+  readonly #cliente: ClienteServicio;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async leer(cui: string): Promise<FilaInstantanea | undefined> {
+    const { data, error } = await this.#cliente
+      .from('instantaneas_publicas')
+      .select('datos,version,generada_en,sucia,sucia_desde,obras!inner(estado)')
+      .eq('cui', cui)
+      .in('obras.estado', ['activa', 'terminada'])
+      .limit(1);
+    if (error) throw new ErrorDatos('la instantánea pública', error.code);
+    const f = ((data ?? []) as unknown as FilaInstantaneaAmplify[])[0];
+    if (!f) return undefined;
+    return {
+      datos: f.datos,
+      version: Number(f.version),
+      generadaEn: new Date(f.generada_en),
+      sucia: f.sucia,
+      suciaDesde: f.sucia_desde ? new Date(f.sucia_desde) : null,
+    };
+  }
+
+  async entradaInstantanea(obraId: string): Promise<EntradaInstantanea | undefined> {
+    if (!UUID.test(obraId)) return undefined;
+    const obra = await this.#cliente
+      .from('obras')
+      .select('id,cui,nombre,estado,municipalidad_id')
+      .eq('id', obraId)
+      .maybeSingle<{
+        id: string;
+        cui: string;
+        nombre: string;
+        estado: 'activa' | 'terminada' | 'inactiva';
+        municipalidad_id: string;
+      }>();
+    if (obra.error) throw new ErrorDatos('la obra', obra.error.code);
+    if (!obra.data || obra.data.estado === 'inactiva') return undefined;
+    const muni = await this.#cliente
+      .from('municipalidades')
+      .select('nombre')
+      .eq('id', obra.data.municipalidad_id)
+      .maybeSingle<{ nombre: string }>();
+    if (muni.error) throw new ErrorDatos('la municipalidad', muni.error.code);
+    const ficha = await this.#cliente
+      .from('fichas_obra')
+      .select(COLUMNAS_FICHA_OBRA)
+      .eq('obra_id', obraId)
+      .maybeSingle<FilaFichaObra>();
+    if (ficha.error) throw new ErrorDatos('la ficha de la obra', ficha.error.code);
+    const puntos = await this.#cliente
+      .from('puntos_foto')
+      .select('id,codigo,nombre_publico,estado')
+      .eq('obra_id', obraId)
+      .order('codigo', { ascending: true });
+    if (puntos.error) throw new ErrorDatos('los puntos', puntos.error.code);
+    const filasPuntos = (puntos.data ?? []) as unknown as {
+      id: string;
+      codigo: string;
+      nombre_publico: string;
+      estado: 'activo' | 'inactivo';
+    }[];
+    const fotos: { puntoId: string; clave: string; capturadaEn: Date }[] = [];
+    if (filasPuntos.length > 0) {
+      const capturas = await this.#cliente
+        .from('capturas')
+        .select('id,punto_id,capturada_en')
+        .in(
+          'punto_id',
+          filasPuntos.map((p) => p.id),
+        )
+        .eq('estado', 'aprobada');
+      if (capturas.error) throw new ErrorDatos('las fotos aprobadas', capturas.error.code);
+      const filasCapturas = (capturas.data ?? []) as unknown as {
+        id: string;
+        punto_id: string;
+        capturada_en: string;
+      }[];
+      if (filasCapturas.length > 0) {
+        const versiones = await this.#cliente
+          .from('versiones_reducidas')
+          .select('captura_id,clave')
+          .in(
+            'captura_id',
+            filasCapturas.map((c) => c.id),
+          );
+        if (versiones.error) throw new ErrorDatos('las versiones livianas', versiones.error.code);
+        const clavePorCaptura = new Map(
+          ((versiones.data ?? []) as unknown as { captura_id: string; clave: string }[]).map(
+            (v) => [v.captura_id, v.clave],
+          ),
+        );
+        for (const c of filasCapturas) {
+          const clave = clavePorCaptura.get(c.id);
+          if (clave) {
+            fotos.push({ puntoId: c.punto_id, clave, capturadaEn: new Date(c.capturada_en) });
+          }
+        }
+      }
+    }
+    // Cifras ya con la regla de 10 (las vistas la aplican; `armarInstantanea` la repite).
+    const resObra = await this.#cliente
+      .from('v_resultado_obra')
+      .select('obra_id,base,pocas_opiniones,promedio,distribucion,temas_top')
+      .eq('obra_id', obraId)
+      .maybeSingle<FilaResultado>();
+    if (resObra.error) throw new ErrorDatos('el resultado de la obra', resObra.error.code);
+    const resultadosPuntos: Record<string, CifrasPublicas> = {};
+    if (filasPuntos.length > 0) {
+      const resPuntos = await this.#cliente
+        .from('v_resultado_punto')
+        .select('punto_id,base,pocas_opiniones,promedio,distribucion,temas_top')
+        .in(
+          'punto_id',
+          filasPuntos.map((p) => p.id),
+        );
+      if (resPuntos.error) throw new ErrorDatos('el resultado de los puntos', resPuntos.error.code);
+      const porPunto = new Map(
+        ((resPuntos.data ?? []) as unknown as FilaResultado[]).map((f) => [f.punto_id, f]),
+      );
+      for (const p of filasPuntos) resultadosPuntos[p.codigo] = aCifras(porPunto.get(p.id));
+    }
+    const temas = await this.#cliente
+      .from('temas')
+      .select('id,texto_es,texto_en')
+      .eq('municipalidad_id', obra.data.municipalidad_id)
+      .eq('estado', 'activo')
+      .order('texto_es', { ascending: true });
+    if (temas.error) throw new ErrorDatos('los temas', temas.error.code);
+    const respuestas = await this.#cliente
+      .from('respuestas')
+      .select('id,publicada_en,texto_es,texto_en,texto_en_estado')
+      .eq('obra_id', obraId)
+      .eq('estado', 'publicada')
+      .order('publicada_en', { ascending: false });
+    if (respuestas.error) throw new ErrorDatos('las respuestas publicadas', respuestas.error.code);
+    const frecuentes = await this.#cliente
+      .from('preguntas_frecuentes')
+      .select('id,pregunta_es,respuesta_es,pregunta_en,respuesta_en,texto_en_estado')
+      .eq('obra_id', obraId)
+      .eq('estado', 'publicada')
+      .order('publicada_en', { ascending: false });
+    if (frecuentes.error) throw new ErrorDatos('las preguntas frecuentes', frecuentes.error.code);
+    return {
+      obra: {
+        cui: obra.data.cui,
+        nombre: obra.data.nombre,
+        estado: obra.data.estado,
+        municipalidad: muni.data?.nombre ?? '',
+      },
+      ficha: ficha.data ? aFichaObra(ficha.data) : null,
+      resultados: { obra: aCifras(resObra.data ?? undefined), puntos: resultadosPuntos },
+      temas: (
+        (temas.data ?? []) as unknown as { id: string; texto_es: string; texto_en: string }[]
+      ).map((t) => ({ id: t.id, es: t.texto_es, en: t.texto_en })),
+      puntos: filasPuntos.map((p) => ({
+        id: p.id,
+        codigo: p.codigo,
+        nombre: p.nombre_publico,
+        estado: p.estado,
+      })),
+      fotos,
+      respuestas: (
+        (respuestas.data ?? []) as unknown as {
+          id: string;
+          publicada_en: string;
+          texto_es: string;
+          texto_en: string | null;
+          texto_en_estado: string;
+        }[]
+      ).map((r) => ({
+        id: r.id,
+        publicadaEn: new Date(r.publicada_en),
+        textoEs: r.texto_es,
+        textoEn: r.texto_en_estado === 'aprobada' ? r.texto_en : null,
+        enAprobado: r.texto_en_estado === 'aprobada' && r.texto_en !== null,
+      })),
+      preguntasFrecuentes: (
+        (frecuentes.data ?? []) as unknown as {
+          id: string;
+          pregunta_es: string;
+          respuesta_es: string;
+          pregunta_en: string | null;
+          respuesta_en: string | null;
+          texto_en_estado: string;
+        }[]
+      ).map((q) => {
+        const en = q.texto_en_estado === 'aprobada' && q.pregunta_en && q.respuesta_en;
+        return {
+          id: q.id,
+          preguntaEs: q.pregunta_es,
+          respuestaEs: q.respuesta_es,
+          preguntaEn: en ? q.pregunta_en : null,
+          respuestaEn: en ? q.respuesta_en : null,
+        };
+      }),
+    };
+  }
+
+  async guardar(
+    obraId: string,
+    cui: string,
+    datos: InstantaneaPublica,
+    versionAnterior: number | null,
+  ): Promise<boolean> {
+    if (versionAnterior === null) {
+      const { error } = await this.#cliente.from('instantaneas_publicas').insert({
+        obra_id: obraId,
+        cui,
+        esquema: 1,
+        version: 1,
+        datos,
+        generada_en: datos.generadaEn,
+        sucia: false,
+        sucia_desde: null,
+      });
+      if (!error) return true;
+      if (error.code === UNICIDAD) return false;
+      throw new ErrorDatos('la instantánea pública', error.code);
+    }
+    const { data, error } = await this.#cliente
+      .from('instantaneas_publicas')
+      .update({
+        version: versionAnterior + 1,
+        datos,
+        generada_en: datos.generadaEn,
+        sucia: false,
+        sucia_desde: null,
+      })
+      .eq('obra_id', obraId)
+      .eq('version', versionAnterior)
+      .select('obra_id');
+    if (error) throw new ErrorDatos('la instantánea pública', error.code);
+    return Array.isArray(data) && data.length === 1;
+  }
+
+  async marcarSucia(obraId: string, ahora: Date): Promise<void> {
+    const { error } = await this.#cliente
+      .from('instantaneas_publicas')
+      .update({ sucia: true, sucia_desde: ahora.toISOString() })
+      .eq('obra_id', obraId)
+      .eq('sucia', false);
+    if (error) throw new ErrorDatos('la marca de instantánea sucia', error.code);
+  }
+
+  async porRegenerar(ahora: Date, maxEdadHoras: number): Promise<readonly string[]> {
+    const limite = new Date(ahora.getTime() - maxEdadHoras * 3_600_000).toISOString();
+    const { data, error } = await this.#cliente
+      .from('instantaneas_publicas')
+      .select('obra_id,obras!inner(estado)')
+      .in('obras.estado', ['activa', 'terminada'])
+      .or(`sucia.eq.true,generada_en.lt.${limite}`);
+    if (error) throw new ErrorDatos('las instantáneas por regenerar', error.code);
+    return ((data ?? []) as unknown as { obra_id: string }[]).map((x) => x.obra_id);
+  }
+
+  async obraDeCui(cui: string): Promise<string | undefined> {
+    const { data, error } = await this.#cliente
+      .from('obras')
+      .select('id')
+      .eq('cui', cui)
+      .in('estado', ['activa', 'terminada'])
+      .maybeSingle<{ id: string }>();
+    if (error) throw new ErrorDatos('la obra por CUI', error.code);
+    return data?.id;
+  }
+
+  async obraDeCaptura(capturaId: string): Promise<string | undefined> {
+    if (!UUID.test(capturaId)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('capturas')
+      .select('puntos_foto(obra_id)')
+      .eq('id', capturaId)
+      .maybeSingle();
+    if (error) throw new ErrorDatos('la obra de la captura', error.code);
+    const f = data as unknown as { puntos_foto: { obra_id: string } | null } | null;
+    return f?.puntos_foto?.obra_id;
+  }
+
+  async obraDePunto(puntoId: string): Promise<string | undefined> {
+    if (!UUID.test(puntoId)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('puntos_foto')
+      .select('obra_id')
+      .eq('id', puntoId)
+      .maybeSingle<{ obra_id: string }>();
+    if (error) throw new ErrorDatos('la obra del punto', error.code);
+    return data?.obra_id;
+  }
+}
+
+export class RepositorioReducidasAmplify implements RepositorioReducidas {
+  readonly #cliente: ClienteServicio;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async guardar(capturaId: string, clave: string, anchos: readonly number[]): Promise<void> {
+    const { error } = await this.#cliente
+      .from('versiones_reducidas')
+      .insert({ captura_id: capturaId, clave, anchos });
+    if (error) throw new ErrorDatos('la versión liviana', error.code);
+  }
+
+  async porClave(clave: string): Promise<{ readonly capturaId: string } | undefined> {
+    const { data, error } = await this.#cliente
+      .from('versiones_reducidas')
+      .select('captura_id')
+      .eq('clave', clave)
+      .maybeSingle<{ captura_id: string }>();
+    if (error) throw new ErrorDatos('la versión liviana por clave', error.code);
+    return data ? { capturaId: data.captura_id } : undefined;
+  }
+
+  async deCaptura(capturaId: string): Promise<VersionReducida | undefined> {
+    const { data, error } = await this.#cliente
+      .from('versiones_reducidas')
+      .select('clave,anchos')
+      .eq('captura_id', capturaId)
+      .maybeSingle<{ clave: string; anchos: number[] }>();
+    if (error) throw new ErrorDatos('la versión liviana de la captura', error.code);
+    return data ? { clave: data.clave, anchos: data.anchos } : undefined;
+  }
+
+  async borrar(capturaId: string): Promise<void> {
+    const { error } = await this.#cliente
+      .from('versiones_reducidas')
+      .delete()
+      .eq('captura_id', capturaId);
+    if (error) throw new ErrorDatos('el borrado de la versión liviana', error.code);
+  }
+
+  async aprobadasSinReducida(
+    limite: number,
+  ): Promise<readonly { readonly capturaId: string; readonly objeto: string }[]> {
+    const { data, error } = await this.#cliente
+      .from('capturas')
+      .select('id,objeto,versiones_reducidas(captura_id)')
+      .eq('estado', 'aprobada')
+      .is('versiones_reducidas', null)
+      .order('capturada_en', { ascending: true })
+      .limit(limite);
+    if (error) throw new ErrorDatos('las fotos sin versión liviana', error.code);
+    return ((data ?? []) as unknown as { id: string; objeto: string }[]).map((x) => ({
+      capturaId: x.id,
+      objeto: x.objeto,
+    }));
+  }
+
+  async clavesDeDemostracion(): Promise<readonly VersionReducida[]> {
+    const ids = async (
+      tabla: string,
+      columna: string,
+      valores: readonly string[],
+      operacion: string,
+    ): Promise<string[]> => {
+      if (valores.length === 0) return [];
+      const { data, error } = await this.#cliente
+        .from(tabla)
+        .select('id')
+        .in(columna, [...valores]);
+      if (error) throw new ErrorDatos(operacion, error.code);
+      return ((data ?? []) as unknown as { id: string }[]).map((x) => x.id);
+    };
+    const m = await this.#cliente.from('municipalidades').select('id').eq('es_demostracion', true);
+    if (m.error) throw new ErrorDatos('la municipalidad de demostración', m.error.code);
+    const municipalidades = ((m.data ?? []) as unknown as { id: string }[]).map((x) => x.id);
+    const obras = await ids(
+      'obras',
+      'municipalidad_id',
+      municipalidades,
+      'las obras de demostración',
+    );
+    const puntos = await ids('puntos_foto', 'obra_id', obras, 'los puntos de demostración');
+    const capturas = await ids('capturas', 'punto_id', puntos, 'las capturas de demostración');
+    if (capturas.length === 0) return [];
+    const { data, error } = await this.#cliente
+      .from('versiones_reducidas')
+      .select('clave,anchos')
+      .in('captura_id', capturas);
+    if (error) throw new ErrorDatos('las versiones livianas de demostración', error.code);
+    return ((data ?? []) as unknown as { clave: string; anchos: number[] }[]).map((x) => ({
+      clave: x.clave,
+      anchos: x.anchos,
+    }));
   }
 }

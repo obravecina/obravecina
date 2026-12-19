@@ -8,7 +8,7 @@ import {
   type RolPanel,
 } from '@obravecina/domain';
 import { Enlace } from '../componentes/Enlace.js';
-import type { FotoColaWeb } from './tipos.js';
+import type { CapturaAprobadaWeb, FotoColaWeb } from './tipos.js';
 
 interface ZonaExtra {
   readonly x: number;
@@ -334,6 +334,162 @@ function TarjetaFoto({
   );
 }
 
+const ERRORES_RETIRO = [
+  'prohibido',
+  'ya_moderado',
+  'motivo_vacio',
+  'motivo_muy_largo',
+  'conexion',
+] as const;
+
+type CodigoErrorRetiro = (typeof ERRORES_RETIRO)[number];
+
+/** 007 D-104: una foto ya publicada, con el retiro y su motivo obligatorio. */
+function FilaPublicada({
+  foto,
+  onRetirada,
+}: {
+  readonly foto: CapturaAprobadaWeb;
+  readonly onRetirada: (id: string, mensaje: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [abierto, setAbierto] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string>();
+  const max = numeroVigente('panel.nota_rechazo_max_caracteres');
+  const punto = foto.puntoNombre ?? foto.id;
+
+  async function retirar() {
+    if (ocupado) return;
+    setOcupado(true);
+    setError(undefined);
+    try {
+      const r = await fetch(`/api/v1/panel/fotos/${encodeURIComponent(foto.id)}/retirar`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ motivo: motivo.trim() }),
+      });
+      if (r.status === 409) {
+        onRetirada(foto.id, t('errores.panel.ya_moderado'));
+        return;
+      }
+      if (!r.ok) {
+        const data = (await r.json().catch(() => null)) as { codigo?: unknown } | null;
+        const codigo: CodigoErrorRetiro =
+          ERRORES_RETIRO.find((e) => e === data?.codigo) ?? 'conexion';
+        setError(t(`errores.panel.${codigo}`));
+        return;
+      }
+      onRetirada(foto.id, t('panel.fotos.retirar.hecho', { punto }));
+    } catch {
+      setError(t('errores.panel.conexion'));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <li className="panel-foto-tarjeta">
+      <div className="panel-foto-meta">
+        <h3>{t('panel.fotos.retirar.fotoDe', { punto })}</h3>
+        {!abierto ? (
+          <button type="button" className="secundario" onClick={() => setAbierto(true)}>
+            {t('panel.fotos.retirar.boton')}
+          </button>
+        ) : (
+          <form
+            className="panel-rechazo-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void retirar();
+            }}
+          >
+            <label>
+              {t('panel.fotos.retirar.motivo', { max })}
+              <textarea
+                value={motivo}
+                maxLength={max}
+                rows={2}
+                required
+                onChange={(e) => setMotivo(e.target.value)}
+              />
+            </label>
+            <div className="panel-acciones-fila">
+              <button type="submit" disabled={ocupado || motivo.trim().length === 0}>
+                {t('panel.fotos.retirar.confirmar')}
+              </button>
+              <button
+                type="button"
+                className="secundario"
+                disabled={ocupado}
+                onClick={() => setAbierto(false)}
+              >
+                {t('panel.fotos.retirar.cancelar')}
+              </button>
+            </div>
+          </form>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </div>
+    </li>
+  );
+}
+
+/** Fotos publicadas de la obra, solo para quien puede moderar (007 D-104). */
+function Publicadas({
+  obraId,
+  onAviso,
+}: {
+  readonly obraId: string;
+  readonly onAviso: (mensaje: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [lista, setLista] = useState<readonly CapturaAprobadaWeb[]>();
+
+  useEffect(() => {
+    const control = new AbortController();
+    void (async () => {
+      try {
+        const r = await fetch(
+          `/api/v1/panel/obras/${encodeURIComponent(obraId)}/respuestas/opciones`,
+          { signal: control.signal, cache: 'no-store' },
+        );
+        if (!r.ok) return;
+        const datos = (await r.json()) as { capturas?: readonly CapturaAprobadaWeb[] };
+        setLista(datos.capturas ?? []);
+      } catch {
+        // Sin la lista no hay retiro; la cola de moderación sigue funcionando.
+      }
+    })();
+    return () => control.abort();
+  }, [obraId]);
+
+  if (!lista) return null;
+  return (
+    <section className="panel-cola" aria-label={t('panel.fotos.retirar.titulo')}>
+      <h2>{t('panel.fotos.retirar.titulo')}</h2>
+      <p className="panel-demo-nota">{t('panel.fotos.retirar.ayuda')}</p>
+      {lista.length === 0 ? (
+        <p>{t('panel.fotos.retirar.vacia')}</p>
+      ) : (
+        <ul className="panel-cola-lista">
+          {lista.map((foto) => (
+            <FilaPublicada
+              key={foto.id}
+              foto={foto}
+              onRetirada={(id, mensaje) => {
+                setLista((prev) => prev?.filter((f) => f.id !== id));
+                onAviso(mensaje);
+              }}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** T032 (US4): cola de moderación de fotos (FR-007, FR-008, FR-010, SC-004). */
 export function Fotos({ obraId, rol }: { readonly obraId: string; readonly rol: RolPanel }) {
   const { t } = useTranslation();
@@ -399,6 +555,7 @@ export function Fotos({ obraId, rol }: { readonly obraId: string; readonly rol: 
           ))}
         </ul>
       )}
+      {puedeActuar && <Publicadas obraId={obraId} onAviso={setAviso} />}
     </section>
   );
 }

@@ -1,6 +1,10 @@
+import type { InstantaneaPublica } from '@obravecina/ports';
 import { describe, expect, it } from 'vitest';
 import {
   ErrorDatos,
+  RepositorioPanelAmplify,
+  RepositorioReducidasAmplify,
+  RepositorioPaginaPublicaAmplify,
   ProveedorClavesAmplify,
   RepositorioCapturasAmplify,
   RepositorioCasosAmplify,
@@ -599,5 +603,359 @@ describe('Casos (006) con la Data API', () => {
         'R',
       ),
     ).toBe('no_permitido');
+  });
+});
+
+describe('Página pública y versiones livianas (007 T016/T017; D-93 a D-96)', () => {
+  const OBRA = 'd0000000-0000-4000-8000-000000000011';
+  const PUNTO = 'd0000000-0000-4000-8000-000000000021';
+  const CAPTURA = 'd0000000-0000-4000-8000-0000000000c1';
+  const CLAVE = 'AAAAAAAAAAAAAAAAAAAAAA';
+  const tabla = (p: Pedido) => p.url.pathname.split('/').at(-1);
+  const datos = {
+    obra: { cui: 'DEMO-0001', nombre: 'Obra', estado: 'activa', municipalidad: 'Muni' },
+    ficha: null,
+    resultado: {
+      base: 0,
+      pocasOpiniones: true,
+      promedio: null,
+      distribucion: null,
+      temasTop: null,
+    },
+    temas: [],
+    puntos: [],
+    respuestas: [],
+    preguntasFrecuentes: [],
+    metas: [],
+    generadaEn: '2026-12-19T15:00:00.000Z',
+  } as unknown as InstantaneaPublica;
+
+  it('FR-009: leer pide solo instantaneas_publicas, solo obras visibles, y mapea la fila', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [
+        {
+          datos,
+          version: 3,
+          generada_en: '2026-12-19T15:00:00Z',
+          sucia: true,
+          sucia_desde: '2026-12-19T15:01:00Z',
+          obras: { estado: 'activa' },
+        },
+      ],
+    }));
+    const fila = await new RepositorioPaginaPublicaAmplify(opciones).leer('DEMO-0001');
+    expect(fila?.version).toBe(3);
+    expect(fila?.sucia).toBe(true);
+    expect(fila?.suciaDesde).toEqual(new Date('2026-12-19T15:01:00Z'));
+    expect(pedidos.map(tabla)).toEqual(['instantaneas_publicas']);
+    expect(decodeURIComponent(pedidos[0]?.url.search ?? '')).toContain('in.(activa,terminada)');
+  });
+
+  it('D-93: sin fila, leer devuelve undefined', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(await new RepositorioPaginaPublicaAmplify(opciones).leer('NO-EXISTE')).toBeUndefined();
+  });
+
+  it('FR-008: entradaInstantanea solo lee tablas y columnas permitidas', async () => {
+    const { opciones, pedidos } = transporteFalso((p) => {
+      switch (tabla(p)) {
+        case 'obras':
+          return {
+            estado: 200,
+            cuerpo: [
+              {
+                id: OBRA,
+                cui: 'DEMO-0001',
+                nombre: 'Obra',
+                estado: 'activa',
+                municipalidad_id: 'm1',
+              },
+            ],
+          };
+        case 'municipalidades':
+          return { estado: 200, cuerpo: [{ nombre: 'Municipalidad' }] };
+        case 'fichas_obra':
+          return { estado: 200, cuerpo: [] };
+        case 'puntos_foto':
+          return {
+            estado: 200,
+            cuerpo: [
+              { id: PUNTO, codigo: 'K7MPQ2RX', nombre_publico: 'Esquina', estado: 'activo' },
+            ],
+          };
+        case 'capturas':
+          return {
+            estado: 200,
+            cuerpo: [
+              { id: CAPTURA, punto_id: PUNTO, capturada_en: '2026-12-01T15:00:00Z' },
+              { id: 'otra', punto_id: PUNTO, capturada_en: '2026-12-02T15:00:00Z' },
+            ],
+          };
+        case 'versiones_reducidas':
+          return { estado: 200, cuerpo: [{ captura_id: CAPTURA, clave: CLAVE }] };
+        case 'v_resultado_obra':
+          return {
+            estado: 200,
+            cuerpo: [
+              {
+                obra_id: OBRA,
+                base: 25,
+                pocas_opiniones: false,
+                promedio: '4.20',
+                distribucion: [0, 1, 2, 10, 12],
+                temas_top: [{ temaId: 't1', cantidad: 9 }],
+              },
+            ],
+          };
+        case 'v_resultado_punto':
+          return {
+            estado: 200,
+            cuerpo: [
+              {
+                punto_id: PUNTO,
+                base: 4,
+                pocas_opiniones: true,
+                promedio: null,
+                distribucion: null,
+                temas_top: null,
+              },
+            ],
+          };
+        case 'temas':
+          return { estado: 200, cuerpo: [{ id: 't1', texto_es: 'Ruido', texto_en: 'Noise' }] };
+        case 'respuestas':
+          return {
+            estado: 200,
+            cuerpo: [
+              {
+                id: 'r1',
+                publicada_en: '2026-12-10T10:00:00Z',
+                texto_es: 'Hola',
+                texto_en: 'Hello',
+                texto_en_estado: 'aprobada',
+              },
+              {
+                id: 'r2',
+                publicada_en: '2026-12-05T10:00:00Z',
+                texto_es: 'Adiós',
+                texto_en: 'Bye',
+                texto_en_estado: 'propuesta',
+              },
+            ],
+          };
+        case 'preguntas_frecuentes':
+          return {
+            estado: 200,
+            cuerpo: [
+              {
+                id: 'q1',
+                pregunta_es: 'P',
+                respuesta_es: 'R',
+                pregunta_en: 'Q',
+                respuesta_en: 'A',
+                texto_en_estado: 'propuesta',
+              },
+            ],
+          };
+        default:
+          return { estado: 500, cuerpo: { code: 'XX000' } };
+      }
+    });
+    const e = await new RepositorioPaginaPublicaAmplify(opciones).entradaInstantanea(OBRA);
+    expect(e?.obra).toEqual({
+      cui: 'DEMO-0001',
+      nombre: 'Obra',
+      estado: 'activa',
+      municipalidad: 'Municipalidad',
+    });
+    expect(e?.puntos).toEqual([
+      { id: PUNTO, codigo: 'K7MPQ2RX', nombre: 'Esquina', estado: 'activo' },
+    ]);
+    // Solo la captura con versión liviana entra al time-lapse.
+    expect(e?.fotos).toEqual([
+      { puntoId: PUNTO, clave: CLAVE, capturadaEn: new Date('2026-12-01T15:00:00Z') },
+    ]);
+    // Resultados (con cifras de la vista), temas, respuestas y preguntas publicadas (T051).
+    expect(e?.resultados.obra).toEqual({
+      base: 25,
+      pocasOpiniones: false,
+      promedio: 4.2,
+      distribucion: [0, 1, 2, 10, 12],
+      temasTop: [{ temaId: 't1', cantidad: 9 }],
+    });
+    expect(e?.resultados.puntos['K7MPQ2RX']).toMatchObject({ base: 4, promedio: null });
+    expect(e?.temas).toEqual([{ id: 't1', es: 'Ruido', en: 'Noise' }]);
+    // El inglés solo entra si está aprobado.
+    expect(e?.respuestas.map((r) => [r.id, r.textoEn, r.enAprobado])).toEqual([
+      ['r1', 'Hello', true],
+      ['r2', null, false],
+    ]);
+    expect(e?.preguntasFrecuentes).toEqual([
+      { id: 'q1', preguntaEs: 'P', respuestaEs: 'R', preguntaEn: null, respuestaEn: null },
+    ]);
+    const deRespuestas = pedidos.filter((p) =>
+      ['respuestas', 'preguntas_frecuentes'].includes(tabla(p) ?? ''),
+    );
+    expect(deRespuestas).toHaveLength(2);
+    for (const p of deRespuestas) {
+      const consulta = decodeURIComponent(p.url.search);
+      expect(consulta).toContain('publicada');
+      for (const privada of ['creada_por', 'cita_', 'captura_id', 'publicada_por']) {
+        expect(consulta).not.toContain(privada);
+      }
+    }
+    const leidas = new Set(pedidos.map(tabla));
+    for (const privada of ['opiniones', 'comentarios', 'casos', 'propuestas', 'respuestas_caso']) {
+      expect(leidas.has(privada)).toBe(false);
+    }
+    const capturas = pedidos.find((p) => tabla(p) === 'capturas');
+    expect(decodeURIComponent(capturas?.url.search ?? '')).toContain('aprobada');
+  });
+
+  it('D-105: una obra inactiva no tiene entrada', async () => {
+    const { opciones } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ id: OBRA, cui: 'X', nombre: 'Obra', estado: 'inactiva', municipalidad_id: 'm1' }],
+    }));
+    expect(
+      await new RepositorioPaginaPublicaAmplify(opciones).entradaInstantanea(OBRA),
+    ).toBeUndefined();
+  });
+
+  it('D-94: guardar con versión anterior actualiza solo si la versión coincide (CAS)', async () => {
+    const ganado = transporteFalso(() => ({ estado: 200, cuerpo: [{ obra_id: OBRA }] }));
+    expect(
+      await new RepositorioPaginaPublicaAmplify(ganado.opciones).guardar(
+        OBRA,
+        'DEMO-0001',
+        datos,
+        4,
+      ),
+    ).toBe(true);
+    const p = ganado.pedidos[0];
+    expect(p?.metodo).toBe('PATCH');
+    expect(p?.url.search).toContain('version=eq.4');
+    expect((p?.cuerpo as { version: number }).version).toBe(5);
+    expect((p?.cuerpo as { sucia: boolean }).sucia).toBe(false);
+
+    const perdido = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(
+      await new RepositorioPaginaPublicaAmplify(perdido.opciones).guardar(
+        OBRA,
+        'DEMO-0001',
+        datos,
+        4,
+      ),
+    ).toBe(false);
+  });
+
+  it('D-94: guardar sin versión anterior inserta; si ya existe, devuelve false', async () => {
+    const nuevo = transporteFalso(() => ({ estado: 201, cuerpo: [{}] }));
+    expect(
+      await new RepositorioPaginaPublicaAmplify(nuevo.opciones).guardar(
+        OBRA,
+        'DEMO-0001',
+        datos,
+        null,
+      ),
+    ).toBe(true);
+    expect(nuevo.pedidos[0]?.metodo).toBe('POST');
+    expect((nuevo.pedidos[0]?.cuerpo as { version: number }).version).toBe(1);
+    const repetido = transporteFalso(() => ({ estado: 409, cuerpo: { code: '23505' } }));
+    expect(
+      await new RepositorioPaginaPublicaAmplify(repetido.opciones).guardar(
+        OBRA,
+        'DEMO-0001',
+        datos,
+        null,
+      ),
+    ).toBe(false);
+  });
+
+  it('D-94: marcarSucia solo toca las que no lo estaban', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 204 }));
+    await new RepositorioPaginaPublicaAmplify(opciones).marcarSucia(
+      OBRA,
+      new Date('2026-12-19T15:00:00Z'),
+    );
+    expect(pedidos[0]?.metodo).toBe('PATCH');
+    expect(pedidos[0]?.url.search).toContain('sucia=eq.false');
+    expect(pedidos[0]?.cuerpo).toEqual({ sucia: true, sucia_desde: '2026-12-19T15:00:00.000Z' });
+  });
+
+  it('D-94: un error de la base al guardar no filtra datos', async () => {
+    const { opciones } = transporteFalso(() => ({
+      estado: 500,
+      cuerpo: { code: 'XX000', message: 'dato secreto' },
+    }));
+    await expect(
+      new RepositorioPaginaPublicaAmplify(opciones).guardar(OBRA, 'DEMO-0001', datos, 1),
+    ).rejects.toBeInstanceOf(ErrorDatos);
+  });
+
+  it('D-96: RepositorioReducidas guarda, busca por clave y borra', async () => {
+    const guardar = transporteFalso(() => ({ estado: 201 }));
+    await new RepositorioReducidasAmplify(guardar.opciones).guardar(CAPTURA, CLAVE, [480, 1280]);
+    expect(guardar.pedidos[0]?.cuerpo).toEqual({
+      captura_id: CAPTURA,
+      clave: CLAVE,
+      anchos: [480, 1280],
+    });
+    const buscar = transporteFalso(() => ({ estado: 200, cuerpo: [{ captura_id: CAPTURA }] }));
+    expect(await new RepositorioReducidasAmplify(buscar.opciones).porClave(CLAVE)).toEqual({
+      capturaId: CAPTURA,
+    });
+    const vacio = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(await new RepositorioReducidasAmplify(vacio.opciones).porClave(CLAVE)).toBeUndefined();
+    const borrar = transporteFalso(() => ({ estado: 204 }));
+    await new RepositorioReducidasAmplify(borrar.opciones).borrar(CAPTURA);
+    expect(borrar.pedidos[0]?.metodo).toBe('DELETE');
+  });
+
+  it('D-96: aprobadasSinReducida pide solo aprobadas sin versión y respeta el límite', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ id: CAPTURA, objeto: 'aprobadas/a.webp' }],
+    }));
+    const r = await new RepositorioReducidasAmplify(opciones).aprobadasSinReducida(50);
+    expect(r).toEqual([{ capturaId: CAPTURA, objeto: 'aprobadas/a.webp' }]);
+    const q = decodeURIComponent(pedidos[0]?.url.search ?? '');
+    expect(q).toContain('aprobada');
+    expect(q).toContain('50');
+  });
+
+  it('D-104: retirarCaptura revisa la municipalidad y retira solo una foto aprobada', async () => {
+    const ajena = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(
+      await new RepositorioPanelAmplify(ajena.opciones).retirarCaptura(
+        { funcionarioId: 'f1' },
+        CAPTURA,
+        {
+          motivo: 'Aparece una persona',
+          municipalidadId: 'm1',
+        },
+      ),
+    ).toBe(false);
+    expect(ajena.pedidos.map(tabla)).toEqual(['v_panel_capturas_aprobadas']);
+
+    const propia = transporteFalso((p) =>
+      tabla(p) === 'capturas'
+        ? { estado: 200, cuerpo: [{ id: CAPTURA }] }
+        : { estado: 200, cuerpo: [{ id: CAPTURA }] },
+    );
+    expect(
+      await new RepositorioPanelAmplify(propia.opciones).retirarCaptura(
+        { funcionarioId: 'f1' },
+        CAPTURA,
+        {
+          motivo: 'Aparece una persona',
+          municipalidadId: 'm1',
+        },
+      ),
+    ).toBe(true);
+    const patch = propia.pedidos.find((p) => p.metodo === 'PATCH');
+    expect(patch?.url.search).toContain('estado=eq.aprobada');
+    expect(patch?.cuerpo).toEqual({ estado: 'retirada', nota_interna: 'Aparece una persona' });
   });
 });

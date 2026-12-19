@@ -270,4 +270,41 @@ describe('catálogos de mensajes (principio IX)', () => {
     );
     expect(en.caso.frecuentes.publicadaEnEspanol).toBe('Published in Spanish');
   });
+
+  it('007 T035: la página pública, el retiro de fotos y el código de inserción están en ES y EN', () => {
+    const obligatorias = [
+      'publica.cargando',
+      'publica.noEncontrada',
+      'publica.error',
+      'publica.terminada',
+      'publica.invitacion',
+      'publica.ficha.titulo',
+      'publica.ficha.datosAl',
+      'publica.ficha.noDisponible',
+      'publica.puntos.inactivo',
+      'publica.puntos.sinFotos',
+      'publica.reproductor.reproducir',
+      'publica.reproductor.pausar',
+      'publica.reproductor.anterior',
+      'publica.reproductor.siguiente',
+      'publica.reproductor.cuadroAlt',
+      'panel.fotos.retirar.boton',
+      'panel.fotos.retirar.motivo',
+      'panel.obra.insertar.codigo',
+      'panel.obra.insertar.titulo_marco',
+      'errores.panel.motivo_vacio',
+      'errores.panel.motivo_muy_largo',
+    ];
+    const enEs = new Set(claves(es));
+    const enEn = new Set(claves(en));
+    for (const clave of obligatorias) {
+      expect(enEs.has(clave), `es: ${clave}`).toBe(true);
+      expect(enEn.has(clave), `en: ${clave}`).toBe(true);
+    }
+    expect(es.publica.puntos.sinFotos).toBe('Todavía no hay fotos de este punto');
+    expect(es.publica.noEncontrada).toBe('No encontramos esta obra');
+    expect(es.publica.terminada).toBe('Obra terminada');
+    expect(es.publica.reproductor.cuadroAlt).toBe('{{punto}}, {{fecha}}');
+    expect(en.publica.reproductor.cuadroAlt).toBe('{{punto}}, {{fecha}}');
+  });
 });

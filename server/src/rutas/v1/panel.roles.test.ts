@@ -144,6 +144,7 @@ function preparar(opts?: { demo?: boolean }) {
     capturaParaModerar: async () => null,
     aprobarCaptura: async () => false,
     rechazarCaptura: async () => false,
+    retirarCaptura: async () => false,
     comentariosPendientes: async () => [],
     comentarioParaModerar: async (muni, id) => {
       const c = comentarios.get(id);

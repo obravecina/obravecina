@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { numeroVigente, puedeDecidirGrupo, type RolPanel } from '@obravecina/domain';
 import { Enlace } from '../componentes/Enlace.js';
+import { codigoInsercion } from './insertar.js';
 import type { VistaObraWeb } from './tipos.js';
 
 function formatearFecha(iso: string, idioma: string): string {
@@ -10,6 +11,47 @@ function formatearFecha(iso: string, idioma: string): string {
   return new Intl.DateTimeFormat(idioma.startsWith('es') ? 'es-PE' : 'en', {
     dateStyle: 'medium',
   }).format(fecha);
+}
+
+/** 007 T034: código de inserción listo para copiar, con el `title` en el idioma de la interfaz. */
+function Insertar({ cui }: { readonly cui: string }) {
+  const { t, i18n } = useTranslation();
+  const [copiado, setCopiado] = useState(false);
+  const lang = i18n.language.startsWith('es') ? 'es' : 'en';
+  const codigo = codigoInsercion({
+    origen: window.location.origin,
+    cui,
+    lang,
+    titulo: t('panel.obra.insertar.titulo_marco'),
+  });
+  return (
+    <section aria-label={t('panel.obra.insertar.titulo')}>
+      <h2>{t('panel.obra.insertar.titulo')}</h2>
+      <p>{t('panel.obra.insertar.ayuda')}</p>
+      <label>
+        {t('panel.obra.insertar.codigo')}
+        <textarea
+          readOnly
+          rows={4}
+          value={codigo}
+          onFocus={(e) => e.currentTarget.select()}
+          style={{ width: '100%' }}
+        />
+      </label>
+      <button
+        type="button"
+        onClick={() => {
+          void navigator.clipboard
+            ?.writeText(codigo)
+            .then(() => setCopiado(true))
+            .catch(() => setCopiado(false));
+        }}
+      >
+        {t('panel.obra.insertar.copiar')}
+      </button>
+      {copiado && <p role="status">{t('panel.obra.insertar.copiado')}</p>}
+    </section>
+  );
 }
 
 /** T025 (US3): vista de una obra en el panel municipal (FR-005, FR-006, FR-011, FR-037). */
@@ -254,6 +296,8 @@ export function Obra({ obraId, rol }: { readonly obraId: string; readonly rol: R
           <p>{t('panel.obra.sinTendencia')}</p>
         )}
       </section>
+
+      {vista.cuiPublico && <Insertar cui={vista.cuiPublico} />}
 
       <section aria-label={t('panel.obra.puntosSinFotos')}>
         <h2>{t('panel.obra.puntosSinFotos')}</h2>

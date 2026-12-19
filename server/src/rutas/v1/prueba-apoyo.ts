@@ -8,6 +8,7 @@ import {
   RepositorioGruposEnMemoria,
   RepositorioHuellasEnMemoria,
   RepositorioOpinionesEnMemoria,
+  RepositorioPaginaPublicaEnMemoria,
   RepositorioPropuestasPublicoEnMemoria,
   RepositorioPuntosEnMemoria,
   RepositorioResultadosEnMemoria,
@@ -163,9 +164,25 @@ export function montar(ahora: Date = AHORA) {
   const claves = new ProveedorClavesEnMemoria();
   const almacen = new AlmacenFotosEnMemoria();
   const entradas: EntradaRegistro[] = [];
+  // 007 D-94 camino 2: una opinión nueva marca sucia la instantánea de la obra.
+  const paginaPublica = new RepositorioPaginaPublicaEnMemoria();
+  paginaPublica.sembrarObra(PUNTO.obraId, 'DEMO-0001', 'activa', {
+    obra: { cui: 'DEMO-0001', nombre: 'Obra', estado: 'activa', municipalidad: 'Muni' },
+    ficha: null,
+    resultados: {
+      obra: { base: 0, pocasOpiniones: true, promedio: null, distribucion: null, temasTop: null },
+      puntos: {},
+    },
+    temas: [],
+    puntos: [],
+    fotos: [],
+    respuestas: [],
+    preguntasFrecuentes: [],
+  });
   const app = crearApp({
     registrador: (e) => entradas.push(e),
     v1: {
+      paginaPublica,
       puntos,
       capturas,
       claves,
@@ -206,6 +223,7 @@ export function montar(ahora: Date = AHORA) {
     origen,
     propuestas,
     casos,
+    paginaPublica,
     municipalidadId: MUNICIPALIDAD_ID,
     obraCui: OBRA_CUI,
   };

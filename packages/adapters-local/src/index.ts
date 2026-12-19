@@ -5,3 +5,4 @@ export * from './ia-fija.js';
 export * from './postgrest.js';
 export * from './origen.js';
 export * from './identidad.js';
+export * from './memoria-publica.js';

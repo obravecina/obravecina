@@ -23,6 +23,27 @@
   cuadro (WCAG 2.2.2). Las versiones reducidas se generan una sola vez, al aprobar la foto, en un
   formato liviano (WebP o AVIF).
 
+### Session 2026-12-19
+
+- Q: ¿Cómo llega a la página una foto o respuesta nueva en 5 minutos si el cron corre cada 6
+  horas? → A: Al publicar o retirar algo se regeneran en el momento los datos guardados de esa
+  obra; el cron de 6 horas queda como respaldo y la ficha oficial se consulta una vez al día.
+- Q: ¿Cómo se sirven las fotos reducidas? → A: Con lectura pública y claves no adivinables; al
+  retirar una foto se borran sus versiones reducidas y el caché de las imágenes no supera
+  `publica.actualizacion_max_min`. (Precisado en el plan, D-95 aprobada: la lectura pública es una
+  ruta del mismo origen, `/api/v1/publica/imagenes/…`, con caché de CDN; el bucket sigue privado
+  según D-08.)
+- Q: ¿Qué datos lee la página pública? → A: Una instantánea pública por obra, ya agregada en
+  `packages/domain` (con la regla de 10 opiniones); el rol anónimo solo puede leerla (`SELECT`) y
+  solo el servidor la escribe. La crea una migración SQL aditiva, con fechas en UTC y RLS por
+  operación, sin `SECURITY DEFINER`.
+- Q: ¿Qué es una «semana» para la racha y para «foto esta semana»? → A: Semana de lunes a domingo
+  en la zona horaria de la municipalidad (por defecto `America/Lima`, según el perfil de país);
+  los instantes se guardan en UTC y solo se agrupan por semana al calcular las metas.
+- Q: ¿Qué muestra la versión insertable de una obra con varios puntos? → A: Un solo marco por
+  obra con selector de punto; acepta `?punto=<codigo>` (el código público del punto, D-101
+  aprobada) para fijar uno y, si no se indica, abre el punto con la foto más reciente.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ver cómo avanza la obra en el time-lapse (Priority: P1)
@@ -137,8 +158,8 @@ programada, y que la página carga dentro de la meta.
 ### User Story 5 - Versión insertable para otras webs (Priority: P2)
 
 La web municipal o ExpedienteCheck pegan una línea con un marco aislado en su página y muestran
-una versión compacta de la obra: el time-lapse de un punto o de la obra, el ánimo, los temas y la última
-respuesta, con un enlace a la página completa.
+una versión compacta de la obra: el time-lapse de un punto (con selector para cambiar de punto),
+el ánimo, los temas y la última respuesta, con un enlace a la página completa.
 
 **Why this priority**: La gente ya visita la web municipal y ExpedienteCheck. Llevar la obra a
 donde ya están multiplica su alcance sin pedirles instalar nada.
@@ -160,6 +181,12 @@ que su enlace lleva a la página completa.
 5. **Given** el marco en una página de prueba, **When** la página intenta leer su contenido o la
    versión compacta intenta leer la página, **Then** ninguna de las dos puede, y el marco se
    adapta al ancho disponible.
+6. **Given** una obra con varios puntos, **When** se carga el marco sin `?punto`, **Then** abre el
+   punto con la foto más reciente y un selector permite cambiar de punto; con `?punto=<codigo>`
+   abre ese punto.
+7. **Given** una semana de lunes a domingo en la zona de la municipalidad, **When** se calculan
+   las metas, **Then** una foto aprobada el domingo a las 23:30 hora local cuenta en esa semana,
+   aunque en UTC ya sea lunes.
 
 ---
 
@@ -178,6 +205,13 @@ que su enlace lleva a la página completa.
   última foto aprobada.
 - La versión insertable se pega en una web lenta o con conexión pobre: muestra primero el texto y
   luego las imágenes.
+- Se retira una foto: sus versiones reducidas se borran, su ruta pública responde "no
+  encontrada" y, como mucho en
+  `publica.actualizacion_max_min`, la instantánea y el caché dejan de mostrarla.
+- Falla la regeneración de la instantánea al publicar: se mantiene la anterior y el cron de
+  respaldo lo reintenta; la página nunca queda vacía.
+- `?punto=<codigo>` apunta a un punto que no existe o es de otra obra: el marco abre el punto por
+  defecto.
 
 ## Requirements *(mandatory)*
 
@@ -200,19 +234,31 @@ que su enlace lleva a la página completa.
   actualización.
 - **FR-007**: La página MUST mostrar metas del barrio calculadas sobre datos agregados: al menos
   semanas seguidas con fotos aprobadas, puntos con foto en la semana actual y número de
-  respuestas publicadas. Ninguna meta MUST referirse a una persona o a un teléfono.
+  respuestas publicadas. Ninguna meta MUST referirse a una persona o a un teléfono. La semana
+  MUST ir de lunes a domingo en la zona horaria de la municipalidad (por defecto `America/Lima`,
+  según el perfil de país); los instantes se guardan en UTC y solo se agrupan por semana al
+  calcular las metas.
 - **FR-008**: La página MUST NOT mostrar comentarios de vecinos, códigos de caso, motivos de
   propuestas, fotos no aprobadas ni datos de funcionarios.
-- **FR-009**: La página MUST servirse desde datos guardados, y la fuente oficial de datos de obras
-  MUST consultarse solo en la actualización programada, nunca por cada visita.
+- **FR-009**: La página MUST servirse desde una instantánea pública por obra, ya agregada en
+  `packages/domain` (que aplica la regla de 10 opiniones), y la fuente oficial de datos de obras
+  MUST consultarse solo en la actualización programada (una vez al día por defecto), nunca por
+  cada visita. El rol anónimo MUST poder solo leer (`SELECT`) esa instantánea y solo el servidor
+  MUST escribirla. La tabla MUST crearse con una migración SQL aditiva, con fechas en UTC y RLS
+  por operación, sin `SECURITY DEFINER`.
 - **FR-010**: Las fotos aprobadas, las respuestas publicadas, las preguntas frecuentes y los
-  retiros MUST verse en la página en `publica.actualizacion_max_min` o menos.
+  retiros MUST verse en la página en `publica.actualizacion_max_min` o menos. Para lograrlo, cada
+  publicación o retiro MUST regenerar en el momento la instantánea de esa obra; el cron de 6
+  horas MUST quedar solo como respaldo.
 - **FR-011**: Si la fuente oficial no responde, la página MUST mostrar los últimos datos guardados
   con su fecha, sin error.
 - **FR-012**: Cada obra MUST ofrecer una versión insertable compacta (time-lapse, ánimo, temas,
   última respuesta y enlace a la página completa) como un marco aislado que otras webs pegan con
   una línea. MUST poder insertarse desde cualquier web, MUST adaptarse al ancho disponible y MUST
-  quedar aislada de la página que la contiene.
+  quedar aislada de la página que la contiene. Habrá un solo marco por obra, con selector de
+  punto; MUST aceptar `?punto=<codigo>`, con el código público del punto (el del QR, nunca su id
+  interno), para fijar un punto y, si no se indica o no es válido, MUST abrir el punto con la foto
+  más reciente.
 - **FR-013**: La versión insertable MUST aceptar `?lang=es|en` para mostrarse en el idioma de la
   web que la recibe y, si no se indica, MUST seguir la regla del principio IX. MUST NOT usar
   cookies ni cargar nada de terceros.
@@ -227,16 +273,24 @@ que su enlace lleva a la página completa.
   una tras otra, cargando primero las más recientes. El sistema MUST NOT generar videos.
 - **FR-018**: Las versiones reducidas de cada foto MUST generarse una sola vez, al aprobarla, en
   un formato de imagen liviano, y MUST reutilizarse en la página y en la versión insertable.
+  Se MUST servir con lectura pública por el mismo origen, en `/api/v1/publica/imagenes/…`, con
+  claves no adivinables y caché de CDN, sin abrir el almacén de fotos, que sigue privado. Una
+  clave de una foto retirada MUST responder "no encontrada"; al retirar la foto, sus versiones
+  reducidas MUST borrarse y el caché de las imágenes MUST NOT superar
+  `publica.actualizacion_max_min`.
 
 ### Key Entities
 
 - **Página de obra**: vista pública armada desde datos guardados, con su fecha de actualización.
+- **Instantánea pública**: datos agregados de una obra listos para mostrar, generados por el
+  servidor al publicar o retirar algo y como respaldo por el cron. El rol anónimo solo la lee.
 - **Time-lapse**: secuencia ordenada de las versiones reducidas de las fotos aprobadas de un
   punto. No es un video.
 - **Versión reducida**: copia liviana de una foto aprobada, generada una sola vez al aprobarla.
 - **Meta del barrio**: logro calculado sobre datos agregados de la obra, con su texto en español e
   inglés y su condición de cumplimiento.
-- **Versión insertable**: vista compacta de una obra o de un punto, con idioma y tamaño.
+- **Versión insertable**: vista compacta de una obra con selector de punto, con idioma, punto
+  opcional y tamaño.
 - **Ficha oficial**: datos públicos de la obra traídos de la fuente oficial (especificación 008),
   con su fecha.
 

@@ -4,6 +4,7 @@ import {
   IdentidadEnMemoria,
   RelojFijo,
   RepositorioCasosEnMemoria,
+  RepositorioPaginaPublicaEnMemoria,
   type CasoEnMemoria,
 } from '@obravecina/adapters-local';
 import {
@@ -131,11 +132,27 @@ export function prepararCasos(opciones: { conIa?: boolean } = {}) {
   });
 
   const llm = new LlmEspia();
+  // 007 FR-010: la página pública de la obra; publicar o retirar una pregunta frecuente la regenera.
+  const paginaPublica = new RepositorioPaginaPublicaEnMemoria();
+  paginaPublica.sembrarObra(OBRA_ID, 'DEMO-0001', 'activa', {
+    obra: { cui: 'DEMO-0001', nombre: 'Obra', estado: 'activa', municipalidad: 'Muni' },
+    ficha: null,
+    resultados: {
+      obra: { base: 0, pocasOpiniones: true, promedio: null, distribucion: null, temasTop: null },
+      puntos: {},
+    },
+    temas: [],
+    puntos: [],
+    fotos: [],
+    respuestas: [],
+    preguntasFrecuentes: [],
+  });
   const app = crearApp({
     panel: {
       identidad,
       reloj,
       datos,
+      paginaPublica,
       casos,
       preguntasFrecuentes: casos,
       ...(opciones.conIa !== false && {
@@ -162,5 +179,18 @@ export function prepararCasos(opciones: { conIa?: boolean } = {}) {
     });
   }
   const leer = (id: string, ruta: string) => enviar(id, ruta, undefined, 'GET');
-  return { app, casos, llm, auditoria, reloj, enviar, leer, consulta, sensible, denuncia, sembrar };
+  return {
+    app,
+    casos,
+    llm,
+    auditoria,
+    reloj,
+    paginaPublica,
+    enviar,
+    leer,
+    consulta,
+    sensible,
+    denuncia,
+    sembrar,
+  };
 }

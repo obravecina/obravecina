@@ -1,6 +1,10 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { IdentidadEnMemoria, RelojFijo } from '@obravecina/adapters-local';
+import {
+  IdentidadEnMemoria,
+  RelojFijo,
+  RepositorioPaginaPublicaEnMemoria,
+} from '@obravecina/adapters-local';
 import type {
   ActividadPanel,
   CambiosRespuestaPanel,
@@ -12,6 +16,7 @@ import type {
   RespuestaPanelDatos,
 } from '@obravecina/ports';
 import { crearApp } from '../../app.js';
+import { regenerarInstantanea } from '../../publica/regenerar.js';
 import { AHORA, MUNICIPALIDAD_ID, PUNTO } from './prueba-apoyo.js';
 
 /**
@@ -55,7 +60,7 @@ function hacerPerfil(
   };
 }
 
-function preparar() {
+async function preparar() {
   const reloj = new RelojFijo(AHORA);
   const ahora = () => reloj.ahora();
   const identidad = new IdentidadEnMemoria({ ahora, duracionSesionSegundos: 43_200 });
@@ -132,6 +137,7 @@ function preparar() {
     capturaParaModerar: async () => null,
     aprobarCaptura: async () => false,
     rechazarCaptura: async () => false,
+    retirarCaptura: async () => false,
     comentariosPendientes: async () => [],
     comentarioParaModerar: async () => null,
     decidirComentario: async () => false,
@@ -253,9 +259,32 @@ function preparar() {
     },
   };
 
-  const app = crearApp({
-    panel: { identidad, reloj, datos, traductor: { llm, modelo: 'modelo-de-prueba' } },
+  // 007 FR-010: la página pública de la obra; cada acción sobre respuestas la regenera.
+  const paginaPublica = new RepositorioPaginaPublicaEnMemoria();
+  paginaPublica.sembrarObra(OBRA, 'DEMO-0001', 'activa', {
+    obra: { cui: 'DEMO-0001', nombre: 'Obra', estado: 'activa', municipalidad: 'Muni' },
+    ficha: null,
+    resultados: {
+      obra: { base: 0, pocasOpiniones: true, promedio: null, distribucion: null, temasTop: null },
+      puntos: {},
+    },
+    temas: [],
+    puntos: [],
+    fotos: [],
+    respuestas: [],
+    preguntasFrecuentes: [],
   });
+  const app = crearApp({
+    panel: {
+      identidad,
+      reloj,
+      datos,
+      paginaPublica,
+      traductor: { llm, modelo: 'modelo-de-prueba' },
+    },
+  });
+  const versionPublica = async () => (await paginaPublica.leer('DEMO-0001'))?.version;
+  await regenerarInstantanea({ paginaPublica, reloj }, OBRA);
 
   async function cookieDe(id: string): Promise<string> {
     if (id === 'demo') {
@@ -293,12 +322,22 @@ function preparar() {
     return (await r.json()) as { id: string };
   }
 
-  return { llamar, cookieDe, crearBorrador, auditoria, eventos, respuestas, pedidosLlm };
+  return {
+    llamar,
+    cookieDe,
+    crearBorrador,
+    auditoria,
+    eventos,
+    respuestas,
+    pedidosLlm,
+    versionPublica,
+    paginaPublica,
+  };
 }
 
 describe('T042 borrador (FR-012, FR-036, SC-013)', () => {
   it('FR-012 FR-036 SC-013: un borrador no es público, no escribe en eventos_salida y no llama a la IA', async () => {
-    const { llamar, cookieDe, crearBorrador, eventos, auditoria, pedidosLlm } = preparar();
+    const { llamar, cookieDe, crearBorrador, eventos, auditoria, pedidosLlm } = await preparar();
     const mod = await cookieDe('mod');
     const lect = await cookieDe('lect');
     const { id } = await crearBorrador(mod);
@@ -319,7 +358,7 @@ describe('T042 borrador (FR-012, FR-036, SC-013)', () => {
   });
 
   it('FR-012: lectura no guarda, publica, edita ni retira (403)', async () => {
-    const { llamar, cookieDe, crearBorrador, eventos } = preparar();
+    const { llamar, cookieDe, crearBorrador, eventos } = await preparar();
     const lect = await cookieDe('lect');
     const mod = await cookieDe('mod');
     const { id } = await crearBorrador(mod);
@@ -340,7 +379,7 @@ describe('T042 borrador (FR-012, FR-036, SC-013)', () => {
   });
 
   it('FR-012: el texto vacío o más largo que el tope del catálogo se rechaza', async () => {
-    const { llamar, cookieDe } = preparar();
+    const { llamar, cookieDe } = await preparar();
     const mod = await cookieDe('mod');
     const vacio = await llamar(mod, 'POST', `/obras/${OBRA}/respuestas`, { textoEs: '   ' });
     expect(vacio.status).toBe(422);
@@ -352,7 +391,7 @@ describe('T042 borrador (FR-012, FR-036, SC-013)', () => {
   });
 
   it('FR-016: la obra de otra municipalidad responde 404', async () => {
-    const { llamar, cookieDe } = preparar();
+    const { llamar, cookieDe } = await preparar();
     const adminB = await cookieDe('admin-b');
     const r = await llamar(adminB, 'POST', `/obras/${OBRA}/respuestas`, { textoEs: 'Hola' });
     expect(r.status).toBe(404);
@@ -361,7 +400,7 @@ describe('T042 borrador (FR-012, FR-036, SC-013)', () => {
   });
 
   it('FR-012: la cita debe ser un fragmento de un comentario aprobado de la misma obra y la foto una captura aprobada', async () => {
-    const { llamar, cookieDe, respuestas } = preparar();
+    const { llamar, cookieDe, respuestas } = await preparar();
     const mod = await cookieDe('mod');
     const mala = await llamar(mod, 'POST', `/obras/${OBRA}/respuestas`, {
       textoEs: 'Respuesta',
@@ -404,7 +443,7 @@ describe('T042 borrador (FR-012, FR-036, SC-013)', () => {
 
 describe('T042 publicar, editar y retirar (FR-012, FR-013, FR-014, FR-036, SC-013)', () => {
   it('FR-012 FR-014 FR-036 SC-013: publicar escribe exactamente un respuesta.publicada y su auditoría', async () => {
-    const { llamar, cookieDe, crearBorrador, eventos, auditoria } = preparar();
+    const { llamar, cookieDe, crearBorrador, eventos, auditoria } = await preparar();
     const mod = await cookieDe('mod');
     const { id } = await crearBorrador(mod);
 
@@ -441,7 +480,7 @@ describe('T042 publicar, editar y retirar (FR-012, FR-013, FR-014, FR-036, SC-01
   });
 
   it('FR-012: administración también publica, y la sesión de demostración también (FR-025)', async () => {
-    const { llamar, cookieDe, crearBorrador, eventos } = preparar();
+    const { llamar, cookieDe, crearBorrador, eventos } = await preparar();
     for (const quien of ['admin', 'demo']) {
       const cookie = await cookieDe(quien);
       const { id } = await crearBorrador(cookie);
@@ -452,7 +491,7 @@ describe('T042 publicar, editar y retirar (FR-012, FR-013, FR-014, FR-036, SC-01
   });
 
   it('FR-013 FR-014 FR-036: editar una publicada la marca editada, guarda la versión anterior en la auditoría y no escribe otro evento', async () => {
-    const { llamar, cookieDe, crearBorrador, eventos, auditoria, respuestas } = preparar();
+    const { llamar, cookieDe, crearBorrador, eventos, auditoria, respuestas } = await preparar();
     const mod = await cookieDe('mod');
     const { id } = await crearBorrador(mod, { textoEs: 'Versión uno' });
     await llamar(mod, 'POST', `/respuestas/${id}/publicar`, {});
@@ -474,7 +513,7 @@ describe('T042 publicar, editar y retirar (FR-012, FR-013, FR-014, FR-036, SC-01
   });
 
   it('FR-012: editar un borrador no audita ni marca editada, y una retirada ya no se edita (409)', async () => {
-    const { llamar, cookieDe, crearBorrador, auditoria, respuestas } = preparar();
+    const { llamar, cookieDe, crearBorrador, auditoria, respuestas } = await preparar();
     const mod = await cookieDe('mod');
     const { id } = await crearBorrador(mod);
     const r = await llamar(mod, 'PATCH', `/respuestas/${id}`, { textoEs: 'Mejor texto' });
@@ -489,7 +528,7 @@ describe('T042 publicar, editar y retirar (FR-012, FR-013, FR-014, FR-036, SC-01
   });
 
   it('FR-012 FR-014 FR-036: retirar exige motivo, se audita y no escribe otro evento; retirada no vuelve atrás', async () => {
-    const { llamar, cookieDe, crearBorrador, eventos, auditoria, respuestas } = preparar();
+    const { llamar, cookieDe, crearBorrador, eventos, auditoria, respuestas } = await preparar();
     const mod = await cookieDe('mod');
     const { id } = await crearBorrador(mod);
 
@@ -525,7 +564,7 @@ describe('T042 publicar, editar y retirar (FR-012, FR-013, FR-014, FR-036, SC-01
 
 describe('T042 versión en inglés (FR-028, FR-029, FR-030)', () => {
   it('FR-028: solo administración cambia la opción de inglés, y queda en la auditoría', async () => {
-    const { llamar, cookieDe, auditoria } = preparar();
+    const { llamar, cookieDe, auditoria } = await preparar();
     const mod = await cookieDe('mod');
     const admin = await cookieDe('admin');
     const denegado = await llamar(mod, 'PATCH', '/configuracion/ingles', { activo: true });
@@ -545,7 +584,7 @@ describe('T042 versión en inglés (FR-028, FR-029, FR-030)', () => {
   });
 
   it('FR-029: con la opción apagada no se pide traducción; con ella, la IA propone y no se aprueba sola', async () => {
-    const { llamar, cookieDe, crearBorrador, pedidosLlm, respuestas } = preparar();
+    const { llamar, cookieDe, crearBorrador, pedidosLlm, respuestas } = await preparar();
     const mod = await cookieDe('mod');
     const admin = await cookieDe('admin');
     const { id } = await crearBorrador(mod);
@@ -570,7 +609,7 @@ describe('T042 versión en inglés (FR-028, FR-029, FR-030)', () => {
   });
 
   it('FR-029: publicar el inglés sin propuesta se rechaza, y el inglés solo entra al cuerpo si estaba aprobado', async () => {
-    const { llamar, cookieDe, crearBorrador, eventos, auditoria, respuestas } = preparar();
+    const { llamar, cookieDe, crearBorrador, eventos, auditoria, respuestas } = await preparar();
     const mod = await cookieDe('mod');
     const admin = await cookieDe('admin');
     await llamar(admin, 'PATCH', '/configuracion/ingles', { activo: true });
@@ -613,7 +652,7 @@ describe('T042 versión en inglés (FR-028, FR-029, FR-030)', () => {
   });
 
   it('FR-029 FR-030: tras editar el español de una publicada, el inglés vuelve a ausente y se aprueba de nuevo sin otro evento', async () => {
-    const { llamar, cookieDe, crearBorrador, eventos, respuestas, auditoria } = preparar();
+    const { llamar, cookieDe, crearBorrador, eventos, respuestas, auditoria } = await preparar();
     const mod = await cookieDe('mod');
     const admin = await cookieDe('admin');
     await llamar(admin, 'PATCH', '/configuracion/ingles', { activo: true });
@@ -635,5 +674,45 @@ describe('T042 versión en inglés (FR-028, FR-029, FR-030)', () => {
     expect(respuestas.get(id)?.textoEnEstado).toBe('aprobada');
     expect(eventos).toHaveLength(1);
     expect(auditoria.filter((a) => a.accion === 'respuesta.ingles_aprobado')).toHaveLength(2);
+  });
+});
+
+describe('007 FR-010: la página pública se actualiza en la misma acción', () => {
+  it('FR-010: publicar, editar, aprobar el inglés y retirar suben la versión de la instantánea', async () => {
+    const { llamar, cookieDe, crearBorrador, versionPublica } = await preparar();
+    const mod = await cookieDe('mod');
+    const admin = await cookieDe('admin');
+    await llamar(admin, 'PATCH', '/configuracion/ingles', { activo: true });
+    const { id } = await crearBorrador(mod);
+    // Un borrador no es público: no cambia la página.
+    expect(await versionPublica()).toBe(1);
+
+    await llamar(mod, 'POST', `/respuestas/${id}/publicar`, {});
+    expect(await versionPublica()).toBe(2);
+
+    await llamar(mod, 'PATCH', `/respuestas/${id}`, { textoEs: 'Texto corregido en español' });
+    expect(await versionPublica()).toBe(3);
+
+    await llamar(mod, 'POST', `/respuestas/${id}/traducir`);
+    await llamar(mod, 'POST', `/respuestas/${id}/aprobar-ingles`);
+    expect(await versionPublica()).toBe(4);
+
+    const r = await llamar(mod, 'POST', `/respuestas/${id}/retirar`, { motivo: 'Error de dedo' });
+    expect(r.status).toBe(200);
+    expect(await versionPublica()).toBe(5);
+  });
+
+  it('FR-010: si la regeneración falla, la acción igual queda hecha y la fila queda sucia', async () => {
+    const { llamar, cookieDe, crearBorrador, paginaPublica, respuestas } = await preparar();
+    const mod = await cookieDe('mod');
+    const { id } = await crearBorrador(mod);
+    paginaPublica.entradaInstantanea = async () => {
+      throw new Error('base caída');
+    };
+    const r = await llamar(mod, 'POST', `/respuestas/${id}/publicar`, {});
+    expect(r.status).toBe(200);
+    expect(respuestas.get(id)?.estado).toBe('publicada');
+    const fila = await paginaPublica.leer('DEMO-0001');
+    expect(fila).toMatchObject({ version: 1, sucia: true });
   });
 });

@@ -1,7 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { catalogo } from '../../packages/domain/src/configuracion/catalogo.js';
-import { ARCHIVOS, sqlMigracion, sqlPrueba } from '../../tools/parametros/generar-migracion.js';
+import {
+  ARCHIVOS,
+  archivosDesactualizados,
+  sqlMigracion,
+  sqlPrueba,
+} from '../../tools/parametros/generar-migracion.js';
 
 /**
  * Principio XIII y 001/research.md D-17: la migración de parametros_defecto y su prueba pgTAP
@@ -27,5 +34,16 @@ describe('generador de parámetros', () => {
     expect(sql).not.toContain('security definer');
     expect(sql).not.toMatch(/grant[^;]*(insert|update|delete)[^;]*to[^;]*anon/);
     expect(sql).toContain('enable row level security');
+  });
+
+  it('--check: sin diferencias en el disco, y las detecta (sin escribir) cuando faltan', () => {
+    const raiz = new URL('../../', import.meta.url);
+    expect(archivosDesactualizados(catalogo, raiz)).toEqual([]);
+    const vacia = pathToFileURL(`${mkdtempSync(`${tmpdir()}/parametros-`)}/`);
+    expect(archivosDesactualizados(catalogo, vacia)).toEqual([ARCHIVOS.migracion, ARCHIVOS.prueba]);
+  });
+
+  it('la migración de la 007 es la 1 de 5 (D-107)', () => {
+    expect(ARCHIVOS.migracion).toBe('migrations/20261219005000_parametros_publica.sql');
   });
 });

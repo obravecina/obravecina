@@ -17,6 +17,8 @@ import {
   tareaCasos,
   tareaFotosPropuestaVencidas,
   tareaRevisionesPropuestas,
+  tareaPaginaPublica,
+  tareaReducidas,
 } from './rutas/cron.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
 
@@ -69,6 +71,14 @@ export function opcionesDeArranque(
       ...(contenedor.repositorioPreguntasFrecuentes && {
         preguntasFrecuentes: contenedor.repositorioPreguntasFrecuentes(),
       }),
+      // Página pública (007 D-104, D-96): solo si el contenedor ofrece los tres.
+      ...(contenedor.repositorioPaginaPublica &&
+        contenedor.repositorioReducidas &&
+        contenedor.reductorImagenes && {
+          paginaPublica: contenedor.repositorioPaginaPublica(),
+          reducidas: contenedor.repositorioReducidas(),
+          reductor: contenedor.reductorImagenes(),
+        }),
       origen: contenedor.origenPedido(),
       claves: contenedor.proveedorClaves(),
       almacen: contenedor.almacenFotos(),
@@ -106,6 +116,13 @@ export function opcionesDeArranque(
           preguntasFrecuentes: contenedor.repositorioPreguntasFrecuentes(),
         }),
         ...(contenedor.repositorioCasos && { consumoIa: contenedor.repositorioCasos() }),
+        ...(v1.paginaPublica &&
+          v1.reducidas &&
+          v1.reductor && {
+            paginaPublica: v1.paginaPublica,
+            reducidas: v1.reducidas,
+            reductor: v1.reductor,
+          }),
         ...(traductor && { traductor }),
       }
     : undefined;
@@ -128,7 +145,10 @@ export function opcionesDeArranque(
           ...(panel
             ? [
                 tareaSesionesVencidas(panel.identidad, panel.datos),
-                tareaReinicioDemostracion(panel.datos),
+                tareaReinicioDemostracion(
+                  panel.datos,
+                  v1.reducidas ? { reducidas: v1.reducidas, almacen: v1.almacen } : undefined,
+                ),
                 tareaAnonimizarAuditoria(panel.datos),
               ]
             : []),
@@ -142,6 +162,20 @@ export function opcionesDeArranque(
             ...(v1.detectores && { detectores: v1.detectores }),
           }),
           ...(v1.casos ? [tareaCasos(v1.casos)] : []),
+          ...(v1.reducidas && v1.paginaPublica && v1.reductor
+            ? [
+                tareaReducidas({
+                  reducidas: v1.reducidas,
+                  paginaPublica: v1.paginaPublica,
+                  almacen: v1.almacen,
+                  reductor: v1.reductor,
+                  reloj: v1.reloj,
+                }),
+              ]
+            : []),
+          ...(v1.paginaPublica
+            ? [tareaPaginaPublica({ paginaPublica: v1.paginaPublica, reloj: v1.reloj })]
+            : []),
           ...(v1.propuestas
             ? [
                 tareaPropuestasVencidas(v1.propuestas, v1.almacen),
