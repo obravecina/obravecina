@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { conFallbackSpa } from './app.js';
+import htmlIncrustado from '../../apps/web/insertar.html';
+import { conFallbackSpa, origenDelPedido } from './app.js';
 import { CAP_A, CUI, prepararPublica } from './rutas/v1/prueba-panel-publica.js';
 
 /**
@@ -144,5 +145,61 @@ describe('FR-016: vista previa en redes de /obras/{cui}', () => {
     const t = prepararPublica();
     const servidor = conFallbackSpa(t.app, HTML_SPA);
     expect(await (await servidor.request(`/obras/${CUI}`)).text()).toBe(HTML_SPA);
+  });
+});
+
+describe('FR-016: origen público detrás de CloudFront', () => {
+  async function ogImage(cabeceras: Record<string, string>, origenPublico?: string) {
+    const t = prepararPublica();
+    await t.fotoPublicada(CAP_A);
+    await t.app.request(`/api/v1/publica/obras/${CUI}?lang=es`);
+    const servidor = conFallbackSpa(t.app, HTML_SPA, {
+      paginaPublica: t.paginaPublica,
+      ...(origenPublico && { origenPublico }),
+    });
+    const html = await (
+      await servidor.request(`http://interno.local/obras/${CUI}`, { headers: cabeceras })
+    ).text();
+    return /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
+  }
+
+  it('con X-Forwarded-Proto: https y X-Forwarded-Host, og:image sale con https y el host público', async () => {
+    const url = await ogImage({
+      'X-Forwarded-Proto': 'https',
+      'X-Forwarded-Host': 'preview.obravecina.example',
+    });
+    expect(url).toMatch(/^https:\/\/preview\.obravecina\.example\/api\/v1\/publica\/imagenes\//);
+  });
+
+  it('sin cabeceras usa el origen de la URL del pedido', async () => {
+    expect(await ogImage({})).toMatch(/^http:\/\/interno\.local\/api\//);
+  });
+
+  it('origenPublico configurado gana sobre las cabeceras', async () => {
+    const url = await ogImage({ 'X-Forwarded-Proto': 'http' }, 'https://fijo.example');
+    expect(url).toMatch(/^https:\/\/fijo\.example\/api\//);
+  });
+
+  it('ignora un host reenviado inválido y un esquema que no es http ni https', () => {
+    const pedido = (h: Record<string, string>) =>
+      new Request('http://interno.local/x', { headers: h });
+    expect(
+      origenDelPedido(
+        pedido({ 'x-forwarded-host': 'a.example"><script>', 'x-forwarded-proto': 'javascript' }),
+      ),
+    ).toBe('http://interno.local');
+    expect(
+      origenDelPedido(
+        pedido({ 'x-forwarded-host': 'a.example, b.example', 'x-forwarded-proto': 'https, http' }),
+      ),
+    ).toBe('https://a.example');
+  });
+});
+
+describe('FR-012: insertar.html va dentro del bundle del servidor', () => {
+  it('el HTML incrustado es el del marco (script clásico y CSS propio)', () => {
+    expect(htmlIncrustado).toContain('<script src="/insertar.js" defer></script>');
+    expect(htmlIncrustado).toContain('<link rel="stylesheet" href="/insertar.css" />');
+    expect(htmlIncrustado).not.toContain('type="module"');
   });
 });

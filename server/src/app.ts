@@ -141,16 +141,6 @@ export function leerIndiceSpa(baseUrl: string, cwd = process.cwd()): string | un
   ]);
 }
 
-/** `insertar.html` compilado del marco insertable (007 US5); mismas ubicaciones que `index.html`. */
-export function leerIndiceInsertar(baseUrl: string, cwd = process.cwd()): string | undefined {
-  return primeroQueExista([
-    resolve(cwd, 'static/insertar.html'),
-    fileURLToPath(new URL('../../../static/insertar.html', baseUrl)),
-    fileURLToPath(new URL('../../apps/web/dist/insertar.html', baseUrl)),
-    fileURLToPath(new URL('../../../../../static/insertar.html', baseUrl)),
-  ]);
-}
-
 interface ServidorFetch {
   readonly fetch: (request: Request, env?: unknown) => Response | Promise<Response>;
 }
@@ -160,8 +150,23 @@ export interface OpcionesFallbackSpa {
   readonly paginaPublica?: RepositorioPaginaPublica;
   /** Origen absoluto para `og:image`; sin él, el origen del pedido. */
   readonly origenPublico?: string;
-  /** `insertar.html`: con él se sirve `/insertar/obras/{cui}` con las cabeceras del marco (D-103). */
+  /** Contenido de `insertar.html` (va dentro del bundle): con él se sirve `/insertar/obras/{cui}` con las cabeceras del marco (D-103). */
   readonly htmlInsertar?: string;
+}
+
+const HOST_VALIDO = /^[a-z0-9.-]+(:\d{1,5})?$/i;
+
+/**
+ * Origen público del pedido. Detrás de CloudFront el servidor ve `http` y su propio host, así que
+ * se respetan `X-Forwarded-Proto` y `X-Forwarded-Host` (el primer valor de cada lista) cuando son
+ * válidos; si no, el origen de la URL del pedido.
+ */
+export function origenDelPedido(pedido: Request): string {
+  const url = new URL(pedido.url);
+  const proto = pedido.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const host = pedido.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const esquema = proto === 'https' || proto === 'http' ? proto : url.protocol.replace(':', '');
+  return `${esquema}://${host && HOST_VALIDO.test(host) ? host : url.host}`;
 }
 
 /**
@@ -214,7 +219,7 @@ export function conFallbackSpa(
       try {
         const fila = await paginaPublica.leer(c.req.param('cui'));
         if (!fila) return c.html(htmlSpa, 200, cabeceras);
-        const origen = opciones.origenPublico ?? new URL(c.req.url).origin;
+        const origen = opciones.origenPublico ?? origenDelPedido(c.req.raw);
         return c.html(conVistaPrevia(htmlSpa, fila.datos, origen), 200, cabeceras);
       } catch {
         // La vista previa es un extra: si el repositorio falla, la página sigue sirviéndose.
