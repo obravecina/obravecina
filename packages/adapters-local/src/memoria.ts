@@ -1341,3 +1341,4 @@ export class RepositorioPropuestasPublicoEnMemoria implements RepositorioPropues
     f.areaRevisar = false;
   }
 }
+export * from './memoria-casos.js';

@@ -41,7 +41,8 @@ select is((select count(*)::int from public.borradores_caso where caso_id = '000
   0, 'FR-026: borrar un caso borra sus borradores');
 select is((select caso_anterior_id from public.casos where id = '00000000-0000-4000-8000-000000000672'),
   null::uuid, 'SC-009: caso_anterior_id queda en null');
-select is((select count(*)::int from public.preguntas_frecuentes), 1,
+select is((select count(*)::int from public.preguntas_frecuentes
+            where obra_id = '00000000-0000-4000-8000-000000000662'), 1,
   'FR-024: las preguntas frecuentes no cambian');
 select is((select respuesta_es from public.preguntas_frecuentes where id = '00000000-0000-4000-8000-0000000006a1'),
   'R frecuente', 'FR-024: el texto de la pregunta frecuente sigue igual');

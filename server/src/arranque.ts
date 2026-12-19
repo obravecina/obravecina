@@ -64,6 +64,10 @@ export function opcionesDeArranque(
       huellas: contenedor.repositorioHuellas(),
       grupos: contenedor.repositorioGrupos(),
       ...(contenedor.repositorioPropuestas && { propuestas: contenedor.repositorioPropuestas() }),
+      ...(contenedor.repositorioCasos && { casos: contenedor.repositorioCasos() }),
+      ...(contenedor.repositorioPreguntasFrecuentes && {
+        preguntasFrecuentes: contenedor.repositorioPreguntasFrecuentes(),
+      }),
       origen: contenedor.origenPedido(),
       claves: contenedor.proveedorClaves(),
       almacen: contenedor.almacenFotos(),
@@ -96,6 +100,7 @@ export function opcionesDeArranque(
         ...(contenedor.repositorioPropuestasPanel && {
           propuestas: contenedor.repositorioPropuestasPanel(),
         }),
+        ...(contenedor.repositorioCasosPanel && { casos: contenedor.repositorioCasosPanel() }),
         ...(traductor && { traductor }),
       }
     : undefined;

@@ -142,6 +142,25 @@ describe('crearContenedor (D-05)', () => {
     expect(contenedor.notificador()).toBeDefined();
   });
 
+  it('006 T036: crea los repositorios de casos y preguntas frecuentes, en AWS y en local', () => {
+    const aws = crearContenedor({ OBRAVECINA_NUBE: 'aws', ...VARIABLES_AWS });
+    expect(aws.repositorioCasos?.()).toBeDefined();
+    expect(aws.repositorioCasosPanel?.()).toBeDefined();
+    expect(aws.repositorioPreguntasFrecuentes?.()).toBeDefined();
+    const local = crearContenedor({
+      OBRAVECINA_NUBE: 'local',
+      OBRAVECINA_POSTGREST_URL: 'http://localhost:3009',
+      PGRST_JWT_SECRET: 'secreto-de-prueba-solo-local-0123456789',
+      OBRAVECINA_S3_ENDPOINT: 'http://localhost:8333',
+      OBRAVECINA_S3_BUCKET: 'fotos-de-prueba',
+      OBRAVECINA_S3_ACCESS_KEY: 'clave-de-prueba',
+      OBRAVECINA_S3_SECRET_KEY: 'secreto-de-prueba',
+    });
+    expect(local.repositorioCasos?.()).toBeDefined();
+    expect(local.repositorioCasosPanel?.()).toBeDefined();
+    expect(local.repositorioPreguntasFrecuentes?.()).toBeDefined();
+  });
+
   it('con OBRAVECINA_IA=vertex y sus variables, crea el proveedor de Vertex', () => {
     const contenedor = crearContenedor({
       OBRAVECINA_NUBE: 'aws',

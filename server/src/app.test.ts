@@ -10,7 +10,9 @@ import {
   ProveedorClavesEnMemoria,
   RegistroCronEnMemoria,
   RelojFijo,
+  LlmFija,
   RepositorioCapturasEnMemoria,
+  RepositorioCasosEnMemoria,
   RepositorioDetectoresEnMemoria,
   RepositorioGruposEnMemoria,
   RepositorioHuellasEnMemoria,
@@ -258,6 +260,35 @@ describe('arranque del servidor (T078)', () => {
     );
     return { a: crearApp(opciones), avisos };
   };
+
+  it('006 T036: conecta v1.casos, v1.preguntasFrecuentes y panel.casos con el traductor del panel', () => {
+    const casos = new RepositorioCasosEnMemoria();
+    const llm = new LlmFija({ modelosPermitidos: ['us.amazon.nova-2-lite-v1:0'] });
+    const { opciones } = opcionesDeArranque(
+      { OBRAVECINA_NUBE: 'aws', CRON_SECRET: SECRETO },
+      () => ({
+        ...contenedorEnMemoria(),
+        repositorioCasos: () => casos,
+        repositorioCasosPanel: () => casos,
+        repositorioPreguntasFrecuentes: () => casos,
+        llm: () => llm,
+      }),
+    );
+    expect(opciones.v1?.casos).toBe(casos);
+    expect(opciones.v1?.preguntasFrecuentes).toBe(casos);
+    expect(opciones.panel?.casos).toBe(casos);
+    // Reusa el traductor que ya existe: el mismo proveedor, sin otra dependencia `llm`.
+    expect(opciones.panel?.traductor?.llm).toBe(llm);
+  });
+
+  it('006 T036: sin esos repositorios en el contenedor, no hay casos en v1 ni en el panel', () => {
+    const { opciones } = opcionesDeArranque({ OBRAVECINA_NUBE: 'aws' }, () =>
+      contenedorEnMemoria(),
+    );
+    expect(opciones.v1?.casos).toBeUndefined();
+    expect(opciones.v1?.preguntasFrecuentes).toBeUndefined();
+    expect(opciones.panel?.casos).toBeUndefined();
+  });
 
   it('sin OBRAVECINA_NUBE solo sirve /api/salud y lo avisa', async () => {
     const { a, avisos } = appDe({ CRON_SECRET: SECRETO });

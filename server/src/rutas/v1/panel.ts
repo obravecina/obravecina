@@ -27,6 +27,7 @@ import {
   type PerfilPanel,
   type Reloj,
   type RepositorioPanel,
+  type RepositorioCasosPanel,
   type RepositorioPropuestasPanel,
   type RepositorioResultados,
   type RepositorioTemas,
@@ -59,6 +60,8 @@ export interface OpcionesPanel {
   readonly temas?: RepositorioTemas;
   /** Cola y decisiones de propuestas de punto (005). Sin él, esas rutas no existen. */
   readonly propuestas?: RepositorioPropuestasPanel;
+  /** Casos en el panel (006). Sin él, esas rutas no existen. */
+  readonly casos?: RepositorioCasosPanel;
   /**
    * IA que propone la versión en inglés de una respuesta (D-53). Sin ella, la traducción no
    * está disponible y el resto del panel sigue igual.

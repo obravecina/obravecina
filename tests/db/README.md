@@ -20,3 +20,19 @@ pnpm test:db
 Cada prueba abre una transacción, simula un rol con `set local role` y `request.jwt.claims`, y
 termina con `rollback`. El backend de Amplify no permite la extensión `pgtap`: estas pruebas
 corren solo en Docker. En Amplify, `aws amplifygen3 local db lint` revisa RLS y grants.
+
+## Códigos de demostración de los casos (006)
+
+Las semillas `20261219004700_semillas_casos.sql` crean ocho casos en la municipalidad de
+demostración de la 005. La base guarda solo el hash; estos son los códigos (datos inventados):
+
+| Código           | Caso                                           |
+| ---------------- | ---------------------------------------------- |
+| `DEMA-2345-6789` | abierto                                        |
+| `DEMB-2345-6789` | en revisión                                    |
+| `DEMC-2345-6789` | respondido (en inglés, con respuesta aprobada) |
+| `DEMD-2345-6789` | atención personal, con marca `sensible`        |
+| `DEME-2345-6789` | cerrado                                        |
+| `DEMF-2345-6789` | archivado (`fuera_de_tema`)                    |
+| `DEMG-2345-6789` | denuncia                                       |
+| `DEMH-2345-6789` | emergencia con marca `peligro`                 |

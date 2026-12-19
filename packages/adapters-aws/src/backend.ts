@@ -1,4 +1,32 @@
 import type {
+  ActorPanel as ActorCasos,
+  BorradorCaso,
+  CanalOficialCaso,
+  CasoPanel,
+  CasoPublico,
+  CupoCaso,
+  FichaObraCaso,
+  MotivoArchivoCaso,
+  NuevaRespuestaCaso,
+  NuevoBorradorCaso,
+  NuevoCanalCaso,
+  NuevoCaso,
+  ObraParaCaso,
+  PalabraClaveCaso,
+  PreguntaFrecuentePanel,
+  PreguntaFrecuentePublica,
+  ReaccionCaso,
+  RepositorioCasos,
+  RepositorioCasosPanel,
+  RepositorioPreguntasFrecuentes,
+  ResultadoArchivoCaso,
+  ResultadoCreacionCaso,
+  ResultadoPublicacionFrecuente,
+  ResultadoReaccionCaso,
+  ResultadoRespuestaCaso,
+  TotalCasos,
+} from '@obravecina/ports';
+import type {
   AreaPorRevisar,
   CapturaDePropuesta,
   FotoPropuestaVencida,
@@ -2464,5 +2492,767 @@ export class RepositorioPropuestasPublicoAmplify implements RepositorioPropuesta
       .update({ area_no_cumple: valor, area_revisar: false })
       .eq('id', id);
     if (error) throw new ErrorDatos('el área de la propuesta', error.code);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Preguntas con código de caso (006). El mismo SQL que `adapters-local/src/postgrest.ts`.
+// ---------------------------------------------------------------------------------------------
+
+const CASO_CHECK = '23514';
+const PERMISO_DENEGADO = '42501';
+const UUID_CASO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface FilaCasoPanel {
+  id: string;
+  obra_id: string;
+  municipalidad_id: string;
+  obra_cui: string;
+  obra_nombre: string;
+  via: CasoPanel['via'];
+  pregunta: string;
+  idioma: CasoPanel['idioma'];
+  marca: CasoPanel['marca'];
+  barrera: CasoPanel['barrera'];
+  requiere_persona: boolean;
+  estado: CasoPanel['estado'];
+  motivo_archivo: CasoPanel['motivoArchivo'];
+  nota_interna: string | null;
+  creado_en: string;
+  ultima_actualizacion_en: string;
+  ultima_respuesta_en: string | null;
+  vencido: boolean;
+  prioridad: CasoPanel['prioridad'];
+  ultimo_borrador: string | null;
+  ultima_respuesta: string | null;
+}
+
+const COLUMNAS_CASO_PANEL =
+  'id,obra_id,municipalidad_id,obra_cui,obra_nombre,via,pregunta,idioma,marca,barrera,requiere_persona,estado,motivo_archivo,nota_interna,creado_en,ultima_actualizacion_en,ultima_respuesta_en,vencido,prioridad,ultimo_borrador,ultima_respuesta';
+
+function aCasoPanel(f: FilaCasoPanel): CasoPanel {
+  return {
+    id: f.id,
+    obraId: f.obra_id,
+    municipalidadId: f.municipalidad_id,
+    obraCui: f.obra_cui,
+    obraNombre: f.obra_nombre,
+    via: f.via,
+    pregunta: f.pregunta,
+    idioma: f.idioma,
+    marca: f.marca,
+    barrera: f.barrera,
+    requierePersona: f.requiere_persona,
+    estado: f.estado,
+    motivoArchivo: f.motivo_archivo,
+    notaInterna: f.nota_interna,
+    creadoEn: new Date(f.creado_en),
+    ultimaActualizacionEn: new Date(f.ultima_actualizacion_en),
+    ultimaRespuestaEn: f.ultima_respuesta_en ? new Date(f.ultima_respuesta_en) : null,
+    vencido: f.vencido,
+    prioridad: f.prioridad,
+    ultimoBorrador: f.ultimo_borrador,
+    ultimaRespuesta: f.ultima_respuesta,
+  };
+}
+
+interface FilaCanalCaso {
+  id: string;
+  tipo: CanalOficialCaso['tipo'];
+  tema: CanalOficialCaso['tema'];
+  nombre_es: string;
+  nombre_en: string;
+  telefono: string | null;
+  enlace: string | null;
+  orden: number;
+  activo: boolean;
+}
+const COLUMNAS_CANAL_CASO = 'id,tipo,tema,nombre_es,nombre_en,telefono,enlace,orden,activo';
+const aCanalCaso = (f: FilaCanalCaso): CanalOficialCaso => ({
+  id: f.id,
+  tipo: f.tipo,
+  tema: f.tema,
+  nombreEs: f.nombre_es,
+  nombreEn: f.nombre_en,
+  telefono: f.telefono,
+  enlace: f.enlace,
+  orden: Number(f.orden),
+  activo: f.activo,
+});
+
+interface FilaPalabraCaso {
+  id: string;
+  termino: string;
+  idioma: PalabraClaveCaso['idioma'];
+  tipo: PalabraClaveCaso['tipo'];
+}
+const aPalabraCaso = (f: FilaPalabraCaso): PalabraClaveCaso => ({
+  id: f.id,
+  termino: f.termino,
+  idioma: f.idioma,
+  tipo: f.tipo,
+});
+
+interface FilaFichaObra {
+  que_se_construye: string;
+  ejecutor: string;
+  monto: number | string;
+  moneda: string;
+  plazo_inicio: string;
+  plazo_fin: string;
+  avance_pct: number | string;
+  fuente: string;
+  datos_al: string;
+}
+const COLUMNAS_FICHA_OBRA =
+  'que_se_construye,ejecutor,monto,moneda,plazo_inicio,plazo_fin,avance_pct,fuente,datos_al';
+const aFichaObra = (f: FilaFichaObra): FichaObraCaso => ({
+  queSeConstruye: f.que_se_construye,
+  ejecutor: f.ejecutor,
+  monto: Number(f.monto),
+  moneda: f.moneda,
+  plazoInicio: f.plazo_inicio,
+  plazoFin: f.plazo_fin,
+  avancePct: Number(f.avance_pct),
+  fuente: f.fuente,
+  datosAl: new Date(f.datos_al),
+});
+
+interface FilaFrecuente {
+  id: string;
+  obra_id: string;
+  pregunta_es: string;
+  respuesta_es: string;
+  pregunta_en: string | null;
+  respuesta_en: string | null;
+  texto_en_estado: PreguntaFrecuentePanel['textoEnEstado'];
+  texto_en_aprobado_por: string | null;
+  estado: PreguntaFrecuentePanel['estado'];
+  publicada_en: string;
+}
+const COLUMNAS_FRECUENTE =
+  'id,obra_id,pregunta_es,respuesta_es,pregunta_en,respuesta_en,texto_en_estado,texto_en_aprobado_por,estado,publicada_en';
+const aFrecuente = (f: FilaFrecuente): PreguntaFrecuentePanel => ({
+  id: f.id,
+  obraId: f.obra_id,
+  preguntaEs: f.pregunta_es,
+  respuestaEs: f.respuesta_es,
+  preguntaEn: f.pregunta_en,
+  respuestaEn: f.respuesta_en,
+  textoEnEstado: f.texto_en_estado,
+  textoEnAprobadoPor: f.texto_en_aprobado_por,
+  estado: f.estado,
+  publicadaEn: new Date(f.publicada_en),
+});
+
+function clienteDeActor(opciones: OpcionesBackendAmplify, actor: ActorCasos) {
+  const clave = opciones.clavePublicable;
+  if (!clave || !actor.credencial) throw new ErrorDatos('credencial del funcionario', '401');
+  const token = actor.credencial;
+  return createClient(opciones.urlBackend, clave, {
+    webTokenProvider: () => token,
+    ...(opciones.fetch && { global: { fetch: opciones.fetch } }),
+  });
+}
+
+/** Lado público de los casos (006), como servicio: el vecino no tiene cuenta. */
+export class RepositorioCasosAmplify implements RepositorioCasos {
+  readonly #cliente: ClienteServicio;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async #vigente(clave: string, municipalidadId: string, obraId: string): Promise<number> {
+    const { data, error } = await this.#cliente.rpc('parametro_vigente', {
+      p_clave: clave,
+      p_municipalidad: municipalidadId,
+      p_obra: obraId,
+    });
+    if (error) throw new ErrorDatos('valor vigente', error.code);
+    return Number(data);
+  }
+
+  async obraParaCaso(cui: string): Promise<ObraParaCaso | undefined> {
+    const { data: obra, error } = await this.#cliente
+      .from('obras')
+      .select('id,municipalidad_id,cui,nombre')
+      .eq('cui', cui)
+      .maybeSingle<{ id: string; municipalidad_id: string; cui: string; nombre: string }>();
+    if (error) throw new ErrorDatos('la obra por CUI', error.code);
+    if (!obra) return undefined;
+    const ficha = await this.#cliente
+      .from('fichas_obra')
+      .select(COLUMNAS_FICHA_OBRA)
+      .eq('obra_id', obra.id)
+      .maybeSingle<FilaFichaObra>();
+    if (ficha.error) throw new ErrorDatos('la ficha de la obra', ficha.error.code);
+    const canales = await this.#cliente
+      .from('canales_oficiales')
+      .select(COLUMNAS_CANAL_CASO)
+      .eq('municipalidad_id', obra.municipalidad_id)
+      .eq('activo', true)
+      .order('orden', { ascending: true });
+    if (canales.error) throw new ErrorDatos('los canales', canales.error.code);
+    const palabras = await this.#cliente
+      .from('palabras_clave')
+      .select('id,termino,idioma,tipo')
+      .eq('municipalidad_id', obra.municipalidad_id)
+      .is('retirado_en', null);
+    if (palabras.error) throw new ErrorDatos('las palabras clave', palabras.error.code);
+    return {
+      id: obra.id,
+      municipalidadId: obra.municipalidad_id,
+      cui: obra.cui,
+      nombre: obra.nombre,
+      ficha: ficha.data ? aFichaObra(ficha.data) : null,
+      canales: ((canales.data ?? []) as unknown as FilaCanalCaso[]).map(aCanalCaso),
+      palabrasClave: ((palabras.data ?? []) as unknown as FilaPalabraCaso[]).map(aPalabraCaso),
+      preguntaMaxCaracteres: await this.#vigente(
+        'caso.pregunta_max_caracteres',
+        obra.municipalidad_id,
+        obra.id,
+      ),
+      preguntasPorDia: await this.#vigente(
+        'caso.preguntas_por_telefono_dia',
+        obra.municipalidad_id,
+        obra.id,
+      ),
+    };
+  }
+
+  async tomarCupo(cupo: CupoCaso): Promise<boolean> {
+    const { data, error } = await this.#cliente.rpc('tomar_cupo_caso', {
+      p_id: cupo.idAnonimoDia,
+      p_dia: cupo.dia,
+      p_maximo: cupo.maximo,
+    });
+    if (error) throw new ErrorDatos('el cupo de casos', error.code);
+    return data === true;
+  }
+
+  async crear(n: NuevoCaso): Promise<ResultadoCreacionCaso> {
+    let anterior: string | null = null;
+    if (n.casoAnteriorHash) {
+      const a = await this.#cliente
+        .from('casos')
+        .select('id')
+        .eq('codigo_hash', n.casoAnteriorHash)
+        .in('estado', ['cerrado', 'archivado'])
+        .maybeSingle<{ id: string }>();
+      if (a.error) throw new ErrorDatos('el caso anterior', a.error.code);
+      anterior = a.data?.id ?? null;
+    }
+    const { data, error } = await this.#cliente
+      .from('casos')
+      .insert({
+        obra_id: n.obraId,
+        codigo_hash: n.codigoHash,
+        via: n.via,
+        pregunta: n.pregunta,
+        idioma: n.idioma,
+        marca: n.marca,
+        barrera: n.barrera,
+        requiere_persona: n.requierePersona,
+        caso_anterior_id: anterior,
+      })
+      .select('id')
+      .single<{ id: string }>();
+    if (error || !data) throw new ErrorDatos('el alta del caso', error?.code);
+    return { resultado: 'ok', id: data.id };
+  }
+
+  async estadoPorCodigos(codigosHash: readonly string[]): Promise<readonly CasoPublico[]> {
+    const hashes = codigosHash.slice(0, 20).filter((h) => /^[A-Za-z0-9_-]{43}$/.test(h));
+    if (hashes.length === 0) return [];
+    const { data, error } = await this.#cliente
+      .from('v_caso_publico')
+      .select('*')
+      .in('codigo_hash', hashes);
+    if (error) throw new ErrorDatos('el estado de los casos', error.code);
+    return (
+      (data ?? []) as unknown as {
+        codigo_hash: string;
+        estado: CasoPublico['estado'];
+        idioma: CasoPublico['idioma'];
+        ultima_actualizacion_en: string;
+        requiere_persona: boolean;
+        obra_cui: string;
+        municipalidad_id: string;
+        respuesta_id: string | null;
+        respuesta_texto: string | null;
+        respuesta_idioma: 'es' | 'en' | null;
+        respuesta_reaccion: ReaccionCaso | null;
+      }[]
+    ).map((x) => ({
+      codigoHash: x.codigo_hash,
+      estado: x.estado,
+      idioma: x.idioma,
+      ultimaActualizacionEn: new Date(x.ultima_actualizacion_en),
+      requierePersona: x.requiere_persona,
+      obraCui: x.obra_cui,
+      municipalidadId: x.municipalidad_id,
+      respuesta:
+        x.respuesta_id && x.respuesta_texto && x.respuesta_idioma
+          ? {
+              id: x.respuesta_id,
+              texto: x.respuesta_texto,
+              idioma: x.respuesta_idioma,
+              reaccion: x.respuesta_reaccion,
+            }
+          : null,
+    }));
+  }
+
+  async reaccionar(
+    codigoHash: string,
+    respuestaId: string,
+    reaccion: ReaccionCaso,
+  ): Promise<ResultadoReaccionCaso> {
+    if (!UUID_CASO.test(respuestaId)) return 'no_encontrado';
+    const { data, error } = await this.#cliente.rpc('reaccionar_caso', {
+      p_hash: codigoHash,
+      p_respuesta: respuestaId,
+      p_reaccion: reaccion,
+    });
+    if (error) throw new ErrorDatos('la reacción', error.code);
+    return data as ResultadoReaccionCaso;
+  }
+
+  async sumarConsumoIa(municipalidadId: string, mes: string, usd: number): Promise<number> {
+    const { data, error } = await this.#cliente.rpc('sumar_consumo_ia', {
+      p_municipalidad: municipalidadId,
+      p_mes: mes,
+      p_usd: usd,
+    });
+    if (error) throw new ErrorDatos('el consumo de IA', error.code);
+    return Number(data);
+  }
+
+  async consumoIaMes(municipalidadId: string, mes: string): Promise<number> {
+    const { data, error } = await this.#cliente
+      .from('consumo_ia')
+      .select('usd_estimado')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('mes', mes)
+      .maybeSingle<{ usd_estimado: number | string }>();
+    if (error) throw new ErrorDatos('el consumo de IA', error.code);
+    return data ? Number(data.usd_estimado) : 0;
+  }
+
+  async cerrarSinReaccion(antesDe: Date): Promise<number> {
+    const { data, error } = await this.#cliente
+      .from('casos')
+      .update({ estado: 'cerrado' })
+      .eq('estado', 'respondido')
+      .lt('ultima_respuesta_en', antesDe.toISOString())
+      .select('id');
+    if (error) throw new ErrorDatos('el cierre sin reacción', error.code);
+    return (data ?? []).length;
+  }
+
+  async borrarVencidos(ahora: Date): Promise<number> {
+    const { data, error } = await this.#cliente
+      .from('casos')
+      .delete()
+      .lt('borrar_en', ahora.toISOString())
+      .select('id');
+    if (error) throw new ErrorDatos('el borrado de casos', error.code);
+    return (data ?? []).length;
+  }
+
+  async borrarCuposAnteriores(dia: string): Promise<number> {
+    const { data, error } = await this.#cliente
+      .from('cupos_caso')
+      .delete()
+      .lt('dia', dia)
+      .select('id_anonimo_dia');
+    if (error) throw new ErrorDatos('el borrado de cupos', error.code);
+    return (data ?? []).length;
+  }
+}
+
+/** Casos en el panel (006). Lecturas por vistas como servicio; escrituras con la credencial. */
+export class RepositorioCasosPanelAmplify implements RepositorioCasosPanel {
+  readonly #cliente: ClienteServicio;
+  readonly #opciones: OpcionesBackendAmplify;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#opciones = opciones;
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async cola(municipalidadId: string, obraId: string, sensibles: boolean) {
+    let q = this.#cliente
+      .from('v_panel_casos')
+      .select(COLUMNAS_CASO_PANEL)
+      .eq('municipalidad_id', municipalidadId)
+      .eq('obra_id', obraId);
+    if (!sensibles) q = q.eq('via', 'consulta').is('marca', null);
+    const { data, error } = await q
+      .order('prioridad', { ascending: true })
+      .order('creado_en', { ascending: true });
+    if (error) throw new ErrorDatos('la cola de casos', error.code);
+    return ((data ?? []) as unknown as FilaCasoPanel[]).map(aCasoPanel);
+  }
+
+  async totales(municipalidadId: string, obraId: string): Promise<readonly TotalCasos[]> {
+    const { data, error } = await this.#cliente
+      .from('v_panel_casos_totales')
+      .select('*')
+      .eq('municipalidad_id', municipalidadId)
+      .eq('obra_id', obraId);
+    if (error) throw new ErrorDatos('los totales de casos', error.code);
+    return (
+      (data ?? []) as unknown as {
+        obra_id: string;
+        via: TotalCasos['via'];
+        barrera: TotalCasos['barrera'];
+        marca: TotalCasos['marca'];
+        estado: TotalCasos['estado'];
+        total: number;
+      }[]
+    ).map((x) => ({
+      obraId: x.obra_id,
+      via: x.via,
+      barrera: x.barrera,
+      marca: x.marca,
+      estado: x.estado,
+      total: Number(x.total),
+    }));
+  }
+
+  async detalle(municipalidadId: string, casoId: string, sensibles: boolean) {
+    if (!UUID_CASO.test(casoId)) return null;
+    let q = this.#cliente
+      .from('v_panel_casos')
+      .select(COLUMNAS_CASO_PANEL)
+      .eq('municipalidad_id', municipalidadId)
+      .eq('id', casoId);
+    if (!sensibles) q = q.eq('via', 'consulta').is('marca', null);
+    const { data, error } = await q.maybeSingle<FilaCasoPanel>();
+    if (error) throw new ErrorDatos('el caso', error.code);
+    return data ? aCasoPanel(data) : null;
+  }
+
+  async fichaDeObra(obraId: string): Promise<FichaObraCaso | null> {
+    const { data, error } = await this.#cliente
+      .from('fichas_obra')
+      .select(COLUMNAS_FICHA_OBRA)
+      .eq('obra_id', obraId)
+      .maybeSingle<FilaFichaObra>();
+    if (error) throw new ErrorDatos('la ficha de la obra', error.code);
+    return data ? aFichaObra(data) : null;
+  }
+
+  async frecuentesDeObra(obraId: string): Promise<readonly PreguntaFrecuentePanel[]> {
+    const { data, error } = await this.#cliente
+      .from('preguntas_frecuentes')
+      .select(COLUMNAS_FRECUENTE)
+      .eq('obra_id', obraId)
+      .eq('estado', 'publicada');
+    if (error) throw new ErrorDatos('las preguntas frecuentes', error.code);
+    return ((data ?? []) as unknown as FilaFrecuente[]).map(aFrecuente);
+  }
+
+  async guardarBorrador(
+    casoId: string,
+    b: NuevoBorradorCaso,
+  ): Promise<BorradorCaso | 'no_permitido'> {
+    const { data, error } = await this.#cliente
+      .from('borradores_caso')
+      .insert({
+        caso_id: casoId,
+        texto: b.texto,
+        idioma: b.idioma,
+        fuera_de_tema: b.fueraDeTema,
+        modelo: b.modelo,
+        prompt_version: b.promptVersion,
+        fuentes: b.fuentes,
+      })
+      .select('id')
+      .single<{ id: string }>();
+    if (error) {
+      if (error.code === CASO_CHECK) return 'no_permitido';
+      throw new ErrorDatos('el borrador', error.code);
+    }
+    const p = await this.#cliente
+      .from('casos')
+      .update({ estado: 'en_revision' })
+      .eq('id', casoId)
+      .eq('estado', 'abierto');
+    if (p.error) throw new ErrorDatos('el estado del caso', p.error.code);
+    return { ...b, id: data.id, casoId };
+  }
+
+  async responder(
+    actor: ActorCasos,
+    casoId: string,
+    r: NuevaRespuestaCaso,
+  ): Promise<ResultadoRespuestaCaso> {
+    if (!UUID_CASO.test(casoId)) return 'no_encontrado';
+    const { data, error } = await clienteDeActor(this.#opciones, actor).rpc('responder_caso', {
+      p_caso: casoId,
+      p_texto: r.texto,
+      p_idioma: r.idioma,
+      p_origen: r.origen,
+      p_borrador: r.borradorId,
+    });
+    if (error) {
+      if (error.code === PERMISO_DENEGADO || error.code === CASO_CHECK) return 'no_permitido';
+      throw new ErrorDatos('la respuesta', error.code);
+    }
+    return data as ResultadoRespuestaCaso;
+  }
+
+  async archivar(
+    actor: ActorCasos,
+    casoId: string,
+    motivo: MotivoArchivoCaso,
+    notaInterna: string | null,
+  ): Promise<ResultadoArchivoCaso> {
+    if (!UUID_CASO.test(casoId)) return 'no_encontrado';
+    const { data, error } = await clienteDeActor(this.#opciones, actor)
+      .from('casos')
+      .update({ estado: 'archivado', motivo_archivo: motivo, nota_interna: notaInterna })
+      .eq('id', casoId)
+      .in('estado', ['abierto', 'en_revision', 'atencion_personal'])
+      .select('id');
+    if (error) throw new ErrorDatos('el archivo del caso', error.code);
+    if ((data ?? []).length === 1) return 'ok';
+    const existe = await this.#cliente.from('v_panel_casos').select('id').eq('id', casoId);
+    if (existe.error) throw new ErrorDatos('el caso', existe.error.code);
+    return (existe.data ?? []).length > 0 ? 'estado_invalido' : 'no_encontrado';
+  }
+
+  async canales(municipalidadId: string): Promise<readonly CanalOficialCaso[]> {
+    const { data, error } = await this.#cliente
+      .from('canales_oficiales')
+      .select(COLUMNAS_CANAL_CASO)
+      .eq('municipalidad_id', municipalidadId)
+      .order('orden', { ascending: true });
+    if (error) throw new ErrorDatos('los canales', error.code);
+    return ((data ?? []) as unknown as FilaCanalCaso[]).map(aCanalCaso);
+  }
+
+  async guardarCanal(
+    actor: ActorCasos,
+    municipalidadId: string,
+    c: NuevoCanalCaso,
+    id?: string,
+  ): Promise<CanalOficialCaso | null> {
+    const cuerpo = {
+      tipo: c.tipo,
+      tema: c.tema,
+      nombre_es: c.nombreEs,
+      nombre_en: c.nombreEn,
+      telefono: c.telefono,
+      enlace: c.enlace,
+      orden: c.orden,
+      activo: c.activo,
+    };
+    const tabla = clienteDeActor(this.#opciones, actor).from('canales_oficiales');
+    const { data, error } =
+      id === undefined
+        ? await tabla
+            .insert({ ...cuerpo, municipalidad_id: municipalidadId })
+            .select(COLUMNAS_CANAL_CASO)
+        : await tabla
+            .update(cuerpo)
+            .eq('id', id)
+            .eq('municipalidad_id', municipalidadId)
+            .select(COLUMNAS_CANAL_CASO);
+    if (error) throw new ErrorDatos('el canal', error.code);
+    const [f] = (data ?? []) as unknown as FilaCanalCaso[];
+    return f ? aCanalCaso(f) : null;
+  }
+
+  async palabrasClave(municipalidadId: string): Promise<readonly PalabraClaveCaso[]> {
+    const { data, error } = await this.#cliente
+      .from('palabras_clave')
+      .select('id,termino,idioma,tipo')
+      .eq('municipalidad_id', municipalidadId)
+      .is('retirado_en', null)
+      .order('creado_en', { ascending: true });
+    if (error) throw new ErrorDatos('las palabras clave', error.code);
+    return ((data ?? []) as unknown as FilaPalabraCaso[]).map(aPalabraCaso);
+  }
+
+  async agregarPalabraClave(
+    actor: ActorCasos,
+    municipalidadId: string,
+    p: Omit<PalabraClaveCaso, 'id'>,
+  ): Promise<PalabraClaveCaso> {
+    const { data, error } = await clienteDeActor(this.#opciones, actor)
+      .from('palabras_clave')
+      .insert({
+        municipalidad_id: municipalidadId,
+        termino: p.termino,
+        idioma: p.idioma,
+        tipo: p.tipo,
+        creado_por: actor.funcionarioId,
+      })
+      .select('id,termino,idioma,tipo')
+      .single<FilaPalabraCaso>();
+    if (error || !data) throw new ErrorDatos('la palabra clave', error?.code);
+    return aPalabraCaso(data);
+  }
+
+  async retirarPalabraClave(
+    actor: ActorCasos,
+    municipalidadId: string,
+    id: string,
+  ): Promise<boolean> {
+    if (!UUID_CASO.test(id)) return false;
+    const { data, error } = await clienteDeActor(this.#opciones, actor)
+      .from('palabras_clave')
+      .update({ retirado_en: new Date().toISOString() })
+      .eq('id', id)
+      .eq('municipalidad_id', municipalidadId)
+      .is('retirado_en', null)
+      .select('id');
+    if (error) throw new ErrorDatos('el retiro de la palabra clave', error.code);
+    return (data ?? []).length === 1;
+  }
+}
+
+/** Preguntas frecuentes (006): un registro aparte, sin vínculo con el caso (FR-024). */
+export class RepositorioPreguntasFrecuentesAmplify implements RepositorioPreguntasFrecuentes {
+  readonly #cliente: ClienteServicio;
+  readonly #opciones: OpcionesBackendAmplify;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#opciones = opciones;
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  /** `true` si la pregunta frecuente es de una obra de la municipalidad. */
+  async #esDe(municipalidadId: string, id: string): Promise<boolean> {
+    if (!UUID_CASO.test(id)) return false;
+    const f = await this.#cliente
+      .from('preguntas_frecuentes')
+      .select('obra_id')
+      .eq('id', id)
+      .maybeSingle<{ obra_id: string }>();
+    if (f.error) throw new ErrorDatos('la pregunta frecuente', f.error.code);
+    if (!f.data) return false;
+    const o = await this.#cliente
+      .from('obras')
+      .select('id')
+      .eq('id', f.data.obra_id)
+      .eq('municipalidad_id', municipalidadId)
+      .maybeSingle<{ id: string }>();
+    if (o.error) throw new ErrorDatos('la obra', o.error.code);
+    return o.data !== null;
+  }
+
+  async publicadas(obraCui: string): Promise<readonly PreguntaFrecuentePublica[]> {
+    const obra = await this.#cliente
+      .from('obras')
+      .select('id')
+      .eq('cui', obraCui)
+      .maybeSingle<{ id: string }>();
+    if (obra.error) throw new ErrorDatos('la obra por CUI', obra.error.code);
+    if (!obra.data) return [];
+    const { data, error } = await this.#cliente
+      .from('preguntas_frecuentes')
+      .select(COLUMNAS_FRECUENTE)
+      .eq('obra_id', obra.data.id)
+      .eq('estado', 'publicada')
+      .order('publicada_en', { ascending: true });
+    if (error) throw new ErrorDatos('las preguntas frecuentes', error.code);
+    return ((data ?? []) as unknown as FilaFrecuente[]).map((x) => ({
+      id: x.id,
+      preguntaEs: x.pregunta_es,
+      respuestaEs: x.respuesta_es,
+      preguntaEn: x.texto_en_estado === 'aprobada' ? x.pregunta_en : null,
+      respuestaEn: x.texto_en_estado === 'aprobada' ? x.respuesta_en : null,
+    }));
+  }
+
+  async delPanel(
+    municipalidadId: string,
+    obraId: string,
+  ): Promise<readonly PreguntaFrecuentePanel[]> {
+    const o = await this.#cliente
+      .from('obras')
+      .select('id')
+      .eq('id', obraId)
+      .eq('municipalidad_id', municipalidadId)
+      .maybeSingle<{ id: string }>();
+    if (o.error) throw new ErrorDatos('la obra', o.error.code);
+    if (!o.data) return [];
+    const { data, error } = await this.#cliente
+      .from('preguntas_frecuentes')
+      .select(COLUMNAS_FRECUENTE)
+      .eq('obra_id', obraId)
+      .order('publicada_en', { ascending: false });
+    if (error) throw new ErrorDatos('las preguntas frecuentes', error.code);
+    return ((data ?? []) as unknown as FilaFrecuente[]).map(aFrecuente);
+  }
+
+  async publicarDesdeCaso(
+    actor: ActorCasos,
+    casoId: string,
+    preguntaEs: string,
+    respuestaEs: string,
+  ): Promise<ResultadoPublicacionFrecuente> {
+    if (!UUID_CASO.test(casoId)) return 'no_encontrado';
+    const caso = await this.#cliente
+      .from('casos')
+      .select('id')
+      .eq('id', casoId)
+      .maybeSingle<{ id: string }>();
+    if (caso.error) throw new ErrorDatos('el caso', caso.error.code);
+    if (!caso.data) return 'no_encontrado';
+    const { data, error } = await this.#cliente.rpc('publicar_pregunta_frecuente', {
+      p_caso: casoId,
+      p_pregunta_es: preguntaEs,
+      p_respuesta_es: respuestaEs,
+      p_por: actor.funcionarioId,
+    });
+    if (error) {
+      if (error.code === CASO_CHECK) return 'no_permitido';
+      throw new ErrorDatos('la pregunta frecuente', error.code);
+    }
+    const f = await this.#cliente
+      .from('preguntas_frecuentes')
+      .select(COLUMNAS_FRECUENTE)
+      .eq('id', String(data))
+      .maybeSingle<FilaFrecuente>();
+    if (f.error || !f.data) throw new ErrorDatos('la pregunta frecuente', f.error?.code);
+    return aFrecuente(f.data);
+  }
+
+  async guardarTextoEn(
+    actor: ActorCasos,
+    municipalidadId: string,
+    id: string,
+    texto: { readonly preguntaEn: string; readonly respuestaEn: string },
+    estado: 'propuesta' | 'aprobada',
+  ): Promise<PreguntaFrecuentePanel | null> {
+    if (!(await this.#esDe(municipalidadId, id))) return null;
+    const { data, error } = await clienteDeActor(this.#opciones, actor)
+      .from('preguntas_frecuentes')
+      .update({
+        pregunta_en: texto.preguntaEn,
+        respuesta_en: texto.respuestaEn,
+        texto_en_estado: estado,
+        texto_en_aprobado_por: estado === 'aprobada' ? actor.funcionarioId : null,
+      })
+      .eq('id', id)
+      .select(COLUMNAS_FRECUENTE);
+    if (error) throw new ErrorDatos('el texto en inglés', error.code);
+    const [f] = (data ?? []) as unknown as FilaFrecuente[];
+    return f ? aFrecuente(f) : null;
+  }
+
+  async retirar(actor: ActorCasos, municipalidadId: string, id: string): Promise<boolean> {
+    if (!(await this.#esDe(municipalidadId, id))) return false;
+    const { data, error } = await clienteDeActor(this.#opciones, actor)
+      .from('preguntas_frecuentes')
+      .update({ estado: 'retirada', retirada_en: new Date().toISOString() })
+      .eq('id', id)
+      .eq('estado', 'publicada')
+      .select('id');
+    if (error) throw new ErrorDatos('el retiro de la pregunta frecuente', error.code);
+    return (data ?? []).length === 1;
   }
 }
