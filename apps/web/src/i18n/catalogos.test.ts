@@ -175,6 +175,17 @@ describe('catálogos de mensajes (principio IX)', () => {
       'caso.mis.titulo',
       'caso.mis.quitar',
       'caso.mis.otro.titulo',
+      'caso.mis.ver',
+      ...[
+        'pregunta',
+        'meSirvio',
+        'noMeSirvio',
+        'error',
+        'noDisponible',
+        'soloLectura',
+        'nueva',
+        'anterior',
+      ].map((c) => `caso.reaccion.${c}`),
       ...[
         'en_revision',
         'atencion_personal',

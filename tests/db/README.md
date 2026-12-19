@@ -36,3 +36,7 @@ demostración de la 005. La base guarda solo el hash; estos son los códigos (da
 | `DEMF-2345-6789` | archivado (`fuera_de_tema`)                    |
 | `DEMG-2345-6789` | denuncia                                       |
 | `DEMH-2345-6789` | emergencia con marca `peligro`                 |
+
+El reinicio de la demostración (`20261219004800_casos_reinicio_demo.sql`) vuelve a sembrar ocho
+casos iguales en la obra de la municipalidad de demostración real, con los códigos
+`DMXA-2345-6789` a `DMXH-2345-6789` (misma correspondencia de letras A a H que la tabla anterior).

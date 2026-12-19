@@ -702,6 +702,16 @@ export const en: Catalogo = {
       archivado: 'We cannot answer this question',
       no_encontrado: 'We could not find that case',
     },
+    reaccion: {
+      pregunta: 'Did this answer help?',
+      meSirvio: 'It helped',
+      noMeSirvio: 'It did not help',
+      error: 'We could not save your reply. Check your connection and try again.',
+      noDisponible: 'This case no longer accepts that reply.',
+      soloLectura: 'This case is closed. It can no longer be changed.',
+      nueva: 'Ask a new question',
+      anterior: 'This question follows up on case {{codigo}}.',
+    },
     vencido: 'Your case is still under review. Last update: {{fecha}}.',
     archivadoCanal: 'You can ask the general channel: {{nombre}}.',
     ficha: {
@@ -722,6 +732,7 @@ export const en: Catalogo = {
       item: 'Work {{obra}}, sent on {{fecha}}. Code {{codigo}}.',
       sinConexion: 'We could not check the status now. Showing the latest we know.',
       quitar: 'Remove from the list',
+      ver: 'See my case',
       respuesta: 'Answer ({{fecha}}): {{texto}}',
       otro: {
         titulo: 'I have a code',

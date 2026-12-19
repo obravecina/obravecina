@@ -238,13 +238,13 @@ sin borrador, y un caso cerrado es de solo lectura con posibilidad de preguntar 
 
 ### Tests for User Story 5
 
-- [ ] T071 [P] [US5] Prueba de ruta en `server/src/rutas/v1/casos.reaccion.test.ts` con los nombres `FR-010` y `FR-012`: "No me sirvió" → `atencion_personal` y `requiere_persona`; segunda respuesta y otra vez "No me sirvió" → `atencion_personal` de nuevo; "Me sirvió" → `cerrado`; en un caso cerrado la reacción → 409 `no_disponible`; `responder` con `borradorId` tras "No me sirvió" → 409; pregunta nueva con `casoAnteriorCodigo` válido guarda el enlace y con uno inválido responde igual (D-89). Debe fallar antes de T072.
+- [x] T071 [P] [US5] Prueba de ruta en `server/src/rutas/v1/casos.reaccion.test.ts` con los nombres `FR-010` y `FR-012`: "No me sirvió" → `atencion_personal` y `requiere_persona`; segunda respuesta y otra vez "No me sirvió" → `atencion_personal` de nuevo; "Me sirvió" → `cerrado`; en un caso cerrado la reacción → 409 `no_disponible`; `responder` con `borradorId` tras "No me sirvió" → 409; pregunta nueva con `casoAnteriorCodigo` válido guarda el enlace y con uno inválido responde igual (D-89). Debe fallar antes de T072.
 
 ### Implementation for User Story 5
 
-- [ ] T072 [US5] Agregar `POST /v1/casos/reaccion` a `server/src/rutas/v1/casos.ts` con `transicionCaso` y su auditoría sin texto, y el enlace opcional `casoAnteriorCodigo` en `POST /v1/casos`. Citar `data-model.md` `respuestas_caso.reaccion` y `casos.caso_anterior_id`. Hasta que pase T071.
-- [ ] T073 [P] [US5] Agregar a `apps/web/src/caso/DetalleCaso.tsx` los botones "Me sirvió" y "No me sirvió" (según `puedeReaccionar`), el estado "Una persona revisará tu caso", el modo de solo lectura de un caso cerrado y "Hacer una pregunta nueva" con el código como pregunta anterior, con su prueba en `apps/web/src/caso/DetalleCaso.test.tsx` con los nombres `FR-010` y `FR-012`.
-- [ ] T074 [P] [US5] Agregar a `apps/web/src/i18n/es.ts` y `apps/web/src/i18n/en.ts` las claves de T073, con la prueba `FR-016`.
+- [x] T072 [US5] Agregar `POST /v1/casos/reaccion` a `server/src/rutas/v1/casos.ts` con `transicionCaso` y su auditoría sin texto, y el enlace opcional `casoAnteriorCodigo` en `POST /v1/casos`. Citar `data-model.md` `respuestas_caso.reaccion` y `casos.caso_anterior_id`. Hasta que pase T071.
+- [x] T073 [P] [US5] Agregar a `apps/web/src/caso/DetalleCaso.tsx` los botones "Me sirvió" y "No me sirvió" (según `puedeReaccionar`), el estado "Una persona revisará tu caso", el modo de solo lectura de un caso cerrado y "Hacer una pregunta nueva" con el código como pregunta anterior, con su prueba en `apps/web/src/caso/DetalleCaso.test.tsx` con los nombres `FR-010` y `FR-012`.
+- [x] T074 [P] [US5] Agregar a `apps/web/src/i18n/es.ts` y `apps/web/src/i18n/en.ts` las claves de T073, con la prueba `FR-016`.
 
 **Checkpoint**: El ciclo completo de caso (abrir, responder, reaccionar, cerrar) funciona.
 
@@ -259,12 +259,12 @@ rechaza sin guardar nada, y la base no tiene columnas de contacto.
 
 ### Tests for User Story 6
 
-- [ ] T075 [P] [US6] Prueba de ruta en `server/src/rutas/v1/casos.sin-contacto.test.ts` con los nombres `FR-011` y `SC-005`: un cuerpo con `correo`, `celular` o cualquier clave extra → `400 campo_no_permitido` y ninguna fila nueva; con el código se ve la respuesta aprobada.
-- [ ] T076 [P] [US6] Prueba en `apps/web/src/caso/Preguntar.test.tsx` con el nombre `FR-011`: el formulario no tiene ningún campo de correo, celular ni contacto y explica que el caso se sigue con el código.
+- [x] T075 [P] [US6] Prueba de ruta en `server/src/rutas/v1/casos.sin-contacto.test.ts` con los nombres `FR-011` y `SC-005`: un cuerpo con `correo`, `celular` o cualquier clave extra → `400 campo_no_permitido` y ninguna fila nueva; con el código se ve la respuesta aprobada.
+- [x] T076 [P] [US6] Prueba en `apps/web/src/caso/Preguntar.test.tsx` con el nombre `FR-011`: el formulario no tiene ningún campo de correo, celular ni contacto y explica que el caso se sigue con el código.
 
 ### Implementation for User Story 6
 
-- [ ] T077 [US6] Verificar en `server/src/rutas/v1/casos.ts` y `apps/web/src/caso/Preguntar.tsx` que el validador exacto de T042 y el formulario de T046 cumplen T075 y T076 y corregir lo que falle; no agregar ningún campo de contacto ni aviso por correo o celular (quedan para el piloto).
+- [x] T077 [US6] Verificar en `server/src/rutas/v1/casos.ts` y `apps/web/src/caso/Preguntar.tsx` que el validador exacto de T042 y el formulario de T046 cumplen T075 y T076 y corregir lo que falle; no agregar ningún campo de contacto ni aviso por correo o celular (quedan para el piloto).
 
 **Checkpoint**: US6 queda cubierta por las pruebas de T008, T075 y T076.
 
@@ -274,14 +274,14 @@ rechaza sin guardar nada, y la base no tiene columnas de contacto.
 
 **Purpose**: Cron, reinicio de demostración, trazabilidad y cierre. Sin etiqueta de historia.
 
-- [ ] T078 [P] Prueba en `server/src/rutas/cron.casos.test.ts` con los nombres `FR-012`, `FR-026`, `FR-014` y `cron casos`: con reloj fijo, un `respondido` sin reacción pasado `caso.cierre_sin_reaccion_dias` pasa a `cerrado` (y fija `borrar_en`); se borran en cascada los casos con `borrar_en < now()` y el código responde `no_encontrado`; las preguntas frecuentes siguen; se borran los cupos de días anteriores; el nombre de la tarea es único entre las tareas registradas; una segunda llamada en la misma ventana responde `ya_hecha` y correr los pasos dos veces no cambia nada. Debe fallar antes de T079.
-- [ ] T079 Agregar a `server/src/rutas/cron.ts` la tarea `tareaCasos(casos)` con nombre único `casos` (cierre sin reacción, borrado de casos vencidos y de cupos anteriores), idempotente como las demás, y registrarla en `server/src/arranque.ts` dentro de `tareas` solo si `v1.casos` existe. No agregar otro cron ni otra llamada del workflow (ADR 0009). Hasta que pase T078.
-- [ ] T080 [P] Prueba pgTAP en `tests/db/casos_demo.test.sql` (con apoyo en `server/src/rutas/cron.demo.test.ts`) con los nombres `demo casos` y `004 FR-026`: el reinicio de demostración borra casos, cupos, preguntas frecuentes, palabras agregadas y `consumo_ia` de la municipalidad de demostración, vuelve a sembrarlos y no toca otras. Debe fallar antes de T081.
-- [ ] T081 Migración `migrations/20261219004800_casos_reinicio_demo.sql` que redefine `reiniciar_demostracion()` (última versión en `migrations/20261219003000_propuestas_reinicio_demo.sql`) con las tablas nuevas de 006 y las semillas de `migrations/20261219004700_semillas_casos.sql`, y vuelve a dar `execute` solo a `service_role`. Aditiva, sin editar la anterior. Hasta que pase T080.
-- [ ] T082 [P] Prueba `apps/web/src/sin-textos-fijos.test.ts` y `pnpm lint`: verificar con la regla `obravecina/sin-textos-fijos` que `apps/web/src/caso/` y las pantallas de panel nuevas no tienen textos fijos y que cada clave existe en `es.ts` y `en.ts` (`FR-016`).
-- [ ] T083 Verificar la trazabilidad: todo FR-001 a FR-029 (salvo FR-015, D-90) y SC-001 a SC-009 aparece en el nombre de al menos una prueba; las 20 filas de [quickstart.md](./quickstart.md) tienen su prueba.
-- [ ] T084 Correr la comprobación final de [quickstart.md](./quickstart.md): `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`, más `pnpm test:docker --grep SC-001`. No se despliega ni se corre ningún script de Marco. Anotar en la nota de relevo lo que quede pendiente de CI.
-- [ ] T085 Agregar a `docs/build-log.md` las filas de «Uso del skill aws-amplify» que correspondan a este PR (regla del repositorio) y mantener el inventario: las dos claves nuevas de la 006 ya están anotadas en `specs/006-preguntas-codigo-caso/checklists/requirements.md` para la 009. No mencionar concursos.
+- [x] T078 [P] Prueba en `server/src/rutas/cron.casos.test.ts` con los nombres `FR-012`, `FR-026`, `FR-014` y `cron casos`: con reloj fijo, un `respondido` sin reacción pasado `caso.cierre_sin_reaccion_dias` pasa a `cerrado` (y fija `borrar_en`); se borran en cascada los casos con `borrar_en < now()` y el código responde `no_encontrado`; las preguntas frecuentes siguen; se borran los cupos de días anteriores; el nombre de la tarea es único entre las tareas registradas; una segunda llamada en la misma ventana responde `ya_hecha` y correr los pasos dos veces no cambia nada. Debe fallar antes de T079.
+- [x] T079 Agregar a `server/src/rutas/cron.ts` la tarea `tareaCasos(casos)` con nombre único `casos` (cierre sin reacción, borrado de casos vencidos y de cupos anteriores), idempotente como las demás, y registrarla en `server/src/arranque.ts` dentro de `tareas` solo si `v1.casos` existe. No agregar otro cron ni otra llamada del workflow (ADR 0009). Hasta que pase T078.
+- [x] T080 [P] Prueba pgTAP en `tests/db/casos_demo.test.sql` (con apoyo en `server/src/rutas/cron.demo.test.ts`) con los nombres `demo casos` y `004 FR-026`: el reinicio de demostración borra casos, cupos, preguntas frecuentes, palabras agregadas y `consumo_ia` de la municipalidad de demostración, vuelve a sembrarlos y no toca otras. Debe fallar antes de T081.
+- [x] T081 Migración `migrations/20261219004800_casos_reinicio_demo.sql` que redefine `reiniciar_demostracion()` (última versión en `migrations/20261219003000_propuestas_reinicio_demo.sql`) con las tablas nuevas de 006 y las semillas de `migrations/20261219004700_semillas_casos.sql`, y vuelve a dar `execute` solo a `service_role`. Aditiva, sin editar la anterior. Hasta que pase T080.
+- [x] T082 [P] Prueba `apps/web/src/sin-textos-fijos.test.ts` y `pnpm lint`: verificar con la regla `obravecina/sin-textos-fijos` que `apps/web/src/caso/` y las pantallas de panel nuevas no tienen textos fijos y que cada clave existe en `es.ts` y `en.ts` (`FR-016`).
+- [x] T083 Verificar la trazabilidad: todo FR-001 a FR-029 (salvo FR-015, D-90) y SC-001 a SC-009 aparece en el nombre de al menos una prueba; las 20 filas de [quickstart.md](./quickstart.md) tienen su prueba.
+- [x] T084 Correr la comprobación final de [quickstart.md](./quickstart.md): `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`, más `pnpm test:docker --grep SC-001`. No se despliega ni se corre ningún script de Marco. Anotar en la nota de relevo lo que quede pendiente de CI.
+- [x] T085 Agregar a `docs/build-log.md` las filas de «Uso del skill aws-amplify» que correspondan a este PR (regla del repositorio) y mantener el inventario: las dos claves nuevas de la 006 ya están anotadas en `specs/006-preguntas-codigo-caso/checklists/requirements.md` para la 009. No mencionar concursos.
 
 **Gate**: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`.
 

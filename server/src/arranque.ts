@@ -14,6 +14,7 @@ import {
   tareaCuposPropuestaVencidos,
   tareaAreaPropuestas,
   tareaPropuestasArchivadas,
+  tareaCasos,
   tareaFotosPropuestaVencidas,
   tareaRevisionesPropuestas,
 } from './rutas/cron.js';
@@ -140,6 +141,7 @@ export function opcionesDeArranque(
             reloj: v1.reloj,
             ...(v1.detectores && { detectores: v1.detectores }),
           }),
+          ...(v1.casos ? [tareaCasos(v1.casos)] : []),
           ...(v1.propuestas
             ? [
                 tareaPropuestasVencidas(v1.propuestas, v1.almacen),

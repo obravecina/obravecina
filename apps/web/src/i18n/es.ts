@@ -704,6 +704,16 @@ export const es = {
       archivado: 'No podemos responder esta pregunta',
       no_encontrado: 'No encontramos ese caso',
     },
+    reaccion: {
+      pregunta: '¿Te sirvió esta respuesta?',
+      meSirvio: 'Me sirvió',
+      noMeSirvio: 'No me sirvió',
+      error: 'No pudimos registrar tu respuesta. Revisa tu conexión e inténtalo de nuevo.',
+      noDisponible: 'Este caso ya no admite esa respuesta.',
+      soloLectura: 'Este caso está cerrado. Ya no se puede cambiar.',
+      nueva: 'Hacer una pregunta nueva',
+      anterior: 'Esta pregunta continúa el caso {{codigo}}.',
+    },
     vencido: 'Tu caso sigue en revisión. Última actualización: {{fecha}}.',
     archivadoCanal: 'Puedes consultar al canal general: {{nombre}}.',
     ficha: {
@@ -724,6 +734,7 @@ export const es = {
       item: 'Obra {{obra}}, enviada el {{fecha}}. Código {{codigo}}.',
       sinConexion: 'No pudimos consultar el estado ahora. Se muestra lo último que sabemos.',
       quitar: 'Quitar de la lista',
+      ver: 'Ver mi caso',
       respuesta: 'Respuesta ({{fecha}}): {{texto}}',
       otro: {
         titulo: 'Tengo un código',

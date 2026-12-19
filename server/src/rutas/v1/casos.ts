@@ -14,6 +14,7 @@ import {
   normalizarCodigoCaso,
   numeroVigente,
   periodoDia,
+  transicionCaso,
   vencido,
   ZONA_HORARIA_PAIS,
   type EstadoCaso,
@@ -142,6 +143,49 @@ const vistaEstado: Readonly<Record<string, string>> = {
 
 export function crearRutasCasos(d: DependenciasV1) {
   const repo = d.casos;
+  /** Lo que ve el vecino de un caso, sin marca, barrera ni notas (FR-003, FR-029). */
+  async function vistaCaso(f: CasoPublico) {
+    if (!repo) throw new Error('casos no disponibles');
+    const ahora = d.reloj.ahora();
+    const dias = numeroVigente('caso.respuesta_objetivo_dias');
+    const esVencido = vencido(
+      { estado: f.estado as EstadoCaso, ultimaActualizacionEn: f.ultimaActualizacionEn },
+      ahora,
+      dias,
+    );
+    const publico = estadoPublicoCaso({ estado: f.estado as EstadoCaso, vencido: esVencido });
+    const canal =
+      publico.canal === 'general'
+        ? (await repo.obraParaCaso(f.obraCui))?.canales.find((x) => x.tipo === 'general')
+        : undefined;
+    const mostrarRespuesta =
+      f.respuesta && (publico.vista === 'respondido' || publico.vista === 'cerrado');
+    return {
+      estado: vistaEstado[publico.vista] ?? 'en_revision',
+      pregunta: f.pregunta,
+      obraCui: f.obraCui,
+      ...(mostrarRespuesta &&
+        f.respuesta && {
+          respuesta: {
+            texto: f.respuesta.texto,
+            idioma: f.respuesta.idioma,
+            aprobadaEn: f.respuesta.aprobadaEn.toISOString(),
+            puedeReaccionar: f.estado === 'respondido' && f.respuesta.reaccion === null,
+            id: f.respuesta.id,
+          },
+        }),
+      vencido: publico.sigueEnRevision,
+      ultimaActualizacionEn: f.ultimaActualizacionEn.toISOString(),
+      ...(canal && {
+        canalGeneral: {
+          nombreEs: canal.nombreEs,
+          nombreEn: canal.nombreEn,
+          telefono: canal.telefono,
+          enlace: canal.enlace,
+        },
+      }),
+    };
+  }
   return new Hono()
     .post('/', sinRegistroDeCuerpo(), async (c) => {
       if (!repo) return problema(c, 404, 'no_encontrado', 'Not Found');
@@ -232,53 +276,51 @@ export function crearRutasCasos(d: DependenciasV1) {
           await repo.estadoPorCodigos([...new Set(hashes.filter((h): h is string => h !== null))])
         ).map((f) => [f.codigoHash, f]),
       );
-      const ahora = d.reloj.ahora();
-      const dias = numeroVigente('caso.respuesta_objetivo_dias');
       const resultados = [];
       for (const hash of hashes) {
         const f = hash === null ? undefined : filas.get(hash);
-        if (!f) {
-          resultados.push({ estado: 'no_encontrado' });
-          continue;
-        }
-        const esVencido = vencido(
-          { estado: f.estado as EstadoCaso, ultimaActualizacionEn: f.ultimaActualizacionEn },
-          ahora,
-          dias,
-        );
-        const publico = estadoPublicoCaso({ estado: f.estado as EstadoCaso, vencido: esVencido });
-        const canal =
-          publico.canal === 'general'
-            ? (await repo.obraParaCaso(f.obraCui))?.canales.find((x) => x.tipo === 'general')
-            : undefined;
-        const mostrarRespuesta =
-          f.respuesta && (publico.vista === 'respondido' || publico.vista === 'cerrado');
-        resultados.push({
-          estado: vistaEstado[publico.vista] ?? 'en_revision',
-          pregunta: f.pregunta,
-          obraCui: f.obraCui,
-          ...(mostrarRespuesta &&
-            f.respuesta && {
-              respuesta: {
-                texto: f.respuesta.texto,
-                idioma: f.respuesta.idioma,
-                aprobadaEn: f.respuesta.aprobadaEn.toISOString(),
-                puedeReaccionar: f.estado === 'respondido' && f.respuesta.reaccion === null,
-                id: f.respuesta.id,
-              },
-            }),
-          vencido: publico.sigueEnRevision,
-          ultimaActualizacionEn: f.ultimaActualizacionEn.toISOString(),
-          ...(canal && {
-            canalGeneral: {
-              nombreEs: canal.nombreEs,
-              nombreEn: canal.nombreEn,
-              telefono: canal.telefono,
-              enlace: canal.enlace,
-            },
-          }),
-        });
+        resultados.push(f ? await vistaCaso(f) : { estado: 'no_encontrado' });
       }
       return c.json(resultados);
+    })
+
+    .post('/reaccion', sinRegistroDeCuerpo(), async (c) => {
+      // FR-010, FR-012: solo sobre la última respuesta de un caso `respondido` y sin reacción.
+      // Un código inexistente, cerrado o archivado responde igual (409 no_disponible, FR-003).
+      // La auditoría la escribe la base en la misma transacción, sin texto (D-84).
+      if (!repo) return problema(c, 404, 'no_encontrado', 'Not Found');
+      const cuerpo = await cuerpoJson(c);
+      if (
+        !esObjeto(cuerpo) ||
+        Object.keys(cuerpo).some((k) => k !== 'codigo' && k !== 'reaccion') ||
+        typeof cuerpo['codigo'] !== 'string' ||
+        cuerpo['codigo'].length > 20 ||
+        (cuerpo['reaccion'] !== 'me_sirvio' && cuerpo['reaccion'] !== 'no_me_sirvio')
+      ) {
+        return problema(c, 400, 'pedido_invalido', 'Bad Request');
+      }
+      const reaccion = cuerpo['reaccion'];
+      const normal = normalizarCodigoCaso(cuerpo['codigo']);
+      const hash = normal === null ? null : await hashCodigoCaso(normal);
+      const actual = hash === null ? undefined : (await repo.estadoPorCodigos([hash]))[0];
+      const hacia: EstadoCaso = reaccion === 'me_sirvio' ? 'cerrado' : 'atencion_personal';
+      if (
+        hash === null ||
+        !actual?.respuesta ||
+        actual.respuesta.reaccion !== null ||
+        !transicionCaso(
+          { estado: actual.estado as EstadoCaso, requierePersona: actual.requierePersona },
+          hacia,
+        ).ok ||
+        actual.estado !== 'respondido'
+      ) {
+        return problema(c, 409, 'no_disponible', 'Conflict');
+      }
+      if ((await repo.reaccionar(hash, actual.respuesta.id, reaccion)) !== 'ok') {
+        return problema(c, 409, 'no_disponible', 'Conflict');
+      }
+      const nuevo = (await repo.estadoPorCodigos([hash]))[0];
+      if (!nuevo) return problema(c, 409, 'no_disponible', 'Conflict');
+      return c.json(await vistaCaso(nuevo));
     });
 }

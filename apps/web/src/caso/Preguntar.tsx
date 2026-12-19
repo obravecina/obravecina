@@ -4,6 +4,7 @@ import { detectarSensible, LISTA_POR_DEFECTO, numeroVigente } from '@obravecina/
 import { Enlace } from '../componentes/Enlace.js';
 import { tokenDispositivo } from '../dispositivo/token.js';
 import { IDIOMAS, esIdioma } from '../i18n/index.js';
+import { CLAVE_CASO_ANTERIOR } from './DetalleCaso.js';
 import { Denuncia } from './Denuncia.js';
 import { Emergencia, Telefonos } from './Emergencia.js';
 import { TELEFONOS_EMERGENCIA } from './canales.js';
@@ -65,6 +66,9 @@ export function Preguntar({ cui, ejecutar }: { cui: string; ejecutar?: typeof fe
   const [creado, setCreado] = useState<Creado>();
   const [copiado, setCopiado] = useState(false);
   const [fichaGuardada, setFichaGuardada] = useState<FichaGuardada | undefined>();
+  // D-89: el caso cerrado deja su código aquí al elegir «Hacer una pregunta nueva».
+  const [anterior] = useState(() => sessionStorage.getItem(CLAVE_CASO_ANTERIOR) ?? undefined);
+  useEffect(() => sessionStorage.removeItem(CLAVE_CASO_ANTERIOR), []);
 
   useEffect(() => {
     void leerFichaCaso(cui).then(setFichaGuardada);
@@ -88,6 +92,7 @@ export function Preguntar({ cui, ejecutar }: { cui: string; ejecutar?: typeof fe
           via,
           pregunta: texto,
           tokenDispositivo: await tokenDispositivo(),
+          ...(anterior && { casoAnteriorCodigo: anterior }),
         }),
       });
       if (!r.ok) {
@@ -199,6 +204,7 @@ export function Preguntar({ cui, ejecutar }: { cui: string; ejecutar?: typeof fe
       <h1>{t('caso.titulo')}</h1>
       <p>{t('caso.obra', { cui })}</p>
       {via !== 'consulta' && <p>{t('caso.avisoPersona')}</p>}
+      {anterior && <p>{t('caso.reaccion.anterior', { codigo: anterior })}</p>}
       <form onSubmit={(e) => void enviar(e)}>
         <label>
           {t('caso.etiqueta')}
