@@ -124,6 +124,8 @@ test('FR-006 FR-007: aprobar pide el nombre y ajustar envía la ubicación y el 
     cuerpo: { nombrePublico: 'Esquina norte' },
   });
 
+  // La API simulada devuelve siempre la misma cola: se cierra el formulario abierto de la fila.
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await page.getByRole('button', { name: 'Ajustar', exact: true }).first().click();
   await page.getByLabel(/Nombre público del punto/).fill('Esquina sur');
   await page.getByLabel('Rumbo en grados (0 a 359)').fill('200');
@@ -140,11 +142,15 @@ test('FR-008 FR-009: fusionar con un punto y rechazar con motivo sugerido por el
   const decisiones = await simular(page);
   await abrir(page);
   await page.getByRole('button', { name: 'Fusionar', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Fusionar', exact: true }).last().click();
+  await page.locator('form').getByRole('button', { name: 'Fusionar', exact: true }).click();
+  await expect(page.getByText('Propuesta fusionada con el punto elegido.')).toBeVisible();
   expect(decisiones[0]).toEqual({
     ruta: `/api/v1/panel/propuestas/${P1}/fusionar`,
     cuerpo: { puntoId: PUNTO_A },
   });
+
+  // La API simulada devuelve siempre la misma cola: se cierra el formulario abierto de la fila.
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
 
   await page.getByRole('button', { name: 'Rechazar', exact: true }).first().click();
   // «No cumple el área nueva» sugiere «Lugar no seguro» (FR-024).
