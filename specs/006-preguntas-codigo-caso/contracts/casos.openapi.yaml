@@ -1,0 +1,532 @@
+openapi: 3.1.0
+info:
+  title: ObraVecina, preguntas con código de caso
+  version: 1.0.0
+  description: >
+    Rutas de la especificación 006. Las de /v1/casos, /v1/obras y /v1/municipalidades son
+    públicas y sin cuenta: el servidor revisa todo y escribe como service_role (001 D-04). El
+    código de caso viaja siempre en el cuerpo de un POST, nunca en la URL, y las rutas que lo
+    reciben no registran el cuerpo (D-72). Las de /v1/panel exigen sesión de funcionario con
+    segundo factor; los roles se leen en roles_funcionario en cada pedido (004 D-50). Los casos
+    sensibles (vía emergencia o denuncia, o con marca) los ven solo moderación y administración
+    (FR-028, D-86). Errores en formato Problema (RFC 9457); el texto sale del catálogo con
+    errores.casos.<codigo>.
+  license:
+    name: Apache-2.0
+servers:
+  - url: /api
+paths:
+  /v1/casos:
+    post:
+      summary: Crear un caso (FR-001, FR-002, FR-004, FR-008, FR-011, FR-013, FR-014, FR-020)
+      description: >
+        Valida el cuerpo de forma estricta: cualquier clave extra, incluido cualquier campo de
+        contacto, responde 400 campo_no_permitido y no guarda nada (FR-011, D-88). Pasa la
+        pregunta por el filtro de datos personales de la 003, detecta el idioma (D-76) y, si la
+        vía es consulta, corre la detección sin IA (D-75). Nunca llama a la IA (D-77). Devuelve el
+        código una sola vez.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NuevoCaso' }
+      responses:
+        '201':
+          description: Caso creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CasoCreado' }
+        '400': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+        '429':
+          description: Se alcanzó caso.preguntas_por_telefono_dia (FR-014)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/casos/estado:
+    post:
+      summary: Ver uno o varios casos por código (FR-003, FR-029)
+      description: >
+        Hasta 20 códigos por pedido (D-73). Un código inexistente, borrado o mal escrito
+        responde { estado: no_encontrado }, sin distinguir. Devuelve el mismo orden que recibe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [codigos]
+              properties:
+                codigos:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items: { type: string, maxLength: 20 }
+      responses:
+        '200':
+          description: Estados
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CasoPublico' }
+        '400': { $ref: '#/components/responses/Problema' }
+  /v1/casos/reaccion:
+    post:
+      summary: '"Me sirvió" o "No me sirvió" (FR-010, FR-012)'
+      description: >
+        Solo se acepta si el caso está respondido y la última respuesta no tiene reacción. Un
+        código inexistente, cerrado o archivado responde 409 no_disponible, sin distinguir.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [codigo, reaccion]
+              properties:
+                codigo: { type: string, maxLength: 20 }
+                reaccion: { type: string, enum: [me_sirvio, no_me_sirvio] }
+      responses:
+        '200':
+          description: Estado nuevo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CasoPublico' }
+        '400': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+  /v1/obras/{cui}/ficha:
+    get:
+      summary: Ficha oficial de la obra (FR-004, D-80)
+      parameters:
+        - { name: cui, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Ficha, o null si no hay ninguna guardada
+          headers:
+            Cache-Control: { schema: { type: string }, description: 'public, max-age=300' }
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/Ficha' }
+                  - { type: 'null' }
+        '404': { $ref: '#/components/responses/Problema' }
+  /v1/obras/{cui}/preguntas-frecuentes:
+    get:
+      summary: Preguntas frecuentes publicadas de la obra (FR-023, FR-025)
+      parameters:
+        - { name: cui, in: path, required: true, schema: { type: string } }
+        - { name: lang, in: query, schema: { type: string, enum: [es, en] } }
+      responses:
+        '200':
+          description: >
+            Lista. Con lang=en, una pregunta sin inglés aprobado se devuelve en español con
+            publicadaEnEspanol = true (nota "Published in Spanish").
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PreguntaFrecuentePublica' }
+        '404': { $ref: '#/components/responses/Problema' }
+  /v1/municipalidades/{id}/canales:
+    get:
+      summary: Canales oficiales y teléfonos de emergencia (FR-009, FR-019, D-81)
+      description: >
+        Devuelve los canales activos de la municipalidad. La app ya trae los teléfonos de
+        emergencia del perfil de país; esta ruta solo suma los de la municipalidad y el service
+        worker la guarda en caché.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Canales
+          headers:
+            Cache-Control: { schema: { type: string }, description: 'public, max-age=3600' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Canal' }
+
+  # ---------------------------------------------------------------- Panel (sesión con 2FA)
+  /v1/panel/obras/{obraId}/casos:
+    get:
+      summary: Cola de casos (FR-006, FR-028, FR-029)
+      description: >
+        Ordenada por prioridad (D-83). Con rol lectura no incluye casos sensibles; sus totales
+        salen de /casos/totales.
+      parameters:
+        - { name: obraId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: estado, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Cola
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CasoEnCola' }
+        '403': { $ref: '#/components/responses/Problema' }
+  /v1/panel/obras/{obraId}/casos/totales:
+    get:
+      summary: Totales sin texto, por vía, barrera, marca y estado (FR-022, FR-028)
+      parameters:
+        - { name: obraId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Totales
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TotalesCasos' }
+  /v1/panel/casos/{casoId}:
+    get:
+      summary: Detalle del caso; un caso sensible responde 404 al rol lectura (FR-028)
+      parameters:
+        - { name: casoId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Caso
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CasoPanel' }
+        '404': { $ref: '#/components/responses/Problema' }
+  /v1/panel/casos/{casoId}/borrador:
+    post:
+      summary: Preparar el borrador con la IA (FR-005, FR-007, FR-018, D-77)
+      description: >
+        Moderación y administración. 409 borrador_no_permitido si el caso requiere persona, tiene
+        marca o no es consulta. Si la IA falla, pasa ia.tiempo_max_s o se alcanzó el tope mensual
+        (D-79), responde 200 con borrador null y motivo.
+      parameters:
+        - { name: casoId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Borrador o motivo de su ausencia
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  borrador:
+                    oneOf:
+                      - { $ref: '#/components/schemas/Borrador' }
+                      - { type: 'null' }
+                  sinBorradorPor:
+                    type: string
+                    enum: [ia_fallo, ia_tiempo, ia_tope, invalido]
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+  /v1/panel/casos/{casoId}/responder:
+    post:
+      summary: Aprobar una respuesta, desde el borrador o escrita por una persona (FR-006, FR-010)
+      parameters:
+        - { name: casoId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [texto]
+              properties:
+                texto: { type: string, minLength: 1 }
+                borradorId: { type: string, format: uuid, description: Prohibido si el caso requiere persona }
+      responses:
+        '200': { description: Caso respondido; queda en la auditoría }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+  /v1/panel/casos/{casoId}/archivar:
+    post:
+      summary: Archivar una pregunta abusiva, spam o fuera de tema (FR-027)
+      parameters:
+        - { name: casoId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [motivo]
+              properties:
+                motivo: { type: string, enum: [abusiva, spam, fuera_de_tema, otro] }
+                notaInterna: { type: string }
+      responses:
+        '200': { description: Archivado; queda en la auditoría }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+  /v1/panel/casos/{casoId}/publicar-frecuente:
+    post:
+      summary: Publicar como pregunta frecuente (FR-023, FR-024)
+      description: >
+        Solo con una respuesta aprobada, sin marca ni vía sensible y no archivado. Crea un registro
+        aparte, sin vínculo con el caso; las dos entradas de auditoría no se referencian (D-87).
+      parameters:
+        - { name: casoId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [preguntaEs, respuestaEs]
+              properties:
+                preguntaEs: { type: string, minLength: 1 }
+                respuestaEs: { type: string, minLength: 1 }
+      responses:
+        '201':
+          description: Pregunta frecuente creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PreguntaFrecuentePanel' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+  /v1/panel/preguntas-frecuentes/{id}/traducir:
+    post:
+      summary: Propuesta de traducción al inglés por la IA (FR-025; como 004)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Propuesta guardada, sin aprobar }
+        '422': { $ref: '#/components/responses/Problema' }
+        '502': { $ref: '#/components/responses/Problema' }
+  /v1/panel/preguntas-frecuentes/{id}/aprobar-ingles:
+    post:
+      summary: Aprobar la traducción (FR-025)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Aprobada; queda en la auditoría }
+  /v1/panel/preguntas-frecuentes/{id}/retirar:
+    post:
+      summary: Retirar una pregunta frecuente
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Retirada; queda en la auditoría }
+  /v1/panel/municipalidad/palabras-clave:
+    get:
+      summary: Lista por defecto (solo lectura) y palabras agregadas (FR-020, FR-022)
+      responses:
+        '200': { description: Listas }
+    post:
+      summary: Agregar una palabra (solo administración; auditada)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [termino, idioma, tipo]
+              properties:
+                termino: { type: string, minLength: 2, maxLength: 60 }
+                idioma: { type: string, enum: [es, en] }
+                tipo: { type: string, enum: [sensible, peligro] }
+      responses:
+        '201': { description: Agregada }
+        '403': { $ref: '#/components/responses/Problema' }
+  /v1/panel/municipalidad/palabras-clave/{id}/retirar:
+    post:
+      summary: Retirar una palabra agregada; las del dominio no se pueden retirar (D-75)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Retirada; queda en la auditoría }
+  /v1/panel/municipalidad/canales:
+    put:
+      summary: Configurar los canales oficiales (solo administración; auditado)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/Canal' }
+      responses:
+        '200': { description: Guardados }
+        '403': { $ref: '#/components/responses/Problema' }
+
+components:
+  responses:
+    Problema:
+      description: Error
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+  schemas:
+    NuevoCaso:
+      type: object
+      additionalProperties: false
+      required: [obraCui, via, pregunta, tokenDispositivo]
+      properties:
+        obraCui: { type: string }
+        via: { type: string, enum: [emergencia, denuncia, consulta] }
+        pregunta:
+          type: string
+          minLength: 1
+          description: Hasta caso.pregunta_max_caracteres. Vacía o solo un enlace → 400 pregunta_vacia.
+        tokenDispositivo: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+        casoAnteriorCodigo: { type: string, maxLength: 20 }
+    CasoCreado:
+      type: object
+      required: [codigo, estado, requierePersona, mostrarEmergencia, ficha]
+      properties:
+        codigo: { type: string, description: 'XXXX-XXXX-XXXX; solo se devuelve aquí' }
+        estado: { type: string, enum: [en_revision, atencion_personal] }
+        requierePersona: { type: boolean }
+        mostrarEmergencia: { type: boolean, description: true con la vía emergencia o una marca de peligro }
+        mostrarCanalDenuncia: { type: boolean }
+        ficha:
+          oneOf:
+            - { $ref: '#/components/schemas/Ficha' }
+            - { type: 'null' }
+    CasoPublico:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [en_revision, atencion_personal, respondido, cerrado, archivado, no_encontrado]
+        pregunta: { type: string }
+        obraCui: { type: string }
+        respuesta:
+          type: object
+          properties:
+            texto: { type: string }
+            idioma: { type: string, enum: [es, en] }
+            aprobadaEn: { type: string, format: date-time }
+            puedeReaccionar: { type: boolean }
+        vencido: { type: boolean, description: 'FR-029: "Tu caso sigue en revisión"' }
+        ultimaActualizacionEn: { type: string, format: date-time }
+    Ficha:
+      type: object
+      required: [queSeConstruye, ejecutor, monto, moneda, datosAl, fuente]
+      properties:
+        queSeConstruye: { type: string }
+        ejecutor: { type: string }
+        monto: { type: number }
+        moneda: { type: string }
+        plazoInicio: { type: string, format: date }
+        plazoFin: { type: string, format: date }
+        avancePct: { type: number }
+        fuente: { type: string }
+        datosAl: { type: string, format: date-time }
+    Canal:
+      type: object
+      required: [tipo, nombreEs, nombreEn]
+      properties:
+        tipo: { type: string, enum: [emergencia, denuncia, tema_sensible, general] }
+        tema: { type: string, enum: [corrupcion, acoso_violencia, legal, salud, danos_propiedad] }
+        nombreEs: { type: string }
+        nombreEn: { type: string }
+        telefono: { type: string }
+        enlace: { type: string, format: uri }
+    PreguntaFrecuentePublica:
+      type: object
+      properties:
+        pregunta: { type: string }
+        respuesta: { type: string }
+        idioma: { type: string, enum: [es, en] }
+        traduccionAprobada: { type: boolean, description: '"Machine translation approved by the municipality"' }
+        publicadaEnEspanol: { type: boolean, description: '"Published in Spanish"' }
+    PreguntaFrecuentePanel:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        preguntaEs: { type: string }
+        respuestaEs: { type: string }
+        textoEnEstado: { type: string, enum: [ausente, propuesta, aprobada] }
+        estado: { type: string, enum: [publicada, retirada] }
+    CasoEnCola:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        via: { type: string }
+        marca: { type: [string, 'null'] }
+        barrera: { type: [string, 'null'] }
+        estado: { type: string }
+        idioma: { type: string }
+        requierePersona: { type: boolean }
+        vencido: { type: boolean }
+        prioridad: { type: integer }
+        pregunta: { type: string }
+        creadoEn: { type: string, format: date-time }
+    CasoPanel:
+      allOf:
+        - { $ref: '#/components/schemas/CasoEnCola' }
+        - type: object
+          properties:
+            borrador:
+              oneOf:
+                - { $ref: '#/components/schemas/Borrador' }
+                - { type: 'null' }
+            respuestas:
+              type: array
+              items:
+                type: object
+                properties:
+                  texto: { type: string }
+                  origen: { type: string, enum: [borrador, persona] }
+                  aprobadaPor: { type: string }
+                  aprobadaEn: { type: string, format: date-time }
+                  reaccion: { type: [string, 'null'] }
+            ficha:
+              oneOf:
+                - { $ref: '#/components/schemas/Ficha' }
+                - { type: 'null' }
+            puedePublicarFrecuente: { type: boolean }
+    Borrador:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        texto: { type: string }
+        idioma: { type: string }
+        fueraDeTema: { type: boolean }
+        idiomaNoSoportado: { type: boolean }
+        modelo: { type: string }
+        creadoEn: { type: string, format: date-time }
+    TotalesCasos:
+      type: object
+      description: Solo números; nunca texto ni ids.
+      properties:
+        porEstado: { type: object, additionalProperties: { type: integer } }
+        porVia: { type: object, additionalProperties: { type: integer } }
+        derivadosPorBarrera:
+          type: object
+          properties:
+            boton: { type: integer }
+            lista: { type: integer }
+            indeterminado: { type: integer }
+        vencidos: { type: integer }
+    Problema:
+      type: object
+      description: RFC 9457, como la 001. `codigo` elige el mensaje del catálogo es/en.
+      required: [type, title, status, codigo]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        codigo:
+          type: string
+          enum:
+            - pedido_invalido
+            - campo_no_permitido
+            - pregunta_vacia
+            - pregunta_larga
+            - obra_no_encontrada
+            - limite_diario
+            - no_disponible
+            - prohibido
+            - no_encontrado
+            - borrador_no_permitido
+            - ya_moderado
+            - publicar_no_permitido
+            - ingles_desactivado
+            - traduccion_no_disponible
+            - traduccion_fallida

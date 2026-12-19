@@ -60,7 +60,7 @@
 
 Un vecino quiere saber cuándo termina la obra frente a su casa. En la página de la obra toca
 "Hacer una pregunta", la escribe y la envía sin registrarse. Recibe al momento un código de caso
-(por ejemplo, `K7QM-4R9X`) y ve la ficha oficial de la obra: qué se construye, quién la ejecuta,
+(por ejemplo, `K7QM-4R9X-2HTB`) y ve la ficha oficial de la obra: qué se construye, quién la ejecuta,
 el monto, el plazo y el avance publicado. Muchas veces la ficha ya responde su duda.
 
 **Why this priority**: Es la forma más directa de que el vecino obtenga información sin hacer un
