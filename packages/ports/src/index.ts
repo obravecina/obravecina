@@ -45,6 +45,8 @@ export interface FichaPunto {
   readonly siluetaObjeto: string | null;
   /** Municipalidad de la obra, para pedir los temas de la opinión. */
   readonly municipalidadId?: string;
+  /** CUI de la obra (público), para el enlace a proponer un punto (005 D-71). */
+  readonly obraCui?: string;
 }
 
 /** Rectángulo del mapa, en grados decimales: oeste, sur, este, norte. */
@@ -1054,6 +1056,117 @@ export interface RepositorioPropuestasPanel {
   estadoPropuestasPorCodigo(
     codigosHash: readonly string[],
   ): Promise<readonly EstadoPropuestaPorCodigo[]>;
+}
+
+/** La obra vista desde quien propone: área, máximo y valores vigentes (D-60, FR-012). */
+export interface ObraParaProponer {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly estado: EstadoObra;
+  /** GeoJSON `Polygon` o `MultiPolygon` de `obras.area`; `null` sin área. */
+  readonly area: unknown;
+  /** `propuesta.distancia_max_m` vigente para la obra. */
+  readonly distanciaMaxM: number;
+  readonly puntosActivos: number;
+  /** `obra.puntos_max_activos` vigente para la obra. */
+  readonly maximo: number;
+}
+
+/** Lo que el servidor guarda al reservar. Sin identificador del teléfono (FR-014, FR-019). */
+export interface NuevaPropuesta {
+  readonly obraId: string;
+  /** sha256 base64url del código de 12 caracteres (D-62). */
+  readonly codigoHash: string;
+  /** sha256 base64url del secreto de subida de un solo uso (D-62). */
+  readonly secretoSubidaHash: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly rumbo: number;
+  readonly rumboOrigen: 'brujula' | 'mapa';
+  readonly inclinacion: number | null;
+  /** Ya filtrado (D-42). */
+  readonly motivo: string;
+  readonly capturadaEn: Date;
+  /** Clave en la cuarentena del almacén. */
+  readonly objeto: string;
+}
+
+export interface PropuestaReservada {
+  readonly id: string;
+  readonly obraId: string;
+  readonly estado: EstadoPropuesta;
+  readonly secretoSubidaHash: string | null;
+  readonly lat: number;
+  readonly lng: number;
+  readonly rumbo: number;
+  readonly capturadaEn: Date;
+  readonly objeto: string | null;
+}
+
+export interface CandidatoDuplicado {
+  readonly id: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly rumbo: number;
+}
+
+export interface MarcaDePropuesta {
+  readonly id: string;
+  /** `null` borra la marca. */
+  readonly marca: { readonly tipo: 'punto' | 'propuesta'; readonly id: string } | null;
+}
+
+export type ResultadoConfirmacionPropuesta = 'ok' | 'cupo_usado' | 'no_vigente';
+
+export interface AreaPorRevisar {
+  readonly id: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly area: unknown;
+  readonly distanciaMaxM: number;
+}
+
+/**
+ * Lado público de las propuestas (005 historias 1 y 2). Lo usa el servidor como servicio: el
+ * vecino no tiene cuenta. Nada de aquí recibe ni guarda el token del teléfono.
+ */
+export interface RepositorioPropuestas {
+  /** La obra por su CUI, con área y valores vigentes; `undefined` si no existe o no es visible. */
+  obraParaProponer(cui: string): Promise<ObraParaProponer | undefined>;
+  /** Lo mismo por id, para revalidar al confirmar (D-67). */
+  obraParaProponerPorId(id: string): Promise<ObraParaProponer | undefined>;
+  /** Si el id anónimo de la semana ya gastó su cupo (D-61). Solo consulta. */
+  cupoUsado(idAnonimoSemana: string): Promise<boolean>;
+  reservar(propuesta: NuevaPropuesta): Promise<PropuestaReservada>;
+  obtener(id: string): Promise<PropuestaReservada | undefined>;
+  /** Borra una reserva que no llegó a confirmarse (D-67); no toca las ya confirmadas. */
+  descartarReserva(id: string): Promise<void>;
+  /** Puntos activos y propuestas `en_revision` de la obra, para calcular duplicados (D-63). */
+  candidatosDuplicado(obraId: string): Promise<{
+    readonly puntos: readonly CandidatoDuplicado[];
+    readonly propuestas: readonly CandidatoDuplicado[];
+  }>;
+  /**
+   * En una sola transacción: pasa la reserva a `en_revision`, gasta el cupo y guarda las marcas
+   * (D-61, D-67). Si el cupo ya estaba gastado, borra la reserva y responde `cupo_usado`.
+   */
+  confirmar(
+    id: string,
+    cupo: { readonly idAnonimoSemana: string; readonly obraId: string; readonly semana: string },
+    marcas: readonly MarcaDePropuesta[],
+  ): Promise<ResultadoConfirmacionPropuesta>;
+  /** Propuestas confirmadas cuya foto sigue en la cuarentena sin revisar. */
+  pendientesRevision(): Promise<readonly { readonly id: string; readonly objeto: string }[]>;
+  /** Guarda la foto revisada (`foto_estado = revisada`); `false` si ya no estaba pendiente. */
+  guardarRevision(id: string, objeto: string): Promise<boolean>;
+  /** Borra las reservas anteriores a `antesDe` y devuelve los objetos que dejaron (D-67). */
+  vencerReservas(antesDe: Date): Promise<readonly string[]>;
+  /** Borra los cupos con `semana` anterior a la fecha `AAAA-MM-DD` y dice cuántos. */
+  borrarCuposAnteriores(semana: string): Promise<number>;
+  /** Propuestas `en_revision` con `area_revisar` y el área de su obra (D-68). */
+  areaPorRevisar(): Promise<readonly AreaPorRevisar[]>;
+  /** Fija `area_no_cumple` y baja `area_revisar` (D-68). */
+  fijarAreaNoCumple(id: string, valor: 'dentro' | 'lejos' | null): Promise<void>;
 }
 
 export interface OrigenSesion {

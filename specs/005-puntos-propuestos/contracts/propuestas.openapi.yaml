@@ -491,6 +491,8 @@ components:
           description: Hasta propuesta.motivo_max_caracteres. Se filtra antes de guardar (FR-013).
         capturadaEn: { type: string, format: date-time }
         desdeCola: { type: boolean, default: false }
+        tipoMime: { type: string, enum: [image/webp, image/jpeg], default: image/webp, description: Tipo de la foto ya difuminada. }
+        bytes: { type: integer, minimum: 1, description: Tamaño de la foto; por defecto el máximo permitido. }
     PropuestaReservada:
       type: object
       required: [id, secretoSubida, subida, expiraEn]

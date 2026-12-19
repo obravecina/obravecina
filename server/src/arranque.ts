@@ -10,6 +10,10 @@ import {
   tareaHuellasVencidas,
   tareaReservasVencidas,
   tareaRevisionesPendientes,
+  tareaPropuestasVencidas,
+  tareaCuposPropuestaVencidos,
+  tareaAreaPropuestas,
+  tareaRevisionesPropuestas,
 } from './rutas/cron.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
 
@@ -57,6 +61,7 @@ export function opcionesDeArranque(
       resultados: contenedor.repositorioResultados(),
       huellas: contenedor.repositorioHuellas(),
       grupos: contenedor.repositorioGrupos(),
+      ...(contenedor.repositorioPropuestas && { propuestas: contenedor.repositorioPropuestas() }),
       origen: contenedor.origenPedido(),
       claves: contenedor.proveedorClaves(),
       almacen: contenedor.almacenFotos(),
@@ -121,6 +126,19 @@ export function opcionesDeArranque(
             reloj: v1.reloj,
             ...(v1.detectores && { detectores: v1.detectores }),
           }),
+          ...(v1.propuestas
+            ? [
+                tareaPropuestasVencidas(v1.propuestas, v1.almacen),
+                tareaCuposPropuestaVencidos(v1.propuestas),
+                tareaAreaPropuestas(v1.propuestas),
+                tareaRevisionesPropuestas({
+                  propuestas: v1.propuestas,
+                  almacen: v1.almacen,
+                  reloj: v1.reloj,
+                  ...(v1.detectores && { detectores: v1.detectores }),
+                }),
+              ]
+            : []),
         ],
       },
     },

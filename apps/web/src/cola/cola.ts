@@ -28,6 +28,17 @@ export interface OpinionPendiente {
   readonly comentario?: string;
 }
 
+/**
+ * Lo que una propuesta de punto lleva además de la foto y la ubicación (005 D-67). La obra va en
+ * `puntoCodigo` de la entrada, como CUI.
+ */
+export interface DatosPropuesta {
+  readonly rumbo: number;
+  readonly rumboOrigen: 'brujula' | 'mapa';
+  readonly inclinacion?: number;
+  readonly motivo: string;
+}
+
 export interface NuevaEntradaCola {
   readonly puntoCodigo: string;
   readonly capturadaEn: Date;
@@ -44,6 +55,8 @@ export interface NuevaEntradaCola {
   readonly opinion?: OpinionPendiente;
   /** Si la foto ya se confirmó y solo falta enviar la opinión. */
   readonly capturaId?: string;
+  /** Solo en una propuesta de punto: `puntoCodigo` es el CUI de la obra. */
+  readonly propuesta?: DatosPropuesta;
 }
 
 export interface EntradaCola {
@@ -65,10 +78,13 @@ export interface EntradaCola {
   readonly placasBajoMeta?: boolean;
   readonly opinion?: OpinionPendiente;
   readonly capturaId?: string;
+  readonly propuesta?: DatosPropuesta;
 }
 
-/** Lo que muestra `/pendientes`: todo menos la ubicación. */
-export type PendienteVisible = Omit<EntradaCola, 'ubicacion'>;
+/** Lo que muestra `/pendientes`: todo menos la ubicación y los datos de la propuesta. */
+export type PendienteVisible = Omit<EntradaCola, 'ubicacion' | 'propuesta'> & {
+  readonly tipo: 'captura' | 'propuesta';
+};
 
 /** Resultado de intentar enviar una entrada: las dos primeras la borran. */
 export type ResultadoEnvio = 'enviada' | 'rechazada' | 'reintentar';
@@ -142,9 +158,46 @@ export async function encolar(
     ...(nueva.placasBajoMeta !== undefined && { placasBajoMeta: nueva.placasBajoMeta }),
     ...(nueva.opinion !== undefined && { opinion: nueva.opinion }),
     ...(nueva.capturaId !== undefined && { capturaId: nueva.capturaId }),
+    ...(nueva.propuesta !== undefined && { propuesta: nueva.propuesta }),
   };
   await conAlmacen<undefined>(fabrica, 'readwrite', (almacen) => almacen.add(entrada));
   return entrada.id;
+}
+
+/** Una propuesta de punto lista para la cola: foto ya difuminada, ubicación, rumbo y motivo. */
+export interface NuevaPropuestaCola {
+  readonly cui: string;
+  readonly capturadaEn: Date;
+  readonly foto: Blob;
+  readonly difuminada: boolean;
+  readonly ubicacion: UbicacionCaptura;
+  readonly propuesta: DatosPropuesta;
+}
+
+/**
+ * Guarda una propuesta de punto para enviarla cuando haya señal (005 D-67, FR-021). Igual que una
+ * captura: la ubicación se va con la entrada, al enviarse, vencer o borrarse (principio I). No usa
+ * guía de captura, así que va como `manual`.
+ */
+export function encolarPropuesta(
+  nueva: NuevaPropuestaCola,
+  envioPendienteMaxHoras: number,
+  fabrica: IDBFactory = indexedDB,
+): Promise<string> {
+  return encolar(
+    {
+      puntoCodigo: nueva.cui,
+      capturadaEn: nueva.capturadaEn,
+      modoGuia: 'manual',
+      capturaManual: true,
+      foto: nueva.foto,
+      difuminada: nueva.difuminada,
+      ubicacion: nueva.ubicacion,
+      propuesta: nueva.propuesta,
+    },
+    envioPendienteMaxHoras,
+    fabrica,
+  );
 }
 
 /** Las fotos pendientes, sin su ubicación, de la más antigua a la más nueva. */
@@ -163,6 +216,7 @@ export async function listar(fabrica: IDBFactory = indexedDB): Promise<Pendiente
         difuminada: e.difuminada,
         foto: e.foto,
         intentos: e.intentos,
+        tipo: e.propuesta ? 'propuesta' : 'captura',
         ...(e.zonasAuto !== undefined && { zonasAuto: e.zonasAuto }),
         ...(e.zonasVecino !== undefined && { zonasVecino: e.zonasVecino }),
         ...(e.versionDetectoresTel !== undefined && {

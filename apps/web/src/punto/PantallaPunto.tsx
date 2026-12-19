@@ -51,6 +51,13 @@ function Ficha({ punto }: { punto: PuntoPublico }) {
           {t('punto.irAlPunto')}
         </Enlace>
       </p>
+      {punto.obra.cui && (
+        <p>
+          <Enlace href={`/obras/${encodeURIComponent(punto.obra.cui)}/proponer`}>
+            {t('propuesta.enlace')}
+          </Enlace>
+        </p>
+      )}
     </>
   );
 }

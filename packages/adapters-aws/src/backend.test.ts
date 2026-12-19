@@ -4,6 +4,7 @@ import {
   ProveedorClavesAmplify,
   RepositorioCapturasAmplify,
   RepositorioPropuestasAmplify,
+  RepositorioPropuestasPublicoAmplify,
   RepositorioPuntosAmplify,
   opcionesBackendDesdeEntorno,
   type OpcionesBackendAmplify,
@@ -371,5 +372,57 @@ describe('RepositorioPropuestasAmplify', () => {
   it('D-61: el cupo usado se lee del id anónimo de la semana', async () => {
     const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
     expect(await new RepositorioPropuestasAmplify(opciones).cupoPropuestaUsado('x')).toBe(false);
+  });
+});
+
+describe('RepositorioPropuestasPublicoAmplify', () => {
+  it('FR-011 D-67: confirma con una sola llamada a la función de la base', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: 'ok' }));
+    const r = await new RepositorioPropuestasPublicoAmplify(opciones).confirmar(
+      '00000000-0000-4000-8000-000000000001',
+      { idAnonimoSemana: 'x'.repeat(43), obraId: 'o1', semana: '2026-12-14' },
+      [{ id: 'a', marca: { tipo: 'propuesta', id: 'b' } }],
+    );
+    expect(r).toBe('ok');
+    expect(pedidos).toHaveLength(1);
+    expect(pedidos[0]?.url.pathname).toBe('/rest/rpc/confirmar_propuesta');
+    expect(pedidos[0]?.cuerpo).toMatchObject({
+      p_marcas: [{ id: 'a', tipo: 'propuesta', ref: 'b' }],
+    });
+  });
+
+  it('FR-011: traduce cupo_usado', async () => {
+    const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: 'cupo_usado' }));
+    expect(
+      await new RepositorioPropuestasPublicoAmplify(opciones).confirmar(
+        '00000000-0000-4000-8000-000000000001',
+        { idAnonimoSemana: 'x'.repeat(43), obraId: 'o1', semana: '2026-12-14' },
+        [],
+      ),
+    ).toBe('cupo_usado');
+  });
+
+  it('D-67: vencer reservas borra las filas y devuelve sus objetos', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ objeto: 'cuarentena/a' }],
+    }));
+    expect(
+      await new RepositorioPropuestasPublicoAmplify(opciones).vencerReservas(
+        new Date('2026-12-15T10:00:00Z'),
+      ),
+    ).toEqual(['cuarentena/a']);
+    expect(pedidos[0]?.metodo).toBe('DELETE');
+    expect(pedidos[0]?.url.searchParams.get('estado')).toBe('eq.reservada');
+  });
+
+  it('D-61: borra los cupos de semanas anteriores y los cuenta', async () => {
+    const { opciones } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ id_anonimo_semana: 'a' }],
+    }));
+    expect(
+      await new RepositorioPropuestasPublicoAmplify(opciones).borrarCuposAnteriores('2026-11-30'),
+    ).toBe(1);
   });
 });

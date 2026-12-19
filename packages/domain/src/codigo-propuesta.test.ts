@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALFABETO_CODIGO,
+  codigoDesdeSecreto,
+  generarSecretoSubida,
+  hashSecretoSubida,
   formatearCodigoPropuesta,
   generarCodigoPropuesta,
   hashCodigoPropuesta,
@@ -41,5 +44,35 @@ describe('código de propuesta', () => {
     expect(await hashCodigoPropuesta('abcd-efgh-jkmn')).toBe(esperado);
     expect(esperado).toHaveLength(43);
     await expect(hashCodigoPropuesta('corto')).rejects.toThrow();
+  });
+});
+
+describe('FR-005 D-62: código derivado del secreto de subida', () => {
+  const SECRETO = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+
+  it('FR-005: el mismo secreto da siempre el mismo código, de 12 caracteres del alfabeto', async () => {
+    const a = await codigoDesdeSecreto(SECRETO);
+    expect(a).toBe(await codigoDesdeSecreto(SECRETO));
+    expect(a).toHaveLength(12);
+    expect(normalizarCodigoPropuesta(a)).toBe(a);
+  });
+
+  it('FR-005: otro secreto da otro código', async () => {
+    expect(await codigoDesdeSecreto(SECRETO)).not.toBe(
+      await codigoDesdeSecreto('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'),
+    );
+  });
+
+  it('D-62: el hash del secreto no es el del código ni contiene el secreto', async () => {
+    const hash = await hashSecretoSubida(SECRETO);
+    expect(hash).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(hash).not.toContain(SECRETO);
+    expect(hash).not.toBe(await hashCodigoPropuesta(await codigoDesdeSecreto(SECRETO)));
+  });
+
+  it('D-62: el secreto generado tiene 43 caracteres base64url y no se repite', () => {
+    const a = generarSecretoSubida();
+    expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(a).not.toBe(generarSecretoSubida());
   });
 });

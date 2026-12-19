@@ -55,3 +55,36 @@ export async function hashCodigoPropuesta(codigo: string): Promise<string> {
   );
   return aBase64Url(new Uint8Array(resumen));
 }
+
+async function resumenDe(texto: string): Promise<Uint8Array> {
+  return new Uint8Array(
+    await entorno.crypto.subtle.digest('SHA-256', new entorno.TextEncoder().encode(texto)),
+  );
+}
+
+/**
+ * El código sale del secreto de subida (D-62): así el servidor puede devolverlo al confirmar sin
+ * haberlo guardado en claro. Es determinista, sin sesgo y no se puede adivinar sin el secreto,
+ * que son 256 bits al azar.
+ */
+export async function codigoDesdeSecreto(secreto: string): Promise<string> {
+  const n = ALFABETO_CODIGO.length;
+  const limite = 256 - (256 % n);
+  let salida = '';
+  for (let vuelta = 0; salida.length < LARGO_CODIGO; vuelta++) {
+    for (const b of await resumenDe(`codigo-propuesta\u0000${vuelta}\u0000${secreto}`)) {
+      if (b < limite && salida.length < LARGO_CODIGO) salida += ALFABETO_CODIGO.charAt(b % n);
+    }
+  }
+  return salida;
+}
+
+/** sha256 en base64url del secreto de subida; es lo único que la base guarda de él (D-62). */
+export async function hashSecretoSubida(secreto: string): Promise<string> {
+  return aBase64Url(await resumenDe(`secreto-subida\u0000${secreto}`));
+}
+
+/** Secreto de subida nuevo: 256 bits al azar en base64url (43 caracteres). */
+export function generarSecretoSubida(): string {
+  return aBase64Url(entorno.crypto.getRandomValues(new Uint8Array(32)));
+}

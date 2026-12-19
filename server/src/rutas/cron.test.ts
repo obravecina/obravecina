@@ -2,7 +2,9 @@ import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import { numeroVigente } from '@obravecina/domain';
 import {
+  AlmacenFotosEnMemoria,
   ProveedorClavesEnMemoria,
+  RepositorioPropuestasPublicoEnMemoria,
   RegistroCronEnMemoria,
   RelojFijo,
   RepositorioCapturasEnMemoria,
@@ -12,7 +14,11 @@ import { RESERVA_VENCE_MS } from '@obravecina/domain';
 import type { NuevaCaptura } from '@obravecina/ports';
 import {
   crearRutaCron,
+  tareaAreaPropuestas,
   tareaClavesVencidas,
+  tareaCuposPropuestaVencidos,
+  tareaPropuestasVencidas,
+  tareaRevisionesPropuestas,
   tareaHuellasVencidas,
   tareaReservasVencidas,
   type TareaCron,
@@ -267,5 +273,142 @@ describe('tarea huellas_vencidas (FR-019)', () => {
     expect(await tarea.correr(despues)).toBe(1);
     expect(await huellas.obtener(opinionId)).toBeUndefined();
     expect(await claves.borrarVencidas(despues)).toBe(0);
+  });
+});
+
+describe('tareas de las propuestas de punto (005 T034)', () => {
+  const OBRA = '00000000-0000-4000-8000-000000000100';
+  const AREA = {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-77.0301, -12.1001],
+        [-77.0299, -12.1001],
+        [-77.0299, -12.0999],
+        [-77.0301, -12.0999],
+        [-77.0301, -12.1001],
+      ],
+    ],
+  };
+  const nuevaPropuesta = (objeto: string, lat = -12.1, lng = -77.027) => ({
+    obraId: OBRA,
+    codigoHash: `h${objeto}`.padEnd(43, 'x'),
+    secretoSubidaHash: 's'.repeat(43),
+    lat,
+    lng,
+    rumbo: 90,
+    rumboOrigen: 'mapa' as const,
+    inclinacion: null,
+    motivo: 'm',
+    capturadaEn: INICIO,
+    objeto,
+  });
+  const repo = (ahora: () => Date) =>
+    new RepositorioPropuestasPublicoEnMemoria(
+      [{ id: OBRA, municipalidadId: 'm', cui: '1234567', estado: 'activa', area: AREA }],
+      ahora,
+    );
+
+  it('D-67: propuestas_vencidas borra la reserva y su foto, y no toca las confirmadas', async () => {
+    let reloj = new Date(INICIO.getTime() - 2 * RESERVA_VENCE_MS);
+    const propuestas = repo(() => reloj);
+    const almacen = new AlmacenFotosEnMemoria();
+    const vieja = await propuestas.reservar(nuevaPropuesta('cuarentena/vieja'));
+    await almacen.guardar('cuarentena/vieja', new Uint8Array([1]), 'image/webp');
+    reloj = INICIO;
+    const nueva = await propuestas.reservar(nuevaPropuesta('cuarentena/nueva'));
+    const tarea = tareaPropuestasVencidas(propuestas, almacen);
+    expect(tarea.nombre).toBe('propuestas_vencidas');
+    expect(await tarea.correr(INICIO)).toBe(1);
+    expect(await propuestas.obtener(vieja.id)).toBeUndefined();
+    expect(await almacen.existe('cuarentena/vieja')).toBe(false);
+    expect(await propuestas.obtener(nueva.id)).toBeDefined();
+    expect(await tarea.correr(INICIO)).toBe(0);
+  });
+
+  it('D-61 FR-019: cupos_propuesta_vencidos borra los cupos más viejos que la retención', async () => {
+    const propuestas = repo(() => INICIO);
+    // INICIO es martes 2026-12-15: el lunes es el 14. Con 2 semanas de retención, el límite es el 30/11.
+    propuestas.sembrarCupo('a'.repeat(43), OBRA, '2026-11-23');
+    propuestas.sembrarCupo('b'.repeat(43), OBRA, '2026-11-30');
+    propuestas.sembrarCupo('c'.repeat(43), OBRA, '2026-12-14');
+    const tarea = tareaCuposPropuestaVencidos(propuestas);
+    expect(tarea.nombre).toBe('cupos_propuesta_vencidos');
+    expect(await tarea.correr(INICIO)).toBe(1);
+    expect(
+      propuestas
+        .cupos()
+        .map((c) => c.semana)
+        .sort(),
+    ).toEqual(['2026-11-30', '2026-12-14']);
+    expect(await tarea.correr(INICIO)).toBe(0);
+  });
+
+  it('FR-024 D-68: propuestas_area_revisada recalcula lo marcado y no rechaza', async () => {
+    const propuestas = repo(() => INICIO);
+    const lejos = await propuestas.reservar(nuevaPropuesta('cuarentena/lejos', -12.1, -77.02));
+    const dentro = await propuestas.reservar(nuevaPropuesta('cuarentena/dentro', -12.1, -77.03));
+    const bien = await propuestas.reservar(nuevaPropuesta('cuarentena/bien', -12.1, -77.0297));
+    for (const [i, p] of [lejos, dentro, bien].entries()) {
+      await propuestas.confirmar(
+        p.id,
+        { idAnonimoSemana: String(i).repeat(43), obraId: OBRA, semana: '2026-12-14' },
+        [],
+      );
+    }
+    propuestas.marcarAreaRevisar(OBRA);
+    const tarea = tareaAreaPropuestas(propuestas);
+    expect(tarea.nombre).toBe('propuestas_area_revisada');
+    expect(await tarea.correr(INICIO)).toBe(3);
+    const filas = new Map(propuestas.filas().map((f) => [f.id, f]));
+    expect(filas.get(lejos.id)).toMatchObject({
+      areaNoCumple: 'lejos',
+      areaRevisar: false,
+      estado: 'en_revision',
+    });
+    expect(filas.get(dentro.id)).toMatchObject({ areaNoCumple: 'dentro', estado: 'en_revision' });
+    expect(filas.get(bien.id)).toMatchObject({ areaNoCumple: null, estado: 'en_revision' });
+    expect(await tarea.correr(INICIO)).toBe(0);
+  });
+
+  it('FR-002: revisiones_propuestas reintenta las fotos que siguen en la cuarentena', async () => {
+    const propuestas = repo(() => INICIO);
+    const p = await propuestas.reservar(nuevaPropuesta('cuarentena/foto'));
+    await propuestas.confirmar(
+      p.id,
+      { idAnonimoSemana: 'z'.repeat(43), obraId: OBRA, semana: '2026-12-14' },
+      [],
+    );
+    const revisadas: string[] = [];
+    const tarea = tareaRevisionesPropuestas({
+      propuestas,
+      almacen: new AlmacenFotosEnMemoria(),
+      reloj: new RelojFijo(INICIO),
+      revisar: async (id, objeto) => {
+        revisadas.push(objeto);
+        return propuestas.guardarRevision(id, 'revisadas/foto.webp');
+      },
+    });
+    expect(tarea.nombre).toBe('revisiones_propuestas');
+    expect(await tarea.correr(INICIO)).toBe(1);
+    expect(revisadas).toEqual(['cuarentena/foto']);
+    expect(await tarea.correr(INICIO)).toBe(0);
+  });
+
+  it('D-11: los nombres de las tareas nuevas son únicos entre sí', () => {
+    const propuestas = repo(() => INICIO);
+    const nombres = [
+      tareaPropuestasVencidas(propuestas, new AlmacenFotosEnMemoria()).nombre,
+      tareaCuposPropuestaVencidos(propuestas).nombre,
+      tareaAreaPropuestas(propuestas).nombre,
+      tareaRevisionesPropuestas({
+        propuestas,
+        almacen: new AlmacenFotosEnMemoria(),
+        reloj: new RelojFijo(INICIO),
+      }).nombre,
+      tareaReservasVencidas(new RepositorioCapturasEnMemoria()).nombre,
+      tareaClavesVencidas(new ProveedorClavesEnMemoria()).nombre,
+    ];
+    expect(new Set(nombres).size).toBe(nombres.length);
   });
 });

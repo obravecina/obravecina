@@ -94,19 +94,19 @@ prueba con su ID en el nombre.
 
 ### Tests for User Story 1
 
-- [ ] T018 [P] [US1] Prueba de ruta en `server/src/rutas/v1/propuestas.reservar.test.ts` con los nombres `FR-001`, `FR-005` y `FR-013`: `POST /v1/propuestas` devuelve código y `secretoSubida` de un solo uso; el motivo pasa por el filtro de D-42; no se guarda token, IP ni huella. Debe fallar antes de T022.
-- [ ] T019 [P] [US1] Prueba e2e en `tests/e2e/propuesta-vecina.spec.ts` con los nombres `FR-001`, `FR-002`, `FR-005`, `FR-016`: aviso «No ingreses a la obra», sin campo de dirección, rumbo por brújula simulada o por mapa, código de 12 caracteres, DNI del motivo como `[dato oculto]`, todo en inglés con `?lang=en`. Debe fallar antes de T025.
-- [ ] T020 [P] [US1] Prueba en `apps/web/src/cola/propuesta.test.ts` con el nombre `FR-021`: la entrada de tipo `propuesta` de `cola_envio` guarda foto difuminada, ubicación, rumbo, motivo y hora de captura, y borra la ubicación con la entrada.
+- [x] T018 [P] [US1] Prueba de ruta en `server/src/rutas/v1/propuestas.reservar.test.ts` con los nombres `FR-001`, `FR-005` y `FR-013`: `POST /v1/propuestas` devuelve código y `secretoSubida` de un solo uso; el motivo pasa por el filtro de D-42; no se guarda token, IP ni huella. Debe fallar antes de T022.
+- [x] T019 [P] [US1] Prueba e2e en `tests/e2e/propuesta-vecina.spec.ts` con los nombres `FR-001`, `FR-002`, `FR-005`, `FR-016`: aviso «No ingreses a la obra», sin campo de dirección, rumbo por brújula simulada o por mapa, código de 12 caracteres, DNI del motivo como `[dato oculto]`, todo en inglés con `?lang=en`. Debe fallar antes de T025.
+- [x] T020 [P] [US1] Prueba en `apps/web/src/cola/propuesta.test.ts` con el nombre `FR-021`: la entrada de tipo `propuesta` de `cola_envio` guarda foto difuminada, ubicación, rumbo, motivo y hora de captura, y borra la ubicación con la entrada.
 
 ### Implementation for User Story 1
 
-- [ ] T021 [US1] Crear `packages/domain/src/propuestas.ts` con el resultado de lugar y las transiciones de estado (citar `data-model.md` `propuestas_punto.estado`), hasta que pasen las pruebas de T006 y T018.
-- [ ] T022 [US1] Crear `server/src/rutas/v1/propuestas.ts` con `GET /v1/obras/{cui}/propuestas/disponibilidad` y `POST /v1/propuestas` según `contracts/propuestas.openapi.yaml`; registrar la ruta en el arranque del servidor.
-- [ ] T023 [US1] Agregar la subida de la foto de la propuesta con `AlmacenFotos` y la cuarentena de la 002, citando `data-model.md` `propuestas_punto.objeto` y `propuestas_punto.foto_estado`.
-- [ ] T024 [P] [US1] Agregar la entrada `propuesta` a `apps/web/src/cola/cola.ts` y `apps/web/src/cola/envio.ts`, y el almacén `mis_propuestas` (data-model.md, sección Teléfono).
-- [ ] T025 [US1] Crear `apps/web/src/propuesta/Proponer.tsx` y rutas `/obras/:cui/proponer` y `/propuestas` según `contracts/pantallas.md`, con pasos ubicación, rumbo y foto, motivo y enviado. Reutiliza `apps/web/src/mapa/Mapa.tsx` y el difuminado existentes sin cambiarlos.
-- [ ] T026 [P] [US1] Agregar el enlace «Proponer un punto en esta obra» en `apps/web/src/punto/PantallaPunto.tsx` y en el mapa (D-71).
-- [ ] T027 [P] [US1] Agregar los textos de la pantalla de vecina a `apps/web/src/i18n/es.ts` y `apps/web/src/i18n/en.ts`, con paridad verificada por `apps/web/src/i18n/catalogos.test.ts` (FR-016).
+- [x] T021 [US1] Crear `packages/domain/src/propuestas.ts` con el resultado de lugar y las transiciones de estado (citar `data-model.md` `propuestas_punto.estado`), hasta que pasen las pruebas de T006 y T018.
+- [x] T022 [US1] Crear `server/src/rutas/v1/propuestas.ts` con `GET /v1/obras/{cui}/propuestas/disponibilidad` y `POST /v1/propuestas` según `contracts/propuestas.openapi.yaml`; registrar la ruta en el arranque del servidor.
+- [x] T023 [US1] Agregar la subida de la foto de la propuesta con `AlmacenFotos` y la cuarentena de la 002, citando `data-model.md` `propuestas_punto.objeto` y `propuestas_punto.foto_estado`.
+- [x] T024 [P] [US1] Agregar la entrada `propuesta` a `apps/web/src/cola/cola.ts` y `apps/web/src/cola/envio.ts`, y el almacén `mis_propuestas` (data-model.md, sección Teléfono).
+- [x] T025 [US1] Crear `apps/web/src/propuesta/Proponer.tsx` y rutas `/obras/:cui/proponer` y `/propuestas` según `contracts/pantallas.md`, con pasos ubicación, rumbo y foto, motivo y enviado. Reutiliza `apps/web/src/mapa/Mapa.tsx` y el difuminado existentes sin cambiarlos.
+- [x] T026 [P] [US1] Agregar el enlace «Proponer un punto en esta obra» en `apps/web/src/punto/PantallaPunto.tsx` y en el mapa (D-71).
+- [x] T027 [P] [US1] Agregar los textos de la pantalla de vecina a `apps/web/src/i18n/es.ts` y `apps/web/src/i18n/en.ts`, con paridad verificada por `apps/web/src/i18n/catalogos.test.ts` (FR-016).
 
 **Gate**: `pnpm lint && pnpm typecheck && pnpm test`.
 
@@ -120,17 +120,17 @@ prueba con su ID en el nombre.
 
 ### Tests for User Story 2
 
-- [ ] T028 [P] [US2] Prueba en `packages/domain/src/propuestas.duplicado.test.ts` con los nombres `FR-004`, `FR-023`, `SC-003` y `D-63`: 10 m y 20° marca; 10 m y 90° no; la marca va en las dos direcciones; aprobar una pasa la marca de la otra al punto nuevo; el conjunto de T005 marca al menos el 95%. Debe fallar antes de T032.
-- [ ] T029 [P] [US2] Prueba en `packages/domain/src/propuestas.cupo.test.ts` con los nombres `FR-011`, `FR-019` y `SC-004`: la semana sale de la hora de captura en `America/Lima`, reusando `lunesSemanaLima` y `mismaSemanaLima` de `packages/domain/src/semana-lima.ts`; el identificador semanal es el HMAC del ámbito `propuesta_semana` (D-07, D-61). Debe fallar antes de T032.
-- [ ] T030 [P] [US2] Prueba de ruta en `server/src/rutas/v1/propuestas.confirmar.test.ts` con los nombres `FR-011`, `FR-020`, `FR-021`, `SC-007` y `SC-008`: segunda propuesta del mismo teléfono, obra y semana da 409; rechazo automático no gasta cupo; subida sin confirmar no gasta cupo; dos confirmaciones simultáneas, una pasa; propuesta enviada sin conexión se revalida; pasado `captura.envio_pendiente_max_horas` responde `captura_vencida`. Debe fallar antes de T033.
-- [ ] T031 [P] [US2] Prueba pgTAP en `tests/db/propuestas_area.test.sql` con el nombre `FR-024`: cambiar `obras.area` solo pone `area_revisar = true` en las propuestas `en_revision`; no calcula geometría ni rechaza.
+- [x] T028 [P] [US2] Prueba en `packages/domain/src/propuestas.duplicado.test.ts` con los nombres `FR-004`, `FR-023`, `SC-003` y `D-63`: 10 m y 20° marca; 10 m y 90° no; la marca va en las dos direcciones; aprobar una pasa la marca de la otra al punto nuevo; el conjunto de T005 marca al menos el 95%. Debe fallar antes de T032.
+- [x] T029 [P] [US2] Prueba en `packages/domain/src/propuestas.cupo.test.ts` con los nombres `FR-011`, `FR-019` y `SC-004`: la semana sale de la hora de captura en `America/Lima`, reusando `lunesSemanaLima` y `mismaSemanaLima` de `packages/domain/src/semana-lima.ts`; el identificador semanal es el HMAC del ámbito `propuesta_semana` (D-07, D-61). Debe fallar antes de T032.
+- [x] T030 [P] [US2] Prueba de ruta en `server/src/rutas/v1/propuestas.confirmar.test.ts` con los nombres `FR-011`, `FR-020`, `FR-021`, `SC-007` y `SC-008`: segunda propuesta del mismo teléfono, obra y semana da 409; rechazo automático no gasta cupo; subida sin confirmar no gasta cupo; dos confirmaciones simultáneas, una pasa; propuesta enviada sin conexión se revalida; pasado `captura.envio_pendiente_max_horas` responde `captura_vencida`. Debe fallar antes de T033.
+- [x] T031 [P] [US2] Prueba pgTAP en `tests/db/propuestas_area.test.sql` con el nombre `FR-024`: cambiar `obras.area` solo pone `area_revisar = true` en las propuestas `en_revision`; no calcula geometría ni rechaza.
 
 ### Implementation for User Story 2
 
-- [ ] T032 [US2] Ampliar `packages/domain/src/propuestas.ts` (reusar `semana-lima.ts` e `identificador-rotativo.ts`, no reimplementar la semana) con resultado de lugar (`fuera_seguro`, `cerca_seguro`, `impreciso`), duplicado, semana y cupo, hasta que pasen T006, T028 y T029.
-- [ ] T033 [US2] Implementar `POST /v1/propuestas/{id}/confirmar` en `server/src/rutas/v1/propuestas.ts`: revalida distancia, área, hora y cupo; inserta en `cupos_propuesta` y pasa a `en_revision` en una sola transacción (D-61, D-67).
-- [ ] T034 [US2] Registrar en el registro de tareas de `server/src/rutas/cron.ts` (nombre único en `cron_tareas.tarea`, idempotente, con su prueba en `server/src/rutas/cron.test.ts`) la limpieza de reservas vencidas (fila y objeto) y de `cupos_propuesta` más viejos que `propuesta.cupo_retencion_semanas`, y el recálculo de área marcada (D-68).
-- [ ] T035 [P] [US2] Agregar a `apps/web/src/propuesta/Proponer.tsx` los errores de distancia, área, cupo y captura vencida con su texto en `es.ts` y `en.ts` y la lista de motivos en «Mis propuestas».
+- [x] T032 [US2] Ampliar `packages/domain/src/propuestas.ts` (reusar `semana-lima.ts` e `identificador-rotativo.ts`, no reimplementar la semana) con resultado de lugar (`fuera_seguro`, `cerca_seguro`, `impreciso`), duplicado, semana y cupo, hasta que pasen T006, T028 y T029.
+- [x] T033 [US2] Implementar `POST /v1/propuestas/{id}/confirmar` en `server/src/rutas/v1/propuestas.ts`: revalida distancia, área, hora y cupo; inserta en `cupos_propuesta` y pasa a `en_revision` en una sola transacción (D-61, D-67).
+- [x] T034 [US2] Registrar en el registro de tareas de `server/src/rutas/cron.ts` (nombre único en `cron_tareas.tarea`, idempotente, con su prueba en `server/src/rutas/cron.test.ts`) la limpieza de reservas vencidas (fila y objeto) y de `cupos_propuesta` más viejos que `propuesta.cupo_retencion_semanas`, y el recálculo de área marcada (D-68).
+- [x] T035 [P] [US2] Agregar a `apps/web/src/propuesta/Proponer.tsx` los errores de distancia, área, cupo y captura vencida con su texto en `es.ts` y `en.ts` y la lista de motivos en «Mis propuestas».
 
 **Gate**: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`.
 

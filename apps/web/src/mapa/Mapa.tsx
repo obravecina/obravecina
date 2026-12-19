@@ -96,6 +96,13 @@ export function Mapa() {
                 </Enlace>
               </p>
               <p>{t('mapa.obra', { nombre: punto.obra.nombre })}</p>
+              {punto.obra.cui && (
+                <p>
+                  <Enlace href={`/obras/${encodeURIComponent(punto.obra.cui)}/proponer`}>
+                    {t('propuesta.enlace')}
+                  </Enlace>
+                </p>
+              )}
               {posicion && (
                 <p>
                   {t('mapa.distancia', {

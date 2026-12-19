@@ -8,6 +8,7 @@ import type {
   RepositorioGrupos,
   RepositorioHuellas,
   RepositorioOpiniones,
+  RepositorioPropuestas,
   RepositorioPuntos,
   RepositorioResultados,
   RepositorioTemas,
@@ -28,4 +29,6 @@ export interface DependenciasV1 {
   readonly huellas?: RepositorioHuellas;
   readonly grupos?: RepositorioGrupos;
   readonly origen?: OrigenPedido;
+  /** Propuestas de puntos de los vecinos (005). Sin él, esas rutas no existen. */
+  readonly propuestas?: RepositorioPropuestas;
 }

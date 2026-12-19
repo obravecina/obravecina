@@ -7,12 +7,13 @@ import {
   RepositorioGruposEnMemoria,
   RepositorioHuellasEnMemoria,
   RepositorioOpinionesEnMemoria,
+  RepositorioPropuestasPublicoEnMemoria,
   RepositorioPuntosEnMemoria,
   RepositorioResultadosEnMemoria,
   RepositorioTemasEnMemoria,
   crearOrigenPedidoLocal,
 } from '@obravecina/adapters-local';
-import { desplazar, type PosicionMedida } from '@obravecina/domain';
+import { desplazar, type AreaGeoJson, type PosicionMedida } from '@obravecina/domain';
 import type { PuntoFoto, Tema } from '@obravecina/ports';
 import { crearApp } from '../../app.js';
 import type { EntradaRegistro } from '../../middleware/sin-registro-de-cuerpo.js';
@@ -58,6 +59,21 @@ export const PUNTO_INACTIVO: PuntoFoto = {
   estado: 'inactivo',
 };
 
+/** Obra de prueba con área: un cuadrado de 60 m de lado centrado en `PUNTO` (005). */
+export const AREA_OBRA: AreaGeoJson = (() => {
+  const norte = desplazar(PUNTO, 0, 30);
+  const noreste = desplazar(norte, 90, 30);
+  const noroeste = desplazar(norte, 270, 30);
+  const sur = desplazar(PUNTO, 180, 30);
+  const sureste = desplazar(sur, 90, 30);
+  const suroeste = desplazar(sur, 270, 30);
+  const p = (c: { lat: number; lng: number }): [number, number] => [c.lng, c.lat];
+  return {
+    type: 'Polygon',
+    coordinates: [[p(noroeste), p(noreste), p(sureste), p(suroeste), p(noroeste)]],
+  };
+})();
+
 export const PUNTO_CON_SILUETA: PuntoFoto = {
   ...PUNTO,
   id: '00000000-0000-4000-8000-000000000103',
@@ -70,8 +86,8 @@ export function posicion(metros: number, precisionM = 5): PosicionMedida {
   return { ...desplazar(PUNTO, 90, metros), precisionM };
 }
 
-export function montar() {
-  const reloj = new RelojFijo(AHORA);
+export function montar(ahora: Date = AHORA) {
+  const reloj = new RelojFijo(ahora);
   const puntos = new RepositorioPuntosEnMemoria([PUNTO, PUNTO_INACTIVO, PUNTO_CON_SILUETA]);
   const capturas = new RepositorioCapturasEnMemoria();
   const detectores = new RepositorioDetectoresEnMemoria();
@@ -85,6 +101,34 @@ export function montar() {
     [PUNTO, PUNTO_INACTIVO, PUNTO_CON_SILUETA],
     [{ id: PUNTO.obraId, cui: OBRA_CUI }],
     reloj,
+  );
+  const propuestas = new RepositorioPropuestasPublicoEnMemoria(
+    [
+      {
+        id: PUNTO.obraId,
+        municipalidadId: MUNICIPALIDAD_ID,
+        cui: OBRA_CUI,
+        estado: 'activa',
+        area: AREA_OBRA,
+        distanciaMaxM: 300,
+        maximo: 12,
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000200',
+        municipalidadId: MUNICIPALIDAD_ID,
+        cui: '7654321',
+        estado: 'activa',
+        area: null,
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000300',
+        municipalidadId: MUNICIPALIDAD_ID,
+        cui: '7654322',
+        estado: 'terminada',
+        area: AREA_OBRA,
+      },
+    ],
+    () => reloj.ahora(),
   );
   void temas.guardar(TEMA);
   const claves = new ProveedorClavesEnMemoria();
@@ -105,6 +149,7 @@ export function montar() {
       huellas,
       grupos,
       origen,
+      propuestas,
     },
   });
   const post = (ruta: string, cuerpo: unknown) =>
@@ -128,6 +173,7 @@ export function montar() {
     huellas,
     grupos,
     origen,
+    propuestas,
     municipalidadId: MUNICIPALIDAD_ID,
     obraCui: OBRA_CUI,
   };
@@ -144,6 +190,28 @@ export function pedidoCaptura(cambios: Record<string, unknown> = {}) {
     capturaManual: false,
     tipoMime: 'image/webp',
     bytes: 200_000,
+    ...cambios,
+  };
+}
+
+/** Posición a `metros` del borde este de la obra, hacia fuera, con la precisión dada. */
+export function posicionFueraDeLaObra(metros: number, precisionM = 5): PosicionMedida {
+  return { ...desplazar(PUNTO, 90, 30 + metros), precisionM };
+}
+
+/** Pedido válido de `POST /v1/propuestas`: 100 m al este de la obra, mirando a la obra. */
+export function pedidoPropuesta(cambios: Record<string, unknown> = {}) {
+  const u = posicionFueraDeLaObra(100);
+  return {
+    cui: OBRA_CUI,
+    tokenDispositivo: TOKEN,
+    lat: u.lat,
+    lng: u.lng,
+    precisionM: u.precisionM,
+    rumbo: 270,
+    rumboOrigen: 'brujula',
+    motivo: 'Desde aquí se ve todo el avance de la obra',
+    capturadaEn: new Date(AHORA.getTime() - 60_000).toISOString(),
     ...cambios,
   };
 }

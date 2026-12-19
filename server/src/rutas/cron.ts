@@ -1,7 +1,13 @@
 import { caducada } from '../middleware/segundo-factor.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
-import { numeroVigente, RESERVA_VENCE_MS } from '@obravecina/domain';
+import {
+  areaNoCumple,
+  numeroVigente,
+  RESERVA_VENCE_MS,
+  semanaLimiteCupos,
+  type AreaGeoJson,
+} from '@obravecina/domain';
 import type {
   IdentidadFuncionarios,
   RepositorioPanel,
@@ -12,8 +18,9 @@ import type {
   RepositorioCapturas,
   RepositorioDetectores,
   RepositorioHuellas,
+  RepositorioPropuestas,
 } from '@obravecina/ports';
-import { revisarCaptura } from '../difuminado/revision.js';
+import { revisarCaptura, revisarPropuesta } from '../difuminado/revision.js';
 import { problema } from '../problema.js';
 
 /**
@@ -154,6 +161,87 @@ export function tareaRevisionesPendientes(opciones: OpcionesRevisionesPendientes
         else await revisarCaptura(captura.id, opciones);
         const despues = await opciones.capturas.obtener(captura.id);
         if (despues?.estado === 'revisada') hechas++;
+      }
+      return hechas;
+    },
+  };
+}
+
+/**
+ * Borra las reservas de propuesta que no se confirmaron en `RESERVA_VENCE_MS`, con su foto de la
+ * cuarentena (005 D-67). Una reserva no gastó cupo, así que borrarla no cambia nada para nadie.
+ * Idempotente: lo ya borrado no vuelve a aparecer.
+ */
+export function tareaPropuestasVencidas(
+  propuestas: RepositorioPropuestas,
+  almacen: AlmacenFotos,
+): TareaCron {
+  return {
+    nombre: 'propuestas_vencidas',
+    async correr(ahora) {
+      const objetos = await propuestas.vencerReservas(new Date(ahora.getTime() - RESERVA_VENCE_MS));
+      for (const objeto of objetos) await almacen.borrar(objeto);
+      return objetos.length;
+    },
+  };
+}
+
+/**
+ * Borra los cupos semanales más viejos que `propuesta.cupo_retencion_semanas` (005 D-61, FR-019).
+ * Idempotente: una segunda pasada no encuentra nada que borrar.
+ */
+export function tareaCuposPropuestaVencidos(propuestas: RepositorioPropuestas): TareaCron {
+  return {
+    nombre: 'cupos_propuesta_vencidos',
+    correr: (ahora) =>
+      propuestas.borrarCuposAnteriores(
+        semanaLimiteCupos(ahora, numeroVigente('propuesta.cupo_retencion_semanas')),
+      ),
+  };
+}
+
+/**
+ * Recalcula `area_no_cumple` de las propuestas que marcó el cambio de área de su obra, sin
+ * rechazarlas (005 FR-024, D-68). Idempotente: al recalcular baja `area_revisar`.
+ */
+export function tareaAreaPropuestas(propuestas: RepositorioPropuestas): TareaCron {
+  return {
+    nombre: 'propuestas_area_revisada',
+    async correr() {
+      const pendientes = await propuestas.areaPorRevisar();
+      for (const p of pendientes) {
+        const resultado = p.area
+          ? areaNoCumple({ lat: p.lat, lng: p.lng }, p.area as AreaGeoJson, p.distanciaMaxM)
+          : null;
+        await propuestas.fijarAreaNoCumple(p.id, resultado);
+      }
+      return pendientes.length;
+    },
+  };
+}
+
+export interface OpcionesRevisionesPropuestas {
+  readonly propuestas: RepositorioPropuestas;
+  readonly almacen: AlmacenFotos;
+  readonly reloj: Reloj;
+  readonly detectores?: RepositorioDetectores;
+  /** En las pruebas, sustituye la revisión real. */
+  readonly revisar?: (id: string, objeto: string) => Promise<boolean>;
+}
+
+/** Reintenta la revisión de las fotos de propuesta que quedaron en la cuarentena (005 FR-002). */
+export function tareaRevisionesPropuestas(opciones: OpcionesRevisionesPropuestas): TareaCron {
+  return {
+    nombre: 'revisiones_propuestas',
+    async correr(ahora) {
+      const limite = ahora.getTime() + LIMITE_REVISION_MS;
+      let hechas = 0;
+      for (const p of await opciones.propuestas.pendientesRevision()) {
+        if (opciones.reloj.ahora().getTime() >= limite) break;
+        const ok = opciones.revisar
+          ? await opciones.revisar(p.id, p.objeto)
+          : await revisarPropuesta(p.id, p.objeto, opciones);
+        if (ok) hechas++;
       }
       return hechas;
     },

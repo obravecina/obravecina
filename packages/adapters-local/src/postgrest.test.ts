@@ -4,6 +4,7 @@ import {
   ProveedorClavesPostgrest,
   RepositorioCapturasPostgrest,
   RepositorioPropuestasPostgrest,
+  RepositorioPropuestasPublicoPostgrest,
   RepositorioPuntosPostgrest,
   jwtServicio,
   opcionesPostgrestDesdeEntorno,
@@ -327,5 +328,97 @@ describe('RepositorioPropuestasPostgrest', () => {
       cuerpo: [{ id_anonimo_semana: 'x' }],
     }));
     expect(await new RepositorioPropuestasPostgrest(opciones).cupoPropuestaUsado('x')).toBe(true);
+  });
+});
+
+describe('RepositorioPropuestasPublicoPostgrest', () => {
+  it('FR-011 D-67: confirma con una sola llamada a la función de la base', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: 'ok' }));
+    const r = await new RepositorioPropuestasPublicoPostgrest(opciones).confirmar(
+      '00000000-0000-4000-8000-000000000001',
+      { idAnonimoSemana: 'x'.repeat(43), obraId: 'o1', semana: '2026-12-14' },
+      [
+        { id: 'a', marca: { tipo: 'punto', id: 'p' } },
+        { id: 'b', marca: null },
+      ],
+    );
+    expect(r).toBe('ok');
+    expect(pedidos).toHaveLength(1);
+    expect(pedidos[0]?.url.pathname).toBe('/rpc/confirmar_propuesta');
+    expect(pedidos[0]?.cuerpo).toMatchObject({
+      p_semana: '2026-12-14',
+      p_marcas: [
+        { id: 'a', tipo: 'punto', ref: 'p' },
+        { id: 'b', tipo: null, ref: null },
+      ],
+    });
+  });
+
+  it('FR-011: traduce cupo_usado y no_vigente', async () => {
+    for (const texto of ['cupo_usado', 'no_vigente'] as const) {
+      const { opciones } = transporteFalso(() => ({ estado: 200, cuerpo: texto }));
+      expect(
+        await new RepositorioPropuestasPublicoPostgrest(opciones).confirmar(
+          '00000000-0000-4000-8000-000000000001',
+          { idAnonimoSemana: 'x'.repeat(43), obraId: 'o1', semana: '2026-12-14' },
+          [],
+        ),
+      ).toBe(texto);
+    }
+  });
+
+  it('FR-014: reservar no manda ningún identificador del teléfono', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 201,
+      cuerpo: [
+        {
+          id: 'i',
+          obra_id: 'o',
+          estado: 'reservada',
+          secreto_subida_hash: 'h',
+          capturada_en: '2026-12-15T10:00:00Z',
+          objeto: 'cuarentena/x',
+        },
+      ],
+    }));
+    await new RepositorioPropuestasPublicoPostgrest(opciones).reservar({
+      obraId: 'o',
+      codigoHash: 'c',
+      secretoSubidaHash: 'h',
+      lat: -12,
+      lng: -77,
+      rumbo: 10,
+      rumboOrigen: 'mapa',
+      inclinacion: null,
+      motivo: 'm',
+      capturadaEn: new Date('2026-12-15T10:00:00Z'),
+      objeto: 'cuarentena/x',
+    });
+    const claves = Object.keys(pedidos[0]?.cuerpo as object);
+    expect(claves.filter((k) => /token|ip|huella|anonimo|dispositivo/.test(k))).toEqual([]);
+  });
+
+  it('D-67: vencer reservas borra las filas y devuelve sus objetos', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ objeto: 'cuarentena/a' }, { objeto: null }],
+    }));
+    const objetos = await new RepositorioPropuestasPublicoPostgrest(opciones).vencerReservas(
+      new Date('2026-12-15T10:00:00Z'),
+    );
+    expect(objetos).toEqual(['cuarentena/a']);
+    expect(pedidos[0]?.metodo).toBe('DELETE');
+    expect(pedidos[0]?.url.searchParams.get('estado')).toBe('eq.reservada');
+  });
+
+  it('D-61: borra los cupos de semanas anteriores y los cuenta', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [{ id_anonimo_semana: 'a' }, { id_anonimo_semana: 'b' }],
+    }));
+    expect(
+      await new RepositorioPropuestasPublicoPostgrest(opciones).borrarCuposAnteriores('2026-11-30'),
+    ).toBe(2);
+    expect(pedidos[0]?.url.searchParams.get('semana')).toBe('lt.2026-11-30');
   });
 });

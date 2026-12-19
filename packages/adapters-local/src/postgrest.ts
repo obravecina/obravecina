@@ -1,6 +1,14 @@
 import type {
   ActorPanel as ActorPanelPropuestas,
+  AreaPorRevisar,
+  CandidatoDuplicado,
   DecisionPropuesta,
+  MarcaDePropuesta,
+  NuevaPropuesta,
+  ObraParaProponer,
+  PropuestaReservada,
+  RepositorioPropuestas,
+  ResultadoConfirmacionPropuesta,
   EstadoPropuestaPorCodigo,
   MaximoPuntos,
   NuevoPuntoDePropuesta,
@@ -270,7 +278,7 @@ function aPunto(f: FilaPunto): PuntoFoto {
 }
 
 const COLUMNAS_FICHA =
-  'codigo,nombre_publico,lat,lng,radio_m,rumbo_ref,inclinacion_ref,estado,obra_nombre,obra_estado,silueta_objeto,municipalidad_id';
+  'codigo,nombre_publico,lat,lng,radio_m,rumbo_ref,inclinacion_ref,estado,obra_nombre,obra_estado,silueta_objeto,municipalidad_id,obra_cui';
 
 interface FilaFicha {
   codigo: string;
@@ -285,6 +293,7 @@ interface FilaFicha {
   obra_estado: FichaPunto['obraEstado'];
   silueta_objeto: string | null;
   municipalidad_id?: string | null;
+  obra_cui?: string | null;
 }
 
 function aFicha(f: FilaFicha): FichaPunto {
@@ -301,6 +310,7 @@ function aFicha(f: FilaFicha): FichaPunto {
     obraEstado: f.obra_estado,
     siluetaObjeto: f.silueta_objeto,
     ...(f.municipalidad_id ? { municipalidadId: f.municipalidad_id } : {}),
+    ...(f.obra_cui ? { obraCui: f.obra_cui } : {}),
   };
 }
 
@@ -2241,5 +2251,330 @@ export class RepositorioPropuestasPostgrest implements RepositorioPropuestasPane
       puntoId: f.punto_id,
       archivada: f.archivada_en !== null,
     }));
+  }
+}
+
+interface FilaReserva {
+  id: string;
+  obra_id: string;
+  estado: PropuestaReservada['estado'];
+  secreto_subida_hash: string | null;
+  lat: number | string;
+  lng: number | string;
+  rumbo: number;
+  capturada_en: string;
+  objeto: string | null;
+}
+
+const COLUMNAS_RESERVA = 'id,obra_id,estado,secreto_subida_hash,lat,lng,rumbo,capturada_en,objeto';
+
+function aReserva(f: FilaReserva): PropuestaReservada {
+  return {
+    id: f.id,
+    obraId: f.obra_id,
+    estado: f.estado,
+    secretoSubidaHash: f.secreto_subida_hash,
+    lat: Number(f.lat),
+    lng: Number(f.lng),
+    rumbo: f.rumbo,
+    capturadaEn: new Date(f.capturada_en),
+    objeto: f.objeto,
+  };
+}
+
+/**
+ * Lado público de las propuestas sobre PostgREST (005 historias 1 y 2). Todo corre como servicio
+ * (001 D-04); la confirmación es la función `confirmar_propuesta`, una sola transacción (D-67).
+ */
+export class RepositorioPropuestasPublicoPostgrest implements RepositorioPropuestas {
+  readonly #cliente: ClientePostgrest;
+  constructor(opciones: OpcionesPostgrest) {
+    this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async #vigente(clave: string, municipalidadId: string, obraId: string): Promise<number> {
+    const r = await this.#cliente.pedir('POST', 'rpc/parametro_vigente', new URLSearchParams(), {
+      p_clave: clave,
+      p_municipalidad: municipalidadId,
+      p_obra: obraId,
+    });
+    if (!r.ok) throw new ErrorDatos('valor vigente', codigoError(r.cuerpo));
+    return Number(r.cuerpo);
+  }
+
+  obraParaProponer(cui: string): Promise<ObraParaProponer | undefined> {
+    return this.#obra({ cui: `eq.${cui}` });
+  }
+
+  obraParaProponerPorId(id: string): Promise<ObraParaProponer | undefined> {
+    return UUID.test(id) ? this.#obra({ id: `eq.${id}` }) : Promise.resolve(undefined);
+  }
+
+  async descartarReserva(id: string): Promise<void> {
+    if (!UUID.test(id)) return;
+    const r = await this.#cliente.pedir(
+      'DELETE',
+      'propuestas_punto',
+      consulta({ id: `eq.${id}`, estado: 'eq.reservada' }),
+    );
+    if (!r.ok) throw new ErrorDatos('el descarte de la reserva', codigoError(r.cuerpo));
+  }
+
+  async #obra(filtro: Record<string, string>): Promise<ObraParaProponer | undefined> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'obras',
+      consulta({ select: 'id,municipalidad_id,estado,area', ...filtro, limit: '1' }),
+    );
+    if (!r.ok) throw new ErrorDatos('la obra por CUI', codigoError(r.cuerpo));
+    const [obra] = filas<{
+      id: string;
+      municipalidad_id: string;
+      estado: ObraParaProponer['estado'];
+      area: unknown;
+    }>(r.cuerpo);
+    if (!obra) return undefined;
+    const activos = await this.#cliente.pedir(
+      'GET',
+      'puntos_foto',
+      consulta({ obra_id: `eq.${obra.id}`, estado: 'eq.activo', select: 'id' }),
+    );
+    if (!activos.ok) throw new ErrorDatos('puntos activos', codigoError(activos.cuerpo));
+    return {
+      id: obra.id,
+      municipalidadId: obra.municipalidad_id,
+      estado: obra.estado,
+      area: obra.area ?? null,
+      distanciaMaxM: await this.#vigente(
+        'propuesta.distancia_max_m',
+        obra.municipalidad_id,
+        obra.id,
+      ),
+      puntosActivos: filas(activos.cuerpo).length,
+      maximo: await this.#vigente('obra.puntos_max_activos', obra.municipalidad_id, obra.id),
+    };
+  }
+
+  async cupoUsado(idAnonimoSemana: string): Promise<boolean> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'cupos_propuesta',
+      consulta({ id_anonimo_semana: `eq.${idAnonimoSemana}`, select: 'id_anonimo_semana' }),
+    );
+    if (!r.ok) throw new ErrorDatos('cupo de propuesta', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length > 0;
+  }
+
+  async reservar(p: NuevaPropuesta): Promise<PropuestaReservada> {
+    const r = await this.#cliente.pedir(
+      'POST',
+      'propuestas_punto',
+      consulta({ select: COLUMNAS_RESERVA }),
+      {
+        obra_id: p.obraId,
+        codigo_hash: p.codigoHash,
+        secreto_subida_hash: p.secretoSubidaHash,
+        estado: 'reservada',
+        lat: p.lat,
+        lng: p.lng,
+        rumbo: p.rumbo,
+        rumbo_origen: p.rumboOrigen,
+        inclinacion: p.inclinacion,
+        motivo_vecino: p.motivo,
+        capturada_en: p.capturadaEn.toISOString(),
+        objeto: p.objeto,
+        foto_estado: 'reservada',
+      },
+      'return=representation',
+    );
+    const [fila] = filas<FilaReserva>(r.cuerpo);
+    if (!r.ok || !fila) throw new ErrorDatos('la reserva de la propuesta', codigoError(r.cuerpo));
+    return aReserva(fila);
+  }
+
+  async obtener(id: string): Promise<PropuestaReservada | undefined> {
+    if (!UUID.test(id)) return undefined;
+    const r = await this.#cliente.pedir(
+      'GET',
+      'propuestas_punto',
+      consulta({ select: COLUMNAS_RESERVA, id: `eq.${id}`, limit: '1' }),
+    );
+    if (!r.ok) throw new ErrorDatos('la lectura de la propuesta', codigoError(r.cuerpo));
+    const [fila] = filas<FilaReserva>(r.cuerpo);
+    return fila ? aReserva(fila) : undefined;
+  }
+
+  async candidatosDuplicado(obraId: string) {
+    const puntos = await this.#cliente.pedir(
+      'GET',
+      'puntos_foto',
+      consulta({ obra_id: `eq.${obraId}`, estado: 'eq.activo', select: 'id,lat,lng,rumbo_ref' }),
+    );
+    if (!puntos.ok) throw new ErrorDatos('puntos activos', codigoError(puntos.cuerpo));
+    const propuestas = await this.#cliente.pedir(
+      'GET',
+      'propuestas_punto',
+      consulta({ obra_id: `eq.${obraId}`, estado: 'eq.en_revision', select: 'id,lat,lng,rumbo' }),
+    );
+    if (!propuestas.ok) throw new ErrorDatos('propuestas', codigoError(propuestas.cuerpo));
+    const conCoordenadas = (f: {
+      id: string;
+      lat: number | string | null;
+      lng: number | string | null;
+      rumbo: number | null;
+    }): CandidatoDuplicado[] =>
+      f.lat === null || f.lng === null || f.rumbo === null
+        ? []
+        : [{ id: f.id, lat: Number(f.lat), lng: Number(f.lng), rumbo: f.rumbo }];
+    return {
+      puntos: filas<{ id: string; lat: number; lng: number; rumbo_ref: number }>(
+        puntos.cuerpo,
+      ).flatMap((f) => conCoordenadas({ ...f, rumbo: f.rumbo_ref })),
+      propuestas: filas<{ id: string; lat: number; lng: number; rumbo: number | null }>(
+        propuestas.cuerpo,
+      ).flatMap(conCoordenadas),
+    };
+  }
+
+  async confirmar(
+    id: string,
+    cupo: { idAnonimoSemana: string; obraId: string; semana: string },
+    marcas: readonly MarcaDePropuesta[],
+  ): Promise<ResultadoConfirmacionPropuesta> {
+    const r = await this.#cliente.pedir('POST', 'rpc/confirmar_propuesta', new URLSearchParams(), {
+      p_id: id,
+      p_id_anonimo: cupo.idAnonimoSemana,
+      p_obra: cupo.obraId,
+      p_semana: cupo.semana,
+      p_marcas: marcas.map((m) => ({
+        id: m.id,
+        tipo: m.marca?.tipo ?? null,
+        ref: m.marca?.id ?? null,
+      })),
+    });
+    if (!r.ok) throw new ErrorDatos('la confirmación de la propuesta', codigoError(r.cuerpo));
+    if (r.cuerpo === 'ok' || r.cuerpo === 'cupo_usado' || r.cuerpo === 'no_vigente')
+      return r.cuerpo;
+    throw new ErrorDatos('la confirmación de la propuesta', 'respuesta');
+  }
+
+  async pendientesRevision() {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'propuestas_punto',
+      consulta({
+        estado: 'eq.en_revision',
+        foto_estado: 'eq.en_cuarentena',
+        select: 'id,objeto',
+        order: 'creada_en.asc',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('revisiones pendientes', codigoError(r.cuerpo));
+    return filas<{ id: string; objeto: string | null }>(r.cuerpo).flatMap((f) =>
+      f.objeto ? [{ id: f.id, objeto: f.objeto }] : [],
+    );
+  }
+
+  async guardarRevision(id: string, objeto: string): Promise<boolean> {
+    if (!UUID.test(id)) return false;
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'propuestas_punto',
+      consulta({ id: `eq.${id}`, foto_estado: 'eq.en_cuarentena', select: 'id' }),
+      { foto_estado: 'revisada', objeto },
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el guardado de la revisión', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length === 1;
+  }
+
+  async vencerReservas(antesDe: Date): Promise<readonly string[]> {
+    const r = await this.#cliente.pedir(
+      'DELETE',
+      'propuestas_punto',
+      consulta({
+        estado: 'eq.reservada',
+        creada_en: `lt.${antesDe.toISOString()}`,
+        select: 'objeto',
+      }),
+      undefined,
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el vencimiento de reservas', codigoError(r.cuerpo));
+    return filas<{ objeto: string | null }>(r.cuerpo).flatMap((f) => (f.objeto ? [f.objeto] : []));
+  }
+
+  async borrarCuposAnteriores(semana: string): Promise<number> {
+    const r = await this.#cliente.pedir(
+      'DELETE',
+      'cupos_propuesta',
+      consulta({ semana: `lt.${semana}`, select: 'id_anonimo_semana' }),
+      undefined,
+      'return=representation',
+    );
+    if (!r.ok) throw new ErrorDatos('el borrado de cupos', codigoError(r.cuerpo));
+    return filas(r.cuerpo).length;
+  }
+
+  async areaPorRevisar(): Promise<readonly AreaPorRevisar[]> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'propuestas_punto',
+      consulta({
+        estado: 'eq.en_revision',
+        area_revisar: 'eq.true',
+        select: 'id,obra_id,lat,lng',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('propuestas por revisar', codigoError(r.cuerpo));
+    const pendientes = filas<{
+      id: string;
+      obra_id: string;
+      lat: number | string;
+      lng: number | string;
+    }>(r.cuerpo);
+    const obras = new Map<string, { area: unknown; distanciaMaxM: number }>();
+    const resultado: AreaPorRevisar[] = [];
+    for (const f of pendientes) {
+      let obra = obras.get(f.obra_id);
+      if (!obra) {
+        const o = await this.#cliente.pedir(
+          'GET',
+          'obras',
+          consulta({ select: 'municipalidad_id,area', id: `eq.${f.obra_id}`, limit: '1' }),
+        );
+        if (!o.ok) throw new ErrorDatos('la obra', codigoError(o.cuerpo));
+        const [fila] = filas<{ municipalidad_id: string; area: unknown }>(o.cuerpo);
+        if (!fila) continue;
+        obra = {
+          area: fila.area ?? null,
+          distanciaMaxM: await this.#vigente(
+            'propuesta.distancia_max_m',
+            fila.municipalidad_id,
+            f.obra_id,
+          ),
+        };
+        obras.set(f.obra_id, obra);
+      }
+      resultado.push({
+        id: f.id,
+        lat: Number(f.lat),
+        lng: Number(f.lng),
+        area: obra.area,
+        distanciaMaxM: obra.distanciaMaxM,
+      });
+    }
+    return resultado;
+  }
+
+  async fijarAreaNoCumple(id: string, valor: 'dentro' | 'lejos' | null): Promise<void> {
+    const r = await this.#cliente.pedir(
+      'PATCH',
+      'propuestas_punto',
+      consulta({ id: `eq.${id}` }),
+      { area_no_cumple: valor, area_revisar: false },
+      'return=minimal',
+    );
+    if (!r.ok) throw new ErrorDatos('el área de la propuesta', codigoError(r.cuerpo));
   }
 }
