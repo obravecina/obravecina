@@ -39,6 +39,7 @@ export * from './ia/precios.js';
 export * from './borrador-caso.js';
 export * from './reducidas.js';
 export * from './pagina-publica.js';
+export * from './api-publica.js';
 export * from './metas-barrio.js';
 export * from './obras-api.js';
 export * from './webhooks/url-receptor.js';

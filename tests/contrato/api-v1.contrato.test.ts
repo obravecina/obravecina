@@ -1,6 +1,6 @@
 /**
- * Contrato de la API pública v1 (008 FR-019, SC-002; tasks.md T071): cada respuesta de
- * `PUT /api/v1/obras/{cui}` valida con Ajv contra `server/src/contrato/openapi.v1.json`. Corre
+ * Contrato de la API pública v1 (008 FR-019, SC-002; tasks.md T071 y T077): cada respuesta de
+ * `PUT /api/v1/obras/{cui}` y de las lecturas `GET …/resumen` y `GET …/time-lapse` valida con Ajv contra `server/src/contrato/openapi.v1.json`. Corre
  * contra:
  *  - memoria, siempre (`pnpm test`);
  *  - PostgREST, si hay `OBRAVECINA_POSTGREST_URL` y `PGRST_JWT_SECRET` (`pnpm test:docker`);
@@ -19,6 +19,8 @@ import {
   RepositorioCapturasEnMemoria,
   RepositorioClavesApiPostgrest,
   RepositorioObrasApiPostgrest,
+  RepositorioPaginaPublicaEnMemoria,
+  RepositorioPaginaPublicaPostgrest,
   RepositorioPuntosEnMemoria,
   crearMemoriaWebhooks,
   crearOrigenPedidoLocal,
@@ -28,13 +30,20 @@ import {
   ContadorLimitesAmplify,
   RepositorioClavesApiAmplify,
   RepositorioObrasApiAmplify,
+  RepositorioPaginaPublicaAmplify,
 } from '../../packages/adapters-aws/src/index.js';
-import { generarClaveCliente, hashClave, prefijoClave } from '../../packages/domain/src/index.js';
+import {
+  generarClaveCliente,
+  hashClave,
+  numeroVigente,
+  prefijoClave,
+} from '../../packages/domain/src/index.js';
 import type {
   AlcanceClaveApi,
   ContadorLimites,
   RepositorioClavesApi,
   RepositorioObrasApi,
+  RepositorioPaginaPublica,
 } from '../../packages/ports/src/index.js';
 import { crearApp } from '../../server/src/app.js';
 
@@ -71,11 +80,11 @@ function declarada(camino: string, metodo: string, estado: number) {
 }
 
 /** Valida el cuerpo y el tipo de la respuesta contra lo que declara el contrato. */
-async function validar(camino: string, res: Response): Promise<unknown> {
-  const r = declarada(camino, 'put', res.status);
+async function validar(camino: string, res: Response, metodo = 'put'): Promise<unknown> {
+  const r = declarada(camino, metodo, res.status);
   const tipo = (res.headers.get('content-type') ?? '').split(';')[0] ?? '';
   const contenido = r.content?.[tipo];
-  expect(contenido, `PUT ${camino} ${res.status} no declara ${tipo}`).toBeDefined();
+  expect(contenido, `${metodo} ${camino} ${res.status} no declara ${tipo}`).toBeDefined();
   const cuerpo: unknown = await res.json();
   const validador = ajv.compile({
     $ref:
@@ -114,6 +123,12 @@ interface Contexto {
   readonly claves: RepositorioClavesApi;
   readonly obras: RepositorioObrasApi;
   readonly contador: ContadorLimites;
+  readonly paginaPublica: RepositorioPaginaPublica;
+  /**
+   * Deja la obra visible, con un punto y fotos, antes de que el `PUT` genere su instantánea. Solo
+   * la memoria lo sabe hacer; con base real la obra nace sin puntos (`undefined`).
+   */
+  readonly prepararVisible?: (cui: string) => void;
 }
 
 function probarApiV1(nombre: string, preparar: () => Contexto, saltar = false): void {
@@ -133,6 +148,7 @@ function probarApiV1(nombre: string, preparar: () => Contexto, saltar = false): 
           clavesApi: c.claves,
           obrasApi: c.obras,
           contadorLimites: c.contador,
+          paginaPublica: c.paginaPublica,
         },
       });
       async function sembrar(
@@ -262,13 +278,167 @@ function probarApiV1(nombre: string, preparar: () => Contexto, saltar = false): 
       },
     );
   });
+
+  describe.skipIf(saltar)(`API v1 GET resumen y time-lapse: ${nombre}`, () => {
+    const opciones = { timeout: 30_000 };
+
+    async function montarLecturas() {
+      const c = preparar();
+      const reloj = new RelojFijo(new Date());
+      const app = crearApp({
+        v1: {
+          puntos: new RepositorioPuntosEnMemoria([]),
+          capturas: new RepositorioCapturasEnMemoria(),
+          claves: new ProveedorClavesEnMemoria(),
+          almacen: new AlmacenFotosEnMemoria(),
+          reloj,
+          origen: crearOrigenPedidoLocal(),
+          clavesApi: c.claves,
+          obrasApi: c.obras,
+          contadorLimites: c.contador,
+          paginaPublica: c.paginaPublica,
+        },
+      });
+      const clave = generarClaveCliente('demo');
+      await c.claves.crear({
+        municipalidadId: MUNI_A,
+        nombre: 'Contrato lecturas',
+        prefijo: prefijoClave(clave) as string,
+        hashHex: aHex(await hashClave(clave)),
+        alcances: ['obras:escribir'],
+        creadaPor: 'contrato-api-v1',
+        creadaEn: new Date(),
+      });
+      const cui = `DEMO-${String(Math.floor(Math.random() * 10_000)).padStart(4, '0')}`;
+      c.prepararVisible?.(cui);
+      const creada = await app.request(`/api/v1/obras/${cui}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${clave}` },
+        body: JSON.stringify(OBRA),
+      });
+      expect(creada.status).toBe(201);
+      const leer = (ruta: string, cabeceras: Record<string, string> = {}) =>
+        app.request(`/api/v1/obras/${ruta}`, { headers: cabeceras });
+      return { c, cui, leer };
+    }
+
+    it('200 del resumen valida con ResumenObra y 304 con su ETag', opciones, async () => {
+      const m = await montarLecturas();
+      const res = await m.leer(`${m.cui}/resumen`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('set-cookie')).toBeNull();
+      const cuerpo = (await validar('/obras/{cui}/resumen', res.clone(), 'get')) as {
+        cui: string;
+        animo: { pocas_opiniones: boolean };
+      };
+      expect(cuerpo.cui).toBe(m.cui);
+      expect(cuerpo.animo.pocas_opiniones).toBe(true);
+
+      const igual = await m.leer(`${m.cui}/resumen`, {
+        'If-None-Match': res.headers.get('etag') ?? '',
+      });
+      expect(igual.status).toBe(304);
+      declarada('/obras/{cui}/resumen', 'get', 304);
+    });
+
+    it(
+      '200 del time-lapse valida con TimeLapse, de la más antigua a la más nueva',
+      opciones,
+      async () => {
+        const m = await montarLecturas();
+        if (!m.c.prepararVisible) {
+          // Con base real la obra nace sin puntos: solo se comprueba el 404 de un punto ajeno.
+          const sin = await m.leer(`${m.cui}/puntos/K7MPQ2RX/time-lapse`);
+          expect(sin.status).toBe(404);
+          await validar('/obras/{cui}/puntos/{codigo}/time-lapse', sin, 'get');
+          return;
+        }
+        const res = await m.leer(`${m.cui}/puntos/K7MPQ2RX/time-lapse`);
+        expect(res.status).toBe(200);
+        const cuerpo = (await validar('/obras/{cui}/puntos/{codigo}/time-lapse', res, 'get')) as {
+          fotos: { fecha: string }[];
+        };
+        expect(cuerpo.fotos.length).toBeGreaterThanOrEqual(2);
+        const fechas = cuerpo.fotos.map((f) => Date.parse(f.fecha));
+        expect([...fechas].sort((a, b) => a - b)).toEqual(fechas);
+      },
+    );
+
+    it(
+      '404 de un CUI inexistente y 400 de un CUI mal formado validan con Problema',
+      opciones,
+      async () => {
+        const m = await montarLecturas();
+        for (const camino of ['resumen', 'puntos/K7MPQ2RX/time-lapse']) {
+          const ruta =
+            camino === 'resumen'
+              ? '/obras/{cui}/resumen'
+              : '/obras/{cui}/puntos/{codigo}/time-lapse';
+          const noExiste = await m.leer(`DEMO-9998/${camino}`);
+          expect(noExiste.status).toBe(404);
+          await validar(ruta, noExiste, 'get');
+          const malo = await m.leer(`DEMO-1/${camino}`);
+          expect(malo.status).toBe(400);
+          await validar(ruta, malo, 'get');
+        }
+      },
+    );
+
+    it(
+      '429 al superar el límite sin clave valida con Problema y trae Retry-After',
+      opciones,
+      async () => {
+        const m = await montarLecturas();
+        const limite = numeroVigente('api.limite_sin_clave_por_min');
+        for (let i = 0; i < limite; i++) {
+          expect((await m.leer(`DEMO-9998/resumen`)).status).toBe(404);
+        }
+        const res = await m.leer(`${m.cui}/resumen`);
+        expect(res.status).toBe(429);
+        expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0);
+        await validar('/obras/{cui}/resumen', res, 'get');
+      },
+    );
+  });
 }
 
 // --- Memoria: pnpm test ---------------------------------------------------------------------
 
 probarApiV1('memoria', () => {
   const m = crearMemoriaWebhooks();
-  return { claves: m.claves, obras: m.obras, contador: m.contadores };
+  const paginaPublica = new RepositorioPaginaPublicaEnMemoria();
+  return {
+    claves: m.claves,
+    obras: m.obras,
+    contador: m.contadores,
+    paginaPublica,
+    prepararVisible: (cui) => {
+      const ahora = Date.now();
+      paginaPublica.sembrarObra(`obra-${cui}`, cui, 'activa', {
+        obra: { cui, nombre: OBRA.nombre, estado: 'activa', municipalidad: 'Muni Demo' },
+        ficha: null,
+        resultados: {
+          obra: {
+            base: 0,
+            pocasOpiniones: true,
+            promedio: null,
+            distribucion: null,
+            temasTop: null,
+          },
+          puntos: {},
+        },
+        temas: [],
+        puntos: [{ id: 'p1', codigo: 'K7MPQ2RX', nombre: 'Entrada', estado: 'activo' }],
+        fotos: [1, 2, 3].map((n) => ({
+          puntoId: 'p1',
+          clave: String(n).padStart(22, 'A'),
+          capturadaEn: new Date(ahora - n * 86_400_000),
+        })),
+        respuestas: [],
+        preguntasFrecuentes: [],
+      });
+    },
+  };
 });
 
 // --- PostgREST: pnpm test:docker ------------------------------------------------------------
@@ -281,6 +451,7 @@ probarApiV1(
       claves: new RepositorioClavesApiPostgrest(o),
       obras: new RepositorioObrasApiPostgrest(o),
       contador: new ContadorLimitesPostgrest(o),
+      paginaPublica: new RepositorioPaginaPublicaPostgrest(o),
     };
   },
   !(process.env['OBRAVECINA_POSTGREST_URL'] && process.env['PGRST_JWT_SECRET']),
@@ -299,6 +470,7 @@ probarApiV1(
       claves: new RepositorioClavesApiAmplify(o),
       obras: new RepositorioObrasApiAmplify(o),
       contador: new ContadorLimitesAmplify(o),
+      paginaPublica: new RepositorioPaginaPublicaAmplify(o),
     };
   },
   process.env['OBRAVECINA_CONTRATO_AWS'] !== '1',

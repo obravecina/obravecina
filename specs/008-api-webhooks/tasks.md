@@ -212,15 +212,15 @@ página pública, regla de 10, mismo cuerpo con clave, 429 con `Retry-After`.
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T072 [P] [US2] Escribir `packages/domain/src/api-publica.test.ts` (FR-004, FR-005, D-120): `resumenApi(instantanea, base)` y `timeLapseApi(instantanea, codigo, base)` producen `ResumenObra` y `TimeLapse` de `contracts/openapi.yaml` (Ajv); con menos de `opinion.minimo_publicar` opiniones, `animo.pocas_opiniones: true` sin cifras; el time-lapse solo trae aprobadas, de la más antigua a la más nueva, con `reducida` y `completa`; prueba de tipos que falla si la salida admite comentario, código de caso, contacto o dato de funcionario; código de punto inexistente → `undefined`.
-- [ ] T073 [P] [US2] Escribir `server/src/rutas/v1/api-publica.test.ts` (FR-004, FR-006, FR-007, FR-018): `GET /api/v1/obras/DEMO-0001/resumen` y `…/puntos/K7MPQ2RX/time-lapse` → 200 sin sesión ni cookie; solo llaman a `RepositorioPaginaPublica.leer` (ningún otro puerto ni fuente oficial); `ETag` y 304 con `If-None-Match`; CUI inexistente u obra inactiva → 404; con `Authorization: Bearer` válido el cuerpo es idéntico byte a byte y solo cambia `RateLimit-Policy`; al superar el límite → 429 con `Retry-After`; no hay rutas ni límites especiales para ningún cliente.
-- [ ] T074 [P] [US2] Escribir `server/src/rutas/v1/api-publica.privacidad.test.ts` (FR-005, SC-007): con una instantánea sembrada con datos trampa en tablas privadas (comentarios, casos, contactos, funcionarios, fotos sin aprobar), ninguna respuesta los contiene (búsqueda de cadenas en el JSON).
+- [x] T072 [P] [US2] Escribir `packages/domain/src/api-publica.test.ts` (FR-004, FR-005, D-120): `resumenApi(instantanea, base)` y `timeLapseApi(instantanea, codigo, base)` producen `ResumenObra` y `TimeLapse` de `contracts/openapi.yaml` (Ajv); con menos de `opinion.minimo_publicar` opiniones, `animo.pocas_opiniones: true` sin cifras; el time-lapse solo trae aprobadas, de la más antigua a la más nueva, con `reducida` y `completa`; prueba de tipos que falla si la salida admite comentario, código de caso, contacto o dato de funcionario; código de punto inexistente → `undefined`.
+- [x] T073 [P] [US2] Escribir `server/src/rutas/v1/api-publica.test.ts` (FR-004, FR-006, FR-007, FR-018): `GET /api/v1/obras/DEMO-0001/resumen` y `…/puntos/K7MPQ2RX/time-lapse` → 200 sin sesión ni cookie; solo llaman a `RepositorioPaginaPublica.leer` (ningún otro puerto ni fuente oficial); `ETag` y 304 con `If-None-Match`; CUI inexistente u obra inactiva → 404; con `Authorization: Bearer` válido el cuerpo es idéntico byte a byte y solo cambia `RateLimit-Policy`; al superar el límite → 429 con `Retry-After`; no hay rutas ni límites especiales para ningún cliente.
+- [x] T074 [P] [US2] Escribir `server/src/rutas/v1/api-publica.privacidad.test.ts` (FR-005, SC-007): con una instantánea sembrada con datos trampa en tablas privadas (comentarios, casos, contactos, funcionarios, fotos sin aprobar), ninguna respuesta los contiene (búsqueda de cadenas en el JSON).
 
 ### Implementación
 
-- [ ] T075 [US2] Crear `packages/domain/src/api-publica.ts` y exportarlo. Hace pasar T072.
-- [ ] T076 [US2] Crear `server/src/rutas/v1/api-publica.ts` (`claveOpcional()` + límites + `leer` + proyección; `Cache-Control` como la página pública) y montarlo en `server/src/app.ts` bajo `/v1/obras`. Hace pasar T073 y T074.
-- [ ] T077 [US2] Agregar a `tests/contrato/api-v1.contrato.test.ts` el bloque de lecturas (`ResumenObra`, `TimeLapse`, 404, 429) contra memoria y PostgREST (y Amplify local si hay stack).
+- [x] T075 [US2] Crear `packages/domain/src/api-publica.ts` y exportarlo. Hace pasar T072.
+- [x] T076 [US2] Crear `server/src/rutas/v1/api-publica.ts` (`claveOpcional()` + límites + `leer` + proyección; `Cache-Control` como la página pública) y montarlo en `server/src/app.ts` bajo `/v1/obras`. Hace pasar T073 y T074.
+- [x] T077 [US2] Agregar a `tests/contrato/api-v1.contrato.test.ts` el bloque de lecturas (`ResumenObra`, `TimeLapse`, 404, 429) contra memoria y PostgREST (y Amplify local si hay stack).
 
 **Checkpoint**: US2 completa y probada sola.
 
