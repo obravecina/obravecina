@@ -1,0 +1,107 @@
+# Verificaciones de arranque (V-2, V-3 y V-4)
+
+Registro de las tres suposiciones de plataforma de la 009 (research.md, V-2 a V-4). Todo lo de
+esta página se midió en el **stack local de Amplify** (`aws amplifygen3 local run`, gateway en `http://localhost:3001`, clave `hpk_v1.local`). Nada se corrió contra un
+preview ni contra producción. Solo cuentas `*@demo.example`, creadas y borradas por la prueba.
+
+Fecha de las corridas locales: 2026-12-19 (hora local; el servidor las fecha 2026-12-20 UTC).
+
+## V-2 — `segundoFactor` tras entrar con TOTP
+
+**Resultado local: FALLA (`segundoFactor === false` con TOTP). Punto de parada T003 activado.**
+
+- **Prueba**: `packages/adapters-aws/src/identidad.segundo-factor.contrato.test.ts`
+  (`OBRAVECINA_CONTRATO_AWS=1 AMPLIFY_BACKEND_URL=http://localhost:3001 AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local pnpm exec vitest run packages/adapters-aws/src/identidad.segundo-factor.contrato.test.ts`).
+- **Qué pasó, paso a paso**:
+  1. Cuenta nueva sin factor, `iniciarSesion` → `tipo: 'sesion'`, `segundoFactor === false`,
+     `demostracion === false`. **Cumple lo esperado para «sin factor».**
+  2. Alta de TOTP (`/auth/two-factor/enable` y `/auth/two-factor/verify-totp`): 200 y 200.
+  3. Entrada con contraseña: `tipo: 'segundo_factor'` (el backend sí exige el código).
+  4. Entrada con contraseña + TOTP correcto: `verify-totp` responde **200**, pero
+     `IdentidadAmplify.iniciarSesion` devuelve `rechazado` porque `sesion()` da
+     `segundoFactor === false` (línea `segundoFactor: !demostracion && (claims?.aal === 'aal2' || segundoPorAmr(claims?.amr))`
+     de `packages/adapters-aws/src/identidad.ts`).
+- **Claims del `access_token` tras TOTP** (decodificado de `/auth/token`):
+  `iat`, `sub`, `email`, `email_verified`, `name`, `role` (`authenticated`), `sid`, `exp`,
+  `iss`, `aud`. **No hay `aal` ni `amr`.** La lista es la misma que la del token de la sesión
+  del alta del factor, y confirma lo que decía `backend-auth-keys.md`: esos claims no existen.
+- **`/auth/get-session` tras TOTP**: `session` (`expiresAt`, `token`, `createdAt`, `updatedAt`,
+  `ipAddress`, `userAgent`, `userId`, `impersonatedBy`, `id`) y `user` (con
+  `twoFactorEnabled: true`). **Ningún campo de la sesión dice que se pasó el segundo factor.**
+- **Corrección propuesta (no aplicada; la aprueba Marco, afecta también a 004)**:
+  - Better Auth no emite sesión con cookie hasta `verify-totp` cuando `user.twoFactorEnabled`
+    es verdadero: el `sign-in/email` devuelve `{ twoFactorRedirect: true }` y solo una cookie de
+    desafío. Entonces «hay sesión válida y `user.twoFactorEnabled === true`» implica que esa
+    sesión pasó el factor. `sesion()` podría leer `user.twoFactorEnabled` de `/auth/get-session`.
+  - **Hueco a cerrar antes de adoptarla**: una sesión de solo contraseña abierta *antes* de
+    activar el factor sigue viva con `twoFactorEnabled: true`. Habría que revocar las demás
+    sesiones al activar el factor (`configurarFactor`), o comparar `session.createdAt` con el
+    momento de la confirmación del factor (hoy no se guarda).
+  - Alternativa: guardar en `public` la marca de «sesión con segundo factor» que escribe el
+    servidor tras `verifyTotp`, ligada al `sid`.
+- **Hallazgos laterales (no son V-2, pero bloquean pruebas de contrato locales)**:
+  - `IdentidadAmplify.configurarFactor` y `cerrarSesion` mandan a la vez `cookie` y
+    `x-amplifygen3-session`. El stack local responde **400 `TOKEN_MODE_WITH_COOKIE`**
+    («Send the session in X-AmplifyGen3-Session or as cookies, not both»). Por eso la prueba
+    da de alta el factor con HTTP directo (solo cookie).
+  - El stack local exige `Origin` en los POST con cookie (403 `MISSING_OR_NULL_ORIGIN`); la
+    prueba inyecta el origen del propio backend con un `fetch` propio.
+- **(Marco) pendiente — T006**: correr la misma prueba contra un preview desplegado por Marco y
+  anotar aquí el resultado (quickstart 0.2).
+
+## V-3 — permisos por columna y cambios de D-138 en `valores_parametro`
+
+**Resultado local: PASA. No se activa el plan B (vista pública).** Con una salvedad que cambia
+la migración real (abajo, «Decisión para T027»).
+
+- **Borrador**: `tests/verificaciones/v3-valores-parametro.sql` (fuera de `migrations/`),
+  aplicado con `aws amplifygen3 local db query "$(cat …)"` sobre el stack con las 62 migraciones
+  del repositorio. Contenido: 4 `drop constraint`, `drop not null` en `municipalidad_id`,
+  columnas `rango_min` y `rango_max`, forma por nivel, FK de `clave`, 3 índices únicos
+  parciales, `revoke select` + `grant select (id, nivel, municipalidad_id, obra_id, punto_id,
+  clave, valor, rango_min, rango_max)` a `anon` y su política `using (true)`.
+- **Aplicación**: sin error en una sola transacción.
+- **`aws amplifygen3 local db lint`**: línea base 41 avisos; con el borrador, 39. **Cero avisos
+  nuevos**; desaparecen dos de `unindexed_foreign_keys`
+  (`valores_parametro_municipalidad_id_fkey` y `valores_parametro_punto_id_fkey`, cubiertos por
+  los índices parciales). Los demás son de antes (FK sin índice y `no_api_grant` de vistas y
+  tablas privadas).
+- **Prueba de contrato**: `packages/adapters-aws/src/configuracion.v3.contrato.test.ts`
+  (mismas variables que V-2; requiere el borrador aplicado):
+  - `anon` con `select=valor,clave` → 200 y `[{valor: 5, clave: 'obra.puntos_max_activos'}]`.
+  - `anon` con `select=cambiado_por` → **401**, `42501` «permission denied for table
+    valores_parametro».
+  - `anon` con `select=*` → **401**, `42501`. **No filtra la columna: rechaza el pedido
+    entero.** Cualquier cliente que haga `select=*` como `anon` sobre esta tabla fallará. Hoy
+    ningún código lo hace (`parametro_vigente` nombra sus columnas y responde 200 como `anon`
+    con el borrador aplicado).
+  - Un administrador (`authenticated`, con fila en `funcionarios` y `roles_funcionario`) hace
+    el `upsert` de 005 (`on_conflict=nivel,obra_id,clave`, `resolution=merge-duplicates`) dos
+    veces (inserta y actualiza): **2xx las dos**, y el valor final es 5.
+- **Hallazgo — el `upsert` de 005 ya fallaba antes del borrador**:
+  - Sobre la línea base (62 migraciones, sin el borrador), un `INSERT` simple como
+    `authenticated` da 201, pero el `upsert` con `merge-duplicates` sobre una fila existente da
+    **403 `42501`** («no INSERT privilege»; el mensaje engaña).
+  - Causa: 005 solo da `update (valor, cambiado_por, cambiado_en)` a `authenticated`, y el
+    `do update set` del upsert incluye `nivel`, `municipalidad_id`, `obra_id` y `clave`.
+  - Con `grant update (nivel, municipalidad_id, obra_id, clave)` el mismo pedido da 200.
+  - Esto afecta a `cambiarMaximoPuntos` de `packages/adapters-aws/src/backend.ts` contra la
+    Data API (no contra PostgREST de Docker con otros permisos; no se midió). El borrador ya
+    incluye ese `grant` (paso 7).
+- **Decisión para T027 (migración 5 de 7)**: incluir
+  `grant update (rango_min, rango_max, nivel, municipalidad_id, obra_id, punto_id, clave)` a
+  `authenticated` (la política `with check` sigue limitando a qué municipalidad pertenece la
+  fila), o cambiar `cambiarMaximoPuntos` para que no mande las columnas de la clave. Se
+  recomienda lo primero porque el servidor de la 009 también usará `upsert`.
+- **Reinicio**: `aws amplifygen3 local reset --yes` dejó el stack en las 62 migraciones del
+  repositorio (sin migraciones pendientes; `valores_parametro_nivel_check` vuelve a
+  `nivel = 'obra'`). Solo datos locales de demostración; la prueba borró lo que creó.
+- **Pendiente para T033/T034**: `local db lint` leyó el esquema vivo, no la carpeta
+  `migrations/`; se repite con la migración real `20261219007400` (quickstart 0.3).
+
+## V-4 — comando de instalación con `service_role` en un backend desplegado
+
+- **Local**: pendiente (T059, dentro de US1; el comando aún no existe).
+- **(Marco) pendiente — T007**: correr `pnpm obravecina:instalar` contra el preview con una
+  identidad del proyecto que tenga `amplifygen3:Connect`, comprobar la idempotencia (código 3 en
+  la segunda corrida) y anotar aquí los permisos que necesitó (quickstart 0.5).
