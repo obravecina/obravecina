@@ -9,6 +9,7 @@ import {
 import { PantallaConfiguracion } from '../configuracion/PantallaConfiguracion.js';
 import { Enlace, navegar } from '../componentes/Enlace.js';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
+import { Marca } from '../componentes/ui/Marca.js';
 import { Auditoria } from './Auditoria.js';
 import { Comentarios } from './Comentarios.js';
 import { Entrar } from './Entrar.js';
@@ -283,7 +284,7 @@ export function Panel({ ruta }: { readonly ruta: string }) {
   return (
     <div className={sesion ? 'panel-acceso panel-marco' : 'panel-acceso'}>
       <header>
-        <strong>{t('app.nombre')}</strong>
+        <Marca />
         <div className="panel-cabecera-acciones">
           <SelectorIdioma />
           {sesion && (

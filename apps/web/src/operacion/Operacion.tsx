@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
+import { Marca } from '../componentes/ui/Marca.js';
 import { Enlace, navegar } from '../componentes/Enlace.js';
 import { PantallaConfiguracion } from '../configuracion/PantallaConfiguracion.js';
 import { Auditoria } from './Auditoria.js';
@@ -71,6 +72,7 @@ export function Operacion({ ruta }: { readonly ruta: string }) {
   return (
     <main>
       <header>
+        <Marca />
         <SelectorIdioma />
         {sesion && (
           <button type="button" className="secundario" onClick={() => void cerrar()}>

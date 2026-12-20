@@ -61,4 +61,10 @@ reporting vulnerabilities privately.
 
 ## License
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](LICENSE). This includes the ObraVecina icon, which is original work of the project.
+
+### Credits
+
+Typefaces, bundled with the app (latin subset) and licensed under the
+[SIL Open Font License 1.1](https://openfontlicense.org): Space Grotesk, Inter and Noto Sans Mono,
+through the `@fontsource-variable/*` packages.

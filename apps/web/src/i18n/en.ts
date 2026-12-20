@@ -738,6 +738,17 @@ export const en: Catalogo = {
     instrucciones: 'Take a photo from a fixed point and tell us what you think of the work.',
     sinCuenta: 'You don’t need to create an account.',
   },
+  ui: {
+    cui: 'Project code {{cui}}',
+    datoOculto: 'Hidden data',
+    navegacion: 'Main navigation',
+  },
+  pie: {
+    navegacion: 'About ObraVecina',
+    privacidad: 'Privacy',
+    comoFunciona: 'How it works',
+    licencia: 'Open source under the Apache-2.0 license.',
+  },
   idioma: {
     selector: 'Language',
   },
@@ -1129,6 +1140,9 @@ export const en: Catalogo = {
     },
   },
   publica: {
+    demostracion: {
+      franja: 'Demonstration project: the data on this page is not real.',
+    },
     cargando: 'Loading the work…',
     noEncontrada: 'We could not find this work',
     noEncontradaAyuda: 'Check the work code in the link or go back to the start.',

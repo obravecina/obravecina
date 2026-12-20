@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { I18nextProvider } from 'react-i18next';
 import { App } from './App.js';
+import './estilos/fuentes.js';
+import './estilos/tokens.css';
+import './estilos/base.css';
+import './estilos/componentes.css';
 import {
   CLAVE_IDIOMA_GUARDADO,
   PARAMETRO_IDIOMA,

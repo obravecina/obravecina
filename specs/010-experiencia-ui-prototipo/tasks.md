@@ -39,13 +39,13 @@ las mismas; ningún pedido sale a otros dominios; las pruebas de tokens y contra
 
 ### Limpieza (FR-029)
 
-- [ ] T001 Actualizar [docs/build-log.md](../../docs/build-log.md), sección «2026-12-20 — Fases de la
+- [x] T001 Actualizar [docs/build-log.md](../../docs/build-log.md), sección «2026-12-20 — Fases de la
   009»: «Cierra la 009 salvo lo que hace Marco en `preview` (T006 y T007): 97 de 99 tareas» → «Cierra
   la 009: 99 de 99 tareas (T006 y T007 las corrió Marco en `preview` el 2026-12-20)»; en V-2 y V-4
   cambiar «**En `preview`: pendiente de Marco (T006).**» y «**Pendiente de Marco (T007):** …» por
   «**En `preview`: PASA (Marco, T006/T007; ver cierre abajo).**»; y en «Pendiente de Marco» quitar
   «T006 y T007 en `preview` antes de unir» (dejar SC-005 y la confirmación legal de `fotos.*`)
-- [ ] T002 [P] Actualizar [specs/009-configuracion-instalacion/checklists/verificaciones.md](../009-configuracion-instalacion/checklists/verificaciones.md):
+- [x] T002 [P] Actualizar [specs/009-configuracion-instalacion/checklists/verificaciones.md](../009-configuracion-instalacion/checklists/verificaciones.md):
   la línea 11 «Falta, además, una corrida con base vacía en Amplify local…» y la nota de V-4 en las
   líneas 139–140 «Falta, por tanto, una corrida con base vacía… se anota para Marco junto con T007» pasan a decir que la
   corrida con base vacía se cubrió en `preview` (T007: código 0 y luego 3, deployment
@@ -53,61 +53,61 @@ las mismas; ningún pedido sale a otros dominios; las pruebas de tokens y contra
 
 ### Iconos y manifiesto (FR-007, FR-008, FR-030)
 
-- [ ] T003 [P] [US1] Copiar del kit solo `portal-obras-icono.svg` → `apps/web/public/icono.svg`,
+- [x] T003 [P] [US1] Copiar del kit solo `portal-obras-icono.svg` → `apps/web/public/icono.svg`,
   `portal-obras-icono-fondo-oscuro.svg` → `apps/web/public/icono-fondo-oscuro.svg` y
   `portal-obras-icono.png` → `apps/web/public/icono-512.png` (verificar antes que ninguno contiene
   texto; los demás archivos del kit no entran)
-- [ ] T004 [P] [US1] Prueba `tools/iconos/generar.test.ts` (FR-007): tamaños 192, 512 a sangre
+- [x] T004 [P] [US1] Prueba `tools/iconos/generar.test.ts` (FR-007): tamaños 192, 512 a sangre
   (esquinas opacas), 180 opaco, y `favicon.ico` con cabecera ICO válida y entradas de 16 y 32 px
-- [ ] T005 [US1] `tools/iconos/generar.ts` (D-156) con `sharp` de la raíz y escritor ICO propio;
+- [x] T005 [US1] `tools/iconos/generar.ts` (D-156) con `sharp` de la raíz y escritor ICO propio;
   script `iconos:generar` en `package.json` con `--check`; paso `pnpm iconos:generar --check` en
   `.github/workflows/ci.yml` junto a los otros generadores
-- [ ] T006 [US1] Correr `pnpm iconos:generar` y versionar `icono-192.png`,
+- [x] T006 [US1] Correr `pnpm iconos:generar` y versionar `icono-192.png`,
   `icono-maskable-512.png`, `apple-touch-icon.png` y `favicon.ico` en `apps/web/public/`
-- [ ] T007 [P] [US1] Prueba `apps/web/src/manifiesto.test.ts` (FR-007): el manifiesto de
+- [x] T007 [P] [US1] Prueba `apps/web/src/manifiesto.test.ts` (FR-007): el manifiesto de
   `vite.config.ts` declara los iconos (192, 512 `any`, 512 `maskable`), `theme_color: '#071A3A'`
   y `background_color: '#F5F7FB'`; `index.html` enlaza favicon, `apple-touch-icon` y
   `<meta name="theme-color" content="#071A3A">`
-- [ ] T008 [US1] Actualizar `apps/web/vite.config.ts` (`manifest.icons`, colores) y
+- [x] T008 [US1] Actualizar `apps/web/vite.config.ts` (`manifest.icons`, colores) y
   `apps/web/index.html`
-- [ ] T009 [P] Registrar licencias (FR-030): icono Apache-2.0 (obra del proyecto) y tipografías
+- [x] T009 [P] Registrar licencias (FR-030): icono Apache-2.0 (obra del proyecto) y tipografías
   SIL OFL 1.1 con sus autores, en la entrada de la 010 de `docs/build-log.md` y en el README
   (sección de créditos)
 
 ### Tokens, fuentes y componentes base (FR-001 a FR-006, FR-009)
 
-- [ ] T010 [US1] Instalar en `apps/web`: `pnpm --filter @obravecina/web add
+- [x] T010 [US1] Instalar en `apps/web`: `pnpm --filter @obravecina/web add
   @fontsource-variable/space-grotesk @fontsource-variable/inter @fontsource-variable/noto-sans-mono`
   (verificar licencia OFL-1.1 y que no tienen scripts de instalación)
-- [ ] T011 [P] [US1] Prueba `apps/web/src/estilos/tokens.test.ts` (FR-001, FR-003, FR-004): cada
+- [x] T011 [P] [US1] Prueba `apps/web/src/estilos/tokens.test.ts` (FR-001, FR-003, FR-004): cada
   token de [tokens.md](./contracts/tokens.md) existe con su valor exacto; `base.css` tiene
   `:focus-visible` con 2 px, la regla `forced-colors` y la de `prefers-reduced-motion`
-- [ ] T012 [P] [US1] Prueba `apps/web/src/estilos/sin-colores-literales.test.ts` (FR-001): ningún
+- [x] T012 [P] [US1] Prueba `apps/web/src/estilos/sin-colores-literales.test.ts` (FR-001): ningún
   color hexadecimal, `rgb()` ni `hsl()` fuera de `tokens.css` en `apps/web/src/**/*.css` ni en
   `style={…}` ni en atributos `fill`/`stroke` de SVG en `.tsx` (el QR usa clases con tokens)
-- [ ] T013 [P] [US1] Prueba `apps/web/src/estilos/contraste.test.ts` (FR-002, SC-002): recorre la
+- [x] T013 [P] [US1] Prueba `apps/web/src/estilos/contraste.test.ts` (FR-002, SC-002): recorre la
   tabla de pares permitidos de `tokens.md` con la fórmula WCAG y falla si alguno baja de 4,5 (texto)
   o 3 (bordes, foco y texto grande)
-- [ ] T014 [P] [US1] Prueba `apps/web/src/sin-servicios-externos.test.ts` (FR-005, FR-008,
+- [x] T014 [P] [US1] Prueba `apps/web/src/sin-servicios-externos.test.ts` (FR-005, FR-008,
   SC-001): ningún archivo de `apps/web` (salvo pruebas) nombra `fonts.googleapis.com`,
   `fonts.gstatic.com` ni otro origen `https://` en CSS o `index.html`; tampoco el nombre del
   prototipo ni los términos vetados por Marco (lugares reales, sellos y marcas de terceros, la
   licencia del prototipo y sus marcadores internos); la lista vive solo dentro de la prueba
-- [ ] T015 [US1] Crear `apps/web/src/estilos/tokens.css`, `base.css` (reinicio mínimo, letra base,
+- [x] T015 [US1] Crear `apps/web/src/estilos/tokens.css`, `base.css` (reinicio mínimo, letra base,
   foco, movimiento reducido, colores forzados, `.solo-lectores`) y `fuentes.ts` (importa solo el
   CSS latino de cada paquete); importarlos una vez en `apps/web/src/main.tsx`
-- [ ] T016 [P] [US1] Pruebas `apps/web/src/componentes/ui/ui.test.tsx` (FR-006, FR-009): roles y
+- [x] T016 [P] [US1] Pruebas `apps/web/src/componentes/ui/ui.test.tsx` (FR-006, FR-009): roles y
   nombres accesibles de cada componente de [componentes.md](./contracts/componentes.md); `Marca`
   muestra `t('app.nombre')` como texto; `BotonCopiar` anuncia éxito y error; `NavPildoras` marca
   `aria-current="page"`; `ChipDatoOculto` reconoce `DATO_OCULTO_ES`/`_EN`; botones con
   `min-height` de `--alto-tactil`
-- [ ] T017 [US1] Crear `apps/web/src/componentes/ui/*.tsx` y `apps/web/src/estilos/componentes.css`
+- [x] T017 [US1] Crear `apps/web/src/componentes/ui/*.tsx` y `apps/web/src/estilos/componentes.css`
   según [componentes.md](./contracts/componentes.md), con claves nuevas `ui.*` y `pie.*` en
   `apps/web/src/i18n/es.ts` y `en.ts`
-- [ ] T018 [US1] `apps/web/src/App.tsx`: `Cabecera` (con la navegación actual y enlace a
+- [x] T018 [US1] `apps/web/src/App.tsx`: `Cabecera` (con la navegación actual y enlace a
   `/como-funciona` que se activa en el Lote 3) y `Pie` en `Vecinos`; `PaginaObra`, `Panel` y
   `Operacion` usan `Marca` en su propio encabezado
-- [ ] T019 Gate del Lote 1 (FR-022 y FR-028 en cada gate: `sin-textos-fijos.test.ts`,
+- [x] T019 Gate del Lote 1 (FR-022 y FR-028 en cada gate: `sin-textos-fijos.test.ts`,
   `catalogos.test.ts` y la regla `obravecina/sin-textos-fijos` siguen en verde con las claves nuevas;
   ningún número de comportamiento escrito en los textos): `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`; anotar en
   `docs/build-log.md` el tamaño de las fuentes precacheadas (meta ≤ 150 KB) y el inicio de la entrada

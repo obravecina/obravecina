@@ -1,0 +1,55 @@
+/* Tokens de diseño (010; contracts/tokens.md). Único archivo con colores literales. */
+:root {
+  /* Colores */
+  --marino: #0b2a5b;
+  --noche: #0b1f45;
+  --real: #123a7a;
+  --profundo: #071a3a;
+  --cielo: #8fb3e8;
+  --azgris: #4a5b7a;
+  --niebla: #b9c6de;
+  --dorado: #d4a437; /* solo sobre fondos oscuros */
+  --tinta: #8a6410; /* texto dorado sobre fondos claros */
+  --fondo: #f5f7fb;
+  --s1: #ffffff;
+  --s2: #eef3fa;
+  --s3: #e6ecf5;
+  --linea: #d9e1ee; /* solo decorativo */
+  --trazo: #cbd5e1; /* solo decorativo */
+  --coral: #b3261e;
+  --blanco: #ffffff;
+  --tinta-texto: var(--noche);
+
+  /* Radios */
+  --radio-s: 6px;
+  --radio-m: 8px;
+  --radio-l: 12px;
+  --radio-xl: 16px;
+  --radio-pildora: 999px;
+
+  /* Espacios */
+  --esp-1: 4px;
+  --esp-2: 6px;
+  --esp-3: 8px;
+  --esp-4: 12px;
+  --esp-5: 16px;
+  --esp-6: 24px;
+  --esp-7: 32px;
+  --esp-8: 48px;
+
+  /* Letra */
+  --letra-titulo: 'Space Grotesk Variable', system-ui, sans-serif;
+  --letra-texto: 'Inter Variable', system-ui, sans-serif;
+  --letra-mono: 'Noto Sans Mono Variable', ui-monospace, Menlo, monospace;
+  --tam-xs: 0.8125rem;
+  --tam-s: 0.875rem;
+  --tam-m: 1rem;
+  --tam-l: 1.125rem;
+  --tam-xl: 1.375rem;
+  --tam-2xl: 1.75rem;
+
+  /* Medidas */
+  --alto-tactil: 44px;
+  --sombra-1: 0 1px 2px rgb(11 31 69 / 0.08);
+  --ancho-max: 72rem;
+}

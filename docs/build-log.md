@@ -1719,8 +1719,8 @@ Rama `008-api-webhooks`. Cierra la 008: 107 de 107 tareas.
 
 ## 2026-12-20 — Fases de la 009 (T001 a T099)
 
-Rama `009-configuracion-instalacion`. Cierra la 009 salvo lo que hace Marco en `preview` (T006 y T007):
-97 de 99 tareas.
+Rama `009-configuracion-instalacion`. Cierra la 009: 99 de 99 tareas (T006 y T007 las corrió Marco
+en `preview` el 2026-12-20).
 
 - **Verificaciones (T001 a T005):** V-2 y V-3 primero, en local. V-2 falló y se paró el trabajo de
   AWS hasta corregirlo (abajo). V-3 pasó: permisos por columna sin vista pública.
@@ -1745,13 +1745,13 @@ Rama `009-configuracion-instalacion`. Cierra la 009 salvo lo que hace Marco en `
 - **V-2 (segundo factor):** falló en local. Tras el TOTP el `access_token` no trae `aal` ni `amr` y
   `/auth/get-session` no marca el paso del factor. Con la aprobación de Marco, `IdentidadAmplify`
   usa `user.twoFactorEnabled` y revoca las demás sesiones al activar el factor; pasa en local. **En
-  `preview`: pendiente de Marco (T006).**
+  `preview`: PASA (Marco, T006/T007; ver cierre abajo).**
 - **V-3 (permisos por columna):** pasó en local; `anon` lee solo las columnas de valor y el `upsert`
   de 005 necesitaba el `grant update` de la clave (ya en `…7400`). `local db lint`: 39 avisos, ninguno
   nuevo.
 - **V-4 (comando de instalación):** pasó en local con Docker (códigos 0, 3 y 5). En el stack local de
   Amplify la base ya tenía operadores y dio 3; el camino de alta se probó con la lectura simulada.
-  **Pendiente de Marco (T007):** `preview`, con base vacía en Amplify local y los permisos que pide.
+  **En `preview`: PASA (Marco, T006/T007; ver cierre abajo).**
 - **Desvíos:**
   - La migración `…7700` (`conservacion_borrado_captura`) no estaba planeada: la tarea de cron
     necesitaba `delete` sobre `capturas` y que `respuestas.captura_id` quedara en `null`.
@@ -1776,7 +1776,7 @@ Rama `009-configuracion-instalacion`. Cierra la 009 salvo lo que hace Marco en `
   opiniones son de tiempo y pasan solas. `aws amplifygen3 local
 db lint` no corrió en esta pasada (stack local apagado; la última medición es la de V-3); queda
   para CI.
-- **Pendiente de Marco:** T006 y T007 en `preview` antes de unir; SC-005; confirmación legal de
+- **Pendiente de Marco:** SC-005; confirmación legal de
   los plazos `fotos.*` en el piloto; la lista de scripts que solo él corre ya incluye
   `obravecina:instalar` en el ADR 0006 y en `CLAUDE.md`.
 
@@ -1789,3 +1789,33 @@ db lint` no corrió en esta pasada (stack local apagado; la última medición es
   (`https://claude.ai/artifact/UH3FZk5qkNupQy9rY5iLCB#citizen`); código QR en el cliente y botón
   Copiar, y espaciado, en el alta de TOTP de `/operacion/entrar`; cambio de contraseña propia en el
   primer ingreso; además de SC-005 y la confirmación legal de `fotos.*`.
+
+## 2026-12-20 — Fases de la 010, Lote 1 (T001 a T019)
+
+Rama `010-experiencia-ui-prototipo`. Base visual: iconos, tokens, tipografías y componentes base.
+
+- **Limpieza de la 009 (T001, T002):** el cierre queda en 99 de 99 tareas y V-2, V-4 y la lista de
+  pendientes de Marco ya no esperan T006 y T007.
+- **Iconos (T003 a T008):** del kit de marca solo entran los tres archivos sin texto
+  (`icono.svg`, `icono-fondo-oscuro.svg`, `icono-512.png`); el nombre «ObraVecina» va siempre como
+  texto vivo (`t('app.nombre')`). `pnpm iconos:generar` (con `--check` en el CI, compara píxeles)
+  produce `icono-192.png`, `icono-maskable-512.png` (a sangre, glifo al 80 %), `apple-touch-icon.png`
+  (180 px opaco) y `favicon.ico` (16 y 32 px) con `sharp` y un escritor ICO propio. El manifiesto
+  usa `theme_color: '#071A3A'` y `background_color: '#F5F7FB'`.
+- **Licencias (T009, FR-030):** el icono es obra del proyecto, bajo Apache-2.0. Las tipografías
+  Space Grotesk, Inter y Noto Sans Mono (paquetes `@fontsource-variable/*`, autor del paquete
+  Google Inc.) son SIL OFL 1.1; ninguno tiene scripts de instalación. Créditos en el README.
+- **Tipografías (T010, T015):** los paquetes no traen CSS por subconjunto, así que
+  `estilos/fuentes.css` declara solo los `@font-face` latinos y `fuentes.ts` lo importa; no hay
+  ninguna llamada a servicios de tipografías.
+- **Tokens y componentes (T011 a T018):** `tokens.css`, `base.css` (foco de 2 px, colores forzados,
+  movimiento reducido, `.solo-lectores`), `componentes.css` y los 14 componentes de
+  `componentes/ui/`. `Cabecera`, `Pie` y `Marca` entran en `Vecinos`; `Panel`, `Operacion` y
+  `PaginaObra` usan `Marca`. Claves nuevas `ui.*`, `pie.*` y `publica.demostracion.franja`.
+  `Enlace` gana `className` y `actual` (`aria-current="page"`).
+- **Desvíos de las pruebas:** `sin-colores-literales.test.ts` exceptúa `panel/entrar.css` (paleta
+  verde heredada; se migra con el alta del Lote 2) y `insertar/estilos.css` (otro build, sin acceso
+  a `tokens.css`); `mapa.css` ya usa tokens. `sin-servicios-externos.test.ts` compara los términos
+  vetados por huella SHA-256 y hoy la lista de huellas está vacía: Marco debe aportarlas.
+- **Peso de las fuentes precacheadas (meta ≤ 150 KB):** 3 archivos `.woff2` latinos, 102 764 bytes
+  (100,4 KiB): Inter 48 368, Noto Sans Mono 32 108 y Space Grotesk 22 288.

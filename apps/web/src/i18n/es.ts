@@ -743,6 +743,17 @@ export const es = {
     instrucciones: 'Toma una foto desde un punto fijo y cuéntanos qué te parece la obra.',
     sinCuenta: 'No necesitas crear una cuenta.',
   },
+  ui: {
+    cui: 'Código de obra {{cui}}',
+    datoOculto: 'Dato oculto',
+    navegacion: 'Navegación principal',
+  },
+  pie: {
+    navegacion: 'Información de ObraVecina',
+    privacidad: 'Privacidad',
+    comoFunciona: 'Cómo funciona',
+    licencia: 'Código abierto bajo licencia Apache-2.0.',
+  },
   idioma: {
     selector: 'Idioma',
   },
@@ -1133,6 +1144,9 @@ export const es = {
     },
   },
   publica: {
+    demostracion: {
+      franja: 'Obra de demostración: los datos de esta página no son reales.',
+    },
     cargando: 'Cargando la obra…',
     noEncontrada: 'No encontramos esta obra',
     noEncontradaAyuda: 'Revisa el código de la obra en el enlace o vuelve al inicio.',

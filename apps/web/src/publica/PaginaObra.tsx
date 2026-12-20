@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Enlace } from '../componentes/Enlace.js';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
+import { Marca } from '../componentes/ui/Marca.js';
 import { Animo } from './Animo.js';
 import { PreguntasFrecuentes } from './PreguntasFrecuentes.js';
 import { Respuestas } from './Respuestas.js';
@@ -202,6 +203,7 @@ export function PaginaObra({
   return (
     <>
       <header>
+        <Marca />
         <SelectorIdioma />
       </header>
       <main>

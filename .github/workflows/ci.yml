@@ -34,6 +34,7 @@ jobs:
           pnpm parametros:generar --check
           pnpm parametros:herencia --check
           pnpm parametros:buscar-numeros
+          pnpm iconos:generar --check
       - run: pnpm typecheck
       - run: pnpm test
       - name: Pruebas de la base (pgTAP en Docker)
