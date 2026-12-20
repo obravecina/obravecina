@@ -307,17 +307,19 @@ importaciones de `operacion/` pasa.
 
 ### Polish y cierre
 
-- [ ] T073 [P] Trazabilidad: cada FR-001 a FR-030 y SC-001 a SC-007 aparece en una prueba o en una
-  verificación anotada (FR-029 y FR-030 por revisión de documentos; SC-003 y SC-005 a mano)
+- [x] T073 [P] Trazabilidad: cada FR-001 a FR-030 y SC-001 a SC-007 aparece en una prueba o en una
+  verificación anotada (FR-029 y FR-030 por revisión de documentos; SC-003 y SC-005 a mano).
+  SC-003 sigue pendiente de medición manual (ver el build-log)
 - [ ] T074 [P] Seguridad: el diff no agrega archivos en `migrations/`, ni `SECURITY DEFINER`, ni
   `CREATE ROLE`, ni secretos (gitleaks); ninguna clave TOTP en pruebas fijas o documentos; la CSP
-  de `vite.config.ts` y del servidor no cambió
-- [ ] T075 [P] SC-004: comparar el JS del fragmento de entrada con el de `main` (009) y anotar el
+  de `vite.config.ts` y del servidor no cambió. **Pendiente: gitleaks no está instalado**
+- [x] T075 [P] SC-004: comparar el JS del fragmento de entrada con el de `main` (009) y anotar el
   porcentaje en el build-log
-- [ ] T076 Entrada «2026-12-xx — Fases de la 010» en `docs/build-log.md` con decisiones, desvíos,
+- [x] T076 Entrada «2026-12-xx — Fases de la 010» en `docs/build-log.md` con decisiones, desvíos,
   choques C-1 a C-6, dependencias nuevas, licencias y filas del skill `aws-amplify`
 - [ ] T077 Gate final: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:db`,
-  `pnpm iconos:generar --check` y los generadores existentes
+  `pnpm iconos:generar --check` y los generadores existentes. **Pendiente: `test:db` (requiere Docker
+  con PostgreSQL) y el `pnpm test` completo con sus fallos de entorno conocidos**
 - [ ] T078 Abrir el PR desde `010-experiencia-ui-prototipo` con los principios que toca (I, II, III,
   IV, IX, X, XIII) y los FR cubiertos; no unir ni desplegar
 

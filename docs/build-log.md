@@ -1932,3 +1932,43 @@ dependencias nuevas, sin cambios de servidor ni de rutas.
   `iconos:generar --check`, gitleaks) ni T078 (push y PR).
 - **Precaché:** 23 entradas, 2 363,16 KiB. `uqr` sigue en `assets/dist-*.js` dentro del precaché y
   `dist/.vite/manifest.json` queda fuera.
+
+## 2026-12-20 — Fases de la 010, cierre local (T073 a T077)
+
+Resumen de la 010 antes del PR. Sin código de aplicación nuevo en este paso.
+
+- **Decisiones:** `GET /v1/publica/obras` en la familia pública de la 007 (D-150); `demostracion`
+  dentro de `obra` (D-151); página fija de 12 (D-152); chip del marcador único de dato oculto
+  (D-157); borrador de IA con etiqueta, modelo y fecha (D-158).
+- **Choques C-1 a C-6** (detalle en «Choques con los contratos de 001–009» del plan): lista en
+  `/v1/publica/obras` y no en `/v1/obras` (C-1); `demostracion` aditivo en la 007 (C-2); sin
+  `[DNI]`/`[CELULAR]` (C-3); sin citas ni evidencia del borrador (C-4); tamaño de página como valor
+  de contrato y no de catálogo (C-5); `no-store` ya existente, con pruebas nuevas en `operacion`
+  (C-6). Ninguno cambió un contrato existente.
+- **Dependencias nuevas:** `uqr` 0.1.3 (MIT, sin dependencias; fragmento diferido) y
+  `@fontsource-variable/space-grotesk`, `inter` y `noto-sans-mono` (SIL OFL 1.1). Ninguna con
+  scripts de instalación. Licencias del icono y de las tipografías: ver el plan (FR-030) y el README.
+- **Desvíos aceptados del Lote 5:**
+  1. Los botones `className="secundario"` del panel siguen como `<button>` nativos, estilizados por
+     `.zona-admin`; no se migraron a `Boton` uno a uno.
+  2. Fotos, claves y envíos siguen con `panel-foto-tarjeta` (con tokens) y no usan `Tarjeta`.
+  3. `PantallaConfiguracion` no cambió de código: hereda el estilo de `.zona-admin`.
+- **Skill `aws-amplify`:** las filas de la 010 están en la tabla «Uso del skill aws-amplify»
+  (2026-12-20, T038, `listar` en `adapters-aws`).
+- **T073, trazabilidad:** los FR-001 a FR-029 y SC-001, SC-002, SC-004 y SC-005 aparecen en pruebas
+  de la 010 (33 archivos de prueba en `main..HEAD`). FR-030 se verifica por revisión de documentos
+  (plan, README y este registro). SC-006: toda la suite de `apps/web` pasa sin cambiar lo que
+  verifica (527 pruebas). SC-007: `sin-textos-fijos` y `catalogos.test.ts`. **SC-003 queda a mano**
+  (alta con una app autenticadora real, en el stack local).
+- **T075, SC-004:** JS cargado por `index.html`, sin tipografías ni `uqr`:
+  `main` (009) 1 684 799 B, 468 420 B gzip; esta rama 1 703 961 B, 474 825 B gzip. Crece 1,14 %
+  (1,37 % gzip), bajo el tope de 15 %. El build se hizo con `pnpm --dir apps/web build` en cada rama.
+- **T074, seguridad:** `main..HEAD` no agrega archivos en `migrations/`, ni `SECURITY DEFINER`, ni
+  `CREATE ROLE`; `vite.config.ts` solo cambió `build.manifest`, iconos y colores del manifiesto, y
+  no hay cambios en la CSP. **`gitleaks` no está instalado** en este equipo: el escaneo queda
+  pendiente (lo corre el CI).
+- **T077, gate:** `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm fragmentos:verificar` y
+  `pnpm iconos:generar --check` («Iconos al día») pasan. `pnpm test`: solo fallan pruebas de
+  entorno conocidas (`edge-blur`, `capturas.revision`, `tests/carga`, `tests/evaluacion`).
+  **`pnpm test:db` no se corrió:** levanta un PostgreSQL con Docker y no hay contenedores activos.
+- **Pendiente de Marco:** T059, SC-003, `gitleaks`, `test:db` y T078 (push y PR).

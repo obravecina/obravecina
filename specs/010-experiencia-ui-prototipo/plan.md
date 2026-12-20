@@ -129,6 +129,13 @@ ruta de servidor nueva y 1 campo aditivo.
   sobre blanco da 2,3:1: solo se usa sobre fondos oscuros; en claro, el dorado de texto es
   `#8A6410` (5,4:1).
 
+## Frontera de núcleo abierto
+
+La 010 solo agrega al núcleo público; las extensiones externas (conectores, analítica avanzada y
+operación comercial) se integran por la API, el CSV y los webhooks de la 008 y por los puertos de
+`packages/adapters-*`, sin bifurcar el núcleo. Ver «Frontera de núcleo abierto (Open Core) y
+extensiones externas» en [spec.md](./spec.md).
+
 ## Choques con los contratos de 001–009
 
 | # | Pedido | Contrato existente | Resolución en la 010 |

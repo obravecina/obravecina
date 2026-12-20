@@ -371,6 +371,39 @@ confirma la navegación en píldoras y los chips.
   lo que verifican.
 - **SC-007**: 0 textos fijos nuevos en `apps/web` y catálogos es/en con las mismas claves.
 
+## Alcance y fuera de alcance
+
+### Frontera de núcleo abierto (Open Core) y extensiones externas
+
+Esta subsección fija qué vive en este repositorio público y qué se construye fuera de él. No cambia
+ningún FR ni SC, no agrega código de aplicación y no modifica el alcance de la 010.
+
+**Núcleo público (Apache-2.0, en este repositorio):**
+
+- Experiencia ciudadana, panel municipal y `/operacion` como aplicación autónoma, ejecutable de
+  extremo a extremo.
+- Aislamiento de roles y de datos (`ov_operacion`, RLS) y privacidad local (difuminado ONNX en el
+  cliente).
+- Flujo base de casos y preguntas frecuentes, con aprobación humana.
+- Ingesta genérica por API y CSV, y especificación de webhooks firmados (008).
+- Alcance de la 010: `tokens.css`, tipografías autoalojadas, iconos, `/como-funciona`, `AltaTotp`
+  con QR local, `GET /v1/publica/obras` y `demostracion: boolean` en `GET /v1/publica/obras/{cui}`.
+
+**Extensiones fuera del núcleo público (repositorios externos, integradas por la API y el CSV de
+la 008 y por sus webhooks):**
+
+- Conectores automatizados hacia sistemas externos de contratación o de seguimiento de obra, por
+  ejemplo sincronizaciones específicas de un país.
+- Inteligencia y analítica avanzada: verificación automatizada de cifras, detección de anomalías o
+  paralizaciones, analítica comparativa entre municipalidades y tableros ejecutivos de SLA y riesgo.
+- Capa de operación comercial como servicio: aprovisionamiento multi-tenant automatizado,
+  facturación, empaquetados regulatorios por país y runbooks de operación gestionada.
+
+**Regla de arquitectura:** las extensiones consumen el núcleo solo por los contratos públicos (la
+API y el CSV de la 008 y sus webhooks firmados) y por los puertos de adaptadores
+(`packages/adapters-*`). No requieren bifurcar el núcleo ni poner secretos o lógica propietaria en
+este repositorio (principios VI y X).
+
 ## Assumptions
 
 - La referencia visual es el prototipo entregado por Marco (tema claro). El tema oscuro del
