@@ -1,16 +1,20 @@
 import { caducada } from '../middleware/segundo-factor.js';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import {
   areaNoCumple,
+  cuerpoEvento,
+  lunesSemanaLima,
   numeroVigente,
   periodoDia,
+  periodoSemana,
   ZONA_HORARIA_PAIS,
   RESERVA_VENCE_MS,
   semanaLimiteCupos,
   type AreaGeoJson,
 } from '@obravecina/domain';
 import type {
+  ColaDeEnvios,
   IdentidadFuncionarios,
   RepositorioPanel,
   AlmacenFotos,
@@ -20,6 +24,7 @@ import type {
   RepositorioCapturas,
   RepositorioCasos,
   RepositorioDetectores,
+  RepositorioEventosProgramados,
   RepositorioHuellas,
   RepositorioPaginaPublica,
   RepositorioPropuestas,
@@ -30,6 +35,7 @@ import { revisarCaptura, revisarPropuesta } from '../difuminado/revision.js';
 import { problema } from '../problema.js';
 import { regenerarInstantanea } from '../publica/regenerar.js';
 import { borrarObjetosReducidos, reducirFoto } from '../publica/reducir.js';
+import { origenDelPedido } from '../publica/origen.js';
 
 /**
  * `POST /api/cron` (ADR 0009; research.md D-11; T027). Lo llama el workflow `cron.yml` cada
@@ -46,8 +52,16 @@ import { borrarObjetosReducidos, reducirFoto } from '../publica/reducir.js';
 export interface TareaCron {
   /** Identificador en minúsculas, único entre las tareas (`cron_tareas.tarea`). */
   readonly nombre: string;
-  /** Hace el trabajo de la ventana y dice cuántos elementos procesó. */
-  correr(ahora: Date): Promise<number>;
+  /**
+   * Hace el trabajo de la ventana y dice cuántos elementos procesó. `contexto.origen` es el origen
+   * público con el que se llamó al cron: las tareas que arman enlaces lo usan.
+   */
+  correr(ahora: Date, contexto?: ContextoCron): Promise<number>;
+}
+
+export interface ContextoCron {
+  /** `https://host` sin ruta ni barra final. */
+  readonly origen: string;
 }
 
 export interface OpcionesCron {
@@ -424,6 +438,144 @@ export function tareaRevisionesPropuestas(opciones: OpcionesRevisionesPropuestas
   };
 }
 
+/**
+ * Reintentos de webhooks y limpieza de límites (008 FR-011, FR-021; D-129). Drena los envíos
+ * vencidos con la cola de la nube y borra los contadores de límites de más de un día. Sin cola
+ * (webhooks no montados) solo limpia. Va después de las tareas que emiten eventos, para que los
+ * que acaban de nacer salgan en la misma corrida.
+ */
+export function tareaWebhooks(deps: {
+  readonly cola?: Pick<ColaDeEnvios, 'drenar'>;
+  readonly programados: Pick<RepositorioEventosProgramados, 'limpiarContadores'>;
+}): TareaCron {
+  return {
+    nombre: 'webhooks',
+    correr: async (ahora) => {
+      const cerrados = deps.cola ? await deps.cola.drenar(ahora) : 0;
+      const borrados = await deps.programados.limpiarContadores(new Date(ahora.getTime() - DIA_MS));
+      return cerrados + borrados;
+    },
+  };
+}
+
+const sinBarra = (origen: string) => origen.replace(/\/+$/, '');
+
+/**
+ * `punto.sin_fotos` (008 FR-012; D-129): un evento por punto activo que cumple
+ * `panel.punto_sin_fotos_dias` días sin fotos aprobadas (o sin ninguna desde que existe). Una vez:
+ * el aviso queda guardado hasta que se apruebe otra foto, y el número del aviso entra en la clave
+ * (`punto:<id>:sin_fotos:<n>`), así que repetir la corrida no duplica nada.
+ */
+export function tareaWebhooksPuntoSinFotos(deps: {
+  readonly programados: Pick<RepositorioEventosProgramados, 'puntosActivos' | 'emitir'>;
+  /** Origen para los enlaces cuando el cron no lo trae. */
+  readonly origen?: string;
+}): TareaCron {
+  return {
+    nombre: 'webhooks_punto_sin_fotos',
+    correr: async (ahora, contexto) => {
+      const origen = sinBarra(contexto?.origen ?? deps.origen ?? '');
+      const limiteDias = numeroVigente('panel.punto_sin_fotos_dias');
+      let emitidos = 0;
+      for (const p of await deps.programados.puntosActivos()) {
+        if (p.avisado) continue;
+        const referencia = p.ultimaFotoEn ?? p.creadoEn;
+        const dias = Math.floor((ahora.getTime() - referencia.getTime()) / DIA_MS);
+        if (dias < limiteDias) continue;
+        const n = p.avisosEmitidos + 1;
+        const cuerpo = cuerpoEvento('punto.sin_fotos', {
+          id: randomUUID(),
+          creadoEn: ahora.toISOString(),
+          cui: p.cui,
+          enlace: `${origen}/api/v1/obras/${encodeURIComponent(p.cui)}/puntos/${p.codigo}/time-lapse`,
+          punto: { codigo: p.codigo, nombre_publico: p.nombrePublico },
+          dias_sin_fotos: dias,
+          ultima_foto_en: p.ultimaFotoEn ? p.ultimaFotoEn.toISOString() : null,
+        });
+        const id = await deps.programados.emitir({
+          municipalidadId: p.municipalidadId,
+          tipo: 'punto.sin_fotos',
+          clave: `punto:${p.puntoId}:sin_fotos:${n}`,
+          cuerpo: { ...cuerpo },
+          obraId: p.obraId,
+          puntoId: p.puntoId,
+          nAviso: n,
+        });
+        if (id !== null) emitidos++;
+      }
+      return emitidos;
+    },
+  };
+}
+
+const MS_SEMANA = 7 * DIA_MS;
+
+/**
+ * `resumen.semanal` (008 FR-013; D-129): en la primera corrida desde el lunes 00:00 (zona del país)
+ * deja un evento por obra visible con la semana anterior. La clave
+ * (`resumen:<obra>:<año>-W<semana>`) hace idempotente la tarea: las demás corridas de la semana no
+ * escriben nada. Las cifras salen de la instantánea pública (nunca de datos privados) y el ánimo
+ * respeta `opinion.minimo_publicar`.
+ */
+export function tareaWebhooksResumenSemanal(deps: {
+  readonly programados: Pick<RepositorioEventosProgramados, 'obrasVisibles' | 'emitir'>;
+  readonly paginaPublica: RepositorioPaginaPublica;
+  readonly reloj: Reloj;
+  readonly origen?: string;
+}): TareaCron {
+  return {
+    nombre: 'webhooks_resumen_semanal',
+    correr: async (ahora, contexto) => {
+      const origen = sinBarra(contexto?.origen ?? deps.origen ?? '');
+      const lunesActual = Date.parse(`${lunesSemanaLima(ahora)}T12:00:00Z`);
+      const desde = new Date(lunesActual - MS_SEMANA).toISOString().slice(0, 10);
+      const hasta = new Date(lunesActual - DIA_MS).toISOString().slice(0, 10);
+      const semana = periodoSemana(new Date(`${desde}T12:00:00Z`), ZONA_HORARIA_PAIS);
+      const enSemana = (iso: string) => {
+        const dia = periodoDia(new Date(iso), ZONA_HORARIA_PAIS);
+        return dia >= desde && dia <= hasta;
+      };
+      const minimoPublicar = numeroVigente('opinion.minimo_publicar');
+
+      let emitidos = 0;
+      for (const obra of await deps.programados.obrasVisibles()) {
+        const fila =
+          (await deps.paginaPublica.leer(obra.cui)) ??
+          (await regenerarInstantanea(deps, obra.obraId)).fila;
+        if (!fila) continue;
+        const inst = fila.datos;
+        const r = inst.resultado;
+        const cuerpo = cuerpoEvento('resumen.semanal', {
+          id: randomUUID(),
+          creadoEn: ahora.toISOString(),
+          cui: obra.cui,
+          enlace: `${origen}/api/v1/obras/${encodeURIComponent(obra.cui)}/resumen`,
+          semana,
+          desde,
+          hasta,
+          animo: { base: r.base, promedio: r.promedio, distribucion: r.distribucion },
+          minimoPublicar,
+          fotos_aprobadas: inst.puntos.reduce(
+            (n, p) => n + p.cuadros.filter((c) => enSemana(c.capturadaEn)).length,
+            0,
+          ),
+          respuestas_publicadas: inst.respuestas.filter((x) => enSemana(x.publicadaEn)).length,
+        });
+        const id = await deps.programados.emitir({
+          municipalidadId: obra.municipalidadId,
+          tipo: 'resumen.semanal',
+          clave: `resumen:${obra.obraId}:${semana}`,
+          cuerpo: { ...cuerpo },
+          obraId: obra.obraId,
+          puntoId: null,
+        });
+        if (id !== null) emitidos++;
+      }
+      return emitidos;
+    },
+  };
+}
+
 export function crearRutaCron(opciones: OpcionesCron) {
   if (!opciones.secreto) throw new Error('Falta CRON_SECRET');
   const esperado = resumen(opciones.secreto);
@@ -454,7 +606,7 @@ export function crearRutaCron(opciones: OpcionesCron) {
         continue;
       }
       try {
-        const cantidad = await tarea.correr(ahora);
+        const cantidad = await tarea.correr(ahora, { origen: origenDelPedido(c.req.raw) });
         resultados.push({ tarea: tarea.nombre, estado: 'hecha', cantidad });
       } catch {
         await opciones.registro.liberarTarea(tarea.nombre, ventana);

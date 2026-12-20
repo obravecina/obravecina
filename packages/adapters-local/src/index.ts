@@ -6,3 +6,5 @@ export * from './postgrest.js';
 export * from './origen.js';
 export * from './identidad.js';
 export * from './memoria-publica.js';
+export * from './memoria-webhooks.js';
+export * from './cola-proceso.js';

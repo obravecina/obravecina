@@ -118,6 +118,34 @@ describe('catálogo de parámetros (principio XIII)', () => {
     expect(numerico('publica.webp_calidad').unidad).toBe('cantidad');
   });
 
+  it('008 D-127: las ocho claves de la API y los webhooks', () => {
+    const esperado: Record<string, [number, number, number, string, string | undefined]> = {
+      'webhook.timeout_envio_seg': [10, 2, 10, 'instalacion', undefined],
+      'obra.area_max_vertices': [500, 4, 2000, 'instalacion', undefined],
+      'obra.area_max_km2': [25, 0.01, 500, 'instalacion', undefined],
+      'webhook.reintentos_max_horas': [24, 1, 72, 'municipalidad', undefined],
+      'webhook.rotacion_secreto_horas': [24, 1, 72, 'municipalidad', undefined],
+      'webhook.tolerancia_marca_tiempo_min': [5, 1, 10, 'instalacion', 'solo_bajar'],
+      'api.limite_sin_clave_por_min': [60, 10, 300, 'instalacion', undefined],
+      'api.limite_con_clave_por_min': [600, 60, 3000, 'municipalidad', undefined],
+    };
+    for (const [clave, [defecto, min, max, nivel, privacidad]] of Object.entries(esperado)) {
+      const p = numerico(clave);
+      expect([p.defecto, p.min, p.max, p.cambiaDesde, p.privacidad]).toEqual([
+        defecto,
+        min,
+        max,
+        nivel,
+        privacidad,
+      ]);
+    }
+    expect(numerico('obra.area_max_km2').tipo).toBe('decimal');
+    expect(numerico('obra.area_max_km2').unidad).toBe('km2');
+    expect(numerico('webhook.timeout_envio_seg').unidad).toBe('segundos');
+    expect(validarValor('webhook.timeout_envio_seg', 11, 'instalacion').ok).toBe(false);
+    expect(validarValor('webhook.tolerancia_marca_tiempo_min', 6, 'instalacion').ok).toBe(false);
+  });
+
   it('FR-018: las de solo código de la 007 no aceptan otro valor', () => {
     for (const clave of [
       'publica.reducida_ancho_px',

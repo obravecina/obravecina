@@ -23,17 +23,31 @@ import {
 import type {
   ActorPanel,
   AlmacenFotos,
+  ColaDeEnvios,
+  NuevoPuntoDePropuesta,
   PerfilPanel,
   PropuestaPanel,
   Reloj,
+  RepositorioEventosHechos,
   RepositorioPaginaPublica,
+  RepositorioPuntos,
   RepositorioPanel,
   RepositorioPropuestasPanel,
+  ResultadoAltaPunto,
+  ResultadoEstadoPunto,
   SesionFuncionario,
 } from '@obravecina/ports';
 import type { VariablesPanel } from '../../middleware/segundo-factor.js';
 import { problema } from '../../problema.js';
+import { origenDelPedido } from '../../publica/origen.js';
 import { regenerarInstantanea } from '../../publica/regenerar.js';
+import {
+  CHECK_VIOLATION,
+  avisarEventos,
+  cuiDeObra,
+  esErrorDeCodigo,
+  eventoPuntoActualizado,
+} from '../../webhooks/eventos-panel.js';
 import { esUuid } from './validacion.js';
 
 /**
@@ -49,6 +63,10 @@ export interface OpcionesRutasPropuestasPanel {
   readonly reloj: Reloj;
   /** 007: si está, aprobar una propuesta o cambiar un punto regenera la instantánea (D-94). */
   readonly paginaPublica?: RepositorioPaginaPublica;
+  /** 008: con estos tres, crear, desactivar o reactivar un punto deja su evento `punto.actualizado`. */
+  readonly eventosHechos?: RepositorioEventosHechos;
+  readonly colaDeEnvios?: ColaDeEnvios;
+  readonly puntos?: RepositorioPuntos;
 }
 
 const NO_PERMISO = (c: Context) => problema(c, 403, 'sin_permiso', 'Forbidden');
@@ -117,6 +135,97 @@ export function registrarRutasPropuestasPanel(
   const regenerar = async (obraId: string | undefined) => {
     if (paginaPublica && obraId) await regenerarInstantanea({ paginaPublica, reloj }, obraId);
   };
+
+  /**
+   * 008 FR-009 (D-110): crear o cambiar de estado un punto y dejar `punto.actualizado` en la misma
+   * acción. Solo con lo que hace falta (cola, puntos, instantánea y CUI); si no, el panel actúa
+   * como siempre, sin evento. `claves` son los eventos que hay que avisar a la cola.
+   */
+  const conEventos = () =>
+    opciones.eventosHechos && opciones.colaDeEnvios && opciones.puntos && paginaPublica
+      ? { hechos: opciones.eventosHechos, puntos: opciones.puntos }
+      : undefined;
+
+  async function altaPunto(
+    c: Context,
+    perfil: PerfilPanel,
+    actor: ActorPanel,
+    nuevo: NuevoPuntoDePropuesta,
+  ): Promise<{ resultado: ResultadoAltaPunto; claves: string[] }> {
+    const eventos = conEventos();
+    const cui = eventos ? await cuiDeObra(paginaPublica, nuevo.obraId) : undefined;
+    if (!eventos || !cui)
+      return { resultado: await propuestas.crearPunto(actor, nuevo), claves: [] };
+    const evento = eventoPuntoActualizado({
+      municipalidadId: perfil.municipalidadId,
+      puntoId: nuevo.id,
+      cui,
+      origen: origenDelPedido(c.req.raw),
+      punto: { codigo: nuevo.codigo, nombrePublico: nuevo.nombrePublico },
+      cambio: 'creado',
+      estado: 'activo',
+      ahora: reloj.ahora(),
+    });
+    try {
+      await eventos.hechos.guardarPuntoConEvento(
+        actor,
+        {
+          id: nuevo.id,
+          obraId: nuevo.obraId,
+          codigo: nuevo.codigo,
+          nombrePublico: nuevo.nombrePublico,
+          lat: nuevo.lat,
+          lng: nuevo.lng,
+          radioM: nuevo.radioM,
+          rumboRef: nuevo.rumboRef,
+          inclinacionRef: nuevo.inclinacionRef,
+          estado: 'activo',
+        },
+        evento,
+      );
+    } catch (error) {
+      if (esErrorDeCodigo(error, CHECK_VIOLATION))
+        return { resultado: 'obra_en_maximo', claves: [] };
+      throw error;
+    }
+    return { resultado: 'creado', claves: [evento.clave] };
+  }
+
+  async function estadoPunto(
+    c: Context,
+    perfil: PerfilPanel,
+    actor: ActorPanel,
+    puntoId: string,
+    estado: 'activo' | 'inactivo',
+  ): Promise<{ resultado: ResultadoEstadoPunto; claves: string[] }> {
+    const eventos = conEventos();
+    const punto = eventos ? await eventos.puntos.porId(puntoId) : undefined;
+    const cui = punto ? await cuiDeObra(paginaPublica, punto.obraId) : undefined;
+    if (!eventos || !punto || !cui)
+      return { resultado: await propuestas.cambiarEstadoPunto(actor, puntoId, estado), claves: [] };
+    // Idempotente (D-65): repetir lo que ya está no cambia nada ni emite un evento.
+    if (punto.estado === estado) return { resultado: 'ok', claves: [] };
+    const evento = eventoPuntoActualizado({
+      municipalidadId: perfil.municipalidadId,
+      puntoId,
+      cui,
+      origen: origenDelPedido(c.req.raw),
+      punto: { codigo: punto.codigo, nombrePublico: punto.nombrePublico },
+      cambio: estado === 'inactivo' ? 'desactivado' : 'reactivado',
+      estado,
+      ahora: reloj.ahora(),
+    });
+    try {
+      const ok = await eventos.hechos.guardarPuntoConEvento(actor, { ...punto, estado }, evento);
+      // La política de `puntos_foto` filtra los de otras municipalidades: no se distingue de uno que no existe.
+      if (!ok) return { resultado: 'no_encontrado', claves: [] };
+    } catch (error) {
+      if (esErrorDeCodigo(error, CHECK_VIOLATION))
+        return { resultado: 'obra_en_maximo', claves: [] };
+      throw error;
+    }
+    return { resultado: 'ok', claves: [evento.clave] };
+  }
 
   const auditar = async (
     actor: PerfilPanel,
@@ -299,7 +408,7 @@ export function registrarRutasPropuestasPanel(
 
     const actor = actorActual(perfil, c.get('sesion'));
     const puntoId = randomUUID();
-    const alta = await propuestas.crearPunto(actor, {
+    const { resultado: alta, claves: clavesAlta } = await altaPunto(c, perfil, actor, {
       id: puntoId,
       obraId: p.obraId,
       codigo: generarCodigoPunto(),
@@ -321,10 +430,15 @@ export function registrarRutasPropuestasPanel(
     });
     if (!decidida) {
       // Otra persona decidió entre la lectura y el alta: el punto huérfano no queda activo.
-      await propuestas.cambiarEstadoPunto(actor, puntoId, 'inactivo');
+      const huerfano = await estadoPunto(c, perfil, actor, puntoId, 'inactivo');
+      await avisarEventos(opciones.eventosHechos, opciones.colaDeEnvios, [
+        ...clavesAlta,
+        ...huerfano.claves,
+      ]);
       return YA_DECIDIDA(c);
     }
     const capturaId = await enviarFotoAModeracion(actor, p, puntoId);
+    await avisarEventos(opciones.eventosHechos, opciones.colaDeEnvios, clavesAlta);
     await regenerar(p.obraId);
     await auditar(perfil, ajustada ? 'propuesta.ajustada' : 'propuesta.aprobada', id, {
       detalle: {
@@ -441,9 +555,16 @@ export function registrarRutasPropuestasPanel(
     if (!puedeDecidirPropuesta(perfil.rol)) return NO_PERMISO(c);
     const puntoId = c.req.param('puntoId') ?? '';
     if (!esUuid(puntoId)) return problema(c, 404, 'punto_no_encontrado', 'Not Found');
-    const r = await propuestas.cambiarEstadoPunto(actorActual(perfil, sesion), puntoId, estado);
+    const { resultado: r, claves } = await estadoPunto(
+      c,
+      perfil,
+      actorActual(perfil, sesion),
+      puntoId,
+      estado,
+    );
     if (r === 'no_encontrado') return problema(c, 404, 'punto_no_encontrado', 'Not Found');
     if (r === 'obra_en_maximo') return problema(c, 409, 'obra_en_maximo', 'Conflict');
+    await avisarEventos(opciones.eventosHechos, opciones.colaDeEnvios, claves);
     await regenerar(await paginaPublica?.obraDePunto(puntoId).catch(() => undefined));
     const ahora = reloj.ahora();
     await datos.auditar({

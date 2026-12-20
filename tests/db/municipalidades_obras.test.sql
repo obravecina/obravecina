@@ -64,8 +64,9 @@ select throws_ok(
   $$insert into public.obras (municipalidad_id, cui, nombre, estado)
     values ('00000000-0000-4000-8000-000000000001', 'DEMO-0004', 'Nueva', 'activa')$$,
   '42501', null, 'anon no crea obras');
-select throws_ok($$update public.obras set nombre = 'Cambiada'$$, '42501', null,
-  'anon no cambia obras');
+-- 008 (D-113 revisada): anon puede actualizar solo con el contexto de una clave; sin él no toca filas.
+with u as (update public.obras set nombre = 'Cambiada' returning 1)
+select is((select count(*)::int from u), 0, 'anon no cambia obras');
 select throws_ok($$delete from public.obras$$, '42501', null, 'anon no borra obras');
 reset role;
 

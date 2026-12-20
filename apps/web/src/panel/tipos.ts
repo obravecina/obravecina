@@ -281,3 +281,76 @@ export interface FrecuentePanelWeb {
   readonly textoEnEstado: 'ausente' | 'propuesta' | 'aprobada';
   readonly estado: 'publicada' | 'retirada';
 }
+
+export type AlcanceClaveWeb = 'obras:escribir' | 'webhooks:suscribir';
+
+/** Una clave de la API como la lista el panel (008): nunca trae la clave, solo su prefijo. */
+export interface ClaveApiWeb {
+  readonly id: string;
+  readonly nombre: string;
+  readonly prefijo: string;
+  readonly alcances: readonly AlcanceClaveWeb[];
+  readonly estado: 'activa' | 'revocada';
+  readonly creadaEn: string;
+  readonly revocadaEn: string | null;
+  readonly ultimoUsoEn: string | null;
+  /** Solo en la respuesta que crea o rota la clave, una vez. */
+  readonly clave?: string;
+}
+
+export type TipoEventoWeb =
+  | 'captura.aprobada'
+  | 'punto.actualizado'
+  | 'resumen.semanal'
+  | 'respuesta.publicada'
+  | 'punto.sin_fotos';
+
+/** Una suscripción de webhooks como la lista el panel (008): nunca trae el secreto. */
+export interface SuscripcionWebhookWeb {
+  readonly id: string;
+  readonly url: string;
+  readonly tipos: readonly TipoEventoWeb[];
+  readonly estado: 'activa' | 'desactivada';
+  readonly creadaEn: string;
+  readonly rotacionHasta: string | null;
+}
+
+/** Un envío que no se pudo entregar (008): fecha, tipo y motivo, sin el cuerpo del evento. */
+export interface EnvioFallidoWeb {
+  readonly id: string;
+  readonly eventoId: string;
+  readonly suscripcionId: string;
+  readonly tipo: TipoEventoWeb;
+  readonly intentos: number;
+  readonly ultimoCodigo: number | null;
+  readonly ultimoMotivo: string | null;
+  readonly creadoEn: string;
+}
+
+/** Un error por campo de una fila rechazada del CSV (RFC 9457 con `errors`, 008). */
+export interface ErrorCampoCsvWeb {
+  readonly puntero: string;
+  readonly codigo: string;
+  readonly detalle: string;
+}
+
+/** Una fila rechazada del CSV: problema RFC 9457 con su `fila` desde 1 (008, D-124). */
+export interface RechazoCsvWeb {
+  readonly fila: number;
+  readonly codigo: string;
+  readonly title: string;
+  readonly status: number;
+  readonly errors?: readonly ErrorCampoCsvWeb[];
+}
+
+/** El informe de una carga de obras por CSV (008, `contracts/csv-obras.md`). */
+export interface CargaCsvWeb {
+  readonly id: string;
+  readonly estado: 'procesando' | 'terminada' | 'fallida';
+  readonly nombre_archivo: string;
+  readonly filas_total: number;
+  readonly filas_procesadas: number;
+  readonly aceptadas: number;
+  readonly sin_cambios: number;
+  readonly rechazos: readonly RechazoCsvWeb[];
+}

@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import {
   aplicarEdicionTexto,
   claveIdempotenciaRespuesta,
+  cuerpoEvento as cuerpoEventoV1,
   cuerpoEventoRespuestaPublicada,
   esMotivoRechazo,
   esRolPanel,
@@ -22,14 +23,20 @@ import {
   ErrorLlm,
   type ActorPanel,
   type AlmacenFotos,
+  type CapturaParaModerar,
+  type ColaDeEnvios,
   type IdentidadFuncionarios,
   type LlmProvider,
   type OrigenPedido,
   type PerfilPanel,
   type Reloj,
   type RepositorioPanel,
+  type RepositorioPuntos,
   type RepositorioCasos,
+  type RepositorioCargasCsv,
   type RepositorioCasosPanel,
+  type RepositorioClavesApi,
+  type RepositorioEventosHechos,
   type RepositorioPreguntasFrecuentes,
   type RepositorioPaginaPublica,
   type RepositorioReducidas,
@@ -37,6 +44,7 @@ import {
   type RepositorioPropuestasPanel,
   type RepositorioResultados,
   type RepositorioTemas,
+  type RepositorioWebhooks,
   type RespuestaPanelDatos,
   type SesionFuncionario,
   type TipoFoto,
@@ -51,8 +59,11 @@ import {
 } from '../../middleware/segundo-factor.js';
 import { sinRegistroDeCuerpo } from '../../middleware/sin-registro-de-cuerpo.js';
 import { problema } from '../../problema.js';
+import { origenDelPedido } from '../../publica/origen.js';
+import { avisarEventos, cuiDeObra, eventoCapturaAprobada } from '../../webhooks/eventos-panel.js';
 import { registrarRutasCasosPanel } from './panel.casos.js';
 import { registrarRutasFrecuentesPanel } from './panel.preguntas-frecuentes.js';
+import { registrarRutasIntegracionPanel } from './panel.integracion.js';
 import { registrarRutasPropuestasPanel } from './panel.propuestas.js';
 import { esUuid } from './validacion.js';
 import { regenerarInstantanea } from '../../publica/regenerar.js';
@@ -88,6 +99,22 @@ export interface OpcionesPanel {
    * está disponible y el resto del panel sigue igual.
    */
   readonly traductor?: { readonly llm: LlmProvider; readonly modelo: string };
+  /** Claves de cliente de la API (008). Sin ellas, esas rutas del panel no existen. */
+  readonly clavesApi?: RepositorioClavesApi;
+  /** Suscripciones y envíos (008). Solo con `OBRAVECINA_CIFRADO_WEBHOOKS` válida. */
+  readonly webhooks?: RepositorioWebhooks;
+  /** Clave que cifra los secretos de las suscripciones (32 bytes). Va con `webhooks`. */
+  readonly claveCifradoWebhooks?: Uint8Array;
+  /** Cola de envíos: el panel avisa de los eventos que deja al aprobar o cambiar un punto. */
+  readonly colaDeEnvios?: ColaDeEnvios;
+  /** Aprobar una captura o cambiar un punto y dejar su evento en una sola acción (008). */
+  readonly eventosHechos?: RepositorioEventosHechos;
+  /** Puntos: el nombre y el código que llevan los eventos de fotos y de puntos (008). */
+  readonly puntos?: RepositorioPuntos;
+  /** Cargas del CSV de obras (008). */
+  readonly cargasCsv?: RepositorioCargasCsv;
+  /** Contenido de `plantilla-obras.csv` para `GET /integracion/cargas-csv/plantilla` (008). */
+  readonly plantillaCsv?: string;
 }
 
 const INSTRUCCIONES_TRADUCCION =
@@ -336,6 +363,9 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       reloj,
       ...(opciones.paginaPublica && { paginaPublica: opciones.paginaPublica }),
       ...(opciones.almacen && { almacen: opciones.almacen }),
+      ...(opciones.eventosHechos && { eventosHechos: opciones.eventosHechos }),
+      ...(opciones.colaDeEnvios && { colaDeEnvios: opciones.colaDeEnvios }),
+      ...(opciones.puntos && { puntos: opciones.puntos }),
     });
   if (opciones.casos)
     registrarRutasCasosPanel(app, {
@@ -354,6 +384,16 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       ...(opciones.paginaPublica && { paginaPublica: opciones.paginaPublica }),
       ...(opciones.consumoIa && { consumoIa: opciones.consumoIa }),
       ...(opciones.traductor && { traductor: opciones.traductor }),
+    });
+  if (opciones.clavesApi)
+    registrarRutasIntegracionPanel(app, {
+      datos,
+      claves: opciones.clavesApi,
+      reloj,
+      ...(opciones.webhooks && { webhooks: opciones.webhooks }),
+      ...(opciones.colaDeEnvios && { cola: opciones.colaDeEnvios }),
+      ...(opciones.cargasCsv && { cargasCsv: opciones.cargasCsv }),
+      ...(opciones.plantillaCsv !== undefined && { plantillaCsv: opciones.plantillaCsv }),
     });
   app.get('/sesion', (c) => c.json(publica(c.get('perfil'), c.get('sesion'), reloj.ahora())));
   app.get('/obras', async (c) => {
@@ -483,6 +523,62 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
     });
   });
 
+  /**
+   * 008 FR-009 (D-110): aprueba la foto y deja `captura.aprobada` en la misma acción. El evento
+   * lleva las URL de las versiones livianas, así que se generan antes. Sin lo que hace falta
+   * (cola, versiones, punto, CUI) o si algo falla, `hecha` queda en `undefined` y el panel aprueba
+   * como siempre, sin evento: la aprobación de la foto no depende de los webhooks.
+   */
+  async function aprobarConEvento(
+    c: Context,
+    actor: PerfilPanel,
+    sesion: SesionFuncionario,
+    cap: CapturaParaModerar,
+    capturaId: string,
+    objeto: string,
+    ahora: Date,
+  ): Promise<{ hecha?: boolean; claves: string[]; deshacer: () => Promise<void> }> {
+    const { eventosHechos, almacen, reducidas, reductor, puntos, paginaPublica } = opciones;
+    const sin = { claves: [] as string[], deshacer: async () => {} };
+    if (!eventosHechos || !almacen || !reducidas || !reductor || !puntos) return sin;
+    try {
+      const punto = await puntos.porId(cap.puntoId);
+      const cui = await cuiDeObra(paginaPublica, cap.obraId);
+      if (!punto || !cui) return sin;
+      const cola = await datos.colaFotos(actor.municipalidadId, cap.obraId);
+      const capturadaEn = cola.find((e) => e.id === capturaId)?.capturadaEn ?? ahora;
+      const reducida = await reducirFoto({ almacen, reducidas, reductor }, capturaId, objeto);
+      if (reducida.estado === 'sin_objeto') return sin;
+      const deshacer = async () => {
+        await reducidas.borrar(capturaId).catch(() => {});
+        if (reducida.estado === 'creada')
+          await borrarObjetosReducidos(almacen, reducida.version).catch(() => {});
+      };
+      const evento = eventoCapturaAprobada({
+        municipalidadId: actor.municipalidadId,
+        capturaId,
+        cui,
+        origen: origenDelPedido(c.req.raw),
+        punto: { codigo: punto.codigo, nombrePublico: punto.nombrePublico },
+        capturadaEn,
+        version: reducida.version,
+        ahora,
+      });
+      const hecha = await eventosHechos.aprobarCapturaConEvento(
+        actorActual(actor, sesion),
+        { id: capturaId, objeto, moderadaEn: ahora },
+        evento,
+      );
+      return { hecha, claves: [evento.clave], deshacer };
+    } catch (error) {
+      // Un fallo de las versiones, del CUI o del evento no frena la aprobación: sigue sin evento.
+      console.error(
+        `No se pudo dejar el evento de la foto (${error instanceof Error ? error.name : 'desconocido'}).`,
+      );
+      return sin;
+    }
+  }
+
   app.post('/fotos/:capturaId/aprobar', async (c) => {
     const actor = c.get('perfil');
     const sesion = c.get('sesion');
@@ -520,14 +616,18 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
     await opciones.almacen.guardar(nuevoObjeto, archivo, tipo);
 
     const ahora = reloj.ahora();
-    const ok = await datos.aprobarCaptura(actorActual(actor, sesion), capturaId, {
-      objeto: nuevoObjeto,
-      moderadaEn: ahora,
-    });
+    const aprobacion = await aprobarConEvento(c, actor, sesion, cap, capturaId, nuevoObjeto, ahora);
+    const ok =
+      aprobacion.hecha ??
+      (await datos.aprobarCaptura(actorActual(actor, sesion), capturaId, {
+        objeto: nuevoObjeto,
+        moderadaEn: ahora,
+      }));
     if (!ok) {
       if (nuevoObjeto !== cap.objeto) {
         await opciones.almacen.borrar(nuevoObjeto).catch(() => {});
       }
+      await aprobacion.deshacer();
       return problema(c, 409, 'ya_moderado', 'Conflict');
     }
     if (cap.objeto !== nuevoObjeto) {
@@ -548,6 +648,8 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       anonimizar_en: anonimizarEn(ahora, actor),
     });
     await publicarFoto(cap.obraId, capturaId, nuevoObjeto);
+    // 008: el evento ya está confirmado junto con la foto; avisar a la cola nunca cambia la respuesta.
+    await avisarEventos(opciones.eventosHechos, opciones.colaDeEnvios, aprobacion.claves);
     return c.json({ id: capturaId, estado: 'aprobada', objeto: nuevoObjeto });
   });
 
@@ -1356,7 +1458,7 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
         return problema(c, 422, 'ingles_sin_aprobacion', 'Unprocessable Entity');
     }
     const ahora = reloj.ahora();
-    const cuerpoEvento = cuerpoEventoRespuestaPublicada({
+    const cuerpoAnterior = cuerpoEventoRespuestaPublicada({
       respuestaId: r.id,
       obraCui: r.obraCui,
       publicadaEn: ahora,
@@ -1364,6 +1466,19 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       textoEn: r.textoEn,
       textoEnEstado: aprueba ? 'aprobada' : r.textoEnEstado,
     });
+    // 008 FR-014: el cuerpo sigue el contrato `schema_version` 1 de los eventos; los campos que ya
+    // llevaba el evento de 004 se conservan (agregar campos no sube la versión).
+    const cuerpoEvento = {
+      ...cuerpoAnterior,
+      ...cuerpoEventoV1('respuesta.publicada', {
+        id: randomUUID(),
+        creadoEn: ahora.toISOString(),
+        cui: r.obraCui,
+        enlace: `${origenDelPedido(c.req.raw).replace(/\/+$/, '')}/api/v1/obras/${encodeURIComponent(r.obraCui)}/resumen`,
+        punto: null,
+        respuesta: { texto: r.textoEs, idioma: 'es', publicada_en: ahora.toISOString() },
+      }),
+    };
     // FR-036, D-53: el paso a `publicada` y la fila de `eventos_salida` van en una sola acción.
     let ok: boolean;
     try {
@@ -1381,6 +1496,9 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       throw error;
     }
     if (!ok) return problema(c, 409, 'ya_publicada', 'Conflict');
+    await avisarEventos(opciones.eventosHechos, opciones.colaDeEnvios, [
+      claveIdempotenciaRespuesta(r.id),
+    ]);
     await regenerarPagina(r.obraId);
     const registro = {
       municipalidad_id: actor.municipalidadId,

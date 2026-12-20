@@ -23,5 +23,6 @@
       "nombre_en": "SAMU (medical emergencies)",
       "telefono": "106"
     }
-  ]
+  ],
+  "cui_patron": "^[0-9]{7}$"
 }

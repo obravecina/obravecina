@@ -13,3 +13,7 @@ abbd003b5620724a28617295eca643a8afcb3efe:server/src/contenedor.test.ts:generic-a
 c4db59b993a7778fd3b6fc4614f5f06de4c85f78:packages/adapters-aws/src/identidad.test.ts:generic-api-key:245
 c4db59b993a7778fd3b6fc4614f5f06de4c85f78:packages/adapters-aws/src/identidad.test.ts:generic-api-key:253
 c4db59b993a7778fd3b6fc4614f5f06de4c85f78:packages/adapters-aws/src/identidad.test.ts:generic-api-key:268
+
+# PR #46: ejemplo de `curl` de V-1 con la clave publicable del stack local (`hpk_v1.local`). No es una
+# credencial. El historial conserva el commit; el documento ya usa `<PUBLISHABLE_KEY>`.
+5a3da4a8b12f64f21c3cf6eca16bc080cd75e784:specs/008-api-webhooks/checklists/verificacion-v1.md:curl-auth-header:42

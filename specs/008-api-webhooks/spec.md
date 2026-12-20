@@ -27,6 +27,41 @@
   su identificador único y la versión del esquema (`"schema_version": 1`), para que los receptores
   toleren cambios futuros. El evento nunca lleva nada que no esté en la página pública.
 
+### Session 2026-12-19
+
+- Q: ¿Cómo se valida la dirección del receptor del webhook (riesgo de SSRF)? → A: Solo `https`.
+  Se rechazan direcciones IP privadas, de bucle local y de enlace local (incluido el servicio de
+  metadatos de la nube). El DNS se resuelve al suscribir y otra vez en cada envío. No se siguen
+  redirecciones. Cada envío tiene un tiempo máximo de espera (parámetro nuevo, ver abajo).
+- Q: ¿Quién ejecuta los envíos y los reintentos? → A: Una tabla de salida (outbox) en la base de
+  datos, escrita en la misma transacción que el hecho que genera el evento. Un puerto
+  `ColaDeEnvios` tiene un adaptador por nube (AWS, GCP y Docker), y su worker lee la tabla y
+  reintenta con esperas crecientes. Los SDK de nube viven solo en `packages/adapters-*`
+  (principio VI), y las pruebas de contrato cubren los tres adaptadores.
+- Q: ¿Cómo se aplica RLS a claves de cliente que no son usuarias de Cognito, sin `SECURITY
+  DEFINER`? → A: La capa de API verifica el hash de la clave y abre la transacción con un rol de
+  base de datos limitado, con la municipalidad de la clave fijada como contexto de sesión
+  (`SET LOCAL`). Las políticas RLS por operación (`INSERT`, `UPDATE`, `SELECT`) comparan contra
+  ese valor. La lectura pública usa otro rol, que solo ve lo público (vista o políticas
+  equivalentes).
+- Q: ¿Qué pasa con la municipalidad de demostración y con un CUI de otra municipalidad? → A: La
+  demo puede crear claves y suscripciones, pero esas claves solo valen para obras demo y el
+  reinicio cada `demo.reinicio_horas` las borra. Cada obra pertenece a una municipalidad desde que
+  se crea y un `PUT` nunca la cambia. Si el CUI ya existe en otra municipalidad, la respuesta es
+  un `404` genérico, sin revelar que existe.
+- Q: ¿Qué formato tienen el área de trabajo y los errores? → A: El área va como geometría GeoJSON
+  `Polygon` en WGS84, con máximo de vértices y de superficie (parámetros nuevos). Los errores
+  siguen RFC 9457 (`application/problem+json`) con un arreglo `errors[]` por campo; el informe del
+  CSV usa el mismo formato por fila. Un `PUT` con `If-Match` (versión de la obra) evita pisar
+  cambios concurrentes.
+
+**Parámetros nuevos propuestos** (pendientes: se agregan al catálogo de `008` y al checklist de
+`009` en la fase de plan y tareas; no se tocó `specs/009` en esta sesión):
+
+- `webhook.timeout_envio_seg`: tiempo máximo de espera por envío a un receptor.
+- `obra.area_max_vertices`: máximo de vértices del polígono del área de trabajo.
+- `obra.area_max_km2`: superficie máxima del área de trabajo.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Los usuarios de esta especificación son los equipos técnicos que integran ObraVecina con otros

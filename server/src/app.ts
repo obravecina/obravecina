@@ -6,6 +6,9 @@ import { Hono } from 'hono';
 import { numeroVigente } from '@obravecina/domain';
 import type { RepositorioPaginaPublica } from '@obravecina/ports';
 import { conVistaPrevia } from './publica/og.js';
+import { origenDelPedido } from './publica/origen.js';
+
+export { origenDelPedido };
 import { secureHeaders } from 'hono/secure-headers';
 import { problema } from './problema.js';
 import { registrarPedidos, type Registrador } from './middleware/sin-registro-de-cuerpo.js';
@@ -14,6 +17,10 @@ import { crearRutaCron, type OpcionesCron } from './rutas/cron.js';
 import { crearRutasCapturas } from './rutas/v1/capturas.js';
 import type { DependenciasV1 } from './rutas/v1/dependencias.js';
 import { crearRutasDetectores } from './rutas/v1/detectores.js';
+import { conCabecerasApiPublica, crearRutasApiPublica } from './rutas/v1/api-publica.js';
+import { crearRutasObrasApi } from './rutas/v1/obras-api.js';
+import { crearRutaContrato } from './rutas/v1/contrato.js';
+import { crearRutasSuscripciones } from './rutas/v1/suscripciones.js';
 import { crearRutasOpiniones } from './rutas/v1/opiniones.js';
 import { crearRutasDisponibilidadPropuesta, crearRutasPropuestas } from './rutas/v1/propuestas.js';
 import { crearRutasCasos } from './rutas/v1/casos.js';
@@ -61,6 +68,8 @@ export function crearApp(opciones: OpcionesApp = {}) {
 
   // Va antes de `secureHeaders` para que sus cabeceras finales (CORP cruzada) ganen en la página pública.
   app.use('/v1/publica/*', conCabecerasPublicas);
+  app.use('/v1/obras/:cui/resumen', conCabecerasApiPublica);
+  app.use('/v1/obras/:cui/puntos/:codigo/time-lapse', conCabecerasApiPublica);
   app.use(
     '*',
     secureHeaders({
@@ -87,9 +96,14 @@ export function crearApp(opciones: OpcionesApp = {}) {
   app.get('/salud', (c) => c.json({ estado: 'ok' }));
   if (opciones.panel) app.route('/v1/panel', crearRutasPanel(opciones.panel));
   if (opciones.cron) app.route('/cron', crearRutaCron(opciones.cron));
+  app.route('/v1', crearRutaContrato());
+
   if (opciones.v1) {
     app.route('/v1/puntos', crearRutasResultadoPunto(opciones.v1));
     app.route('/v1/puntos', crearRutasPuntos(opciones.v1));
+    app.route('/v1/obras', crearRutasObrasApi(opciones.v1));
+    app.route('/v1/suscripciones', crearRutasSuscripciones(opciones.v1));
+    app.route('/v1/obras', crearRutasApiPublica(opciones.v1));
     app.route('/v1/obras', crearRutasResultadoObra(opciones.v1));
     app.route('/v1/mapa', crearRutasMapa(opciones.v1));
     app.route('/v1/capturas', crearRutasCapturas(opciones.v1));
@@ -152,21 +166,6 @@ export interface OpcionesFallbackSpa {
   readonly origenPublico?: string;
   /** Contenido de `insertar.html` (va dentro del bundle): con él se sirve `/insertar/obras/{cui}` con las cabeceras del marco (D-103). */
   readonly htmlInsertar?: string;
-}
-
-const HOST_VALIDO = /^[a-z0-9.-]+(:\d{1,5})?$/i;
-
-/**
- * Origen público del pedido. Detrás de CloudFront el servidor ve `http` y su propio host, así que
- * se respetan `X-Forwarded-Proto` y `X-Forwarded-Host` (el primer valor de cada lista) cuando son
- * válidos; si no, el origen de la URL del pedido.
- */
-export function origenDelPedido(pedido: Request): string {
-  const url = new URL(pedido.url);
-  const proto = pedido.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
-  const host = pedido.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-  const esquema = proto === 'https' || proto === 'http' ? proto : url.protocol.replace(':', '');
-  return `${esquema}://${host && HOST_VALIDO.test(host) ? host : url.host}`;
 }
 
 /**

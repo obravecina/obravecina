@@ -5,3 +5,6 @@ export * from './fotos.js';
 export * from './ia-bedrock.js';
 export * from './origen.js';
 export * from './identidad.js';
+export * from './obras-api.js';
+export * from './webhooks.js';
+export * from './cola-en-linea.js';

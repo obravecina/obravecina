@@ -84,7 +84,8 @@ reset role;
 
 -- authenticated: nada.
 set local role authenticated;
-select throws_ok($$select obra_id from public.instantaneas_publicas$$, '42501', null,
+-- 008: administración ve `sucia` de la suya (para marcarla); nadie más ve los datos.
+select throws_ok($$select datos from public.instantaneas_publicas$$, '42501', null,
   'authenticated no lee');
 select throws_ok(
   $$insert into public.instantaneas_publicas (obra_id, cui, esquema, version, datos, generada_en)
