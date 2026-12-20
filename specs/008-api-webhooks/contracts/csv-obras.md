@@ -30,7 +30,7 @@ Plantilla: [plantilla-obras.csv](./plantilla-obras.csv) (la descarga el panel, F
 
 ## Informe
 
-El panel muestra (y la respuesta de `POST /v1/panel/cargas-csv/{id}/continuar` devuelve):
+El panel muestra (y la respuesta de `POST /v1/panel/integracion/cargas-csv/{id}/continuar` devuelve):
 
 ```json
 {
@@ -62,7 +62,7 @@ El panel muestra (y la respuesta de `POST /v1/panel/cargas-csv/{id}/continuar` d
 
 | Método y ruta | Rol | Qué hace |
 |---|---|---|
-| `GET /api/v1/panel/cargas-csv/plantilla` | administración | Descarga la plantilla |
-| `POST /api/v1/panel/cargas-csv` (`text/csv`) | administración | Crea la carga, valida la cabecera, procesa el primer tramo |
-| `POST /api/v1/panel/cargas-csv/{id}/continuar` | administración | Procesa el siguiente tramo; devuelve el informe parcial |
-| `GET /api/v1/panel/cargas-csv/{id}` | administración | Informe |
+| `GET /api/v1/panel/integracion/cargas-csv/plantilla` | administración | Descarga la plantilla |
+| `POST /api/v1/panel/integracion/cargas-csv` (`text/csv`) | administración | Crea la carga, valida la cabecera, procesa el primer tramo |
+| `POST /api/v1/panel/integracion/cargas-csv/{id}/continuar` | administración | Procesa el siguiente tramo; devuelve el informe parcial |
+| `GET /api/v1/panel/integracion/cargas-csv/{id}` | administración | Informe |

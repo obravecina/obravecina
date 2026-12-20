@@ -41,6 +41,7 @@ export * from './reducidas.js';
 export * from './pagina-publica.js';
 export * from './api-publica.js';
 export * from './metas-barrio.js';
+export * from './csv-obras.js';
 export * from './obras-api.js';
 export * from './webhooks/url-receptor.js';
 export * from './webhooks/firma.js';

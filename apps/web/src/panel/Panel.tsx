@@ -13,6 +13,7 @@ import { Comentarios } from './Comentarios.js';
 import { Entrar } from './Entrar.js';
 import { Fotos } from './Fotos.js';
 import { Funcionarios } from './Funcionarios.js';
+import { CargasCsv } from './integracion/CargasCsv.js';
 import { Claves } from './integracion/Claves.js';
 import { Envios } from './integracion/Envios.js';
 import { Obra } from './Obra.js';
@@ -222,6 +223,11 @@ export function Panel({ ruta }: { readonly ruta: string }) {
       return <Envios />;
     }
 
+    if (ruta === '/panel/integracion/csv' || ruta === '/panel/integracion/csv/') {
+      if (!veIntegracion) return <p>{t('panel.noDisponible')}</p>;
+      return <CargasCsv />;
+    }
+
     if (ruta === '/panel/configuracion/preguntas' || ruta === '/panel/configuracion/preguntas/') {
       if (!puedeGestionarCanales(actual.rol)) return <p>{t('panel.noDisponible')}</p>;
       return <ConfiguracionPreguntas rol={actual.rol} />;
@@ -263,6 +269,9 @@ export function Panel({ ruta }: { readonly ruta: string }) {
           )}
           {veIntegracion && (
             <Enlace href="/panel/integracion/envios">{t('panel.integracion.envios.enlace')}</Enlace>
+          )}
+          {veIntegracion && (
+            <Enlace href="/panel/integracion/csv">{t('panel.integracion.csv.enlace')}</Enlace>
           )}
           {sesion && puedeGestionarCanales(sesion.rol) && (
             <Enlace href="/panel/configuracion/preguntas">{t('panel.casos.config.enlace')}</Enlace>

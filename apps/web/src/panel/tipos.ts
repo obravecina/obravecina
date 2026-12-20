@@ -326,3 +326,31 @@ export interface EnvioFallidoWeb {
   readonly ultimoMotivo: string | null;
   readonly creadoEn: string;
 }
+
+/** Un error por campo de una fila rechazada del CSV (RFC 9457 con `errors`, 008). */
+export interface ErrorCampoCsvWeb {
+  readonly puntero: string;
+  readonly codigo: string;
+  readonly detalle: string;
+}
+
+/** Una fila rechazada del CSV: problema RFC 9457 con su `fila` desde 1 (008, D-124). */
+export interface RechazoCsvWeb {
+  readonly fila: number;
+  readonly codigo: string;
+  readonly title: string;
+  readonly status: number;
+  readonly errors?: readonly ErrorCampoCsvWeb[];
+}
+
+/** El informe de una carga de obras por CSV (008, `contracts/csv-obras.md`). */
+export interface CargaCsvWeb {
+  readonly id: string;
+  readonly estado: 'procesando' | 'terminada' | 'fallida';
+  readonly nombre_archivo: string;
+  readonly filas_total: number;
+  readonly filas_procesadas: number;
+  readonly aceptadas: number;
+  readonly sin_cambios: number;
+  readonly rechazos: readonly RechazoCsvWeb[];
+}

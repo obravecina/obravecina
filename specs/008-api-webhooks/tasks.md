@@ -265,16 +265,16 @@ duplicados, 500 filas en menos de 2 minutos.
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T090 [P] [US4] Escribir `packages/domain/src/csv-obras.test.ts` (FR-016, D-125, `contracts/csv-obras.md`): parser RFC 4180 (comillas, comas y saltos dentro de campos, `""`), BOM ignorado, cabecera exacta o `cabecera_invalida`, filas vacías ignoradas, CUI repetido en el archivo → `cui_repetido_en_archivo`, fila → `ObraEntrada` con `area_geojson` parseado, errores de `validarObraEntrada` con `fila` (desde 1); `TAMANO_TRAMO_CSV` = 100 y `tramo(filas, n)`.
-- [ ] T091 [P] [US4] Escribir `server/src/rutas/v1/panel.cargas-csv.test.ts` (FR-016, FR-017, FR-021): `POST /api/v1/panel/integracion/cargas-csv` (solo administración) valida cabecera y procesa 100 filas; `…/:id/continuar` procesa el resto hasta `terminada` y borra `data-model.md` `cargas_csv.contenido`; informe con aceptadas, `sin_cambios` y rechazos (RFC 9457 con `fila`); la misma carga otra vez → todas `sin_cambios`, cero duplicados; CUI de otra municipalidad → `no_encontrado`; `GET …/plantilla` devuelve `server/src/contrato/plantilla-obras.csv` con `text/csv`; auditoría `carga_csv.terminada`; otro rol → 403.
-- [ ] T092 [P] [US4] Crear `tests/carga/csv-500.csv` (500 obras `DEMO-1000` a `DEMO-1499`, generado por `tests/carga/generar-csv-500.ts`) y escribir `tests/carga/csv-500.test.ts` (SC-006): con PostgREST en `pnpm test:docker`, la carga completa (todos los tramos) termina en menos de 2 minutos.
-- [ ] T093 [P] [US4] Escribir `apps/web/src/panel/integracion/CargasCsv.test.tsx` (Testing Library, no E2E; FR-016, FR-017, FR-022): subir archivo, barra de avance que llama a `continuar` hasta terminar, aviso al terminar, informe con filas rechazadas y su motivo, enlace a la plantilla; textos del catálogo es/en.
+- [x] T090 [P] [US4] Escribir `packages/domain/src/csv-obras.test.ts` (FR-016, D-125, `contracts/csv-obras.md`): parser RFC 4180 (comillas, comas y saltos dentro de campos, `""`), BOM ignorado, cabecera exacta o `cabecera_invalida`, filas vacías ignoradas, CUI repetido en el archivo → `cui_repetido_en_archivo`, fila → `ObraEntrada` con `area_geojson` parseado, errores de `validarObraEntrada` con `fila` (desde 1); `TAMANO_TRAMO_CSV` = 100 y `tramo(filas, n)`.
+- [x] T091 [P] [US4] Escribir `server/src/rutas/v1/panel.cargas-csv.test.ts` (FR-016, FR-017, FR-021): `POST /api/v1/panel/integracion/cargas-csv` (solo administración) valida cabecera y procesa 100 filas; `…/:id/continuar` procesa el resto hasta `terminada` y borra `data-model.md` `cargas_csv.contenido`; informe con aceptadas, `sin_cambios` y rechazos (RFC 9457 con `fila`); la misma carga otra vez → todas `sin_cambios`, cero duplicados; CUI de otra municipalidad → `no_encontrado`; `GET …/plantilla` devuelve `server/src/contrato/plantilla-obras.csv` con `text/csv`; auditoría `carga_csv.terminada`; otro rol → 403.
+- [x] T092 [P] [US4] Crear `tests/carga/csv-500.csv` (500 obras `DEMO-1000` a `DEMO-1499`, generado por `tests/carga/generar-csv-500.ts`) y escribir `tests/carga/csv-500.test.ts` (SC-006): con PostgREST en `pnpm test:docker`, la carga completa (todos los tramos) termina en menos de 2 minutos.
+- [x] T093 [P] [US4] Escribir `apps/web/src/panel/integracion/CargasCsv.test.tsx` (Testing Library, no E2E; FR-016, FR-017, FR-022): subir archivo, barra de avance que llama a `continuar` hasta terminar, aviso al terminar, informe con filas rechazadas y su motivo, enlace a la plantilla; textos del catálogo es/en.
 
 ### Implementación
 
-- [ ] T094 [US4] Crear `packages/domain/src/csv-obras.ts` (con la constante de protocolo `TAMANO_TRAMO_CSV` comentada como aprobada en D-125) y exportarlo. Hace pasar T090.
-- [ ] T095 [US4] Agregar a `server/src/rutas/v1/panel.integracion.ts` las rutas de cargas CSV y plantilla; cada tramo aplica las filas válidas con un `guardar_obras_lote` como `authenticated` (cliente del actor). Hace pasar T091 y T092.
-- [ ] T096 [US4] Crear `apps/web/src/panel/integracion/CargasCsv.tsx` con las claves `panel.integracion.csv.*` en `apps/web/src/i18n/es.ts` y `en.ts`. Hace pasar T093.
+- [x] T094 [US4] Crear `packages/domain/src/csv-obras.ts` (con la constante de protocolo `TAMANO_TRAMO_CSV` comentada como aprobada en D-125) y exportarlo. Hace pasar T090.
+- [x] T095 [US4] Agregar a `server/src/rutas/v1/panel.integracion.ts` las rutas de cargas CSV y plantilla; cada tramo aplica las filas válidas con un `guardar_obras_lote` como `authenticated` (cliente del actor). Hace pasar T091 y T092.
+- [x] T096 [US4] Crear `apps/web/src/panel/integracion/CargasCsv.tsx` con las claves `panel.integracion.csv.*` en `apps/web/src/i18n/es.ts` y `en.ts`. Hace pasar T093.
 
 **Checkpoint**: US4 completa y probada sola.
 

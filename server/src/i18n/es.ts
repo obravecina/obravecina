@@ -83,5 +83,7 @@ export const es: CatalogoProblemas = {
     area_demasiado_grande: 'El área es más grande de lo permitido.',
     plazo_incoherente: 'La fecha de término es anterior a la de inicio.',
     moneda_invalida: 'La moneda no es válida.',
+    cui_repetido_en_archivo:
+      'El CUI ya aparece antes en el archivo; solo se aplica la primera fila.',
   },
 };

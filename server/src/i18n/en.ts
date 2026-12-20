@@ -70,5 +70,7 @@ export const en: CatalogoProblemas = {
     area_demasiado_grande: 'The area is larger than allowed.',
     plazo_incoherente: 'The end date is before the start date.',
     moneda_invalida: 'The currency is not valid.',
+    cui_repetido_en_archivo:
+      'This CUI already appears earlier in the file; only the first row is applied.',
   },
 };

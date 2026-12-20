@@ -113,6 +113,8 @@ export interface OpcionesPanel {
   readonly puntos?: RepositorioPuntos;
   /** Cargas del CSV de obras (008). */
   readonly cargasCsv?: RepositorioCargasCsv;
+  /** Contenido de `plantilla-obras.csv` para `GET /integracion/cargas-csv/plantilla` (008). */
+  readonly plantillaCsv?: string;
 }
 
 const INSTRUCCIONES_TRADUCCION =
@@ -390,6 +392,8 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       reloj,
       ...(opciones.webhooks && { webhooks: opciones.webhooks }),
       ...(opciones.colaDeEnvios && { cola: opciones.colaDeEnvios }),
+      ...(opciones.cargasCsv && { cargasCsv: opciones.cargasCsv }),
+      ...(opciones.plantillaCsv !== undefined && { plantillaCsv: opciones.plantillaCsv }),
     });
   app.get('/sesion', (c) => c.json(publica(c.get('perfil'), c.get('sesion'), reloj.ahora())));
   app.get('/obras', async (c) => {

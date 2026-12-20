@@ -361,9 +361,9 @@ mismo objeto por fila, con `fila`.
 
 ## D-125 · Carga CSV por tramos dirigidos por el panel
 
-**Decisión**: `POST /v1/panel/cargas-csv` (rol administración) guarda el archivo en
+**Decisión**: `POST /v1/panel/integracion/cargas-csv` (rol administración) guarda el archivo en
 `cargas_csv.contenido` (texto UTF-8, se borra al terminar), valida la cabecera y procesa el primer
-tramo. El panel llama a `POST /v1/panel/cargas-csv/{id}/continuar` hasta `estado = terminada`;
+tramo. El panel llama a `POST /v1/panel/integracion/cargas-csv/{id}/continuar` hasta `estado = terminada`;
 cada tramo valida filas con `validarObraEntrada` y las aplica con la **misma** `guardar_obra`,
 como `authenticated` (políticas de administración de la municipalidad). El informe acumula filas
 aceptadas, sin cambios y rechazadas (D-124). Volver a subir el mismo archivo no duplica (upsert por
