@@ -251,7 +251,7 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
     const { data, error } = await admin.createUser({
       email: datos.correo,
       name: datos.nombre,
-      password: claveTemporal(),
+      password: datos.contrasenaTemporal ?? claveTemporal(),
     });
     if (error || !data.user) throw new Error('No se pudo invitar a la persona');
     return { id: data.user.id, correo: datos.correo.toLowerCase() };

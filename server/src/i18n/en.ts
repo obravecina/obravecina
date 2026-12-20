@@ -63,6 +63,14 @@ export const en: CatalogoProblemas = {
       title: 'You are not an installation operator',
       detalle: 'This operation is only for active operators with a second factor.',
     },
+    es_funcionaria: {
+      title: 'That email belongs to a municipal staff member',
+      detalle: 'A municipal staff email cannot also be an operator email.',
+    },
+    correo_en_uso: {
+      title: 'That email is already in use',
+      detalle: 'An account or an operator with that email already exists.',
+    },
     ultimo_operador: {
       title: 'This is the last active operator',
       detalle: 'The installation cannot be left without active operators.',

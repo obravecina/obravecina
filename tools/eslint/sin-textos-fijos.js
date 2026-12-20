@@ -28,6 +28,7 @@ const ATRIBUTOS_TECNICOS = new Set([
   'role',
   'aria-live',
   'name',
+  'scope',
   'htmlFor',
   'autoComplete',
   'inputMode',

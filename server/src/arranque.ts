@@ -150,7 +150,12 @@ export function opcionesDeArranque(
   // Instalación y configuración (009): solo si el contenedor ofrece los repositorios.
   const operacion =
     identidad && contenedor.repositorioOperacion
-      ? { identidad, operacion: contenedor.repositorioOperacion(), reloj: v1.reloj }
+      ? {
+          identidad,
+          operacion: contenedor.repositorioOperacion(),
+          reloj: v1.reloj,
+          origen: contenedor.origenPedido(),
+        }
       : undefined;
   const configuracion = contenedor.repositorioConfiguracion
     ? { configuracion: contenedor.repositorioConfiguracion() }

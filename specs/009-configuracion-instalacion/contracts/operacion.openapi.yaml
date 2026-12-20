@@ -34,6 +34,47 @@ paths:
               schema: { $ref: '#/components/schemas/SesionOperador' }
         '401': { $ref: '#/components/responses/SinSesion' }
         '403': { $ref: '#/components/responses/NoOperador' }
+    post:
+      operationId: entrarOperador
+      tags: [sesion]
+      summary: >
+        Ingreso del operador (FR-001). Sin sesión previa. Contraseña y, si la cuenta ya tiene
+        segundo factor, el código; la primera vez (o tras un reinicio) devuelve el secreto TOTP y,
+        con el primer código, los códigos de recuperación. La cookie `ov_operacion` es propia de
+        este panel (`Path=/api/v1/operacion`, HttpOnly, SameSite=Strict).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [correo, contrasena]
+              properties:
+                correo: { type: string, format: email }
+                contrasena: { type: string }
+                codigo: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Sesión abierta; `codigos` solo viaja la primera vez.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SesionOperador' }
+        '202':
+          description: Falta un paso (`codigo`, o `configurar` con el `secreto` TOTP).
+        '401':
+          description: >
+            `credenciales_invalidas`. También si la persona no es operador o si su invitación
+            venció (24 horas).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+    delete:
+      operationId: salirOperador
+      tags: [sesion]
+      summary: Cierra la sesión y borra la cookie.
+      responses:
+        '204': { description: Cerrada. }
   /v1/operacion/avisos/{avisoId}/visto:
     post:
       operationId: marcarAvisoVisto
@@ -294,6 +335,10 @@ components:
       type: object
       required: [operadorId, nombre, venceEn, avisos]
       properties:
+        codigos:
+          type: array
+          items: { type: string }
+          description: Códigos de recuperación; solo en el ingreso que configura el factor.
         operadorId: { type: string }
         nombre: { type: string }
         venceEn: { type: string, format: date-time }
@@ -315,6 +360,11 @@ components:
         correo: { type: string, format: email }
         estado: { type: string, enum: [invitado, activo, de_baja] }
         factorConfigurado: { type: boolean }
+        enlacePrimerIngreso:
+          type: string
+          description: >
+            Solo en la respuesta 201 de la invitación, una sola vez: ruta con la clave temporal en
+            el fragmento (`#`), que vale 24 horas. Nunca se registra ni se vuelve a mostrar.
     Invitacion:
       type: object
       additionalProperties: false

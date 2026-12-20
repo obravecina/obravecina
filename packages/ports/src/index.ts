@@ -364,6 +364,11 @@ export type ResultadoInicioSesion =
 export interface InvitacionFuncionario {
   readonly correo: string;
   readonly nombre: string;
+  /**
+   * Contraseña inicial que entrega quien invita (el comando de instalación, 009 D-134). Sin ella el
+   * adaptador pone una al azar que nadie conoce.
+   */
+  readonly contrasenaTemporal?: string;
 }
 
 export interface FuncionarioInvitado {

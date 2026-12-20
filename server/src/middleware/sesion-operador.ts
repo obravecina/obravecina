@@ -1,4 +1,5 @@
-import type { MiddlewareHandler } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
+import { getCookie, setCookie } from 'hono/cookie';
 import type {
   IdentidadFuncionarios,
   OperadorPanel,
@@ -8,7 +9,6 @@ import type {
 } from '@obravecina/ports';
 import { numeroVigente } from '@obravecina/domain';
 import { problema } from '../problema.js';
-import { cabecerasPanel } from './segundo-factor.js';
 
 export interface OpcionesSesionOperador {
   readonly identidad: IdentidadFuncionarios;
@@ -32,7 +32,7 @@ export function sesionOperador({
   reloj,
 }: OpcionesSesionOperador): MiddlewareHandler<VariablesOperador> {
   return async (c, siguiente) => {
-    const sesion = await identidad.sesion(cabecerasPanel(c));
+    const sesion = await identidad.sesion(cabecerasOperacion(c));
     const ahora = reloj.ahora();
     if (!sesion || !(sesion.venceEn > ahora)) return problema(c, 401, 'sin_sesion', 'Unauthorized');
     const operador =
@@ -58,7 +58,30 @@ export function sesionOperador({
   };
 }
 
-function anonimizarEn(ahora: Date): Date {
+export const COOKIE_OPERACION = 'ov_operacion';
+
+/**
+ * Cookie propia del panel de la instalación, con su propio `path` (`/api/v1/operacion`). La del
+ * panel municipal (`ov_panel`) solo viaja a `/api/v1/panel`, así que un operador nunca la usaría
+ * contra estas rutas, y una funcionaria no comparte cookie con quien opera la instalación.
+ */
+export function cabecerasOperacion(c: Context): Headers {
+  const valor = getCookie(c, COOKIE_OPERACION);
+  const cookie = valor ? Buffer.from(valor, 'base64url').toString('utf8') : '';
+  return new Headers(/^[ -~]+$/.test(cookie) ? { cookie } : {});
+}
+
+export function cookieOperacion(c: Context, cookie: string, maxAge: number) {
+  setCookie(c, COOKIE_OPERACION, Buffer.from(cookie).toString('base64url'), {
+    path: '/api/v1/operacion',
+    httpOnly: true,
+    sameSite: 'Strict',
+    maxAge,
+    secure: !['localhost', '127.0.0.1', '[::1]'].includes(new URL(c.req.url).hostname),
+  });
+}
+
+export function anonimizarEn(ahora: Date): Date {
   const fin = new Date(ahora);
   fin.setUTCFullYear(fin.getUTCFullYear() + numeroVigente('auditoria.conservacion_anios', {}));
   return fin;

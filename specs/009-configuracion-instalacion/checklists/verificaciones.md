@@ -111,7 +111,26 @@ la migración real (abajo, «Decisión para T027»).
 
 ## V-4 — comando de instalación con `service_role` en un backend desplegado
 
-- **Local**: pendiente (T059, dentro de US1; el comando aún no existe).
+- **Local (T059, 2026-12-20): PASA.** `pnpm obravecina:instalar --correo operador@demo.example --nombre "Operación demo"`,
+  solo contra stacks locales; nada contra un preview ni contra producción. El enlace se mostró una
+  vez y aquí se oculta la clave.
+  - **Docker** (proyecto de Compose propio con base nueva: `auth.sql`, `identidad.sql` y las
+    migraciones; adaptadores `OBRAVECINA_NUBE=local`, PostgREST y Better Auth). Corrida 1: **código
+    0**, fila `operadores` en `invitado` con `invitado_por` nulo y una entrada
+    `operador.instalado` con `operador_id` nulo. Corrida 2: **código 3** («Los operadores nuevos
+    se invitan desde el panel de operación»), sin filas nuevas. `--reiniciar-factor` con el
+    operador aún `invitado`: código 5. Los contenedores y sus datos se borraron al terminar.
+  - **Stack local de Amplify** (`aws amplifygen3 local run`, `IdentidadAmplify` y
+    `RepositorioOperacionAmplify` por la Data API): la base ya tenía operadores de las pruebas de
+    contrato, así que la corrida real dio **código 3**. Para el camino de alta se corrió
+    `ejecutar()` con la lectura de operadores existentes simulada como vacía (el resto es real):
+    **código 0**, fila `invitado`, sin factor, una entrada `operador.instalado`. No se vació la
+    base: `local reset` se denegó y no se buscó otra forma. Falta, por tanto, **una corrida con
+    base vacía en Amplify local** (0 y luego 3): se anota para Marco junto con T007.
+  - Hallazgo: `crearContenedor()` exigía todas las variables (bucket, Bedrock) aunque el comando
+    solo usa identidad y datos. Ahora acepta los puertos a validar (`['datos', 'identidad']`).
+  - La contraseña temporal se genera en el comando (24 bytes) y viaja en el fragmento del
+    enlace; `invitar` ganó `contrasenaTemporal` (opcional) en los tres adaptadores.
 - **(Marco) pendiente — T007**: correr `pnpm obravecina:instalar` contra el preview con una
   identidad del proyecto que tenga `amplifygen3:Connect`, comprobar la idempotencia (código 3 en
   la segunda corrida) y anotar aquí los permisos que necesitó (quickstart 0.5).

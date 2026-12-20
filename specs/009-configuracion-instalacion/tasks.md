@@ -292,21 +292,21 @@ segundo operador invitado genera un aviso, y la baja del último da 409.
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T054 [P] [US1] Escribir `tools/instalacion/instalar.test.ts` (FR-002; US1-1, US1-4; Edge Case 1; `contracts/comando-instalacion.md`), con identidad y repositorio en memoria. Comprueba:
+- [x] T054 [P] [US1] Escribir `tools/instalacion/instalar.test.ts` (FR-002; US1-1, US1-4; Edge Case 1; `contracts/comando-instalacion.md`), con identidad y repositorio en memoria. Comprueba:
   - código 0 con el enlace mostrado una sola vez y nunca escrito en registros;
   - código 3 si ya hay un operador activo;
   - código 4 si el correo es de una funcionaria;
   - `--reiniciar-factor`: código 0 con un solo operador activo y 5 con otro activo;
   - deshacer: si falla la fila, la cuenta recién creada se da de baja;
   - mensajes en es y en.
-- [ ] T055 [P] [US1] Escribir `server/src/rutas/v1/operacion.operadores.test.ts` (FR-023, FR-024, SC-008):
+- [x] T055 [P] [US1] Escribir `server/src/rutas/v1/operacion.operadores.test.ts` (FR-023, FR-024, SC-008):
   - `GET /v1/operacion/sesion` devuelve los avisos pendientes;
   - `POST /v1/operacion/avisos/{id}/visto` → 204;
   - `GET /v1/operacion/operadores` → 200;
   - `POST /v1/operacion/operadores` → 201, con un aviso por cada otro operador activo y `operador.invitado` en la auditoría; 409 si el correo es de una funcionaria; 422 con un cuerpo inválido;
   - `DELETE /v1/operacion/operadores/{id}` → 204; con el último activo → 409 `ultimo_operador` y `operador.baja_rechazada` en la auditoría.
-- [ ] T056 [P] [US1] Escribir `server/src/rutas/v1/operacion.primer-ingreso.test.ts` (FR-001; US1-2): un operador `invitado` que completa `configurarFactor` (contraseña, TOTP y códigos de recuperación) pasa a `activo` con `factor_confirmado_en` y `operador.activado`; antes de eso, toda ruta de `/v1/operacion` responde 403.
-- [ ] T057 [P] [US1] Escribir `apps/web/src/operacion/Entrar.test.tsx` y `apps/web/src/operacion/Operadores.test.tsx` con Testing Library (FR-021, FR-023, FR-024):
+- [x] T056 [P] [US1] Escribir `server/src/rutas/v1/operacion.primer-ingreso.test.ts` (FR-001; US1-2): un operador `invitado` que completa `configurarFactor` (contraseña, TOTP y códigos de recuperación) pasa a `activo` con `factor_confirmado_en` y `operador.activado`; antes de eso, toda ruta de `/v1/operacion` responde 403.
+- [x] T057 [P] [US1] Escribir `apps/web/src/operacion/Entrar.test.tsx` y `apps/web/src/operacion/Operadores.test.tsx` con Testing Library (FR-021, FR-023, FR-024):
   - el primer ingreso pide contraseña, TOTP y que se guarden los códigos antes de mostrar el inicio;
   - el banner de avisos se puede marcar como visto;
   - "Dar de baja" está desactivado, con su explicación, para el último activo;
@@ -314,11 +314,11 @@ segundo operador invitado genera un aviso, y la baja del último da 409.
 
 ### Implementación
 
-- [ ] T058 [US1] Crear `tools/instalacion/instalar.ts` (D-134, `contracts/comando-instalacion.md`), con los adaptadores elegidos por el mismo `contenedor` que el servidor (sin SDK de nube fuera de `packages/adapters-*`), y el script `obravecina:instalar` en `package.json`. Hace pasar T054.
-- [ ] T059 [US1] Verificación **V-4 en local** (quickstart 0.5): correr `pnpm obravecina:instalar --correo operador@demo.example --nombre "Operación demo"` contra el stack local de Amplify y contra Docker, dos veces cada uno (códigos 0 y 3). Anotarlo en `checklists/verificaciones.md`. Nunca contra un preview ni contra producción (T007 es de Marco).
-- [ ] T060 [US1] Actualizar `docs/adr/0006-agentes-y-sus-limites.md` (tabla «Scripts que solo corre Marco») y `CLAUDE.md` (lista de scripts de las reglas del proyecto) con `pnpm obravecina:instalar` (`tools/instalacion/instalar.ts`): «crea el primer operador o reinicia su doble factor; los agentes pueden editarlo y probarlo, nunca ejecutarlo contra un backend desplegado».
-- [ ] T061 [US1] Implementar en `server/src/rutas/v1/operacion.ts` las rutas de sesión, avisos y operadores, y el paso a `activo` con `factor_confirmado_en` tras `configurarFactor` (reutilizando la ruta de factor de 004 si el actor es operador), con auditoría en `auditoria_instalacion`. Hace pasar T055 y T056.
-- [ ] T062 [US1] Crear `apps/web/src/operacion/Entrar.tsx`, `Inicio.tsx` (banner de avisos), `Operadores.tsx` y la entrada `apps/web/src/operacion/main.tsx` o la ruta `/operacion` de la SPA, según `contracts/pantallas.md`. Agregar las claves `operacion.*` a `apps/web/src/i18n/es.ts` y `en.ts`. Hace pasar T057.
+- [x] T058 [US1] Crear `tools/instalacion/instalar.ts` (D-134, `contracts/comando-instalacion.md`), con los adaptadores elegidos por el mismo `contenedor` que el servidor (sin SDK de nube fuera de `packages/adapters-*`), y el script `obravecina:instalar` en `package.json`. Hace pasar T054.
+- [x] T059 [US1] Verificación **V-4 en local** (quickstart 0.5): correr `pnpm obravecina:instalar --correo operador@demo.example --nombre "Operación demo"` contra el stack local de Amplify y contra Docker, dos veces cada uno (códigos 0 y 3). Anotarlo en `checklists/verificaciones.md`. Nunca contra un preview ni contra producción (T007 es de Marco).
+- [x] T060 [US1] Actualizar `docs/adr/0006-agentes-y-sus-limites.md` (tabla «Scripts que solo corre Marco») y `CLAUDE.md` (lista de scripts de las reglas del proyecto) con `pnpm obravecina:instalar` (`tools/instalacion/instalar.ts`): «crea el primer operador o reinicia su doble factor; los agentes pueden editarlo y probarlo, nunca ejecutarlo contra un backend desplegado».
+- [x] T061 [US1] Implementar en `server/src/rutas/v1/operacion.ts` las rutas de sesión, avisos y operadores, y el paso a `activo` con `factor_confirmado_en` tras `configurarFactor` (reutilizando la ruta de factor de 004 si el actor es operador), con auditoría en `auditoria_instalacion`. Hace pasar T055 y T056.
+- [x] T062 [US1] Crear `apps/web/src/operacion/Entrar.tsx`, `Inicio.tsx` (banner de avisos), `Operadores.tsx` y la entrada `apps/web/src/operacion/main.tsx` o la ruta `/operacion` de la SPA, según `contracts/pantallas.md`. Agregar las claves `operacion.*` a `apps/web/src/i18n/es.ts` y `en.ts`. Hace pasar T057.
 
 **Checkpoint**: US1 funciona sola (quickstart 2.1–2.6). Marco hace T006 y T007 antes de unir.
 

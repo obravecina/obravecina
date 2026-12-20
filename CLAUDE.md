@@ -11,6 +11,9 @@ Plug-in abierto (Apache-2.0) de participación ciudadana para obras públicas en
 - Hay scripts que solo corre Marco (lista en el [ADR 0006](docs/adr/0006-agentes-y-sus-limites.md)):
   `scripts/limpiar-ramas.sh`, `scripts/desplegar-preview.sh`, `platform/aws/crear-bucket.sh` y
   `platform/aws/conectar-integraciones.sh`. Puedes editarlos y probarlos, nunca ejecutarlos.
+- `pnpm obravecina:instalar` (`tools/instalacion/instalar.ts`) crea el primer operador o reinicia
+  su doble factor: puedes editarlo y probarlo (con adaptadores en memoria o con el stack local),
+  nunca ejecutarlo contra un backend desplegado.
 - Pruebas primero en lo crítico: difuminado, permisos, límites de envío y webhooks (principio
   VIII). Cada FR-### tiene al menos una prueba con su ID.
 - Solo datos de demostración. No menciones municipalidades reales ni postulaciones a fondos

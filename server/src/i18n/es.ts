@@ -76,6 +76,14 @@ export const es: CatalogoProblemas = {
       title: 'No eres operador de la instalación',
       detalle: 'Esta operación es solo para operadores activos con segundo factor.',
     },
+    es_funcionaria: {
+      title: 'Ese correo es de una funcionaria',
+      detalle: 'Un correo de funcionaria no puede ser de un operador.',
+    },
+    correo_en_uso: {
+      title: 'Ese correo ya está en uso',
+      detalle: 'Ya existe una cuenta o un operador con ese correo.',
+    },
     ultimo_operador: {
       title: 'Es el último operador activo',
       detalle: 'La instalación no puede quedarse sin operadores activos.',

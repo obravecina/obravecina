@@ -49,6 +49,11 @@ const TITULOS: Readonly<Record<string, { readonly es: string; readonly en: strin
     en: 'You are not an installation operator',
   },
   ultimo_operador: { es: 'Es el último operador activo', en: 'This is the last active operator' },
+  es_funcionaria: {
+    es: 'Ese correo es de una funcionaria',
+    en: 'That email belongs to a municipal staff member',
+  },
+  correo_en_uso: { es: 'Ese correo ya está en uso', en: 'That email is already in use' },
   demostracion_existente: {
     es: 'Ya hay una municipalidad de demostración',
     en: 'A demonstration municipality already exists',
