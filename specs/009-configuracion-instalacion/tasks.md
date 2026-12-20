@@ -109,8 +109,8 @@ diseño, antes de escribir migraciones.
   - El `upsert` con `onConflict: 'nivel,obra_id,clave'` de 005 sigue funcionando.
   - Reiniciar el stack local a las migraciones del repositorio y anotar todo en `checklists/verificaciones.md`. Si el lint solo lee `migrations/`, se anota y se repite en T034.
 - [x] T005 [AWS] 🛑 **PUNTO DE DECISIÓN V-3**: si el lint o la Data API rechazan los permisos por columna, aplicar el plan B de research.md V-3 antes de T031: la vista `v_valores_parametro_publicos` (`security_invoker`, sin `cambiado_por` ni `cambiado_en`) y `revoke select` de la tabla a `anon`. Actualizar `data-model.md` «Valor configurado» y research.md D-138 con una nota «revisada tras V-3». Si pasa, anotarlo y seguir.
-- [ ] T006 (Marco) **V-2 en preview**, antes de unir el PR de US1: correr T002 contra un preview desplegado por Marco y anotar el resultado en `checklists/verificaciones.md` (quickstart 0.2).
-- [ ] T007 (Marco) **V-4 en preview**, antes de unir el PR de US1: correr `pnpm obravecina:instalar` contra el preview con una identidad del proyecto que tenga `amplifygen3:Connect`, comprobar la idempotencia (código 3 en la segunda corrida) y anotar en `checklists/verificaciones.md` los permisos que necesitó (quickstart 0.5).
+- [x] T006 (Marco) **V-2 en preview**, antes de unir el PR de US1: correr T002 contra un preview desplegado por Marco y anotar el resultado en `checklists/verificaciones.md` (quickstart 0.2).
+- [x] T007 (Marco) **V-4 en preview**, antes de unir el PR de US1: correr `pnpm obravecina:instalar` contra el preview con una identidad del proyecto que tenga `amplifygen3:Connect`, comprobar la idempotencia (código 3 en la segunda corrida) y anotar en `checklists/verificaciones.md` los permisos que necesitó (quickstart 0.5).
 
 **Checkpoint**: V-2 y V-3 resueltas en local (o escaladas); el diseño de `valores_parametro` confirmado o revisado.
 

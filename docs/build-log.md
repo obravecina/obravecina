@@ -1779,3 +1779,13 @@ db lint` no corrió en esta pasada (stack local apagado; la última medición es
 - **Pendiente de Marco:** T006 y T007 en `preview` antes de unir; SC-005; confirmación legal de
   los plazos `fotos.*` en el piloto; la lista de scripts que solo él corre ya incluye
   `obravecina:instalar` en el ADR 0006 y en `CLAUDE.md`.
+
+- **Cierre en `preview` (T006 y T007, Marco, 2026-12-20):** deployment `9ajmdtjm16`, 8 migraciones
+  hasta `…7700`, `/health` 200. V-2: primer ingreso, alta manual de TOTP y acceso confirmados. V-4:
+  código 0 y luego 3. Requisito operativo descubierto: Amplify Gen 3 no expone `SecretKey` en
+  `backend info`, así que `pnpm obravecina:instalar` contra un backend desplegado necesita
+  `OBRAVECINA_NUBE=aws`, `OBRAVECINA_URL_PUBLICA` y firma SigV4.
+- **Diferido fuera de la 009:** alineación de estilos con el prototipo
+  (`https://claude.ai/artifact/UH3FZk5qkNupQy9rY5iLCB#citizen`); código QR en el cliente y botón
+  Copiar, y espaciado, en el alta de TOTP de `/operacion/entrar`; cambio de contraseña propia en el
+  primer ingreso; además de SC-005 y la confirmación legal de `fotos.*`.

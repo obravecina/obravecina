@@ -4,9 +4,9 @@
 
 | Verificación | Local | Preview |
 |---|---|---|
-| V-2 · `segundoFactor` tras TOTP | PASA con el fix de `IdentidadAmplify` (T041) | (Marco) pendiente, T006 |
+| V-2 · `segundoFactor` tras TOTP | PASA con el fix de `IdentidadAmplify` (T041) | PASA en `preview` (Marco, T006) |
 | V-3 · permisos por columna de `valores_parametro` | PASA, sin plan B; `local db lint` sin avisos nuevos | No aplica: lo prueban las migraciones |
-| V-4 · `pnpm obravecina:instalar` | PASA en Docker (0, 3 y 5); en Amplify local el alta se probó con la lectura simulada | (Marco) pendiente, T007 |
+| V-4 · `pnpm obravecina:instalar` | PASA en Docker (0, 3 y 5); en Amplify local el alta se probó con la lectura simulada | PASA en `preview` (Marco, T007) |
 
 Falta, además, una corrida con base vacía en Amplify local (0 y luego 3), junto con T007.
 
@@ -60,8 +60,9 @@ factor con el propio adaptador y pasa contra el stack local. Lo que sigue es el 
     da de alta el factor con HTTP directo (solo cookie).
   - El stack local exige `Origin` en los POST con cookie (403 `MISSING_OR_NULL_ORIGIN`); la
     prueba inyecta el origen del propio backend con un `fetch` propio.
-- **(Marco) pendiente — T006**: correr la misma prueba contra un preview desplegado por Marco y
-  anotar aquí el resultado (quickstart 0.2).
+- **Preview (T006, Marco, 2026-12-20): PASA.** En el deployment `9ajmdtjm16` (8 migraciones
+  aplicadas hasta `20261219007700_conservacion_borrado_captura`, `/health` 200) se confirmaron el
+  primer ingreso en `/operacion/entrar`, el alta manual de TOTP y el acceso funcional.
 
 ## V-3 — permisos por columna y cambios de D-138 en `valores_parametro`
 
@@ -141,6 +142,9 @@ la migración real (abajo, «Decisión para T027»).
     solo usa identidad y datos. Ahora acepta los puertos a validar (`['datos', 'identidad']`).
   - La contraseña temporal se genera en el comando (24 bytes) y viaja en el fragmento del
     enlace; `invitar` ganó `contrasenaTemporal` (opcional) en los tres adaptadores.
-- **(Marco) pendiente — T007**: correr `pnpm obravecina:instalar` contra el preview con una
-  identidad del proyecto que tenga `amplifygen3:Connect`, comprobar la idempotencia (código 3 en
-  la segunda corrida) y anotar aquí los permisos que necesitó (quickstart 0.5).
+- **Preview (T007, Marco, 2026-12-20): PASA.** `pnpm obravecina:instalar` contra el deployment
+  `9ajmdtjm16` con `OBRAVECINA_NUBE=aws`, `OBRAVECINA_URL_PUBLICA`, `AWS_REGION` y firma SigV4
+  (`backend info` no expone `SecretKey`): código **0** en la primera corrida (operador inicial
+  creado y enlace único) y código **3** en la segunda (idempotencia). El enlace no se registra aquí.
+  - Requisito operativo: sin `SecretKey` en `backend info` (Amplify Gen 3), el comando necesita
+    `OBRAVECINA_NUBE=aws`, `OBRAVECINA_URL_PUBLICA` y firma SigV4.
