@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
 import { navegar } from '../componentes/Enlace.js';
+import { Auditoria } from './Auditoria.js';
 import { Entrar } from './Entrar.js';
+import { Ficha } from './Ficha.js';
 import { Inicio } from './Inicio.js';
+import { Municipalidades } from './Municipalidades.js';
 import { Operadores } from './Operadores.js';
 import type { ErrorOperacion, SesionOperadorWeb } from './tipos.js';
 import '../panel/entrar.css';
@@ -63,6 +66,7 @@ export function Operacion({ ruta }: { readonly ruta: string }) {
   }
 
   const normal = ruta.replace(/\/+$/, '');
+  const idFicha = /^\/operacion\/municipalidades\/([^/]+)$/.exec(normal)?.[1];
   return (
     <main>
       <header>
@@ -82,6 +86,12 @@ export function Operacion({ ruta }: { readonly ruta: string }) {
         </>
       ) : normal === '/operacion/operadores' ? (
         <Operadores />
+      ) : normal === '/operacion/municipalidades' ? (
+        <Municipalidades />
+      ) : idFicha ? (
+        <Ficha id={decodeURIComponent(idFicha)} />
+      ) : normal === '/operacion/auditoria' ? (
+        <Auditoria />
       ) : (
         <Inicio sesion={sesion} />
       )}

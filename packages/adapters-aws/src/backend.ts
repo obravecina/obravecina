@@ -160,6 +160,18 @@ export function opcionesBackendDesdeEntorno(
 
 type ClienteServicio = ReturnType<typeof crearClienteServicio>;
 
+/**
+ * Cliente de la Data API con la credencial de una persona (la RLS ve su `auth.uid()`), no la del
+ * servicio. Lo usan las pruebas de aislamiento de 009 (T067).
+ */
+export function crearClienteConCredencial(opciones: OpcionesBackendAmplify, credencial: string) {
+  if (!opciones.clavePublicable) throw new ErrorDatos('clave publicable', '401');
+  return createClient(opciones.urlBackend, opciones.clavePublicable, {
+    webTokenProvider: () => credencial,
+    ...(opciones.fetch && { global: { fetch: opciones.fetch } }),
+  });
+}
+
 export function crearClienteServicio(opciones: OpcionesBackendAmplify) {
   return createClient(opciones.urlBackend, {
     awsCredentialsProvider: opciones.credenciales ?? fromNodeProviderChain(),

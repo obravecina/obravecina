@@ -1,14 +1,26 @@
 import { Hono } from 'hono';
 import type {
+  AccionAuditoriaInstalacion,
   ActorOperacion,
+  AdministradoraOperacion,
+  EntradaAuditoria,
+  EntradaAuditoriaInstalacion,
   IdentidadFuncionarios,
+  MunicipalidadOperacion,
   OperadorPanel,
   OrigenPedido,
   Reloj,
   RepositorioOperacion,
   SesionFuncionario,
 } from '@obravecina/ports';
-import type { ErrorCampo } from '@obravecina/domain';
+import {
+  puedeReiniciarFactor,
+  validarInvitacion,
+  validarNuevaMunicipalidad,
+  validarReinicio,
+  type ErrorCampo,
+  type ErrorCampoOperacion,
+} from '@obravecina/domain';
 import {
   anonimizarEn,
   cabecerasOperacion,
@@ -35,6 +47,26 @@ export interface OpcionesOperacion {
 }
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const POR_PAGINA = 50;
+const ACCIONES: ReadonlySet<string> = new Set<AccionAuditoriaInstalacion>([
+  'operador.instalado',
+  'operador.invitado',
+  'operador.activado',
+  'operador.baja',
+  'operador.baja_rechazada',
+  'operador.factor_reiniciado',
+  'municipalidad.creada',
+  'municipalidad.marca_rechazada',
+  'administradora.invitada',
+  'administradora.factor_reiniciado',
+  'configuracion.cambiada',
+  'configuracion.restablecida',
+  'configuracion.ajustada',
+  'acceso.rechazado',
+]);
+/** La auditoría municipal no tiene columna de canal: va en la nota interna con esta forma. */
+const PREFIJO_CANAL = 'canal_verificacion=';
 
 function vistaOperador(o: OperadorPanel) {
   return {
@@ -44,6 +76,62 @@ function vistaOperador(o: OperadorPanel) {
     estado: o.estado,
     factorConfigurado: o.factorConfirmadoEn !== null,
   };
+}
+
+function vistaMunicipalidad(m: MunicipalidadOperacion) {
+  return { id: m.id, nombre: m.nombre, pais: m.pais, demostracion: m.esDemostracion };
+}
+
+/** Solo lo que declara `Administradora`: nunca otras columnas de la funcionaria (US3-2). */
+function vistaAdministradora(a: AdministradoraOperacion) {
+  return { id: a.id, nombre: a.nombre, correo: a.correo, estado: a.estado };
+}
+
+function vistaEntradaInstalacion(e: EntradaAuditoriaInstalacion) {
+  return {
+    id: e.id,
+    accion: e.accion,
+    personaNombre: e.operadorNombre,
+    objetivoTipo: e.objetivoTipo,
+    objetivoId: e.objetivoId,
+    motivo: e.motivo ?? null,
+    canalVerificacion: e.canalVerificacion ?? null,
+    detalle: e.detalle,
+    creadaEn: e.creadaEn.toISOString(),
+  };
+}
+
+function vistaEntradaMunicipal(e: EntradaAuditoria) {
+  const canal = e.notaInterna?.startsWith(PREFIJO_CANAL)
+    ? e.notaInterna.slice(PREFIJO_CANAL.length)
+    : null;
+  return {
+    id: e.id,
+    accion: e.accion,
+    personaNombre: e.personaNombre,
+    objetivoTipo: e.elementoTipo,
+    objetivoId: e.elementoId,
+    motivo: e.motivo,
+    canalVerificacion: canal,
+    detalle: {},
+    creadaEn: e.creadaEn.toISOString(),
+  };
+}
+
+/** Errores del dominio (`campo` + `motivo`) como errores de campo de la API (RFC 9457). */
+function erroresDeDominio(
+  errores: readonly ErrorCampoOperacion[],
+  cuerpo: Record<string, unknown>,
+): ErrorCampo[] {
+  return errores.map((e) => ({
+    puntero: `/${e.campo}`,
+    codigo: !(e.campo in cuerpo)
+      ? 'requerido'
+      : e.motivo === 'longitud'
+        ? 'fuera_de_rango'
+        : 'formato',
+    detalle: '',
+  }));
 }
 
 function actorDe(operador: OperadorPanel, sesion: SesionFuncionario): ActorOperacion {
@@ -299,6 +387,286 @@ export function crearRutasOperacion({
     await identidad.darDeBaja(id);
     await auditar('operador.baja');
     return c.body(null, 204);
+  });
+
+  // --- Municipalidades (FR-003, FR-006) ---
+  /** Cuerpo JSON de un objeto sin propiedades de más, o los errores para un 422. */
+  async function leerCuerpo(
+    c: { req: { header(nombre: string): string | undefined; json(): Promise<unknown> } },
+    permitidas: readonly string[],
+  ): Promise<{ cuerpo: Record<string, unknown>; errores: ErrorCampo[] } | 'tipo'> {
+    if (c.req.header('content-type')?.split(';')[0] !== 'application/json') return 'tipo';
+    const crudo: unknown = await c.req.json().catch(() => null);
+    if (!crudo || typeof crudo !== 'object' || Array.isArray(crudo))
+      return { cuerpo: {}, errores: [{ puntero: '', codigo: 'formato', detalle: '' }] };
+    const cuerpo = crudo as Record<string, unknown>;
+    const errores = Object.keys(cuerpo)
+      .filter((k) => !permitidas.includes(k))
+      .map((k): ErrorCampo => ({ puntero: `/${k}`, codigo: 'formato', detalle: '' }));
+    return { cuerpo, errores };
+  }
+
+  app.get('/municipalidades', async (c) =>
+    c.json((await operacion.listarMunicipalidades()).map(vistaMunicipalidad)),
+  );
+
+  app.post('/municipalidades', async (c) => {
+    const actor = c.get('operador');
+    const leido = await leerCuerpo(c, ['nombre', 'pais', 'demostracion']);
+    if (leido === 'tipo') return problema(c, 422, 'tipo_no_admitido', 'Unprocessable Entity');
+    const { cuerpo, errores } = leido;
+    const valido = validarNuevaMunicipalidad({
+      nombre: cuerpo.nombre,
+      pais: cuerpo.pais,
+      demostracion: cuerpo.demostracion,
+    });
+    if (!valido.ok) errores.push(...erroresDeDominio(valido.errores, cuerpo));
+    if (errores.length > 0 || !valido.ok) return problemaValidacionApi(c, errores);
+    const resultado = await operacion.crearMunicipalidad(
+      valido.valor,
+      { id: actor.id, nombre: actor.nombre },
+      reloj.ahora(),
+    );
+    if (resultado.tipo === 'demostracion_existente')
+      return problema(c, 409, 'demostracion_existente', 'Conflict');
+    if (resultado.tipo === 'pais_desconocido')
+      return problemaValidacionApi(c, [{ puntero: '/pais', codigo: 'formato', detalle: '' }]);
+    return c.json(vistaMunicipalidad(resultado.municipalidad), 201);
+  });
+
+  app.get('/municipalidades/:municipalidadId', async (c) => {
+    const id = c.req.param('municipalidadId');
+    const ficha = UUID.test(id)
+      ? await operacion.fichaMunicipalidad(id, actorDe(c.get('operador'), c.get('sesion')))
+      : undefined;
+    if (!ficha) return problema(c, 404, 'no_encontrado', 'Not Found');
+    return c.json({
+      ...vistaMunicipalidad(ficha),
+      administradoras: ficha.administradoras.map(vistaAdministradora),
+    });
+  });
+
+  // La marca de demostración no cambia nunca: se rechaza siempre y el rechazo se audita en un
+  // pedido aparte, porque la excepción de la base deshace la transacción (US2-5, D-136).
+  app.patch('/municipalidades/:municipalidadId', async (c) => {
+    const actor = c.get('operador');
+    const id = c.req.param('municipalidadId');
+    const existe = UUID.test(id) && (await operacion.fichaMunicipalidad(id)) !== undefined;
+    if (!existe) return problema(c, 404, 'no_encontrado', 'Not Found');
+    const cuerpo: unknown = await c.req.json().catch(() => null);
+    const pedida =
+      cuerpo && typeof cuerpo === 'object' && 'demostracion' in cuerpo
+        ? (cuerpo as { demostracion: unknown }).demostracion
+        : undefined;
+    if (typeof pedida === 'boolean') await operacion.cambiarMarcaDemostracion(id, pedida);
+    const ahora = reloj.ahora();
+    await operacion.agregarAuditoriaInstalacion({
+      operadorId: actor.id,
+      operadorNombre: actor.nombre,
+      accion: 'municipalidad.marca_rechazada',
+      municipalidadId: id,
+      objetivoTipo: 'municipalidad',
+      objetivoId: id,
+      creadaEn: ahora,
+      anonimizarEn: anonimizarEn(ahora),
+    });
+    await operacion.auditarMunicipal({
+      municipalidad_id: id,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: 'municipalidad.marca_rechazada',
+      elemento_tipo: 'municipalidad',
+      elemento_id: id,
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora).toISOString(),
+    });
+    return problema(c, 409, 'marca_demostracion_fija', 'Conflict');
+  });
+
+  app.post('/municipalidades/:municipalidadId/administradoras', async (c) => {
+    const actor = c.get('operador');
+    const municipalidadId = c.req.param('municipalidadId');
+    if (!UUID.test(municipalidadId) || !(await operacion.fichaMunicipalidad(municipalidadId)))
+      return problema(c, 404, 'no_encontrado', 'Not Found');
+    const leido = await leerCuerpo(c, ['correo', 'nombre']);
+    if (leido === 'tipo') return problema(c, 422, 'tipo_no_admitido', 'Unprocessable Entity');
+    const { cuerpo, errores } = leido;
+    const valido = validarInvitacion({ correo: cuerpo.correo, nombre: cuerpo.nombre });
+    if (!valido.ok) errores.push(...erroresDeDominio(valido.errores, cuerpo));
+    if (errores.length > 0 || !valido.ok) return problemaValidacionApi(c, errores);
+    const { correo, nombre } = valido.valor;
+
+    // Se comprueba antes de crear la cuenta, para no dejar cuentas sin fila.
+    if ((await operacion.listarOperadores()).some((o) => o.correo.toLowerCase() === correo))
+      return problema(c, 409, 'correo_de_operador', 'Conflict');
+    if ((await operacion.contarAdministradorasActivas(municipalidadId)) > 0)
+      return problema(c, 409, 'ya_tiene_administradora', 'Conflict');
+
+    let invitada: { readonly id: string };
+    try {
+      invitada = await identidad.invitar({ correo, nombre });
+    } catch {
+      return problema(c, 409, 'correo_en_uso', 'Conflict');
+    }
+    const ahora = reloj.ahora();
+    const alta = await operacion.crearPrimeraAdministradora(
+      municipalidadId,
+      { id: invitada.id, correo, nombre },
+      actor.id,
+      ahora,
+    );
+    if (alta !== 'ok') {
+      await identidad.darDeBaja(invitada.id).catch(() => undefined);
+      if (alta === 'municipalidad_no_encontrada')
+        return problema(c, 404, 'no_encontrado', 'Not Found');
+      return problema(
+        c,
+        409,
+        alta === 'correo_de_operador' ? 'correo_de_operador' : 'ya_tiene_administradora',
+        'Conflict',
+      );
+    }
+    await operacion.agregarAuditoriaInstalacion({
+      operadorId: actor.id,
+      operadorNombre: actor.nombre,
+      accion: 'administradora.invitada',
+      municipalidadId,
+      objetivoTipo: 'funcionario',
+      objetivoId: invitada.id,
+      creadaEn: ahora,
+      anonimizarEn: anonimizarEn(ahora),
+    });
+    await operacion.auditarMunicipal({
+      municipalidad_id: municipalidadId,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion: 'administradora.invitada',
+      elemento_tipo: 'funcionario',
+      elemento_id: invitada.id,
+      creada_en: ahora.toISOString(),
+      anonimizar_en: anonimizarEn(ahora).toISOString(),
+    });
+    return c.json(
+      vistaAdministradora({
+        id: invitada.id,
+        municipalidadId,
+        nombre,
+        correo,
+        estado: 'invitado',
+      }),
+      201,
+    );
+  });
+
+  // Reinicio del doble factor de la única administradora activa (FR-004, D-137). Nunca envía un
+  // enlace: la persona se verifica por un canal fuera del sistema y configura el factor al entrar.
+  app.post(
+    '/municipalidades/:municipalidadId/administradoras/:funcionarioId/reinicio-factor',
+    async (c) => {
+      const actor = c.get('operador');
+      const municipalidadId = c.req.param('municipalidadId');
+      const funcionarioId = c.req.param('funcionarioId');
+      const leido = await leerCuerpo(c, ['motivo', 'canal']);
+      if (leido === 'tipo') return problema(c, 422, 'tipo_no_admitido', 'Unprocessable Entity');
+      const { cuerpo, errores } = leido;
+      const valido = validarReinicio({ motivo: cuerpo.motivo, canal: cuerpo.canal });
+      if (!valido.ok) errores.push(...erroresDeDominio(valido.errores, cuerpo));
+      if (errores.length > 0 || !valido.ok) return problemaValidacionApi(c, errores);
+
+      const ficha = UUID.test(municipalidadId)
+        ? await operacion.fichaMunicipalidad(municipalidadId)
+        : undefined;
+      const objetivo = ficha?.administradoras.find((a) => a.id === funcionarioId);
+      if (!ficha || objetivo?.estado !== 'activo')
+        return problema(c, 404, 'no_encontrado', 'Not Found');
+      const regla = puedeReiniciarFactor(await operacion.contarAdministradorasActivas(ficha.id));
+      if (!regla.ok)
+        return regla.motivo === 'otra_administradora'
+          ? problema(c, 409, 'otra_administradora', 'Conflict')
+          : problema(c, 404, 'no_encontrado', 'Not Found');
+
+      const { motivo, canal } = valido.valor;
+      await identidad.reiniciarSegundoFactor(objetivo.id);
+      const ahora = reloj.ahora();
+      await operacion.agregarAuditoriaInstalacion({
+        operadorId: actor.id,
+        operadorNombre: actor.nombre,
+        accion: 'administradora.factor_reiniciado',
+        municipalidadId: ficha.id,
+        objetivoTipo: 'funcionario',
+        objetivoId: objetivo.id,
+        motivo,
+        canalVerificacion: canal,
+        creadaEn: ahora,
+        anonimizarEn: anonimizarEn(ahora),
+      });
+      await operacion.auditarMunicipal({
+        municipalidad_id: ficha.id,
+        persona_id: actor.id,
+        persona_nombre: actor.nombre,
+        accion: 'administradora.factor_reiniciado',
+        elemento_tipo: 'funcionario',
+        elemento_id: objetivo.id,
+        motivo,
+        nota_interna: `${PREFIJO_CANAL}${canal}`,
+        creada_en: ahora.toISOString(),
+        anonimizar_en: anonimizarEn(ahora).toISOString(),
+      });
+      return c.body(null, 204);
+    },
+  );
+
+  // --- Auditoría (FR-006): del propio operador en una municipalidad, y la de la instalación ---
+  const cursorNumerico = (valor: string | undefined): number | null | undefined => {
+    if (valor === undefined || valor === '') return null;
+    return /^\d{1,9}$/.test(valor) ? Number(valor) : undefined;
+  };
+
+  app.get('/municipalidades/:municipalidadId/auditoria', async (c) => {
+    const operador = c.get('operador');
+    const id = c.req.param('municipalidadId');
+    const desde = cursorNumerico(c.req.query('cursor'));
+    if (desde === undefined)
+      return problemaValidacionApi(c, [{ puntero: '/cursor', codigo: 'formato', detalle: '' }]);
+    if (!UUID.test(id) || !(await operacion.fichaMunicipalidad(id)))
+      return problema(c, 404, 'no_encontrado', 'Not Found');
+    const propias = await operacion.auditoriaMunicipalPropia(
+      operador.id,
+      id,
+      actorDe(operador, c.get('sesion')),
+    );
+    // Filtro explícito además del de la base: aquí solo salen las acciones del propio operador.
+    const orden = propias
+      .filter((e) => e.personaId === operador.id)
+      .sort((a, b) => b.creadaEn.getTime() - a.creadaEn.getTime());
+    const inicio = desde ?? 0;
+    const pagina = orden.slice(inicio, inicio + POR_PAGINA);
+    return c.json({
+      entradas: pagina.map(vistaEntradaMunicipal),
+      siguiente: inicio + POR_PAGINA < orden.length ? String(inicio + POR_PAGINA) : null,
+    });
+  });
+
+  app.get('/auditoria', async (c) => {
+    const operador = c.get('operador');
+    const accion = c.req.query('accion');
+    const cursor = c.req.query('cursor');
+    const errores: ErrorCampo[] = [];
+    if (accion !== undefined && (accion.length > 80 || !ACCIONES.has(accion)))
+      errores.push({ puntero: '/accion', codigo: 'formato', detalle: '' });
+    if (cursorNumerico(cursor) === undefined)
+      errores.push({ puntero: '/cursor', codigo: 'formato', detalle: '' });
+    if (errores.length > 0) return problemaValidacionApi(c, errores);
+    const pagina = await operacion.paginaAuditoriaInstalacion(
+      accion ? { accion: accion as AccionAuditoriaInstalacion } : {},
+      cursor ? cursor : null,
+      POR_PAGINA,
+      actorDe(operador, c.get('sesion')),
+    );
+    return c.json({
+      entradas: pagina.entradas.map(vistaEntradaInstalacion),
+      siguiente: pagina.siguiente,
+    });
   });
 
   return app;

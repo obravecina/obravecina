@@ -47,6 +47,14 @@ export function Inicio({ sesion }: { readonly sesion: SesionOperadorWeb }) {
           <li>
             <Enlace href="/operacion/operadores">{t('operacion.inicio.operadores')}</Enlace>
           </li>
+          <li>
+            <Enlace href="/operacion/municipalidades">
+              {t('operacion.inicio.municipalidades')}
+            </Enlace>
+          </li>
+          <li>
+            <Enlace href="/operacion/auditoria">{t('operacion.inicio.auditoria')}</Enlace>
+          </li>
         </ul>
       </nav>
     </section>

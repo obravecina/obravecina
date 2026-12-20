@@ -30,7 +30,12 @@ export type ErrorOperacion =
   | 'es_funcionaria'
   | 'correo_en_uso'
   | 'datos_invalidos'
-  | 'no_encontrado';
+  | 'no_encontrado'
+  | 'demostracion_existente'
+  | 'marca_demostracion_fija'
+  | 'ya_tiene_administradora'
+  | 'correo_de_operador'
+  | 'otra_administradora';
 
 const CONOCIDOS = new Set<string>([
   'ultimo_operador',
@@ -39,6 +44,11 @@ const CONOCIDOS = new Set<string>([
   'datos_invalidos',
   'no_operador',
   'no_encontrado',
+  'demostracion_existente',
+  'marca_demostracion_fija',
+  'ya_tiene_administradora',
+  'correo_de_operador',
+  'otra_administradora',
 ]);
 
 /** El código de un `application/problem+json`, o `conexion` si no hay uno conocido. */
@@ -54,3 +64,38 @@ export async function codigoDeError(r: Response): Promise<ErrorOperacion> {
   if (r.status === 422) return 'datos_invalidos';
   return 'conexion';
 }
+
+export interface MunicipalidadWeb {
+  readonly id: string;
+  readonly nombre: string;
+  readonly pais: string;
+  readonly demostracion: boolean;
+}
+
+export interface AdministradoraWeb {
+  readonly id: string;
+  readonly nombre: string;
+  readonly correo: string;
+  readonly estado: 'invitado' | 'activo' | 'de_baja';
+}
+
+export interface FichaWeb extends MunicipalidadWeb {
+  readonly administradoras: readonly AdministradoraWeb[];
+}
+
+export interface EntradaAuditoriaWeb {
+  readonly id: string;
+  readonly accion: string;
+  readonly personaNombre: string | null;
+  readonly motivo: string | null;
+  readonly canalVerificacion: string | null;
+  readonly creadaEn: string;
+}
+
+export interface PaginaAuditoriaWeb {
+  readonly entradas: readonly EntradaAuditoriaWeb[];
+  readonly siguiente: string | null;
+}
+
+/** Forma del correo que acepta el servidor (`validarInvitacion`). */
+export const FORMA_CORREO = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;

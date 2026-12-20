@@ -335,16 +335,16 @@ administradora, que entra con doble factor y ve su panel vacío. Una segunda de 
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T063 [P] [US2] Escribir `server/src/rutas/v1/operacion.municipalidades.test.ts` (FR-003, FR-006; US2-1 a US2-5):
+- [x] T063 [P] [US2] Escribir `server/src/rutas/v1/operacion.municipalidades.test.ts` (FR-003, FR-006; US2-1 a US2-5):
   - `POST /v1/operacion/municipalidades` → 201, hereda el país y queda en las dos auditorías; 409 `demostracion_existente`; 422 con un país que no existe (`data-model.md` `municipalidades.pais`);
   - `PATCH` de `demostracion` → 409 `marca_demostracion_fija`, con `municipalidad.marca_rechazada` escrita en un segundo pedido;
   - `POST .../administradoras` → 201 con `rol = 'administracion'` y doble factor exigido al entrar; 409 `ya_tiene_administradora`; 409 `correo_de_operador`.
-- [ ] T064 [P] [US2] Escribir `apps/web/src/operacion/Municipalidades.test.tsx` con Testing Library: lista con nombre, país y marca; la casilla "de demostración" solo aparece en el alta y está desactivada, con su explicación, si ya hay una; el formulario de invitación valida correo y nombre; muestra los errores 409 con su texto.
+- [x] T064 [P] [US2] Escribir `apps/web/src/operacion/Municipalidades.test.tsx` con Testing Library: lista con nombre, país y marca; la casilla "de demostración" solo aparece en el alta y está desactivada, con su explicación, si ya hay una; el formulario de invitación valida correo y nombre; muestra los errores 409 con su texto.
 
 ### Implementación
 
-- [ ] T065 [US2] Implementar en `server/src/rutas/v1/operacion.ts` las rutas `GET`/`POST /municipalidades`, el `PATCH` que siempre rechaza la marca y `POST /municipalidades/{id}/administradoras` (`IdentidadFuncionarios.invitar` + `funcionarios` + `roles_funcionario` con `service_role`, auditoría en `auditoria_instalacion` y en `auditoria`). Hace pasar T063.
-- [ ] T066 [US2] Crear `apps/web/src/operacion/Municipalidades.tsx`, con las claves i18n. Hace pasar T064.
+- [x] T065 [US2] Implementar en `server/src/rutas/v1/operacion.ts` las rutas `GET`/`POST /municipalidades`, el `PATCH` que siempre rechaza la marca y `POST /municipalidades/{id}/administradoras` (`IdentidadFuncionarios.invitar` + `funcionarios` + `roles_funcionario` con `service_role`, auditoría en `auditoria_instalacion` y en `auditoria`). Hace pasar T063.
+- [x] T066 [US2] Crear `apps/web/src/operacion/Municipalidades.tsx`, con las claves i18n. Hace pasar T064.
 
 **Checkpoint**: US2 funciona sola (quickstart 2.7–2.9).
 
@@ -362,17 +362,17 @@ operador.
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T067 [P] [US3] Escribir `tests/contrato/operador-aislamiento.contrato.test.ts` (FR-005, SC-003): con la credencial de un operador activo, contra PostgREST (`pnpm test:docker`) y, con `OBRAVECINA_CONTRATO_AWS=1`, contra la Data API del stack local, `GET` de `opiniones`, `casos`, `borradores_caso`, `respuestas_caso`, `propuestas_punto` y `capturas?estado=eq.en_cuarentena` devuelve 0 filas o 401/403. Complementa T020 por el camino HTTP.
-- [ ] T068 [P] [US3] Escribir `server/src/rutas/v1/operacion.ficha-auditoria.test.ts` (FR-006; US3-2, US3-3):
+- [x] T067 [P] [US3] Escribir `tests/contrato/operador-aislamiento.contrato.test.ts` (FR-005, SC-003): con la credencial de un operador activo, contra PostgREST (`pnpm test:docker`) y, con `OBRAVECINA_CONTRATO_AWS=1`, contra la Data API del stack local, `GET` de `opiniones`, `casos`, `borradores_caso`, `respuestas_caso`, `propuestas_punto` y `capturas?estado=eq.en_cuarentena` devuelve 0 filas o 401/403. Complementa T020 por el camino HTTP.
+- [x] T068 [P] [US3] Escribir `server/src/rutas/v1/operacion.ficha-auditoria.test.ts` (FR-006; US3-2, US3-3):
   - `GET /v1/operacion/municipalidades/{id}` devuelve solo `Municipalidad` + `administradoras` (sin otras propiedades: se comprueba contra `contracts/operacion.openapi.yaml` `FichaMunicipalidad`);
   - `GET .../auditoria` devuelve solo las entradas con `persona_id` del operador;
   - `GET /v1/operacion/auditoria` pagina y filtra por `accion`.
-- [ ] T069 [P] [US3] Escribir `apps/web/src/operacion/Ficha.test.tsx` y `Auditoria.test.tsx` con Testing Library: la ficha no tiene pestañas ni enlaces de opiniones, comentarios, preguntas, casos ni fotos; la auditoría muestra la acción, la fecha, el motivo y el canal.
+- [x] T069 [P] [US3] Escribir `apps/web/src/operacion/Ficha.test.tsx` y `Auditoria.test.tsx` con Testing Library: la ficha no tiene pestañas ni enlaces de opiniones, comentarios, preguntas, casos ni fotos; la auditoría muestra la acción, la fecha, el motivo y el canal.
 
 ### Implementación
 
-- [ ] T070 [US3] Implementar en `server/src/rutas/v1/operacion.ts` la ficha (con `v_operacion_administradoras` y la credencial del operador) y las dos rutas de auditoría. Hace pasar T068.
-- [ ] T071 [US3] Crear `apps/web/src/operacion/Ficha.tsx` y `Auditoria.tsx`, con las claves i18n. Hace pasar T069. Correr T067 (verde).
+- [x] T070 [US3] Implementar en `server/src/rutas/v1/operacion.ts` la ficha (con `v_operacion_administradoras` y la credencial del operador) y las dos rutas de auditoría. Hace pasar T068.
+- [x] T071 [US3] Crear `apps/web/src/operacion/Ficha.tsx` y `Auditoria.tsx`, con las claves i18n. Hace pasar T069. Correr T067 (verde).
 
 **Checkpoint**: US3 funciona sola (quickstart 2.10–2.12). Con esto se cumple todo P1 salvo la configuración (US5).
 
@@ -388,17 +388,17 @@ auditorías; con dos da 409 `otra_administradora`.
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T072 [P] [US4] Escribir `server/src/rutas/v1/operacion.reinicio-factor.test.ts` (FR-004; US4-1 a US4-3):
+- [x] T072 [P] [US4] Escribir `server/src/rutas/v1/operacion.reinicio-factor.test.ts` (FR-004; US4-1 a US4-3):
   - 204 con una sola administradora activa: `IdentidadFuncionarios.reiniciarSegundoFactor` llamado, sus sesiones cerradas y entradas en `auditoria_instalacion` y `auditoria` con `motivo` y `canal_verificacion` (`data-model.md` `auditoria_instalacion.motivo`, `auditoria_instalacion.canal_verificacion`);
   - 409 `otra_administradora`;
   - 422 sin motivo, con un motivo corto o con un canal desconocido;
   - no se envía ningún correo con enlace (`Notificador` falso sin llamadas).
-- [ ] T073 [P] [US4] Escribir `apps/web/src/operacion/ReinicioFactor.test.tsx` con Testing Library: el botón solo aparece con una administradora activa; el formulario exige motivo y canal y pide confirmación; muestra el 409 con su texto.
+- [x] T073 [P] [US4] Escribir `apps/web/src/operacion/ReinicioFactor.test.tsx` con Testing Library: el botón solo aparece con una administradora activa; el formulario exige motivo y canal y pide confirmación; muestra el 409 con su texto.
 
 ### Implementación
 
-- [ ] T074 [US4] Implementar la ruta `POST .../administradoras/{fid}/reinicio-factor` en `server/src/rutas/v1/operacion.ts`, con `puedeReiniciarFactor` y `validarReinicio` del dominio y `contar_administradoras_activas`. Hace pasar T072.
-- [ ] T075 [US4] Crear `apps/web/src/operacion/ReinicioFactor.tsx` y conectarlo en `Ficha.tsx`, con las claves i18n. Hace pasar T073.
+- [x] T074 [US4] Implementar la ruta `POST .../administradoras/{fid}/reinicio-factor` en `server/src/rutas/v1/operacion.ts`, con `puedeReiniciarFactor` y `validarReinicio` del dominio y `contar_administradoras_activas`. Hace pasar T072.
+- [x] T075 [US4] Crear `apps/web/src/operacion/ReinicioFactor.tsx` y conectarlo en `Ficha.tsx`, con las claves i18n. Hace pasar T073.
 
 **Checkpoint**: US4 funciona sola (quickstart 2.13).
 
