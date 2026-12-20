@@ -11,15 +11,17 @@ const OBRA = '00000000-0000-4000-8000-000000000011';
 const FOTO = '00000000-0000-4000-8000-000000000a01';
 
 let llamadas: { url: string; init?: RequestInit }[] = [];
+let cola: unknown[] = [];
 let respuestaRetiro = { status: 200, cuerpo: {} as unknown };
 
 beforeEach(() => {
   llamadas = [];
+  cola = [];
   respuestaRetiro = { status: 200, cuerpo: { estado: 'retirada' } };
   vi.stubGlobal('fetch', async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = String(entrada);
     llamadas.push({ url, ...(init && { init }) });
-    if (url.endsWith('/fotos')) return new Response('[]', { status: 200 });
+    if (url.endsWith('/fotos')) return new Response(JSON.stringify(cola), { status: 200 });
     if (url.endsWith('/respuestas/opciones'))
       return new Response(
         JSON.stringify({
@@ -105,5 +107,37 @@ describe('007 T033: botón «Retirar» en las fotos publicadas', () => {
       'El motivo supera el largo máximo permitido.',
     );
     expect(screen.getByText('Foto publicada del punto Zona de juegos')).toBeTruthy();
+  });
+});
+
+describe('009 T090: fotos por vencer en la cola', () => {
+  const foto = (id: string, punto: string, porVencer: boolean, borrarDespuesDe: string) => ({
+    id,
+    puntoId: id,
+    puntoNombre: punto,
+    capturadaEn: '2026-12-01T15:00:00.000Z',
+    capturaManual: false,
+    ubicacionImprecisa: false,
+    corregidaEnServidor: false,
+    porVencer,
+    borrarDespuesDe,
+  });
+
+  it('pone primero las por vencer, con su insignia y la fecha en que se borran', async () => {
+    cola = [
+      foto(
+        '00000000-0000-4000-8000-000000000b01',
+        'Esquina norte',
+        false,
+        '2026-12-30T15:00:00.000Z',
+      ),
+      foto('00000000-0000-4000-8000-000000000b02', 'Entrada sur', true, '2026-12-16T15:00:00.000Z'),
+    ];
+    montar('moderacion');
+    await screen.findByText('Entrada sur');
+    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(titulos.indexOf('Entrada sur')).toBeLessThan(titulos.indexOf('Esquina norte'));
+    expect(screen.getAllByText('Por vencer')).toHaveLength(1);
+    expect(screen.getByText(/Se borra automáticamente: 16 dic\. 2026/)).toBeTruthy();
   });
 });

@@ -12,6 +12,8 @@ export interface CatalogoProblemas {
   readonly problemas: Readonly<Record<string, TextoProblema>>;
   /** Detalle de cada `ErrorCampo.codigo`. */
   readonly campos: Readonly<Record<string, string>>;
+  /** Nombre de cada servicio de emergencia de los perfiles de país, por su clave `paises.<código>.emergencias.<servicio>`. */
+  readonly servicios: Readonly<Record<string, string>>;
 }
 
 export const es: CatalogoProblemas = {
@@ -132,6 +134,11 @@ export const es: CatalogoProblemas = {
       title: 'La versión cambió',
       detalle: 'El valor cambió desde que lo leíste. Vuelve a leerlo y reintenta.',
     },
+  },
+  servicios: {
+    'paises.pe.emergencias.policia': 'Policía Nacional',
+    'paises.pe.emergencias.bomberos': 'Bomberos',
+    'paises.pe.emergencias.samu': 'SAMU (emergencias médicas)',
   },
   campos: {
     requerido: 'Falta este campo.',

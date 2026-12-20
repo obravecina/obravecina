@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { problema } from '@obravecina/domain';
+import { codigosDePaises, perfilDe, problema } from '@obravecina/domain';
 import { catalogo, idiomaDeAccept } from './index.js';
 import { en } from './en.js';
 import { es } from './es.js';
@@ -15,9 +15,19 @@ const schemas = (openapi as { components: { schemas: Record<string, unknown> } }
 };
 
 describe('catálogo de errores de la API (FR-022)', () => {
+  it('cada servicio de emergencia de los perfiles de país tiene nombre en es y en (009 FR-015)', () => {
+    for (const codigo of codigosDePaises()) {
+      for (const e of perfilDe(codigo).emergencias) {
+        expect(es.servicios[e.servicio], e.servicio).toBeTruthy();
+        expect(en.servicios[e.servicio], e.servicio).toBeTruthy();
+      }
+    }
+  });
+
   it('es y en tienen las mismas claves, sin textos vacíos', () => {
     expect(Object.keys(en.problemas).sort()).toEqual(Object.keys(es.problemas).sort());
     expect(Object.keys(en.campos).sort()).toEqual(Object.keys(es.campos).sort());
+    expect(Object.keys(en.servicios).sort()).toEqual(Object.keys(es.servicios).sort());
     for (const cat of [es, en]) {
       for (const t of Object.values(cat.problemas)) {
         expect(t.title.trim()).not.toBe('');

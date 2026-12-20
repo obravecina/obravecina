@@ -88,6 +88,7 @@ import {
   indiceMasBajoPermitido,
   objetoReducido,
   objetosDeCaptura,
+  CUI_PATRON_PE,
 } from '@obravecina/domain';
 import type * as Puertos009 from '@obravecina/ports';
 import type {
@@ -127,6 +128,8 @@ import type {
   Opinion,
   Tema,
 } from '@obravecina/ports';
+/** El CUI de las obras de Perú, del perfil del país (009 FR-015). */
+const PATRON_CUI = new RegExp(CUI_PATRON_PE);
 
 /**
  * Repositorios sobre el backend de Amplify Gen 3 (001/research.md D-03 y D-04; T028). Escriben
@@ -924,7 +927,7 @@ export class RepositorioResultadosAmplify implements RepositorioResultados {
   }
 
   async obraPorCui(cui: string): Promise<string | undefined> {
-    if (!/^\d{7}$/.test(cui)) return undefined;
+    if (!PATRON_CUI.test(cui)) return undefined;
     const { data, error } = await this.#cliente
       .from('obras')
       .select('id')
@@ -1226,7 +1229,7 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
     const { data, error } = await this.#cliente
       .from('v_panel_cola_fotos')
       .select(
-        'id,punto_id,punto_nombre,capturada_en,captura_manual,ubicacion_imprecisa,corregida_en_servidor,objeto,cuarentena_max_dias,aviso_por_vencer_dias',
+        'id,punto_id,punto_nombre,capturada_en,captura_manual,ubicacion_imprecisa,corregida_en_servidor,objeto,cuarentena_max_dias,aviso_por_vencer_dias,vence_en,por_vencer',
       )
       .eq('municipalidad_id', municipalidadId)
       .eq('obra_id', obraId);
@@ -1243,6 +1246,8 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
         objeto: string;
         cuarentena_max_dias: number;
         aviso_por_vencer_dias: number;
+        vence_en?: string | null;
+        por_vencer?: boolean | null;
       }[]
     ).map((f) => ({
       id: f.id,
@@ -1255,6 +1260,8 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
       objeto: f.objeto,
       cuarentenaMaxDias: Number(f.cuarentena_max_dias),
       avisoPorVencerDias: Number(f.aviso_por_vencer_dias),
+      ...(f.vence_en && { venceEn: new Date(f.vence_en) }),
+      ...(typeof f.por_vencer === 'boolean' && { porVencer: f.por_vencer }),
     }));
   }
   async capturaParaModerar(
@@ -3595,6 +3602,11 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
       .eq('estado', 'publicada')
       .order('publicada_en', { ascending: false });
     if (frecuentes.error) throw new ErrorDatos('las preguntas frecuentes', frecuentes.error.code);
+    const borrados = await this.#cliente
+      .from('borrados_por_plazo')
+      .select('cantidad,ejecutado_en')
+      .eq('obra_id', obraId);
+    if (borrados.error) throw new ErrorDatos('los borrados por plazo', borrados.error.code);
     return {
       obra: {
         cui: obra.data.cui,
@@ -3648,6 +3660,9 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
           respuestaEn: en ? q.respuesta_en : null,
         };
       }),
+      borrados: (
+        (borrados.data ?? []) as unknown as { cantidad: number; ejecutado_en: string }[]
+      ).map((b) => ({ cantidad: Number(b.cantidad), ejecutadoEn: new Date(b.ejecutado_en) })),
     };
   }
 
@@ -4709,12 +4724,14 @@ export class RepositorioConservacionAmplify implements Puertos009.RepositorioCon
       (data ?? []) as unknown as {
         captura_id: string;
         obra_id: string;
+        municipalidad_id: string;
         plazo: Puertos009.PlazoConservacion;
         objeto: string;
       }[]
     ).map((f) => ({
       capturaId: f.captura_id,
       obraId: f.obra_id,
+      municipalidadId: f.municipalidad_id,
       plazo: f.plazo,
       objeto: f.objeto,
     }));

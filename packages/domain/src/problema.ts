@@ -77,6 +77,11 @@ const TITULOS: Readonly<Record<string, { readonly es: string; readonly en: strin
   solo_codigo: { es: 'Solo se cambia en el código', en: 'Code-only parameter' },
   sin_permiso: { es: 'Sin permiso', en: 'Forbidden' },
   version_cambiada: { es: 'La versión cambió', en: 'The version changed' },
+  tipo: { es: 'Tipo de valor inválido', en: 'Invalid value type' },
+  maximo_bajo_activos: {
+    es: 'El máximo queda por debajo de los puntos activos',
+    en: 'The maximum is below the active points',
+  },
 };
 
 const TITULO_GENERICO = { es: 'Error', en: 'Error' } as const;

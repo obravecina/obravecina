@@ -744,6 +744,8 @@ describe('Página pública y versiones livianas (007 T016/T017; D-93 a D-96)', (
               },
             ],
           };
+        case 'borrados_por_plazo':
+          return { estado: 200, cuerpo: [] };
         case 'preguntas_frecuentes':
           return {
             estado: 200,

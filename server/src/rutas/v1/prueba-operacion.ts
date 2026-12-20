@@ -73,7 +73,10 @@ export function crearEntorno() {
   };
 
   const app = new Hono();
-  app.route('/v1/operacion', crearRutasOperacion({ identidad, operacion, reloj }));
+  app.route(
+    '/v1/operacion',
+    crearRutasOperacion({ identidad, operacion, reloj, configuracion: operacion }),
+  );
 
   /** Operador ya activo, con factor, que entra con contraseña y código. */
   async function operadorActivo(id: string, correo: string, nombre = 'Operador') {

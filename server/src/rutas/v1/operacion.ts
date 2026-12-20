@@ -10,6 +10,7 @@ import type {
   OperadorPanel,
   OrigenPedido,
   Reloj,
+  RepositorioConfiguracion,
   RepositorioOperacion,
   SesionFuncionario,
 } from '@obravecina/ports';
@@ -35,6 +36,7 @@ import {
   enlaceVigente,
 } from '../../operacion/primer-ingreso.js';
 import { problema, problemaValidacionApi } from '../../problema.js';
+import { registrarRutasConfiguracionOperacion } from './configuracion.js';
 
 export interface OpcionesOperacion {
   readonly identidad: IdentidadFuncionarios;
@@ -44,6 +46,8 @@ export interface OpcionesOperacion {
   readonly origen?: OrigenPedido;
   /** Origen público (`https://…`) para armar enlaces absolutos; sin él, el enlace es relativo. */
   readonly origenPublico?: string;
+  /** Valores de configuración por nivel (009 US5). Sin él, `/configuracion` no existe. */
+  readonly configuracion?: RepositorioConfiguracion;
 }
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -150,6 +154,7 @@ export function crearRutasOperacion({
   reloj,
   origen: origenDePedido,
   origenPublico,
+  configuracion,
 }: OpcionesOperacion) {
   const app = new Hono<VariablesOperador>();
   app.use('*', sinRegistroDeCuerpo());
@@ -245,6 +250,7 @@ export function crearRutasOperacion({
   });
 
   app.use('*', sesionOperador({ identidad, operacion, reloj }));
+  if (configuracion) registrarRutasConfiguracionOperacion(app, { operacion, configuracion, reloj });
 
   app.get('/sesion', async (c) => {
     const operador = c.get('operador');

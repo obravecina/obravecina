@@ -372,6 +372,19 @@ describe('T027 moderación de fotos, comentarios y grupos (FR-007 a FR-010, FR-0
     expect(await pub.text()).not.toContain(notaSecreta);
   });
 
+  it('FR-019 US7-3 (004 D-52): la foto rechazada se borra al rechazarla, sin esperar ningún plazo', async () => {
+    const { app, almacen, capturasMap, cookieDe } = preparar();
+    await almacen.guardar(`revisadas/${CAP_1}.webp`, new Uint8Array([1, 2, 3]), 'image/webp');
+    const r = await app.request(`/api/v1/panel/fotos/${CAP_1}/rechazar`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie: await cookieDe('mod') },
+      body: JSON.stringify({ motivo: 'borrosa_o_mal_encuadrada' }),
+    });
+    expect(r.status).toBe(200);
+    expect(await almacen.existe(`revisadas/${CAP_1}.webp`)).toBe(false);
+    expect(capturasMap.get(CAP_1)?.estado).toBe('rechazada');
+  });
+
   it('FR-008 SC-012: si el borrado falla no hay rechazo ni auditoría', async () => {
     const { app, almacen, auditoria, capturasMap, cookieDe } = preparar();
     await almacen.guardar(`revisadas/${CAP_1}.webp`, new Uint8Array([1, 2, 3]), 'image/webp');

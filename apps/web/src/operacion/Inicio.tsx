@@ -53,6 +53,9 @@ export function Inicio({ sesion }: { readonly sesion: SesionOperadorWeb }) {
             </Enlace>
           </li>
           <li>
+            <Enlace href="/operacion/configuracion">{t('configuracion.enlaceInstalacion')}</Enlace>
+          </li>
+          <li>
             <Enlace href="/operacion/auditoria">{t('operacion.inicio.auditoria')}</Enlace>
           </li>
         </ul>

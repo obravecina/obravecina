@@ -714,6 +714,12 @@ export interface ElementoColaFotos {
   readonly objeto: string;
   readonly cuarentenaMaxDias: number;
   readonly avisoPorVencerDias: number;
+  /**
+   * Cuándo se borra la foto por plazo y si ya está en el aviso (`v_panel_cola_fotos.vence_en` y
+   * `por_vencer`, 009 D-143). Sin ellos, quien lee los calcula con los dos plazos de arriba.
+   */
+  readonly venceEn?: Date;
+  readonly porVencer?: boolean;
 }
 
 export interface CapturaParaModerar {
@@ -2429,6 +2435,8 @@ export type PlazoConservacion = 'cuarentena' | 'tras_cierre';
 export interface CapturaVencida {
   readonly capturaId: string;
   readonly obraId: string;
+  /** De quién es la obra: la auditoría del borrado (FR-020) va a su municipalidad. */
+  readonly municipalidadId: string;
   readonly plazo: PlazoConservacion;
   readonly objeto: string;
 }

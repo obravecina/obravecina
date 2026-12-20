@@ -41,6 +41,7 @@ export const en: Catalogo = {
     noDisponible: 'This page is not available.',
     proximamente: 'This section will be available in the next update.',
     volverObras: 'Back to works',
+    volverInicio: 'Back to the start',
     volverObra: 'Back to work',
     obra: {
       noEncontrada: 'We could not find this work.',
@@ -751,13 +752,13 @@ export const en: Catalogo = {
         'An anonymous identifier that changes every day limits photos to one per point per day. It cannot be used to find out who you are.',
       huellaRed:
         'To detect coordinated opinions we use a temporary fingerprint of your network. It is deleted after {{horas}} hours and never blocks your opinion.',
-      politica: 'Read the full privacy policy (Law 29733).',
+      politica: 'Read the full privacy policy ({{ley}}).',
       aceptar: 'I accept',
     },
     pagina: {
       titulo: 'Privacy policy',
       intro:
-        'This is how we protect your data when you take a photo with ObraVecina, under Peru’s personal data protection law (Law 29733).',
+        'This is how we protect your data when you take a photo with ObraVecina, under the personal data protection law ({{ley}}).',
     },
   },
   punto: {
@@ -1162,6 +1163,10 @@ export const en: Catalogo = {
       errorCuadros: 'We could not load the photos of this point.',
     },
     reproductor: {
+      borradosPorPlazo_one:
+        '{{count}} photo of this work was deleted after reaching its retention period (last on {{fecha}}).',
+      borradosPorPlazo_other:
+        '{{count}} photos of this work were deleted after reaching their retention period (last on {{fecha}}).',
       etiqueta: 'Time-lapse of {{punto}}',
       reproducir: 'Play',
       pausar: 'Pause',
@@ -1281,129 +1286,410 @@ export const en: Catalogo = {
       },
     },
   },
+  configuracion: {
+    volverInicio: 'Back to start',
+    titulo: {
+      municipalidad: 'Municipality settings',
+      obra: 'Project settings',
+      punto: 'Photo point settings',
+      instalacion: 'Installation settings',
+    },
+    enlace: 'Settings',
+    enlaceObra: 'Project settings',
+    enlacePunto: 'Point settings',
+    enlaceInstalacion: 'Installation settings',
+    volverObra: 'Back to the project',
+    valoresQueRigen: 'Values in force',
+    cargando: 'Loading settings…',
+    buscar: 'Search a parameter by name or key',
+    sinResultados: 'No parameter matches the search.',
+    grupos: {
+      captura: 'Photo capture',
+      difuminado: 'Blurring',
+      opinion: 'Opinions',
+      panel: 'Panel',
+      fotos: 'Photo retention',
+      propuesta: 'Point proposals',
+      punto: 'Photo points',
+      obra: 'Projects',
+      caso: 'Cases and questions',
+      ia: 'Artificial intelligence',
+      publica: 'Public page',
+      webhook: 'Webhooks',
+      api: 'Public API',
+      auditoria: 'Audit',
+      demo: 'Demonstration',
+      cron: 'Scheduled tasks',
+    },
+    origen: {
+      etiqueta: 'Source',
+      codigo: 'Code',
+      pais: 'Country',
+      instalacion: 'Installation',
+      municipalidad: 'Municipality',
+      obra: 'Project',
+      punto: 'Point',
+    },
+    vigente: 'Current value',
+    rango: 'Between {{min}} and {{max}}',
+    permitidos: 'Allowed values: {{lista}}',
+    rangoEtiqueta: 'Allowed range',
+    privacidad: {
+      solo_bajar: 'It can only go down, to protect privacy more.',
+      solo_subir: 'It can only go up, to protect privacy more.',
+    },
+    ajustado:
+      'Your value ({{propio}}) is outside what a higher level allows. {{vigente}} is in force.',
+    unidades: {
+      metros: 'meters',
+      segundos: 'seconds',
+      grados: 'degrees',
+      minutos: 'minutes',
+      anios: 'years',
+      horas: 'hours',
+      dias: 'days',
+      semanas: 'weeks',
+      porcentaje: '%',
+      pixeles: 'pixels',
+      kilobytes: 'kilobytes',
+      caracteres: 'characters',
+      usd: 'dollars',
+      km2: 'km²',
+    },
+    campo: 'Value of {{nombre}}',
+    guardar: 'Save',
+    volverAlHeredado: 'Go back to the inherited value',
+    guardado: '{{nombre}} was saved.',
+    restablecido: '{{nombre}} went back to its inherited value.',
+    rangoAbajo: {
+      resumen: 'Range for the levels below',
+      min: 'Minimum for the levels below',
+      max: 'Maximum for the levels below',
+    },
+    soloLectura: 'Only administration can change these values.',
+    soloLecturaMunicipalidad:
+      'These are the values in force in the municipality. They are changed from its panel.',
+    soloCodigo: 'It is changed in the code.',
+    errores: {
+      fuera_de_rango: 'The value must be between {{min}} and {{max}}.',
+      fuera_de_rango_sin_rango: 'The value is outside the allowed range.',
+      menos_privado: 'This value can only move toward more privacy.',
+      nivel_no_autorizado: 'This parameter cannot be changed at this level.',
+      solo_codigo: 'This parameter is only changed in the code.',
+      tipo: 'The value is not of the expected type.',
+      sin_permiso: 'You do not have permission to change this value.',
+      version_cambiada: 'The value changed since you opened it. The screen was refreshed.',
+      maximo_bajo_activos: 'The maximum cannot be below the active points.',
+      no_encontrado: 'What you asked for was not found.',
+      conexion: 'Could not connect. Try again.',
+    },
+  },
   parametros: {
     captura: {
-      radio_validacion_m:
-        'Maximum distance, in meters, between the phone and the fixed point to accept the photo.',
-      espera_gps_s: 'Seconds to wait for a precise location before going on with an imprecise one.',
-      disparo_manual_tras_s: 'Seconds without alignment before the manual shutter is offered.',
-      tolerancia_rumbo_grados:
-        'Maximum difference in direction, in degrees, from the reference photo.',
-      tolerancia_inclinacion_grados:
-        'Maximum difference in tilt, in degrees, from the reference photo.',
-      fotos_por_telefono_punto_dia: 'Photos one phone can send per point per day.',
-      envio_pendiente_max_horas:
-        'Hours a photo can wait on the phone before it is sent. Can only go down.',
+      radio_validacion_m: {
+        nombre: 'Point validation radius',
+        ayuda:
+          'Maximum distance, in meters, between the phone and the fixed point to accept the photo.',
+      },
+      espera_gps_s: {
+        nombre: 'Wait for a precise location',
+        ayuda: 'Seconds to wait for a precise location before going on with an imprecise one.',
+      },
+      disparo_manual_tras_s: {
+        nombre: 'Wait before manual shutter',
+        ayuda: 'Seconds without alignment before the manual shutter is offered.',
+      },
+      tolerancia_rumbo_grados: {
+        nombre: 'Heading tolerance',
+        ayuda: 'Maximum difference in direction, in degrees, from the reference photo.',
+      },
+      tolerancia_inclinacion_grados: {
+        nombre: 'Tilt tolerance',
+        ayuda: 'Maximum difference in tilt, in degrees, from the reference photo.',
+      },
+      fotos_por_telefono_punto_dia: {
+        nombre: 'Photos per phone, point and day',
+        ayuda: 'Photos one phone can send per point per day.',
+      },
+      envio_pendiente_max_horas: {
+        nombre: 'Maximum wait of a photo on the phone',
+        ayuda: 'Hours a photo can wait on the phone before it is sent. Can only go down.',
+      },
     },
     difuminado: {
-      pendiente_max_horas: 'Hours a photo can wait unblurred on the phone. Can only go down.',
-      margen_pct:
-        'Extra margin, as a percentage, around each blurred face or plate. Can only go up.',
-      lado_max_px: 'Longest side of the stored photo, in pixels. Can only go down.',
-      peso_objetivo_kb: 'Approximate size of each stored photo, in kilobytes.',
-      umbral_caras: 'Minimum confidence to blur a possible face. Can only go down, to cover more.',
-      umbral_placas:
-        'Minimum confidence to blur a possible license plate. Can only go down, to cover more.',
+      pendiente_max_horas: {
+        nombre: 'Maximum wait before blurring',
+        ayuda: 'Hours a photo can wait unblurred on the phone. Can only go down.',
+      },
+      margen_pct: {
+        nombre: 'Blur margin',
+        ayuda: 'Extra margin, as a percentage, around each blurred face or plate. Can only go up.',
+      },
+      lado_max_px: {
+        nombre: 'Longest side of the stored photo',
+        ayuda: 'Longest side of the stored photo, in pixels. Can only go down.',
+      },
+      peso_objetivo_kb: {
+        nombre: 'Target photo size',
+        ayuda: 'Approximate size of each stored photo, in kilobytes.',
+      },
+      umbral_caras: {
+        nombre: 'Face threshold',
+        ayuda: 'Minimum confidence to blur a possible face. Can only go down, to cover more.',
+      },
+      umbral_placas: {
+        nombre: 'License plate threshold',
+        ayuda:
+          'Minimum confidence to blur a possible license plate. Can only go down, to cover more.',
+      },
     },
     opinion: {
-      por_telefono_punto_semana: 'Opinions per person, point and week. Fixed by the constitution.',
-      minimo_publicar: 'Minimum opinions to publish a result. Can only go up.',
-      ventana_semanas: 'Weeks shown in the opinion trend.',
-      temas_max_activos: 'Topics the municipality can have active at the same time.',
-      temas_max_por_opinion: 'Topics a resident can mark in one opinion.',
-      comentario_max_caracteres: 'Maximum comment length, in characters. Can only go down.',
-      huella_red_horas: 'Hours the temporary network fingerprint is kept. Can only go down.',
-      coordinadas_min_iguales:
-        'Identical opinions that trigger a review for possible coordination.',
-      coordinadas_max_redes:
-        'Number of different networks above which it is not treated as coordination.',
-      coordinadas_max_telefonos:
-        'Number of different phones above which it is not treated as coordination.',
+      por_telefono_punto_semana: {
+        nombre: 'Opinions per person, point and week',
+        ayuda: 'Opinions per person, point and week. Fixed by the constitution.',
+      },
+      minimo_publicar: {
+        nombre: 'Minimum opinions to publish',
+        ayuda: 'Minimum opinions to publish a result. Can only go up.',
+      },
+      ventana_semanas: { nombre: 'Weeks of the trend', ayuda: 'Weeks shown in the opinion trend.' },
+      temas_max_activos: {
+        nombre: 'Maximum active topics',
+        ayuda: 'Topics the municipality can have active at the same time.',
+      },
+      temas_max_por_opinion: {
+        nombre: 'Topics per opinion',
+        ayuda: 'Topics a resident can mark in one opinion.',
+      },
+      comentario_max_caracteres: {
+        nombre: 'Maximum comment length',
+        ayuda: 'Maximum comment length, in characters. Can only go down.',
+      },
+      huella_red_horas: {
+        nombre: 'Network fingerprint hours',
+        ayuda: 'Hours the temporary network fingerprint is kept. Can only go down.',
+      },
+      coordinadas_min_iguales: {
+        nombre: 'Identical opinions to review',
+        ayuda: 'Identical opinions that trigger a review for possible coordination.',
+      },
+      coordinadas_max_redes: {
+        nombre: 'Distinct networks to rule out coordination',
+        ayuda: 'Number of different networks above which it is not treated as coordination.',
+      },
+      coordinadas_max_telefonos: {
+        nombre: 'Distinct phones to rule out coordination',
+        ayuda: 'Number of different phones above which it is not treated as coordination.',
+      },
     },
-    auditoria: { conservacion_anios: 'Years to retain names in the audit log.' },
+    auditoria: {
+      conservacion_anios: {
+        nombre: 'Audit retention years',
+        ayuda: 'Years to retain names in the audit log.',
+      },
+    },
     panel: {
-      sesion_inactividad_min: 'Minutes of inactivity before sign-out.',
-      sesion_max_horas: 'Maximum session length in hours.',
-      nota_rechazo_max_caracteres:
-        'Maximum length of a rejection’s internal note, in characters. Can only go down.',
-      respuesta_max_caracteres:
-        'Maximum length of a municipality reply, in characters. Can only go down.',
-      punto_sin_fotos_dias: 'Days without approved photos before flagging a point.',
+      sesion_inactividad_min: {
+        nombre: 'Inactivity before sign-out',
+        ayuda: 'Minutes of inactivity before sign-out.',
+      },
+      sesion_max_horas: {
+        nombre: 'Maximum session length',
+        ayuda: 'Maximum session length in hours.',
+      },
+      nota_rechazo_max_caracteres: {
+        nombre: 'Maximum rejection note length',
+        ayuda: 'Maximum length of a rejection’s internal note, in characters. Can only go down.',
+      },
+      respuesta_max_caracteres: {
+        nombre: 'Maximum reply length',
+        ayuda: 'Maximum length of a municipality reply, in characters. Can only go down.',
+      },
+      punto_sin_fotos_dias: {
+        nombre: 'Days without photos at a point',
+        ayuda: 'Days without approved photos before flagging a point.',
+      },
     },
     fotos: {
-      cuarentena_max_dias:
-        'Maximum days an unmoderated photo is kept before deletion. Can only go down.',
-      aviso_por_vencer_dias:
-        'Days before deletion when a photo is flagged as expiring soon in the queue.',
-      aprobadas_tras_cierre_dias:
-        'Days approved photos are kept after the work is finished. Can only go down.',
+      cuarentena_max_dias: {
+        nombre: 'Deadline for unmoderated photos',
+        ayuda: 'Maximum days an unmoderated photo is kept before deletion. Can only go down.',
+      },
+      aviso_por_vencer_dias: {
+        nombre: 'Notice for photos about to expire',
+        ayuda: 'Days before deletion when a photo is flagged as expiring soon in the queue.',
+      },
+      aprobadas_tras_cierre_dias: {
+        nombre: 'Deadline for approved photos after closing',
+        ayuda: 'Days approved photos are kept after the work is finished. Can only go down.',
+      },
     },
     propuesta: {
-      distancia_max_m: 'Maximum distance, in meters, between the proposed spot and the work edge.',
-      duplicado_distancia_m: 'Meters under which a proposal is flagged as a possible duplicate.',
-      duplicado_rumbo_grados:
-        'Heading difference, in degrees, under which a proposal is flagged as a possible duplicate.',
-      por_telefono_obra_semana: 'Proposals a phone can send per work and week.',
-      motivo_max_caracteres:
-        'Maximum length of the reason the neighbor writes, in characters. Can only go down.',
-      atrasada_dias: 'Days in review before a proposal is flagged as overdue.',
-      cupo_retencion_semanas: 'Weeks the weekly proposal quota is kept. Can only go down.',
-      codigo_consulta_dias:
-        'Days a decided proposal code keeps showing its status. Can only go down.',
+      distancia_max_m: {
+        nombre: 'Maximum distance to the project',
+        ayuda: 'Maximum distance, in meters, between the proposed spot and the work edge.',
+      },
+      duplicado_distancia_m: {
+        nombre: 'Possible duplicate distance',
+        ayuda: 'Meters under which a proposal is flagged as a possible duplicate.',
+      },
+      duplicado_rumbo_grados: {
+        nombre: 'Possible duplicate heading',
+        ayuda:
+          'Heading difference, in degrees, under which a proposal is flagged as a possible duplicate.',
+      },
+      por_telefono_obra_semana: {
+        nombre: 'Proposals per phone, project and week',
+        ayuda: 'Proposals a phone can send per work and week.',
+      },
+      motivo_max_caracteres: {
+        nombre: 'Maximum reason length',
+        ayuda: 'Maximum length of the reason the neighbor writes, in characters. Can only go down.',
+      },
+      atrasada_dias: {
+        nombre: 'Days before a proposal is overdue',
+        ayuda: 'Days in review before a proposal is flagged as overdue.',
+      },
+      cupo_retencion_semanas: {
+        nombre: 'Quota retention weeks',
+        ayuda: 'Weeks the weekly proposal quota is kept. Can only go down.',
+      },
+      codigo_consulta_dias: {
+        nombre: 'Code lookup days',
+        ayuda: 'Days a decided proposal code keeps showing its status. Can only go down.',
+      },
     },
     caso: {
-      pregunta_max_caracteres:
-        'Maximum length of a neighbor question, in characters. Can only go down.',
-      preguntas_por_telefono_dia: 'Questions a phone can send per day.',
-      cierre_sin_reaccion_dias:
-        'Days without a neighbor reaction after an answer before the case is closed.',
-      retencion_dias: 'Days a closed case is kept before it is deleted. Can only go down.',
-      respuesta_objetivo_dias:
-        'Days in which a case is expected to be answered before it is overdue.',
+      pregunta_max_caracteres: {
+        nombre: 'Maximum question length',
+        ayuda: 'Maximum length of a neighbor question, in characters. Can only go down.',
+      },
+      preguntas_por_telefono_dia: {
+        nombre: 'Questions per phone and day',
+        ayuda: 'Questions a phone can send per day.',
+      },
+      cierre_sin_reaccion_dias: {
+        nombre: 'Closing without reaction',
+        ayuda: 'Days without a neighbor reaction after an answer before the case is closed.',
+      },
+      retencion_dias: {
+        nombre: 'Retention of closed cases',
+        ayuda: 'Days a closed case is kept before it is deleted. Can only go down.',
+      },
+      respuesta_objetivo_dias: {
+        nombre: 'Target reply days',
+        ayuda: 'Days in which a case is expected to be answered before it is overdue.',
+      },
     },
     publica: {
-      actualizacion_max_min: 'Maximum minutes the public page takes to show a change.',
-      racha_min_semanas: 'Consecutive weeks with a photo needed to show the neighborhood streak.',
-      reducida_ancho_px: 'Width in pixels of the light time-lapse photo. Fixed in code.',
-      ampliada_ancho_px: 'Width in pixels of the enlarged time-lapse photo. Fixed in code.',
-      webp_calidad: 'WebP compression quality of the light photos. Fixed in code.',
-      reducidas_por_corrida: 'Light photos generated per run of the scheduled tasks.',
+      actualizacion_max_min: {
+        nombre: 'Maximum public page update time',
+        ayuda: 'Maximum minutes the public page takes to show a change.',
+      },
+      racha_min_semanas: {
+        nombre: 'Minimum streak weeks',
+        ayuda: 'Consecutive weeks with a photo needed to show the neighborhood streak.',
+      },
+      reducida_ancho_px: {
+        nombre: 'Light photo width',
+        ayuda: 'Width in pixels of the light time-lapse photo. Fixed in code.',
+      },
+      ampliada_ancho_px: {
+        nombre: 'Enlarged photo width',
+        ayuda: 'Width in pixels of the enlarged time-lapse photo. Fixed in code.',
+      },
+      webp_calidad: {
+        nombre: 'WebP quality',
+        ayuda: 'WebP compression quality of the light photos. Fixed in code.',
+      },
+      reducidas_por_corrida: {
+        nombre: 'Light photos per run',
+        ayuda: 'Light photos generated per run of the scheduled tasks.',
+      },
     },
     punto: {
-      nombre_max_caracteres: 'Maximum length, in characters, of the public name of a photo point.',
+      nombre_max_caracteres: {
+        nombre: 'Maximum point name length',
+        ayuda: 'Maximum length, in characters, of the public name of a photo point.',
+      },
     },
     obra: {
-      puntos_max_activos: 'Maximum active photo points in the work.',
-      area_max_vertices: 'Maximum vertices of a work area sent through the API or CSV.',
-      area_max_km2:
-        'Maximum surface, in square kilometres, of a work area sent through the API or CSV.',
+      puntos_max_activos: {
+        nombre: 'Maximum active points',
+        ayuda: 'Maximum active photo points in the work.',
+      },
+      area_max_vertices: {
+        nombre: 'Maximum area vertices',
+        ayuda: 'Maximum vertices of a work area sent through the API or CSV.',
+      },
+      area_max_km2: {
+        nombre: 'Maximum area size',
+        ayuda: 'Maximum surface, in square kilometres, of a work area sent through the API or CSV.',
+      },
     },
     webhook: {
-      timeout_envio_seg:
-        'Seconds to wait for a webhook receiver to answer before the delivery counts as failed.',
-      reintentos_max_horas: 'Hours during which a failed webhook delivery is retried.',
-      rotacion_secreto_horas:
-        'Hours the previous secret of a subscription stays valid after a rotation.',
-      tolerancia_marca_tiempo_min:
-        'Minutes of difference accepted when verifying a webhook timestamp. Can only go down.',
+      timeout_envio_seg: {
+        nombre: 'Webhook response wait',
+        ayuda:
+          'Seconds to wait for a webhook receiver to answer before the delivery counts as failed.',
+      },
+      reintentos_max_horas: {
+        nombre: 'Webhook retry hours',
+        ayuda: 'Hours during which a failed webhook delivery is retried.',
+      },
+      rotacion_secreto_horas: {
+        nombre: 'Previous secret hours',
+        ayuda: 'Hours the previous secret of a subscription stays valid after a rotation.',
+      },
+      tolerancia_marca_tiempo_min: {
+        nombre: 'Timestamp tolerance',
+        ayuda:
+          'Minutes of difference accepted when verifying a webhook timestamp. Can only go down.',
+      },
     },
     api: {
-      limite_sin_clave_por_min: 'Requests per minute to the public API without a key, per origin.',
-      limite_con_clave_por_min: 'Requests per minute to the API with a client key.',
+      limite_sin_clave_por_min: {
+        nombre: 'Requests per minute without a key',
+        ayuda: 'Requests per minute to the public API without a key, per origin.',
+      },
+      limite_con_clave_por_min: {
+        nombre: 'Requests per minute with a key',
+        ayuda: 'Requests per minute to the API with a client key.',
+      },
     },
     demo: {
-      reinicio_horas: 'Hours between each automatic reset of the demo municipality.',
+      reinicio_horas: {
+        nombre: 'Hours between demonstration resets',
+        ayuda: 'Hours between each automatic reset of the demo municipality.',
+      },
     },
     ia: {
-      tiempo_max_s: 'Seconds to wait for an AI answer before going on without a draft.',
-      modelo_bedrock: 'Amazon Bedrock model the AI uses. Only models with a known price.',
-      modelo_vertex: 'Vertex AI model the AI uses. Only models with a known price.',
-      tope_mensual_usd: 'Maximum monthly AI spend, in US dollars. At the cap the AI stops.',
+      tiempo_max_s: {
+        nombre: 'Maximum AI wait',
+        ayuda: 'Seconds to wait for an AI answer before going on without a draft.',
+      },
+      modelo_bedrock: {
+        nombre: 'Bedrock model',
+        ayuda: 'Amazon Bedrock model the AI uses. Only models with a known price.',
+      },
+      modelo_vertex: {
+        nombre: 'Vertex AI model',
+        ayuda: 'Vertex AI model the AI uses. Only models with a known price.',
+      },
+      tope_mensual_usd: {
+        nombre: 'Monthly AI cap',
+        ayuda: 'Maximum monthly AI spend, in US dollars. At the cap the AI stops.',
+      },
     },
     cron: {
-      intervalo_horas: 'Hours between runs of the scheduled tasks.',
-      llamadas_max_ventana:
-        'Maximum calls to the scheduled tasks in each interval; any more are rejected.',
+      intervalo_horas: {
+        nombre: 'Scheduled task interval',
+        ayuda: 'Hours between runs of the scheduled tasks.',
+      },
+      llamadas_max_ventana: {
+        nombre: 'Maximum calls per interval',
+        ayuda: 'Maximum calls to the scheduled tasks in each interval; any more are rejected.',
+      },
     },
   },
 };

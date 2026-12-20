@@ -8,7 +8,7 @@ import { Inicio } from './Inicio.js';
 afterEach(cleanup);
 
 describe('Inicio de /operacion: accesos', () => {
-  it('apunta a operadores, municipalidades y auditoría', () => {
+  it('apunta a operadores, municipalidades, configuración y auditoría', () => {
     render(
       <I18nextProvider i18n={crearI18n('es')}>
         <Inicio
@@ -27,6 +27,7 @@ describe('Inicio de /operacion: accesos', () => {
     expect(enlaces).toEqual({
       Operadores: '/operacion/operadores',
       Municipalidades: '/operacion/municipalidades',
+      'Configuración de la instalación': '/operacion/configuracion',
       Auditoría: '/operacion/auditoria',
     });
   });

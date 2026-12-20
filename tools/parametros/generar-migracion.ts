@@ -4,7 +4,9 @@
  *   `parametro_vigente` ya existe y no se vuelve a crear: una versión nueva pisaría la actual);
  * - la prueba pgTAP que verifica que la base tiene los mismos valores que el catálogo;
  * - desde la 009 (D-141): la migración de `paises` y `valores_pais` desde `config/paises/*.json` y
- *   la prueba pgTAP que verifica que la base coincide con esos archivos.
+ *   la prueba pgTAP que verifica que la base coincide con esos archivos, y el registro
+ *   `packages/domain/src/datos/paises.json` con esos mismos perfiles (así un país nuevo es un
+ *   archivo JSON y no un cambio en el código).
  *
  * Uso: `pnpm parametros:generar` (con `--check` no escribe: sale con error si los archivos del disco
  * difieren de los generados). Una migración aplicada no se edita: cuando el catálogo cambie,
@@ -22,6 +24,8 @@ export const ARCHIVOS = {
   // 009 D-141: perfiles de país (config/paises/*.json) a las tablas `paises` y `valores_pais`.
   paises: 'migrations/20261219007100_paises.sql',
   pruebaPaises: 'tests/db/paises.test.sql',
+  // 009 US6: los mismos perfiles, como un solo JSON que el dominio importa al compilar (SC-006).
+  perfiles: 'packages/domain/src/datos/paises.json',
 } as const;
 
 const ENCABEZADO =
@@ -377,6 +381,12 @@ rollback;
 `;
 }
 
+/** El registro de perfiles que importa el dominio: un objeto por código, ordenado. */
+export function jsonPerfiles(perfiles: readonly PerfilPais[]): string {
+  const ordenados = [...perfiles].sort((a, b) => a.codigo.localeCompare(b.codigo));
+  return `${JSON.stringify(Object.fromEntries(ordenados.map((p) => [p.codigo, p])), null, 2)}\n`;
+}
+
 /** Archivos del disco que difieren de los generados desde `catalogo` (o que no existen). */
 export function archivosDesactualizados(
   catalogo: readonly Parametro[],
@@ -388,6 +398,7 @@ export function archivosDesactualizados(
     [ARCHIVOS.prueba]: sqlPrueba(catalogo),
     [ARCHIVOS.paises]: sqlPaises(perfiles),
     [ARCHIVOS.pruebaPaises]: sqlPruebaPaises(perfiles),
+    [ARCHIVOS.perfiles]: jsonPerfiles(perfiles),
   };
   return Object.entries(esperado)
     .filter(([ruta, sql]) => {
@@ -420,8 +431,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(new URL(ARCHIVOS.prueba, raiz), sqlPrueba(catalogo));
     writeFileSync(new URL(ARCHIVOS.paises, raiz), sqlPaises(perfiles));
     writeFileSync(new URL(ARCHIVOS.pruebaPaises, raiz), sqlPruebaPaises(perfiles));
+    writeFileSync(new URL(ARCHIVOS.perfiles, raiz), jsonPerfiles(perfiles));
     console.log(
-      `Generados ${ARCHIVOS.migracion}, ${ARCHIVOS.prueba}, ${ARCHIVOS.paises} y ${ARCHIVOS.pruebaPaises}`,
+      `Generados ${ARCHIVOS.migracion}, ${ARCHIVOS.prueba}, ${ARCHIVOS.paises}, ${ARCHIVOS.pruebaPaises} y ${ARCHIVOS.perfiles}`,
     );
   }
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
-import { navegar } from '../componentes/Enlace.js';
+import { Enlace, navegar } from '../componentes/Enlace.js';
+import { PantallaConfiguracion } from '../configuracion/PantallaConfiguracion.js';
 import { Auditoria } from './Auditoria.js';
 import { Entrar } from './Entrar.js';
 import { Ficha } from './Ficha.js';
@@ -90,6 +91,13 @@ export function Operacion({ ruta }: { readonly ruta: string }) {
         <Municipalidades />
       ) : idFicha ? (
         <Ficha id={decodeURIComponent(idFicha)} />
+      ) : normal === '/operacion/configuracion' ? (
+        <>
+          <PantallaConfiguracion ambito={{ api: 'operacion' }} />
+          <p>
+            <Enlace href="/operacion">{t('configuracion.volverInicio')}</Enlace>
+          </p>
+        </>
       ) : normal === '/operacion/auditoria' ? (
         <Auditoria />
       ) : (

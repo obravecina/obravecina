@@ -7,8 +7,13 @@ import {
   MemoriaOperacion,
   RepositorioReducidasEnMemoria,
 } from '@obravecina/adapters-local';
-import type { IdentidadFuncionarios, Reloj, SesionFuncionario } from '@obravecina/ports';
-import { crearRutasConfiguracion } from './configuracion.js';
+import type {
+  IdentidadFuncionarios,
+  Reloj,
+  RepositorioPanel,
+  SesionFuncionario,
+} from '@obravecina/ports';
+import { crearRutasPanel } from './panel.js';
 import { crearRutasOperacion } from './operacion.js';
 
 /**
@@ -50,8 +55,10 @@ async function montar(conSesion: string | null) {
     sesion: async () => (conSesion ? sesion(conSesion) : null),
   } as unknown as IdentidadFuncionarios;
   const app = new Hono();
-  app.route('/v1/operacion', crearRutasOperacion({ identidad, operacion, reloj }));
-  app.route('/v1/configuracion', crearRutasConfiguracion({ configuracion: operacion }));
+  app.route(
+    '/v1/operacion',
+    crearRutasOperacion({ identidad, operacion, reloj, configuracion: operacion }),
+  );
   return app;
 }
 
@@ -91,7 +98,46 @@ describe('rutas de la instalación (FR-002, FR-005)', () => {
     }
   });
 
-  it.todo(
-    'cada ruta de operacion.openapi.yaml y configuracion.openapi.yaml existe con su método (se suma en US1–US6)',
-  );
+  it('cada ruta de operacion.openapi.yaml y configuracion.openapi.yaml existe con su método', async () => {
+    const operacion = new MemoriaOperacion({
+      almacen: new AlmacenFotosEnMemoria(),
+      reducidas: new RepositorioReducidasEnMemoria(),
+    });
+    const identidad = {} as IdentidadFuncionarios;
+    const panel = crearRutasPanel({
+      datos: {} as RepositorioPanel,
+      identidad,
+      reloj,
+      configuracion: operacion,
+    });
+    const instalacion = crearRutasOperacion({
+      identidad,
+      operacion,
+      reloj,
+      configuracion: operacion,
+    });
+    // Rutas registradas: método y ruta con el prefijo con que las monta la app.
+    const registradas = new Set<string>();
+    for (const [prefijo, app] of [
+      ['/v1/panel', panel],
+      ['/v1/operacion', instalacion],
+    ] as const) {
+      for (const r of app.routes)
+        registradas.add(`${r.method} ${prefijo}${r.path}`.replace(/\/$/, ''));
+    }
+    const faltan: string[] = [];
+    for (const archivo of ['operacion.openapi.yaml', 'configuracion.openapi.yaml']) {
+      const contrato = parse(
+        readFileSync(new URL(`${CONTRATOS}/${archivo}`, import.meta.url), 'utf8'),
+      ) as { paths: Record<string, Record<string, unknown>> };
+      for (const [ruta, metodos] of Object.entries(contrato.paths)) {
+        const hono = ruta.replace(/\{(\w+)\}/g, ':$1');
+        for (const metodo of Object.keys(metodos)) {
+          if (!['get', 'post', 'put', 'patch', 'delete'].includes(metodo)) continue;
+          if (!registradas.has(`${metodo.toUpperCase()} ${hono}`)) faltan.push(`${metodo} ${ruta}`);
+        }
+      }
+    }
+    expect(faltan).toEqual([]);
+  });
 });

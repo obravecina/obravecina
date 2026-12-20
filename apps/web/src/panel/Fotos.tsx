@@ -512,7 +512,9 @@ export function Fotos({ obraId, rol }: { readonly obraId: string; readonly rol: 
           setError(true);
           return;
         }
-        setFotos((await r.json()) as FotoColaWeb[]);
+        const cola = (await r.json()) as FotoColaWeb[];
+        // Las que están por vencer van primero (009 US7-3); el resto conserva el orden del servidor.
+        setFotos([...cola].sort((x, y) => Number(y.porVencer) - Number(x.porVencer)));
       } catch {
         if (!control.signal.aborted) setError(true);
       }

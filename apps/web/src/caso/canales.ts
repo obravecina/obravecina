@@ -1,4 +1,6 @@
-import { PERFIL_PAIS_PE } from '@obravecina/domain';
+import { emergenciasDe } from '@obravecina/domain/paises';
+import { en } from '../i18n/en.js';
+import { es } from '../i18n/es.js';
 
 /**
  * Canales oficiales que ve el vecino (006 FR-009, FR-019, D-81). Los teléfonos nacionales de
@@ -14,12 +16,26 @@ export interface CanalVecino {
   readonly enlace?: string;
 }
 
-/** Los teléfonos de emergencia del país, ya en memoria: la pantalla de Emergencia los usa sin red. */
-export const TELEFONOS_EMERGENCIA: readonly CanalVecino[] = PERFIL_PAIS_PE.canales.map((c) => ({
+/** El texto de una clave `a.b.c` de un catálogo de mensajes, o la propia clave si no existe. */
+function textoDe(catalogo: object, clave: string): string {
+  const valor = clave
+    .split('.')
+    .reduce<unknown>(
+      (nodo, parte) => (nodo as Record<string, unknown> | undefined)?.[parte],
+      catalogo,
+    );
+  return typeof valor === 'string' ? valor : clave;
+}
+
+/**
+ * Los teléfonos de emergencia del perfil del país (`config/paises/<país>.json`), ya en memoria: la
+ * pantalla de Emergencia los usa sin red. El nombre de cada servicio sale de `paises.<país>.emergencias`.
+ */
+export const TELEFONOS_EMERGENCIA: readonly CanalVecino[] = emergenciasDe().map((e) => ({
   tipo: 'emergencia',
-  nombreEs: c.nombre_es,
-  nombreEn: c.nombre_en,
-  telefono: c.telefono,
+  nombreEs: textoDe(es, e.servicio),
+  nombreEn: textoDe(en, e.servicio),
+  telefono: e.numero,
 }));
 
 /**

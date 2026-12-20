@@ -120,6 +120,11 @@ export const en: CatalogoProblemas = {
       detalle: 'The value changed since you read it. Read it again and retry.',
     },
   },
+  servicios: {
+    'paises.pe.emergencias.policia': 'National Police',
+    'paises.pe.emergencias.bomberos': 'Fire department',
+    'paises.pe.emergencias.samu': 'SAMU (medical emergencies)',
+  },
   campos: {
     requerido: 'This field is required.',
     formato: 'The value does not have the expected format.',

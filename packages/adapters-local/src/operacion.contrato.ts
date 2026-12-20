@@ -812,6 +812,12 @@ export function probarRepositorioConservacion(
           ),
         ).toBe(false);
         expect(reciente).not.toBe(vieja);
+        // La auditoría del borrado (FR-020) va a la municipalidad de la obra.
+        expect(
+          (await conservacion.vencidas(ahora, 500))
+            .filter((v) => v.obraId === obraId)
+            .every((v) => typeof v.municipalidadId === 'string' && v.municipalidadId.length > 0),
+        ).toBe(true);
 
         // Obra terminada hace más de 1825 días: vence la aprobada, `tras_cierre`.
         await s.estadoObra(obraId, 'terminada', new Date(ahora.getTime() - 1900 * DIA_MS));

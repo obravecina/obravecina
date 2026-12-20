@@ -23,11 +23,13 @@ import type {
   Reloj,
   RepositorioCapturas,
   RepositorioCasos,
+  RepositorioConservacion,
   RepositorioDetectores,
   RepositorioEventosProgramados,
   RepositorioHuellas,
   RepositorioPaginaPublica,
   RepositorioPropuestas,
+  PlazoConservacion,
   RepositorioReducidas,
   ReductorImagenes,
 } from '@obravecina/ports';
@@ -186,6 +188,75 @@ export function tareaReducidas(deps: {
       }
       for (const obraId of obras) await regenerarInstantanea(deps, obraId);
       return procesadas;
+    },
+  };
+}
+
+export interface OpcionesFotosConservacion {
+  readonly conservacion: RepositorioConservacion;
+  readonly paginaPublica: Pick<RepositorioPaginaPublica, 'marcarSucia'>;
+  readonly datos: Pick<RepositorioPanel, 'auditar'>;
+  readonly reloj: Reloj;
+}
+
+/**
+ * Borra las fotos que cumplieron su plazo (009 D-143, FR-019): las sin moderar tras
+ * `fotos.cuarentena_max_dias` y las aprobadas de obras terminadas tras
+ * `fotos.aprobadas_tras_cierre_dias` (las obras activas o reabiertas no entran). Por obra y plazo
+ * deja una entrada `fotos.borradas_por_plazo` (solo la cantidad, FR-020) y una fila en
+ * `borrados_por_plazo` para el aviso del time-lapse, y marca sucia la instantánea pública. Va de
+ * a `publica.reducidas_por_corrida` capturas; una que falla no frena a las demás y la siguiente
+ * corrida la retoma (cada paso del borrado es idempotente).
+ */
+export function tareaFotosConservacion(opciones: OpcionesFotosConservacion): TareaCron {
+  return {
+    nombre: 'fotos_conservacion',
+    async correr(ahora) {
+      const vencidas = await opciones.conservacion.vencidas(
+        ahora,
+        numeroVigente('publica.reducidas_por_corrida'),
+      );
+      const grupos = new Map<
+        string,
+        { obraId: string; municipalidadId: string; plazo: PlazoConservacion; cantidad: number }
+      >();
+      let borradas = 0;
+      for (const v of vencidas) {
+        try {
+          if (!(await opciones.conservacion.borrarCaptura(v.capturaId))) continue;
+        } catch {
+          continue;
+        }
+        borradas++;
+        const clave = `${v.obraId}|${v.plazo}`;
+        const previo = grupos.get(clave);
+        grupos.set(clave, {
+          obraId: v.obraId,
+          municipalidadId: v.municipalidadId,
+          plazo: v.plazo,
+          cantidad: (previo?.cantidad ?? 0) + 1,
+        });
+      }
+      const fin = new Date(ahora);
+      fin.setUTCFullYear(fin.getUTCFullYear() + numeroVigente('auditoria.conservacion_anios'));
+      const sucias = new Set<string>();
+      for (const g of grupos.values()) {
+        await opciones.conservacion.registrarBorrado(g.obraId, g.plazo, g.cantidad, ahora);
+        await opciones.datos.auditar({
+          municipalidad_id: g.municipalidadId,
+          persona_id: 'sistema',
+          persona_nombre: 'Sistema',
+          accion: 'fotos.borradas_por_plazo',
+          elemento_tipo: 'foto',
+          elemento_id: g.obraId,
+          detalle: { obraId: g.obraId, plazo: g.plazo, cantidad: g.cantidad },
+          creada_en: ahora.toISOString(),
+          anonimizar_en: fin.toISOString(),
+        });
+        sucias.add(g.obraId);
+      }
+      for (const obraId of sucias) await opciones.paginaPublica.marcarSucia(obraId, ahora);
+      return borradas;
     },
   };
 }

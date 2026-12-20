@@ -80,6 +80,7 @@ import {
   indiceMasBajoPermitido,
   objetoReducido,
   objetosDeCaptura,
+  CUI_PATRON_PE,
 } from '@obravecina/domain';
 import type * as Puertos009 from '@obravecina/ports';
 import type {
@@ -158,6 +159,8 @@ import type {
   Opinion,
   Tema,
 } from '@obravecina/ports';
+/** El CUI de las obras de Perú, del perfil del país (009 FR-015). */
+const PATRON_CUI = new RegExp(CUI_PATRON_PE);
 
 /**
  * Repositorios y claves sobre el PostgREST de Docker (001/research.md D-05 y D-18; T077).
@@ -1161,7 +1164,7 @@ export class RepositorioResultadosPostgrest implements RepositorioResultados {
   }
 
   async obraPorCui(cui: string): Promise<string | undefined> {
-    if (!/^\d{7}$/.test(cui)) return undefined;
+    if (!PATRON_CUI.test(cui)) return undefined;
     const r = await this.#cliente.pedir(
       'GET',
       'obras',
@@ -1474,7 +1477,7 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
       municipalidad_id: 'eq.' + municipalidadId,
       obra_id: 'eq.' + obraId,
       select:
-        'id,punto_id,punto_nombre,capturada_en,captura_manual,ubicacion_imprecisa,corregida_en_servidor,objeto,cuarentena_max_dias,aviso_por_vencer_dias',
+        'id,punto_id,punto_nombre,capturada_en,captura_manual,ubicacion_imprecisa,corregida_en_servidor,objeto,cuarentena_max_dias,aviso_por_vencer_dias,vence_en,por_vencer',
     });
     return filas<{
       id: string;
@@ -1487,6 +1490,8 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
       objeto: string;
       cuarentena_max_dias: number;
       aviso_por_vencer_dias: number;
+      vence_en?: string | null;
+      por_vencer?: boolean | null;
     }>(cuerpo).map((f) => ({
       id: f.id,
       puntoId: f.punto_id,
@@ -1498,6 +1503,8 @@ export class RepositorioPanelPostgrest implements RepositorioPanel {
       objeto: f.objeto,
       cuarentenaMaxDias: Number(f.cuarentena_max_dias),
       avisoPorVencerDias: Number(f.aviso_por_vencer_dias),
+      ...(f.vence_en && { venceEn: new Date(f.vence_en) }),
+      ...(typeof f.por_vencer === 'boolean' && { porVencer: f.por_vencer }),
     }));
   }
   async capturaParaModerar(
@@ -4033,6 +4040,11 @@ export class RepositorioPaginaPublicaPostgrest implements RepositorioPaginaPubli
       },
       'las preguntas frecuentes',
     );
+    const borrados = await this.#leer<{ cantidad: number; ejecutado_en: string }>(
+      'borrados_por_plazo',
+      { obra_id: `eq.${obraId}`, select: 'cantidad,ejecutado_en' },
+      'los borrados por plazo',
+    );
     return {
       obra: {
         cui: obra.cui,
@@ -4067,6 +4079,10 @@ export class RepositorioPaginaPublicaPostgrest implements RepositorioPaginaPubli
           respuestaEn: en ? q.respuesta_en : null,
         };
       }),
+      borrados: borrados.map((b) => ({
+        cantidad: Number(b.cantidad),
+        ejecutadoEn: new Date(b.ejecutado_en),
+      })),
     };
   }
 
@@ -6155,11 +6171,13 @@ export class RepositorioConservacionPostgrest implements Puertos009.RepositorioC
     return filas<{
       captura_id: string;
       obra_id: string;
+      municipalidad_id: string;
       plazo: Puertos009.PlazoConservacion;
       objeto: string;
     }>(r.cuerpo).map((f) => ({
       capturaId: f.captura_id,
       obraId: f.obra_id,
+      municipalidadId: f.municipalidad_id,
       plazo: f.plazo,
       objeto: f.objeto,
     }));

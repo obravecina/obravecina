@@ -416,7 +416,7 @@ heredado. El operador estrecha el rango y la obra muestra el aviso de ajuste.
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T076 [P] [US5] Escribir `server/src/rutas/v1/configuracion.panel.test.ts` (FR-011 a FR-014; US5-1 a US5-6):
+- [x] T076 [P] [US5] Escribir `server/src/rutas/v1/configuracion.panel.test.ts` (FR-011 a FR-014; US5-1 a US5-6):
   - `GET /v1/panel/configuracion?nivel=municipalidad|obra|punto` devuelve todos los parámetros del nivel con `vigente`, `origen`, `rango`, `puedeCambiar` y `ajustado` (`contracts/configuracion.openapi.yaml` `ParametroResuelto`);
   - `PUT` → 200 con `configuracion.cambiada` (anterior y nuevo) en `auditoria`;
   - 422 `fuera_de_rango` con `rango`, 422 `menos_privado`, 422 `nivel_no_autorizado` y 403 `solo_codigo`;
@@ -425,8 +425,8 @@ heredado. El operador estrecha el rango y la obra muestra el aviso de ajuste.
   - `DELETE` → 200 con `configuracion.restablecida`;
   - el siguiente pedido ya usa el valor nuevo, sin caché que lo retrase (FR-011);
   - la ruta de 005 `obra.puntos_max_activos` sigue respondiendo igual.
-- [ ] T077 [P] [US5] Escribir `server/src/rutas/v1/configuracion.operacion.test.ts` (FR-009, FR-013): `GET /v1/operacion/configuracion` (nivel instalación, y con `municipalidadId` en solo lectura); `PUT` que estrecha `rangoAbajo` o sube la privacidad devuelve `afectadas`, cada municipalidad afectada recibe `configuracion.ajustada` en su `auditoria` y su `GET` muestra `ajustado: true`; un `PUT` de un parámetro de nivel país da 422 `nivel_no_autorizado`.
-- [ ] T078 [P] [US5] Escribir `apps/web/src/configuracion/PantallaConfiguracion.test.tsx` con Testing Library (FR-012, FR-021; SC-005; `contracts/pantallas.md`):
+- [x] T077 [P] [US5] Escribir `server/src/rutas/v1/configuracion.operacion.test.ts` (FR-009, FR-013): `GET /v1/operacion/configuracion` (nivel instalación, y con `municipalidadId` en solo lectura); `PUT` que estrecha `rangoAbajo` o sube la privacidad devuelve `afectadas`, cada municipalidad afectada recibe `configuracion.ajustada` en su `auditoria` y su `GET` muestra `ajustado: true`; un `PUT` de un parámetro de nivel país da 422 `nivel_no_autorizado`.
+- [x] T078 [P] [US5] Escribir `apps/web/src/configuracion/PantallaConfiguracion.test.tsx` con Testing Library (FR-012, FR-021; SC-005; `contracts/pantallas.md`):
   - agrupa por prefijo y el buscador filtra por nombre o clave;
   - muestra el origen, el rango y el sentido de privacidad;
   - el campo numérico respeta `min`, `max` y `step`;
@@ -439,10 +439,10 @@ heredado. El operador estrecha el rango y la obra muestra el aviso de ajuste.
 
 ### Implementación
 
-- [ ] T079 [US5] Crear `server/src/configuracion/casos-uso.ts`: validar con `validarValor` del dominio antes de escribir, escribir con la credencial (`RepositorioConfiguracion.fijar`) y auditar con `service_role`. En la instalación, calcular `afectadasPorEstrechamiento` y escribir `configuracion.ajustada`. Sin caché de valores entre pedidos.
-- [ ] T080 [US5] Implementar las rutas de `contracts/configuracion.openapi.yaml` en `server/src/rutas/v1/configuracion.ts` (panel) y en `server/src/rutas/v1/operacion.ts` (instalación), con `If-Match`. Hace pasar T076 y T077.
-- [ ] T081 [US5] Crear `apps/web/src/configuracion/PantallaConfiguracion.tsx` (D-144) y las claves `configuracion.*` en `apps/web/src/i18n/es.ts` y `en.ts`. Comprobar que cada clave del catálogo tiene `parametros.<clave>.nombre` y `.ayuda` en las dos lenguas, ampliando `apps/web/src/i18n/parametros.test.ts`. Hace pasar T078.
-- [ ] T082 [US5] Conectar la pantalla en el panel municipal (`/panel/configuracion`, `/panel/obras/:id/configuracion`, `/panel/obras/:id/puntos/:pid/configuracion`, con enlaces desde `apps/web/src/panel/Panel.tsx` y `Obra.tsx`) y en la operación (`/operacion/configuracion` y la sección de solo lectura de `Ficha.tsx`). Ampliar `apps/web/src/panel/Obra.test.tsx` con el enlace.
+- [x] T079 [US5] Crear `server/src/configuracion/casos-uso.ts`: validar con `validarValor` del dominio antes de escribir, escribir con la credencial (`RepositorioConfiguracion.fijar`) y auditar con `service_role`. En la instalación, calcular `afectadasPorEstrechamiento` y escribir `configuracion.ajustada`. Sin caché de valores entre pedidos.
+- [x] T080 [US5] Implementar las rutas de `contracts/configuracion.openapi.yaml` en `server/src/rutas/v1/configuracion.ts` (panel) y en `server/src/rutas/v1/operacion.ts` (instalación), con `If-Match`. Hace pasar T076 y T077.
+- [x] T081 [US5] Crear `apps/web/src/configuracion/PantallaConfiguracion.tsx` (D-144) y las claves `configuracion.*` en `apps/web/src/i18n/es.ts` y `en.ts`. Comprobar que cada clave del catálogo tiene `parametros.<clave>.nombre` y `.ayuda` en las dos lenguas, ampliando `apps/web/src/i18n/parametros.test.ts`. Hace pasar T078.
+- [x] T082 [US5] Conectar la pantalla en el panel municipal (`/panel/configuracion`, `/panel/obras/:id/configuracion`, `/panel/obras/:id/puntos/:pid/configuracion`, con enlaces desde `apps/web/src/panel/Panel.tsx` y `Obra.tsx`) y en la operación (`/operacion/configuracion` y la sección de solo lectura de `Ficha.tsx`). Ampliar `apps/web/src/panel/Obra.test.tsx` con el enlace.
 
 **Checkpoint**: US5 funciona sola (quickstart 2.14–2.15). Todo P1 completo.
 
@@ -460,14 +460,14 @@ su zona horaria y su identificador. Un perfil roto rompe el CI.
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T083 [P] [US6] Escribir `tests/paises/zz.json` (perfil de demostración válido, con un valor de `opinion.ventana_semanas` y un `rangoAbajo`) y `tests/paises/perfil-nuevo.test.ts` (SC-006; US6-1 a US6-3): con el directorio de perfiles apuntado a una copia temporal que incluye `zz.json`, `paises:validar` pasa; el generador produce las filas de `paises` y `valores_pais` de `zz` sin cambios en `packages/`, `server/` ni `apps/`; `resolverParametro` con el país `zz` da origen `pais`; un `zz.json` con un valor menos privado o un detector no vigente hace fallar la validación.
-- [ ] T084 [P] [US6] Escribir `server/src/rutas/v1/perfil-pais.test.ts` (FR-015, FR-017; US6-1): una municipalidad `pe` expone en la ficha pública y en los casos de emergencia (006) los números 105, 116 y 106 y la ley `Ley 29733`, leídos del perfil; la semana de 008 D-129 usa `zonaHoraria` del perfil; el patrón del CUI de `obras-api` sale del perfil.
+- [x] T083 [P] [US6] Escribir `tests/paises/zz.json` (perfil de demostración válido, con un valor de `opinion.ventana_semanas` y un `rangoAbajo`) y `tests/paises/perfil-nuevo.test.ts` (SC-006; US6-1 a US6-3): con el directorio de perfiles apuntado a una copia temporal que incluye `zz.json`, `paises:validar` pasa; el generador produce las filas de `paises` y `valores_pais` de `zz` sin cambios en `packages/`, `server/` ni `apps/`; `resolverParametro` con el país `zz` da origen `pais`; un `zz.json` con un valor menos privado o un detector no vigente hace fallar la validación.
+- [x] T084 [P] [US6] Escribir `server/src/rutas/v1/perfil-pais.test.ts` (FR-015, FR-017; US6-1): una municipalidad `pe` expone en la ficha pública y en los casos de emergencia (006) los números 105, 116 y 106 y la ley `Ley 29733`, leídos del perfil; la semana de 008 D-129 usa `zonaHoraria` del perfil; el patrón del CUI de `obras-api` sale del perfil.
 
 ### Implementación
 
-- [ ] T085 [US6] Crear `packages/domain/src/configuracion/paises.ts` (registro de perfiles cargados desde `config/paises/*.json` en tiempo de build con `with { type: 'json' }`, `perfilDe(codigo)`) y reemplazar los literales `America/Lima` de `packages/domain/src/semana-lima.ts`, `packages/domain/src/identificador-rotativo.ts`, `apps/web/src/publica/Timelapse.tsx`, `apps/web/src/publica/tipos.ts` y `apps/web/src/insertar/main.ts` por la zona del perfil de la municipalidad (por defecto `pe`). Reemplazar el patrón del CUI de `packages/domain/src/obras-api.ts` por `perfilDe(pais).identificadorObra.patron`.
-- [ ] T086 [US6] Mover los números de emergencia que están fijos en `apps/web/src/i18n/es.ts` y `en.ts` (casos de emergencia de 006) a la lectura del perfil (`numero` + `paises.<código>.emergencias.<servicio>`), y exponer `pais` y sus emergencias en la ficha pública de la municipalidad. Hace pasar T084.
-- [ ] T087 [US6] Correr T083 (verde) y documentar en `config/paises/README.md` (corto, es) cómo se agrega un país: archivo JSON, textos `paises.<código>.*`, `pnpm paises:validar` y `pnpm parametros:generar` con una migración nueva.
+- [x] T085 [US6] Crear `packages/domain/src/configuracion/paises.ts` (registro de perfiles cargados desde `config/paises/*.json` en tiempo de build con `with { type: 'json' }`, `perfilDe(codigo)`) y reemplazar los literales `America/Lima` de `packages/domain/src/semana-lima.ts`, `packages/domain/src/identificador-rotativo.ts`, `apps/web/src/publica/Timelapse.tsx`, `apps/web/src/publica/tipos.ts` y `apps/web/src/insertar/main.ts` por la zona del perfil de la municipalidad (por defecto `pe`). Reemplazar el patrón del CUI de `packages/domain/src/obras-api.ts` por `perfilDe(pais).identificadorObra.patron`.
+- [x] T086 [US6] Mover los números de emergencia que están fijos en `apps/web/src/i18n/es.ts` y `en.ts` (casos de emergencia de 006) a la lectura del perfil (`numero` + `paises.<código>.emergencias.<servicio>`), y exponer `pais` y sus emergencias en la ficha pública de la municipalidad. Hace pasar T084.
+- [x] T087 [US6] Correr T083 (verde) y documentar en `config/paises/README.md` (corto, es) cómo se agrega un país: archivo JSON, textos `paises.<código>.*`, `pnpm paises:validar` y `pnpm parametros:generar` con una migración nueva.
 
 **Checkpoint**: US6 funciona sola. Agregar un país es un archivo JSON, sus textos y una migración generada.
 
@@ -484,7 +484,7 @@ borrados.
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T088 [P] [US7] Escribir `server/src/rutas/cron.conservacion.test.ts` (FR-019, FR-020, SC-007; D-143), con reloj adelantado y adaptadores en memoria:
+- [x] T088 [P] [US7] Escribir `server/src/rutas/cron.conservacion.test.ts` (FR-019, FR-020, SC-007; D-143), con reloj adelantado y adaptadores en memoria:
   - la tarea `fotos_conservacion` borra las capturas en cuarentena al cumplir `fotos.cuarentena_max_dias`;
   - borra las aprobadas de una obra terminada al cumplir `fotos.aprobadas_tras_cierre_dias`;
   - no borra nada de obras activas ni reabiertas;
@@ -493,13 +493,13 @@ borrados.
   - marca la instantánea pública como sucia;
   - es idempotente y retoma un borrado interrumpido;
   - respeta su reserva por ventana (`RegistroCron`).
-- [ ] T089 [P] [US7] Escribir la prueba de rechazo inmediato (FR-019; US7-3) en `server/src/rutas/v1/panel.test.ts` o en el archivo de moderación existente: una foto rechazada se borra al rechazarla (comportamiento de 004 D-52 con el ID de 009).
-- [ ] T090 [P] [US7] Ampliar `apps/web/src/panel/Fotos.test.tsx` (US7-4): las fotos con `por_vencer` van primero, con la etiqueta "Por vencer" y la fecha `vence_en`. Escribir `apps/web/src/publica/Timelapse.borrados.test.tsx` (US7-2): con borrados de la obra se muestra el aviso con cantidad y fecha.
+- [x] T089 [P] [US7] Escribir la prueba de rechazo inmediato (FR-019; US7-3) en `server/src/rutas/v1/panel.test.ts` o en el archivo de moderación existente: una foto rechazada se borra al rechazarla (comportamiento de 004 D-52 con el ID de 009).
+- [x] T090 [P] [US7] Ampliar `apps/web/src/panel/Fotos.test.tsx` (US7-4): las fotos con `por_vencer` van primero, con la etiqueta "Por vencer" y la fecha `vence_en`. Escribir `apps/web/src/publica/Timelapse.borrados.test.tsx` (US7-2): con borrados de la obra se muestra el aviso con cantidad y fecha.
 
 ### Implementación
 
-- [ ] T091 [US7] Crear la tarea `fotos_conservacion` en `server/src/rutas/cron.ts` (`RepositorioConservacion` + `AlmacenFotos` + auditoría con `service_role`; límite por corrida con `publica.reducidas_por_corrida` u otra clave existente, sin literales) y conectarla en `server/src/arranque.ts`. Hace pasar T088.
-- [ ] T092 [US7] Agregar `vence_en` y `por_vencer` al tipo de la cola en los adaptadores (`postgrest.ts`, `backend.ts`, memoria) y en `packages/ports/src/index.ts` (`ElementoColaFotos`); ordenar primero las que están por vencer en `apps/web/src/panel/Fotos.tsx`. Exponer los borrados en la instantánea pública (007) y mostrarlos en `apps/web/src/publica/Timelapse.tsx`, con las claves i18n. Hace pasar T089 y T090.
+- [x] T091 [US7] Crear la tarea `fotos_conservacion` en `server/src/rutas/cron.ts` (`RepositorioConservacion` + `AlmacenFotos` + auditoría con `service_role`; límite por corrida con `publica.reducidas_por_corrida` u otra clave existente, sin literales) y conectarla en `server/src/arranque.ts`. Hace pasar T088.
+- [x] T092 [US7] Agregar `vence_en` y `por_vencer` al tipo de la cola en los adaptadores (`postgrest.ts`, `backend.ts`, memoria) y en `packages/ports/src/index.ts` (`ElementoColaFotos`); ordenar primero las que están por vencer en `apps/web/src/panel/Fotos.tsx`. Exponer los borrados en la instantánea pública (007) y mostrarlos en `apps/web/src/publica/Timelapse.tsx`, con las claves i18n. Hace pasar T089 y T090.
 
 **Checkpoint**: US7 funciona sola (quickstart 2.16–2.18).
 

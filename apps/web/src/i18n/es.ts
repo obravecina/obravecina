@@ -43,6 +43,7 @@ export const es = {
     noDisponible: 'Esta pantalla no está disponible.',
     proximamente: 'Esta sección estará disponible en la siguiente actualización.',
     volverObras: 'Volver a obras',
+    volverInicio: 'Volver al inicio',
     volverObra: 'Volver a la obra',
     obra: {
       noEncontrada: 'No encontramos esta obra.',
@@ -758,13 +759,13 @@ export const es = {
         'Un identificador anónimo que cambia cada día limita las fotos a una por punto y día. No sirve para saber quién eres.',
       huellaRed:
         'Para detectar opiniones coordinadas usamos una huella temporal de tu red. Se borra a las {{horas}} horas y nunca bloquea tu opinión.',
-      politica: 'Lee la política de privacidad completa (Ley 29733).',
+      politica: 'Lee la política de privacidad completa ({{ley}}).',
       aceptar: 'Acepto',
     },
     pagina: {
       titulo: 'Política de privacidad',
       intro:
-        'Así cuidamos tus datos cuando tomas una foto con ObraVecina, según la Ley 29733 de protección de datos personales.',
+        'Así cuidamos tus datos cuando tomas una foto con ObraVecina, según la {{ley}} de protección de datos personales.',
     },
   },
   punto: {
@@ -1165,6 +1166,10 @@ export const es = {
       errorCuadros: 'No pudimos cargar las fotos de este punto.',
     },
     reproductor: {
+      borradosPorPlazo_one:
+        'Se borró {{count}} foto de esta obra por cumplir su plazo de conservación (última vez: {{fecha}}).',
+      borradosPorPlazo_other:
+        'Se borraron {{count}} fotos de esta obra por cumplir su plazo de conservación (última vez: {{fecha}}).',
       etiqueta: 'Time-lapse de {{punto}}',
       reproducir: 'Reproducir',
       pausar: 'Pausar',
@@ -1284,136 +1289,422 @@ export const es = {
       },
     },
   },
+  configuracion: {
+    volverInicio: 'Volver al inicio',
+    titulo: {
+      municipalidad: 'Configuración de la municipalidad',
+      obra: 'Configuración de la obra',
+      punto: 'Configuración del punto de foto',
+      instalacion: 'Configuración de la instalación',
+    },
+    enlace: 'Configuración',
+    enlaceObra: 'Configuración de la obra',
+    enlacePunto: 'Configuración del punto',
+    enlaceInstalacion: 'Configuración de la instalación',
+    volverObra: 'Volver a la obra',
+    valoresQueRigen: 'Valores que rigen',
+    cargando: 'Cargando la configuración…',
+    buscar: 'Buscar un parámetro por nombre o clave',
+    sinResultados: 'Ningún parámetro coincide con la búsqueda.',
+    grupos: {
+      captura: 'Captura de fotos',
+      difuminado: 'Difuminado',
+      opinion: 'Opiniones',
+      panel: 'Panel',
+      fotos: 'Conservación de fotos',
+      propuesta: 'Propuestas de puntos',
+      punto: 'Puntos de foto',
+      obra: 'Obras',
+      caso: 'Casos y preguntas',
+      ia: 'Inteligencia artificial',
+      publica: 'Página pública',
+      webhook: 'Webhooks',
+      api: 'API pública',
+      auditoria: 'Auditoría',
+      demo: 'Demostración',
+      cron: 'Tareas programadas',
+    },
+    origen: {
+      etiqueta: 'Origen',
+      codigo: 'Código',
+      pais: 'País',
+      instalacion: 'Instalación',
+      municipalidad: 'Municipalidad',
+      obra: 'Obra',
+      punto: 'Punto',
+    },
+    vigente: 'Valor vigente',
+    rango: 'Entre {{min}} y {{max}}',
+    permitidos: 'Valores permitidos: {{lista}}',
+    rangoEtiqueta: 'Rango permitido',
+    privacidad: {
+      solo_bajar: 'Solo puede bajar, para proteger más la privacidad.',
+      solo_subir: 'Solo puede subir, para proteger más la privacidad.',
+    },
+    ajustado:
+      'Tu valor ({{propio}}) quedó fuera de lo que deja un nivel de arriba. Rige {{vigente}}.',
+    unidades: {
+      metros: 'metros',
+      segundos: 'segundos',
+      grados: 'grados',
+      minutos: 'minutos',
+      anios: 'años',
+      horas: 'horas',
+      dias: 'días',
+      semanas: 'semanas',
+      porcentaje: '%',
+      pixeles: 'píxeles',
+      kilobytes: 'kilobytes',
+      caracteres: 'caracteres',
+      usd: 'dólares',
+      km2: 'km²',
+    },
+    campo: 'Valor de {{nombre}}',
+    guardar: 'Guardar',
+    volverAlHeredado: 'Volver al valor heredado',
+    guardado: 'Se guardó {{nombre}}.',
+    restablecido: 'Se volvió al valor heredado de {{nombre}}.',
+    rangoAbajo: {
+      resumen: 'Rango para los niveles de abajo',
+      min: 'Mínimo para los niveles de abajo',
+      max: 'Máximo para los niveles de abajo',
+    },
+    soloLectura: 'Solo la administración puede cambiar estos valores.',
+    soloLecturaMunicipalidad:
+      'Estos son los valores que rigen en la municipalidad. Se cambian desde su panel.',
+    soloCodigo: 'Se cambia en el código.',
+    errores: {
+      fuera_de_rango: 'El valor debe estar entre {{min}} y {{max}}.',
+      fuera_de_rango_sin_rango: 'El valor está fuera del rango permitido.',
+      menos_privado: 'Este valor solo puede ir hacia más privacidad.',
+      nivel_no_autorizado: 'Este parámetro no se puede cambiar en este nivel.',
+      solo_codigo: 'Este parámetro solo se cambia en el código.',
+      tipo: 'El valor no es del tipo esperado.',
+      sin_permiso: 'No tienes permiso para cambiar este valor.',
+      version_cambiada: 'El valor cambió desde que lo abriste. Se actualizó la pantalla.',
+      maximo_bajo_activos: 'El máximo no puede quedar por debajo de los puntos activos.',
+      no_encontrado: 'No se encontró lo que pediste.',
+      conexion: 'No se pudo conectar. Intenta de nuevo.',
+    },
+  },
   parametros: {
     captura: {
-      radio_validacion_m:
-        'Distancia máxima, en metros, entre el teléfono y el punto fijo para aceptar la foto.',
-      espera_gps_s:
-        'Segundos que se espera una ubicación precisa antes de seguir con una imprecisa.',
-      disparo_manual_tras_s:
-        'Segundos sin lograr la alineación antes de ofrecer el disparo manual.',
-      tolerancia_rumbo_grados:
-        'Diferencia máxima de dirección, en grados, con la foto de referencia.',
-      tolerancia_inclinacion_grados:
-        'Diferencia máxima de inclinación, en grados, con la foto de referencia.',
-      fotos_por_telefono_punto_dia: 'Fotos que un mismo teléfono puede enviar por punto y por día.',
-      envio_pendiente_max_horas:
-        'Horas que una foto puede esperar en el teléfono antes de enviarse. Solo puede bajar.',
+      radio_validacion_m: {
+        nombre: 'Radio de validación del punto',
+        ayuda:
+          'Distancia máxima, en metros, entre el teléfono y el punto fijo para aceptar la foto.',
+      },
+      espera_gps_s: {
+        nombre: 'Espera de la ubicación precisa',
+        ayuda: 'Segundos que se espera una ubicación precisa antes de seguir con una imprecisa.',
+      },
+      disparo_manual_tras_s: {
+        nombre: 'Espera antes del disparo manual',
+        ayuda: 'Segundos sin lograr la alineación antes de ofrecer el disparo manual.',
+      },
+      tolerancia_rumbo_grados: {
+        nombre: 'Tolerancia de rumbo',
+        ayuda: 'Diferencia máxima de dirección, en grados, con la foto de referencia.',
+      },
+      tolerancia_inclinacion_grados: {
+        nombre: 'Tolerancia de inclinación',
+        ayuda: 'Diferencia máxima de inclinación, en grados, con la foto de referencia.',
+      },
+      fotos_por_telefono_punto_dia: {
+        nombre: 'Fotos por teléfono, punto y día',
+        ayuda: 'Fotos que un mismo teléfono puede enviar por punto y por día.',
+      },
+      envio_pendiente_max_horas: {
+        nombre: 'Espera máxima de una foto en el teléfono',
+        ayuda:
+          'Horas que una foto puede esperar en el teléfono antes de enviarse. Solo puede bajar.',
+      },
     },
     difuminado: {
-      pendiente_max_horas:
-        'Horas que una foto puede esperar sin difuminar en el teléfono. Solo puede bajar.',
-      margen_pct:
-        'Margen extra, en porcentaje, alrededor de cada cara o placa difuminada. Solo puede subir.',
-      lado_max_px: 'Lado mayor de la foto guardada, en píxeles. Solo puede bajar.',
-      peso_objetivo_kb: 'Peso aproximado de cada foto guardada, en kilobytes.',
-      umbral_caras:
-        'Confianza mínima para difuminar una posible cara. Solo puede bajar, para cubrir más.',
-      umbral_placas:
-        'Confianza mínima para difuminar una posible placa. Solo puede bajar, para cubrir más.',
+      pendiente_max_horas: {
+        nombre: 'Espera máxima sin difuminar',
+        ayuda: 'Horas que una foto puede esperar sin difuminar en el teléfono. Solo puede bajar.',
+      },
+      margen_pct: {
+        nombre: 'Margen del difuminado',
+        ayuda:
+          'Margen extra, en porcentaje, alrededor de cada cara o placa difuminada. Solo puede subir.',
+      },
+      lado_max_px: {
+        nombre: 'Lado mayor de la foto guardada',
+        ayuda: 'Lado mayor de la foto guardada, en píxeles. Solo puede bajar.',
+      },
+      peso_objetivo_kb: {
+        nombre: 'Peso objetivo de la foto',
+        ayuda: 'Peso aproximado de cada foto guardada, en kilobytes.',
+      },
+      umbral_caras: {
+        nombre: 'Umbral de caras',
+        ayuda:
+          'Confianza mínima para difuminar una posible cara. Solo puede bajar, para cubrir más.',
+      },
+      umbral_placas: {
+        nombre: 'Umbral de placas',
+        ayuda:
+          'Confianza mínima para difuminar una posible placa. Solo puede bajar, para cubrir más.',
+      },
     },
     opinion: {
-      por_telefono_punto_semana: 'Opiniones por persona, punto y semana. Fijo por la constitución.',
-      minimo_publicar: 'Opiniones mínimas para publicar un resultado. Solo puede subir.',
-      ventana_semanas: 'Semanas que se muestran en la tendencia de opiniones.',
-      temas_max_activos: 'Temas que la municipalidad puede tener activos a la vez.',
-      temas_max_por_opinion: 'Temas que un vecino puede marcar en una opinión.',
-      comentario_max_caracteres: 'Largo máximo del comentario, en caracteres. Solo puede bajar.',
-      huella_red_horas: 'Horas que se guarda la huella temporal de red. Solo puede bajar.',
-      coordinadas_min_iguales:
-        'Opiniones iguales que activan la revisión por posible coordinación.',
-      coordinadas_max_redes: 'Redes distintas a partir de las cuales no se considera coordinación.',
-      coordinadas_max_telefonos:
-        'Teléfonos distintos a partir de los cuales no se considera coordinación.',
+      por_telefono_punto_semana: {
+        nombre: 'Opiniones por persona, punto y semana',
+        ayuda: 'Opiniones por persona, punto y semana. Fijo por la constitución.',
+      },
+      minimo_publicar: {
+        nombre: 'Mínimo de opiniones para publicar',
+        ayuda: 'Opiniones mínimas para publicar un resultado. Solo puede subir.',
+      },
+      ventana_semanas: {
+        nombre: 'Semanas de la tendencia',
+        ayuda: 'Semanas que se muestran en la tendencia de opiniones.',
+      },
+      temas_max_activos: {
+        nombre: 'Temas activos como máximo',
+        ayuda: 'Temas que la municipalidad puede tener activos a la vez.',
+      },
+      temas_max_por_opinion: {
+        nombre: 'Temas por opinión',
+        ayuda: 'Temas que un vecino puede marcar en una opinión.',
+      },
+      comentario_max_caracteres: {
+        nombre: 'Largo máximo del comentario',
+        ayuda: 'Largo máximo del comentario, en caracteres. Solo puede bajar.',
+      },
+      huella_red_horas: {
+        nombre: 'Horas de la huella de red',
+        ayuda: 'Horas que se guarda la huella temporal de red. Solo puede bajar.',
+      },
+      coordinadas_min_iguales: {
+        nombre: 'Opiniones iguales para revisar',
+        ayuda: 'Opiniones iguales que activan la revisión por posible coordinación.',
+      },
+      coordinadas_max_redes: {
+        nombre: 'Redes distintas para descartar coordinación',
+        ayuda: 'Redes distintas a partir de las cuales no se considera coordinación.',
+      },
+      coordinadas_max_telefonos: {
+        nombre: 'Teléfonos distintos para descartar coordinación',
+        ayuda: 'Teléfonos distintos a partir de los cuales no se considera coordinación.',
+      },
     },
-    auditoria: { conservacion_anios: 'Años de conservación del nombre en la auditoría.' },
+    auditoria: {
+      conservacion_anios: {
+        nombre: 'Años de conservación de la auditoría',
+        ayuda: 'Años de conservación del nombre en la auditoría.',
+      },
+    },
     panel: {
-      sesion_inactividad_min: 'Minutos sin actividad antes del cierre de sesión.',
-      sesion_max_horas: 'Duración máxima de la sesión en horas.',
-      nota_rechazo_max_caracteres:
-        'Largo máximo de la nota interna de un rechazo, en caracteres. Solo puede bajar.',
-      respuesta_max_caracteres:
-        'Largo máximo de una respuesta de la municipalidad, en caracteres. Solo puede bajar.',
-      punto_sin_fotos_dias: 'Días sin fotos aprobadas para marcar un punto como pendiente.',
+      sesion_inactividad_min: {
+        nombre: 'Inactividad antes de cerrar la sesión',
+        ayuda: 'Minutos sin actividad antes del cierre de sesión.',
+      },
+      sesion_max_horas: {
+        nombre: 'Duración máxima de la sesión',
+        ayuda: 'Duración máxima de la sesión en horas.',
+      },
+      nota_rechazo_max_caracteres: {
+        nombre: 'Largo máximo de la nota de rechazo',
+        ayuda: 'Largo máximo de la nota interna de un rechazo, en caracteres. Solo puede bajar.',
+      },
+      respuesta_max_caracteres: {
+        nombre: 'Largo máximo de la respuesta',
+        ayuda:
+          'Largo máximo de una respuesta de la municipalidad, en caracteres. Solo puede bajar.',
+      },
+      punto_sin_fotos_dias: {
+        nombre: 'Días sin fotos de un punto',
+        ayuda: 'Días sin fotos aprobadas para marcar un punto como pendiente.',
+      },
     },
     fotos: {
-      cuarentena_max_dias:
-        'Días máximos que una foto sin moderar permanece antes de borrarse. Solo puede bajar.',
-      aviso_por_vencer_dias:
-        'Días antes del borrado en que una foto se marca como por vencer en la cola.',
-      aprobadas_tras_cierre_dias:
-        'Días que se conservan las fotos aprobadas después de terminada la obra. Solo puede bajar.',
+      cuarentena_max_dias: {
+        nombre: 'Plazo de las fotos sin moderar',
+        ayuda:
+          'Días máximos que una foto sin moderar permanece antes de borrarse. Solo puede bajar.',
+      },
+      aviso_por_vencer_dias: {
+        nombre: 'Aviso de fotos por vencer',
+        ayuda: 'Días antes del borrado en que una foto se marca como por vencer en la cola.',
+      },
+      aprobadas_tras_cierre_dias: {
+        nombre: 'Plazo de las fotos aprobadas tras el cierre',
+        ayuda:
+          'Días que se conservan las fotos aprobadas después de terminada la obra. Solo puede bajar.',
+      },
     },
     propuesta: {
-      distancia_max_m:
-        'Distancia máxima, en metros, entre el lugar propuesto y el borde de la obra.',
-      duplicado_distancia_m:
-        'Metros por debajo de los cuales una propuesta se marca como posible duplicado.',
-      duplicado_rumbo_grados:
-        'Grados de diferencia de rumbo por debajo de los cuales una propuesta se marca como posible duplicado.',
-      por_telefono_obra_semana: 'Propuestas que un teléfono puede enviar por obra y semana.',
-      motivo_max_caracteres:
-        'Largo máximo del motivo que escribe la vecina, en caracteres. Solo puede bajar.',
-      atrasada_dias: 'Días en revisión antes de marcar una propuesta como atrasada.',
-      cupo_retencion_semanas:
-        'Semanas que se conserva el cupo semanal de propuestas. Solo puede bajar.',
-      codigo_consulta_dias:
-        'Días que el código de una propuesta decidida sigue mostrando su estado. Solo puede bajar.',
+      distancia_max_m: {
+        nombre: 'Distancia máxima a la obra',
+        ayuda: 'Distancia máxima, en metros, entre el lugar propuesto y el borde de la obra.',
+      },
+      duplicado_distancia_m: {
+        nombre: 'Distancia de posible duplicado',
+        ayuda: 'Metros por debajo de los cuales una propuesta se marca como posible duplicado.',
+      },
+      duplicado_rumbo_grados: {
+        nombre: 'Rumbo de posible duplicado',
+        ayuda:
+          'Grados de diferencia de rumbo por debajo de los cuales una propuesta se marca como posible duplicado.',
+      },
+      por_telefono_obra_semana: {
+        nombre: 'Propuestas por teléfono, obra y semana',
+        ayuda: 'Propuestas que un teléfono puede enviar por obra y semana.',
+      },
+      motivo_max_caracteres: {
+        nombre: 'Largo máximo del motivo',
+        ayuda: 'Largo máximo del motivo que escribe la vecina, en caracteres. Solo puede bajar.',
+      },
+      atrasada_dias: {
+        nombre: 'Días para marcar una propuesta atrasada',
+        ayuda: 'Días en revisión antes de marcar una propuesta como atrasada.',
+      },
+      cupo_retencion_semanas: {
+        nombre: 'Semanas de retención del cupo',
+        ayuda: 'Semanas que se conserva el cupo semanal de propuestas. Solo puede bajar.',
+      },
+      codigo_consulta_dias: {
+        nombre: 'Días de consulta del código',
+        ayuda:
+          'Días que el código de una propuesta decidida sigue mostrando su estado. Solo puede bajar.',
+      },
     },
     caso: {
-      pregunta_max_caracteres:
-        'Largo máximo de una pregunta de la vecina, en caracteres. Solo puede bajar.',
-      preguntas_por_telefono_dia: 'Preguntas que un teléfono puede enviar por día.',
-      cierre_sin_reaccion_dias:
-        'Días sin reacción de la vecina tras una respuesta antes de cerrar el caso.',
-      retencion_dias: 'Días que se conserva un caso cerrado antes de borrarse. Solo puede bajar.',
-      respuesta_objetivo_dias:
-        'Días en que se espera responder un caso antes de marcarlo como vencido.',
+      pregunta_max_caracteres: {
+        nombre: 'Largo máximo de la pregunta',
+        ayuda: 'Largo máximo de una pregunta de la vecina, en caracteres. Solo puede bajar.',
+      },
+      preguntas_por_telefono_dia: {
+        nombre: 'Preguntas por teléfono y día',
+        ayuda: 'Preguntas que un teléfono puede enviar por día.',
+      },
+      cierre_sin_reaccion_dias: {
+        nombre: 'Cierre sin reacción',
+        ayuda: 'Días sin reacción de la vecina tras una respuesta antes de cerrar el caso.',
+      },
+      retencion_dias: {
+        nombre: 'Retención de casos cerrados',
+        ayuda: 'Días que se conserva un caso cerrado antes de borrarse. Solo puede bajar.',
+      },
+      respuesta_objetivo_dias: {
+        nombre: 'Días objetivo de respuesta',
+        ayuda: 'Días en que se espera responder un caso antes de marcarlo como vencido.',
+      },
     },
     publica: {
-      actualizacion_max_min:
-        'Minutos como máximo que tarda la página pública en mostrar un cambio.',
-      racha_min_semanas: 'Semanas seguidas con foto para mostrar la racha del barrio.',
-      reducida_ancho_px: 'Ancho en píxeles de la foto liviana del time-lapse. Fijo en el código.',
-      ampliada_ancho_px: 'Ancho en píxeles de la foto ampliada del time-lapse. Fijo en el código.',
-      webp_calidad: 'Calidad de compresión WebP de las fotos livianas. Fija en el código.',
-      reducidas_por_corrida: 'Fotos livianas que se generan por corrida de las tareas programadas.',
+      actualizacion_max_min: {
+        nombre: 'Actualización máxima de la página pública',
+        ayuda: 'Minutos como máximo que tarda la página pública en mostrar un cambio.',
+      },
+      racha_min_semanas: {
+        nombre: 'Semanas mínimas de la racha',
+        ayuda: 'Semanas seguidas con foto para mostrar la racha del barrio.',
+      },
+      reducida_ancho_px: {
+        nombre: 'Ancho de la foto liviana',
+        ayuda: 'Ancho en píxeles de la foto liviana del time-lapse. Fijo en el código.',
+      },
+      ampliada_ancho_px: {
+        nombre: 'Ancho de la foto ampliada',
+        ayuda: 'Ancho en píxeles de la foto ampliada del time-lapse. Fijo en el código.',
+      },
+      webp_calidad: {
+        nombre: 'Calidad WebP',
+        ayuda: 'Calidad de compresión WebP de las fotos livianas. Fija en el código.',
+      },
+      reducidas_por_corrida: {
+        nombre: 'Fotos livianas por corrida',
+        ayuda: 'Fotos livianas que se generan por corrida de las tareas programadas.',
+      },
     },
     punto: {
-      nombre_max_caracteres: 'Largo máximo, en caracteres, del nombre público de un punto de foto.',
+      nombre_max_caracteres: {
+        nombre: 'Largo máximo del nombre del punto',
+        ayuda: 'Largo máximo, en caracteres, del nombre público de un punto de foto.',
+      },
     },
     obra: {
-      puntos_max_activos: 'Máximo de puntos de foto activos en la obra.',
-      area_max_vertices: 'Vértices como máximo del área de una obra enviada por la API o el CSV.',
-      area_max_km2:
-        'Superficie máxima, en kilómetros cuadrados, del área de una obra enviada por la API o el CSV.',
+      puntos_max_activos: {
+        nombre: 'Puntos activos como máximo',
+        ayuda: 'Máximo de puntos de foto activos en la obra.',
+      },
+      area_max_vertices: {
+        nombre: 'Vértices máximos del área',
+        ayuda: 'Vértices como máximo del área de una obra enviada por la API o el CSV.',
+      },
+      area_max_km2: {
+        nombre: 'Superficie máxima del área',
+        ayuda:
+          'Superficie máxima, en kilómetros cuadrados, del área de una obra enviada por la API o el CSV.',
+      },
     },
     webhook: {
-      timeout_envio_seg:
-        'Segundos que se espera la respuesta de un receptor de webhook antes de dar el envío por fallido.',
-      reintentos_max_horas: 'Horas durante las que se reintenta un envío de webhook fallido.',
-      rotacion_secreto_horas:
-        'Horas que sigue valiendo el secreto anterior de una suscripción tras rotarlo.',
-      tolerancia_marca_tiempo_min:
-        'Minutos de diferencia que acepta quien verifica la marca de tiempo de un webhook. Solo puede bajar.',
+      timeout_envio_seg: {
+        nombre: 'Espera de la respuesta del webhook',
+        ayuda:
+          'Segundos que se espera la respuesta de un receptor de webhook antes de dar el envío por fallido.',
+      },
+      reintentos_max_horas: {
+        nombre: 'Horas de reintento del webhook',
+        ayuda: 'Horas durante las que se reintenta un envío de webhook fallido.',
+      },
+      rotacion_secreto_horas: {
+        nombre: 'Horas del secreto anterior',
+        ayuda: 'Horas que sigue valiendo el secreto anterior de una suscripción tras rotarlo.',
+      },
+      tolerancia_marca_tiempo_min: {
+        nombre: 'Tolerancia de la marca de tiempo',
+        ayuda:
+          'Minutos de diferencia que acepta quien verifica la marca de tiempo de un webhook. Solo puede bajar.',
+      },
     },
     api: {
-      limite_sin_clave_por_min: 'Pedidos por minuto a la API pública sin clave, por origen.',
-      limite_con_clave_por_min: 'Pedidos por minuto a la API con clave de cliente.',
+      limite_sin_clave_por_min: {
+        nombre: 'Pedidos por minuto sin clave',
+        ayuda: 'Pedidos por minuto a la API pública sin clave, por origen.',
+      },
+      limite_con_clave_por_min: {
+        nombre: 'Pedidos por minuto con clave',
+        ayuda: 'Pedidos por minuto a la API con clave de cliente.',
+      },
     },
     demo: {
-      reinicio_horas: 'Horas entre cada reinicio automático de la municipalidad de demostración.',
+      reinicio_horas: {
+        nombre: 'Horas entre reinicios de la demostración',
+        ayuda: 'Horas entre cada reinicio automático de la municipalidad de demostración.',
+      },
     },
     ia: {
-      tiempo_max_s: 'Segundos que se espera una respuesta de la IA antes de seguir sin borrador.',
-      modelo_bedrock: 'Modelo de Amazon Bedrock que usa la IA. Solo modelos con precio conocido.',
-      modelo_vertex: 'Modelo de Vertex AI que usa la IA. Solo modelos con precio conocido.',
-      tope_mensual_usd: 'Gasto mensual máximo de la IA, en dólares. Al llegar, la IA se detiene.',
+      tiempo_max_s: {
+        nombre: 'Espera máxima de la IA',
+        ayuda: 'Segundos que se espera una respuesta de la IA antes de seguir sin borrador.',
+      },
+      modelo_bedrock: {
+        nombre: 'Modelo de Bedrock',
+        ayuda: 'Modelo de Amazon Bedrock que usa la IA. Solo modelos con precio conocido.',
+      },
+      modelo_vertex: {
+        nombre: 'Modelo de Vertex AI',
+        ayuda: 'Modelo de Vertex AI que usa la IA. Solo modelos con precio conocido.',
+      },
+      tope_mensual_usd: {
+        nombre: 'Tope mensual de la IA',
+        ayuda: 'Gasto mensual máximo de la IA, en dólares. Al llegar, la IA se detiene.',
+      },
     },
     cron: {
-      intervalo_horas: 'Horas entre las corridas de las tareas programadas.',
-      llamadas_max_ventana:
-        'Llamadas máximas a las tareas programadas en cada intervalo; las demás se rechazan.',
+      intervalo_horas: {
+        nombre: 'Intervalo de las tareas programadas',
+        ayuda: 'Horas entre las corridas de las tareas programadas.',
+      },
+      llamadas_max_ventana: {
+        nombre: 'Llamadas máximas por intervalo',
+        ayuda:
+          'Llamadas máximas a las tareas programadas en cada intervalo; las demás se rechazan.',
+      },
     },
   },
 } as const;

@@ -633,6 +633,7 @@ export class MemoriaOperacion
         v: {
           capturaId: c.id,
           obraId,
+          municipalidadId: obra.municipalidadId,
           plazo: cuarentena ? 'cuarentena' : 'tras_cierre',
           objeto: c.objeto,
         },

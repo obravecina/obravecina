@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Enlace } from '../componentes/Enlace.js';
+import { PantallaConfiguracion } from '../configuracion/PantallaConfiguracion.js';
 import { Auditoria } from './Auditoria.js';
 import { InvitarAdministradora } from './Municipalidades.js';
 import { ReinicioFactor } from './ReinicioFactor.js';
@@ -98,6 +99,10 @@ export function Ficha({ id }: { readonly id: string }) {
             <InvitarAdministradora municipalidadId={ficha.id} alInvitar={() => void cargar()} />
           )}
           {error && <p role="alert">{t(`operacion.errores.${error}`)}</p>}
+          <PantallaConfiguracion
+            incrustada
+            ambito={{ api: 'operacion', municipalidadId: ficha.id }}
+          />
           <Auditoria municipalidadId={ficha.id} />
         </>
       )}

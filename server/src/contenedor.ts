@@ -35,6 +35,7 @@ import {
   RepositorioWebhooksAmplify,
   RepositorioOperacionAmplify,
   RepositorioConfiguracionAmplify,
+  RepositorioConservacionAmplify,
 } from '@obravecina/adapters-aws';
 import {
   ColaDeEnviosEnLineaGcp,
@@ -80,6 +81,7 @@ import {
   RepositorioWebhooksPostgrest,
   RepositorioOperacionPostgrest,
   RepositorioConfiguracionPostgrest,
+  RepositorioConservacionPostgrest,
 } from '@obravecina/adapters-local';
 import { numeroVigente, parametro, valorVigente } from '@obravecina/domain';
 import { ReductorImagenesSharp } from './publica/reductor-sharp.js';
@@ -99,6 +101,7 @@ import type {
   RepositorioWebhooks,
   RepositorioOperacion,
   RepositorioConfiguracion,
+  RepositorioConservacion,
   ResolvedorDns,
   IdentidadFuncionarios,
   RepositorioPanel,
@@ -321,6 +324,8 @@ export interface Contenedor {
   repositorioOperacion?(): RepositorioOperacion;
   /** Valores de configuración por nivel (009). */
   repositorioConfiguracion?(): RepositorioConfiguracion;
+  /** Borrado por plazo de las fotos (009 D-143). */
+  repositorioConservacion?(): RepositorioConservacion;
   /** Suscripciones y envíos. Solo existe con `OBRAVECINA_CIFRADO_WEBHOOKS` válida. */
   repositorioWebhooks?(): RepositorioWebhooks;
   /** Clave de `OBRAVECINA_CIFRADO_WEBHOOKS` (32 bytes). Mismo caso que `repositorioWebhooks`. */
@@ -471,7 +476,7 @@ export function crearContenedor(
         })()
       : {};
 
-  return {
+  const contenedor: Contenedor = {
     eleccion,
     ...('aviso' in cifrado && { avisos: [cifrado.aviso] }),
     ...conCifrado,
@@ -485,6 +490,15 @@ export function crearContenedor(
         ? new RepositorioConfiguracionPostgrest(postgrest())
         : new RepositorioConfiguracionAmplify(backend()),
     ),
+    repositorioConservacion: unaVez(() => {
+      const reducidas = contenedor.repositorioReducidas?.();
+      if (!reducidas)
+        throw new Error('La conservación de fotos necesita el repositorio de reducidas.');
+      const opciones = { almacen: contenedor.almacenFotos(), reducidas };
+      return eleccion.datos === 'postgrest'
+        ? new RepositorioConservacionPostgrest({ ...postgrest(), ...opciones })
+        : new RepositorioConservacionAmplify({ ...backend(), ...opciones });
+    }),
     repositorioClavesApi: unaVez(() =>
       eleccion.datos === 'postgrest'
         ? new RepositorioClavesApiPostgrest(postgrest())
@@ -654,4 +668,5 @@ export function crearContenedor(
     // El reloj sigue al alojamiento (D-05): todas las nubes usan el del sistema.
     reloj,
   };
+  return contenedor;
 }

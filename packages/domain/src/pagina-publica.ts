@@ -96,6 +96,8 @@ export interface EntradaInstantanea {
   readonly fotos: readonly FotoEntrada[];
   readonly respuestas: readonly RespuestaEntrada[];
   readonly preguntasFrecuentes: readonly PreguntaFrecuenteEntrada[];
+  /** Fotos borradas por plazo (009 D-143, `borrados_por_plazo`): solo cantidad y fecha. */
+  readonly borrados?: readonly { readonly cantidad: number; readonly ejecutadoEn: Date }[];
 }
 
 // --- Salida (`instantaneas_publicas.datos`, esquema 1) ---
@@ -157,6 +159,8 @@ export interface InstantaneaPublica {
   readonly respuestas: readonly RespuestaPublica[];
   readonly preguntasFrecuentes: readonly PreguntaFrecuentePublica[];
   readonly metas: readonly MetaBarrio[];
+  /** Cuántas fotos se borraron por plazo y cuándo fue la última vez (US7-2). Ausente si ninguna. */
+  readonly borrados?: { readonly cantidad: number; readonly ultimoEn: string };
   readonly generadaEn: string;
 }
 
@@ -254,8 +258,18 @@ export function armarInstantanea(
       ahora,
       parametros.rachaMinSemanas,
     ),
+    ...resumenBorrados(entrada.borrados),
     generadaEn: ahora.toISOString(),
   };
+}
+
+function resumenBorrados(
+  borrados: EntradaInstantanea['borrados'],
+): { borrados: NonNullable<InstantaneaPublica['borrados']> } | Record<string, never> {
+  if (!borrados || borrados.length === 0) return {};
+  const cantidad = borrados.reduce((n, b) => n + b.cantidad, 0);
+  const ultimo = Math.max(...borrados.map((b) => b.ejecutadoEn.getTime()));
+  return { borrados: { cantidad, ultimoEn: new Date(ultimo).toISOString() } };
 }
 
 /** Cuadros de un punto de la instantánea, o `undefined` si el código no es de la obra. */

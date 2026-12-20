@@ -23,6 +23,30 @@ beforeEach(() => {
     const url = String(entrada);
     urls.push(url);
     if (url.endsWith('/auditoria')) return new Response('{"entradas":[],"siguiente":null}');
+    if (url.includes('/configuracion?')) {
+      return new Response(
+        JSON.stringify({
+          nivel: 'municipalidad',
+          parametros: [
+            {
+              clave: 'opinion.ventana_semanas',
+              tipo: 'entero',
+              unidad: 'semanas',
+              vigente: 6,
+              origen: 'municipalidad',
+              valorPropio: 6,
+              rango: { min: 2, max: 12 },
+              rangoAbajo: null,
+              privacidad: null,
+              cambiaDesde: 'municipalidad',
+              puedeCambiar: false,
+              ajustado: false,
+              version: '3',
+            },
+          ],
+        }),
+      );
+    }
     return new Response(
       JSON.stringify({
         id: 'm-1',
@@ -68,8 +92,27 @@ describe('Ficha de la municipalidad', () => {
         /opinion|comentario|pregunta|caso|foto/i,
       );
     }
-    // Ni pide nada que no sea de la ficha ni de la auditoría propia.
-    expect(urls.every((u) => /municipalidades\/m-1(\/auditoria)?$/.test(u))).toBe(true);
+    // Ni pide nada que no sea de la ficha, de la auditoría propia ni de sus valores resueltos.
+    expect(
+      urls.every((u) =>
+        /municipalidades\/m-1(\/auditoria)?$|configuracion\?municipalidadId=m-1$/.test(u),
+      ),
+    ).toBe(true);
+  });
+
+  it('muestra los valores que rigen en la municipalidad, solo en lectura (US3-2)', async () => {
+    administradoras = [{ id: 'a-1', nombre: 'Ana', correo: 'ana@demo.example', estado: 'activo' }];
+    envolver();
+    expect(await screen.findByRole('heading', { name: 'Valores que rigen' })).toBeTruthy();
+    expect(await screen.findByText('6 semanas')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Estos son los valores que rigen en la municipalidad. Se cambian desde su panel.',
+      ),
+    ).toBeTruthy();
+    expect(urls).toContain('/api/v1/operacion/configuracion?municipalidadId=m-1');
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
   });
 
   it('sin administradora activa ofrece invitar a la primera; con una activa, no', async () => {

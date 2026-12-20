@@ -1,3 +1,5 @@
+import { zonaHorariaDe } from '@obravecina/domain/paises';
+
 /** Lo que devuelve `GET /api/v1/publica/obras/{cui}` (contracts/publica.openapi.yaml). */
 
 export interface ResultadoWeb {
@@ -36,13 +38,18 @@ export interface MetaWeb {
 
 export const locale = (idioma: string) => (idioma.startsWith('es') ? 'es-PE' : 'en');
 
-/** Fecha y hora en la zona de Lima. */
-export function fechaLima(iso: string, idioma: string, conHora = false): string {
+/** Fecha y hora en la zona horaria del perfil del país (`America/Lima` para Perú). */
+export function fechaLima(
+  iso: string,
+  idioma: string,
+  conHora = false,
+  zonaHoraria: string = zonaHorariaDe(),
+): string {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return iso;
   return new Intl.DateTimeFormat(locale(idioma), {
     dateStyle: 'long',
     ...(conHora && { timeStyle: 'short' }),
-    timeZone: 'America/Lima',
+    timeZone: zonaHoraria,
   }).format(fecha);
 }

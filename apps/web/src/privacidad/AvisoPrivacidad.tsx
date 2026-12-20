@@ -1,4 +1,5 @@
 import { numeroVigente, parametro } from '@obravecina/domain';
+import { perfilDe } from '@obravecina/domain/paises';
 import { useTranslation } from 'react-i18next';
 import { Enlace } from '../componentes/Enlace.js';
 
@@ -24,7 +25,9 @@ export function AvisoPrivacidad({ horas, onAceptar }: { horas: number; onAceptar
       <h2>{t('privacidad.aviso.titulo')}</h2>
       <Puntos horas={horas} />
       <p>
-        <Enlace href="/privacidad">{t('privacidad.aviso.politica')}</Enlace>
+        <Enlace href="/privacidad">
+          {t('privacidad.aviso.politica', { ley: perfilDe().leyDatos })}
+        </Enlace>
       </p>
       <button type="button" onClick={onAceptar}>
         {t('privacidad.aviso.aceptar')}
@@ -40,7 +43,7 @@ export function PaginaPrivacidad() {
   return (
     <main>
       <h1>{t('privacidad.pagina.titulo')}</h1>
-      <p>{t('privacidad.pagina.intro')}</p>
+      <p>{t('privacidad.pagina.intro', { ley: perfilDe().leyDatos })}</p>
       <Puntos horas={p.tipo === 'texto' ? 0 : p.max} />
     </main>
   );

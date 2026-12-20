@@ -84,14 +84,14 @@ grant select, insert on public.borrados_por_plazo to service_role;
 -- `terminada_en`, con `fotos.aprobadas_tras_cierre_dias`. Ninguna de obras activas ni reabiertas.
 
 create function public.capturas_vencidas_por_plazo(p_ahora timestamptz, p_limite integer)
-  returns table (captura_id uuid, obra_id uuid, plazo text, objeto text)
+  returns table (captura_id uuid, obra_id uuid, municipalidad_id uuid, plazo text, objeto text)
   language sql
   stable
   set search_path = ''
 as $$
-  select v.captura_id, v.obra_id, v.plazo, v.objeto
+  select v.captura_id, v.obra_id, v.municipalidad_id, v.plazo, v.objeto
     from (
-      select c.id as captura_id, o.id as obra_id, 'cuarentena'::text as plazo, c.objeto,
+      select c.id as captura_id, o.id as obra_id, o.municipalidad_id, 'cuarentena'::text as plazo, c.objeto,
              c.enviada_en as desde
         from public.capturas c
         join public.puntos_foto p on p.id = c.punto_id
@@ -101,7 +101,7 @@ as $$
                (public.parametro_vigente('fotos.cuarentena_max_dias', o.municipalidad_id, o.id, p.id)
                  #>> '{}')::integer) <= p_ahora
       union all
-      select c.id, o.id, 'tras_cierre'::text, c.objeto, o.terminada_en
+      select c.id, o.id, o.municipalidad_id, 'tras_cierre'::text, c.objeto, o.terminada_en
         from public.capturas c
         join public.puntos_foto p on p.id = c.punto_id
         join public.obras o on o.id = p.obra_id
