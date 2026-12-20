@@ -419,7 +419,7 @@
             "$ref": "#/components/responses/SinAlcance"
           },
           "422": {
-            "$ref": "#/components/responses/DatosInvalidos"
+            "$ref": "#/components/responses/DatosInvalidosODestino"
           },
           "429": {
             "$ref": "#/components/responses/DemasiadosPedidos"
@@ -517,7 +517,7 @@
             "$ref": "#/components/responses/NoEncontrado"
           },
           "422": {
-            "$ref": "#/components/responses/DatosInvalidos"
+            "$ref": "#/components/responses/DatosInvalidosODestino"
           }
         }
       }
@@ -593,9 +593,7 @@
         },
         "responses": {
           "2XX": {
-            "description": "Recibido. Cualquier otro código",
-            "o ninguno a tiempo": null,
-            "se reintenta.": null
+            "description": "Recibido. Cualquier otro código, o ninguno a tiempo, se reintenta."
           }
         }
       }
@@ -630,9 +628,7 @@
         },
         "responses": {
           "2XX": {
-            "description": "Recibido. Cualquier otro código",
-            "o ninguno a tiempo": null,
-            "se reintenta.": null
+            "description": "Recibido. Cualquier otro código, o ninguno a tiempo, se reintenta."
           }
         }
       }
@@ -667,9 +663,7 @@
         },
         "responses": {
           "2XX": {
-            "description": "Recibido. Cualquier otro código",
-            "o ninguno a tiempo": null,
-            "se reintenta.": null
+            "description": "Recibido. Cualquier otro código, o ninguno a tiempo, se reintenta."
           }
         }
       }
@@ -704,9 +698,7 @@
         },
         "responses": {
           "2XX": {
-            "description": "Recibido. Cualquier otro código",
-            "o ninguno a tiempo": null,
-            "se reintenta.": null
+            "description": "Recibido. Cualquier otro código, o ninguno a tiempo, se reintenta."
           }
         }
       }
@@ -742,9 +734,7 @@
         },
         "responses": {
           "2XX": {
-            "description": "Recibido. Cualquier otro código",
-            "o ninguno a tiempo": null,
-            "se reintenta.": null
+            "description": "Recibido. Cualquier otro código, o ninguno a tiempo, se reintenta."
           }
         }
       }
@@ -954,6 +944,23 @@
           "application/problem+json": {
             "schema": {
               "$ref": "#/components/schemas/ProblemaValidacion"
+            }
+          }
+        }
+      },
+      "DatosInvalidosODestino": {
+        "description": "Uno o más campos no cumplen las reglas (`datos_invalidos`, con `errors`), o la URL apunta a un destino no permitido (`destino_no_permitido`). Nada se guardó.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ProblemaValidacion"
+                },
+                {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              ]
             }
           }
         }

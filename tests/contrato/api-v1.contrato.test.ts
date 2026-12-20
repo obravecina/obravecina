@@ -1,6 +1,7 @@
 /**
  * Contrato de la API pública v1 (008 FR-019, SC-002; tasks.md T071 y T077): cada respuesta de
- * `PUT /api/v1/obras/{cui}` y de las lecturas `GET …/resumen` y `GET …/time-lapse` valida con Ajv contra `server/src/contrato/openapi.v1.json`. Corre
+ * `PUT /api/v1/obras/{cui}`, de las lecturas `GET …/resumen` y `GET …/time-lapse` y de las
+ * suscripciones (`/api/v1/suscripciones`, T101) valida con Ajv contra `server/src/contrato/openapi.v1.json`. Corre
  * contra:
  *  - memoria, siempre (`pnpm test`);
  *  - PostgREST, si hay `OBRAVECINA_POSTGREST_URL` y `PGRST_JWT_SECRET` (`pnpm test:docker`);
@@ -19,6 +20,7 @@ import {
   RepositorioCapturasEnMemoria,
   RepositorioClavesApiPostgrest,
   RepositorioObrasApiPostgrest,
+  RepositorioWebhooksPostgrest,
   RepositorioPaginaPublicaEnMemoria,
   RepositorioPaginaPublicaPostgrest,
   RepositorioPuntosEnMemoria,
@@ -30,6 +32,7 @@ import {
   ContadorLimitesAmplify,
   RepositorioClavesApiAmplify,
   RepositorioObrasApiAmplify,
+  RepositorioWebhooksAmplify,
   RepositorioPaginaPublicaAmplify,
 } from '../../packages/adapters-aws/src/index.js';
 import {
@@ -44,6 +47,7 @@ import type {
   RepositorioClavesApi,
   RepositorioObrasApi,
   RepositorioPaginaPublica,
+  RepositorioWebhooks,
 } from '../../packages/ports/src/index.js';
 import { crearApp } from '../../server/src/app.js';
 
@@ -86,13 +90,42 @@ async function validar(camino: string, res: Response, metodo = 'put'): Promise<u
   const contenido = r.content?.[tipo];
   expect(contenido, `${metodo} ${camino} ${res.status} no declara ${tipo}`).toBeDefined();
   const cuerpo: unknown = await res.json();
-  const validador = ajv.compile({
-    $ref:
-      'contrato-api-v1#/components/schemas/' +
-      ((contenido?.schema as { $ref: string }).$ref.split('/').pop() as string),
-  });
-  expect(validador(cuerpo), JSON.stringify(validador.errors)).toBe(true);
+  const esquema = contenido?.schema as { $ref?: string; anyOf?: { $ref: string }[] };
+  if (esquema.anyOf) {
+    // Problema de validación (con `errors`) o problema simple: debe cumplir al menos uno.
+    const cumple = esquema.anyOf.some((alt) =>
+      ajv.validate(
+        { $ref: `contrato-api-v1#/components/schemas/${alt.$ref.split('/').pop()}` },
+        cuerpo,
+      ),
+    );
+    expect(cumple, JSON.stringify(cuerpo)).toBe(true);
+  } else if (esquema.$ref) {
+    validarContra(esquema.$ref.split('/').pop() as string, cuerpo);
+  } else {
+    // Esquema en línea (la lista de suscripciones): se valida la lista y cada elemento.
+    const lista = (cuerpo as { suscripciones?: unknown }).suscripciones;
+    expect(Array.isArray(lista), 'se esperaba { suscripciones: [] }').toBe(true);
+    for (const item of lista as unknown[]) validarContra('Suscripcion', item);
+  }
   return cuerpo;
+}
+
+function validarContra(nombre: string, cuerpo: unknown): void {
+  const validador = ajv.compile({ $ref: `contrato-api-v1#/components/schemas/${nombre}` });
+  expect(validador(cuerpo), JSON.stringify(validador.errors)).toBe(true);
+}
+
+/** CUI demo al azar que no se repite dentro de la corrida (un choque daría 200 en vez de 201). */
+const usados = new Set<string>(['DEMO-9998']); // el CUI que las pruebas 404 dan por inexistente
+function cuiUnico(): string {
+  for (;;) {
+    const cui = `DEMO-${String(Math.floor(Math.random() * 10_000)).padStart(4, '0')}`;
+    if (!usados.has(cui)) {
+      usados.add(cui);
+      return cui;
+    }
+  }
 }
 
 const aHex = (b: Uint8Array): string => Buffer.from(b).toString('hex');
@@ -124,6 +157,7 @@ interface Contexto {
   readonly obras: RepositorioObrasApi;
   readonly contador: ContadorLimites;
   readonly paginaPublica: RepositorioPaginaPublica;
+  readonly webhooks: RepositorioWebhooks;
   /**
    * Deja la obra visible, con un punto y fotos, antes de que el `PUT` genere su instantánea. Solo
    * la memoria lo sabe hacer; con base real la obra nace sin puntos (`undefined`).
@@ -167,7 +201,7 @@ function probarApiV1(nombre: string, preparar: () => Contexto, saltar = false): 
         });
         return { clave, id: fila.id };
       }
-      const cui = () => `DEMO-${String(Math.floor(Math.random() * 10_000)).padStart(4, '0')}`;
+      const cui = cuiUnico;
       const put = (
         clave: string | null,
         cuiPedido: string,
@@ -309,7 +343,7 @@ function probarApiV1(nombre: string, preparar: () => Contexto, saltar = false): 
         creadaPor: 'contrato-api-v1',
         creadaEn: new Date(),
       });
-      const cui = `DEMO-${String(Math.floor(Math.random() * 10_000)).padStart(4, '0')}`;
+      const cui = cuiUnico();
       c.prepararVisible?.(cui);
       const creada = await app.request(`/api/v1/obras/${cui}`, {
         method: 'PUT',
@@ -400,6 +434,148 @@ function probarApiV1(nombre: string, preparar: () => Contexto, saltar = false): 
       },
     );
   });
+
+  describe.skipIf(saltar)(`API v1 /suscripciones: ${nombre}`, () => {
+    const opciones = { timeout: 30_000 };
+    const BUENA = { url: 'https://receptor.example/hook', tipos: ['captura.aprobada'] };
+
+    function montarSuscripciones() {
+      const c = preparar();
+      const app = crearApp({
+        v1: {
+          puntos: new RepositorioPuntosEnMemoria([]),
+          capturas: new RepositorioCapturasEnMemoria(),
+          claves: new ProveedorClavesEnMemoria(),
+          almacen: new AlmacenFotosEnMemoria(),
+          reloj: new RelojFijo(new Date()),
+          origen: crearOrigenPedidoLocal(),
+          clavesApi: c.claves,
+          contadorLimites: c.contador,
+          webhooks: c.webhooks,
+          claveCifradoWebhooks: new Uint8Array(32).fill(7),
+          dns: { resolver: async () => ['93.184.216.34'] },
+        },
+      });
+      async function sembrar(municipalidadId: string, alcances: AlcanceClaveApi[]) {
+        const clave = generarClaveCliente('demo');
+        await c.claves.crear({
+          municipalidadId,
+          nombre: 'Contrato suscripciones',
+          prefijo: prefijoClave(clave) as string,
+          hashHex: aHex(await hashClave(clave)),
+          alcances,
+          creadaPor: 'contrato-api-v1',
+          creadaEn: new Date(),
+        });
+        return clave;
+      }
+      const llamar = (clave: string | null, metodo: string, ruta: string, cuerpo?: unknown) =>
+        app.request(`/api/v1/suscripciones${ruta}`, {
+          method: metodo,
+          headers: {
+            ...(cuerpo !== undefined && {
+              'Content-Type':
+                metodo === 'PATCH' ? 'application/merge-patch+json' : 'application/json',
+            }),
+            ...(clave && { Authorization: `Bearer ${clave}` }),
+          },
+          ...(cuerpo !== undefined && { body: JSON.stringify(cuerpo) }),
+        });
+      return { sembrar, llamar };
+    }
+
+    it(
+      'crear, listar, leer, cambiar y rotar validan con Suscripcion y SuscripcionConSecreto',
+      opciones,
+      async () => {
+        const m = montarSuscripciones();
+        const clave = await m.sembrar(MUNI_A, ['webhooks:suscribir']);
+        const creada = await m.llamar(clave, 'POST', '', BUENA);
+        expect(creada.status).toBe(201);
+        const nueva = (await validar('/suscripciones', creada, 'post')) as {
+          id: string;
+          secreto: string;
+        };
+        expect(nueva.secreto).toMatch(/^whsec_/);
+
+        const lista = await m.llamar(clave, 'GET', '');
+        expect(lista.status).toBe(200);
+        const { suscripciones } = (await validar('/suscripciones', lista, 'get')) as {
+          suscripciones: { id: string; secreto?: string }[];
+        };
+        expect(suscripciones.some((x) => x.id === nueva.id)).toBe(true);
+        expect(suscripciones.every((x) => x.secreto === undefined)).toBe(true);
+
+        const una = await m.llamar(clave, 'GET', `/${nueva.id}`);
+        expect(una.status).toBe(200);
+        expect(
+          (await validar('/suscripciones/{id}', una, 'get')) as { secreto?: string },
+        ).not.toHaveProperty('secreto');
+
+        const rotada = await m.llamar(clave, 'POST', `/${nueva.id}/rotar-secreto`);
+        expect(rotada.status).toBe(200);
+        const r = (await validar('/suscripciones/{id}/rotar-secreto', rotada, 'post')) as {
+          secreto: string;
+          rotacion_hasta: string | null;
+        };
+        expect(r.secreto).not.toBe(nueva.secreto);
+        expect(r.rotacion_hasta).not.toBeNull();
+
+        const cambio = await m.llamar(clave, 'PATCH', `/${nueva.id}`, { estado: 'desactivada' });
+        expect(cambio.status).toBe(200);
+        expect(await validar('/suscripciones/{id}', cambio, 'patch')).toMatchObject({
+          estado: 'desactivada',
+        });
+      },
+    );
+
+    it(
+      'los problemas (400, 401, 403, 404, 422) validan con Problema o ProblemaValidacion',
+      opciones,
+      async () => {
+        const m = montarSuscripciones();
+        const clave = await m.sembrar(MUNI_A, ['webhooks:suscribir']);
+        const ajena = await m.sembrar(MUNI_B, ['webhooks:suscribir']);
+        const nueva = (await (await m.llamar(clave, 'POST', '', BUENA)).json()) as { id: string };
+
+        const sinClave = await m.llamar(null, 'GET', '');
+        expect(sinClave.status).toBe(401);
+        await validar('/suscripciones', sinClave, 'get');
+
+        const soloObras = await m.sembrar(MUNI_A, ['obras:escribir']);
+        const sinAlcance = await m.llamar(soloObras, 'GET', '');
+        expect(sinAlcance.status).toBe(403);
+        await validar('/suscripciones', sinAlcance, 'get');
+
+        const deOtra = await m.llamar(ajena, 'GET', `/${nueva.id}`);
+        expect(deOtra.status).toBe(404);
+        await validar('/suscripciones/{id}', deOtra, 'get');
+        const inexistente = await m.llamar(
+          clave,
+          'POST',
+          '/00000000-0000-4000-8000-00000000dead/rotar-secreto',
+        );
+        expect(inexistente.status).toBe(404);
+        await validar('/suscripciones/{id}/rotar-secreto', inexistente, 'post');
+
+        const http = await m.llamar(clave, 'POST', '', {
+          ...BUENA,
+          url: 'http://receptor.example/hook',
+        });
+        expect(http.status).toBe(422);
+        expect(await validar('/suscripciones', http, 'post')).toMatchObject({
+          codigo: 'destino_no_permitido',
+        });
+        const sinTipos = await m.llamar(clave, 'POST', '', { ...BUENA, tipos: [] });
+        expect(sinTipos.status).toBe(422);
+        await validar('/suscripciones', sinTipos, 'post');
+
+        const vacio = await m.llamar(clave, 'PATCH', `/${nueva.id}`, { url: 'ftp://x' });
+        expect(vacio.status).toBe(422);
+        await validar('/suscripciones/{id}', vacio, 'patch');
+      },
+    );
+  });
 }
 
 // --- Memoria: pnpm test ---------------------------------------------------------------------
@@ -412,6 +588,7 @@ probarApiV1('memoria', () => {
     obras: m.obras,
     contador: m.contadores,
     paginaPublica,
+    webhooks: m.webhooks,
     prepararVisible: (cui) => {
       const ahora = Date.now();
       paginaPublica.sembrarObra(`obra-${cui}`, cui, 'activa', {
@@ -452,6 +629,7 @@ probarApiV1(
       obras: new RepositorioObrasApiPostgrest(o),
       contador: new ContadorLimitesPostgrest(o),
       paginaPublica: new RepositorioPaginaPublicaPostgrest(o),
+      webhooks: new RepositorioWebhooksPostgrest(o),
     };
   },
   !(process.env['OBRAVECINA_POSTGREST_URL'] && process.env['PGRST_JWT_SECRET']),
@@ -471,6 +649,7 @@ probarApiV1(
       obras: new RepositorioObrasApiAmplify(o),
       contador: new ContadorLimitesAmplify(o),
       paginaPublica: new RepositorioPaginaPublicaAmplify(o),
+      webhooks: new RepositorioWebhooksAmplify(o),
     };
   },
   process.env['OBRAVECINA_CONTRATO_AWS'] !== '1',

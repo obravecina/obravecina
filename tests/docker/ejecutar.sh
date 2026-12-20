@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Baterías de contrato contra el stack de Docker (001/research.md D-14; T029, T077).
+# Baterías de contrato contra el stack de Docker (001/research.md D-14; T029, T077, T101).
 # Levanta PostgreSQL, PostgREST y el almacén de fotos (SeaweedFS) con credenciales de un solo
 # uso, corre packages/adapters-local/src/docker.test.ts y al terminar borra los contenedores y
 # sus datos, que son solo de esta prueba (proyecto de Compose "obravecina-pruebas-docker").
@@ -70,4 +70,4 @@ esperar_postgrest() {
 esperar_postgrest
 
 cd "$raiz"
-pnpm exec vitest run packages/adapters-local/src/docker.test.ts tests/contrato/puertos-008.test.ts tests/carga/csv-500.test.ts
+pnpm exec vitest run packages/adapters-local/src/docker.test.ts tests/contrato/puertos-008.test.ts tests/contrato/api-v1.contrato.test.ts tests/carga/csv-500.test.ts

@@ -289,14 +289,14 @@ mismas pruebas de contrato para todos los adaptadores.
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T097 [P] [US5] Escribir `tests/contrato/openapi.test.ts` (FR-001, SC-001): `server/src/contrato/openapi.v1.json` valida como OpenAPI 3.1 con `@readme/openapi-parser`; todas las referencias resuelven; cada ruta montada en `server/src/app.ts` bajo `/v1/obras/{cui}` (PUT y lecturas) y `/v1/suscripciones` está en el documento y viceversa; los cinco `webhooks` existen y su esquema coincide con `eventos.v1.schema.json`.
-- [ ] T098 [P] [US5] Crear `tools/contrato/compatibilidad.ts` (compara dos documentos OpenAPI: ruta, operación, campo de respuesta o valor de `enum` quitados, o campo de entrada vuelto obligatorio → incompatible) con su prueba `tests/contrato/compatibilidad-v1.test.ts` (FR-019, US5 escenario 3): contra la copia congelada `server/src/contrato/openapi.v1.base.json` pasa; con cada tipo de cambio incompatible simulado, falla.
-- [ ] T099 [P] [US5] Escribir en `server/src/rutas/v1/contrato.test.ts` (FR-001): `GET /api/v1/openapi.json` devuelve el documento sin sesión, con `Cache-Control` público.
+- [x] T097 [P] [US5] Escribir `tests/contrato/openapi.test.ts` (FR-001, SC-001): `server/src/contrato/openapi.v1.json` valida como OpenAPI 3.1 con `@readme/openapi-parser`; todas las referencias resuelven; cada ruta montada en `server/src/app.ts` bajo `/v1/obras/{cui}` (PUT y lecturas) y `/v1/suscripciones` está en el documento y viceversa; los cinco `webhooks` existen y su esquema coincide con `eventos.v1.schema.json`.
+- [x] T098 [P] [US5] Crear `tools/contrato/compatibilidad.ts` (compara dos documentos OpenAPI: ruta, operación, campo de respuesta o valor de `enum` quitados, o campo de entrada vuelto obligatorio → incompatible) con su prueba `tests/contrato/compatibilidad-v1.test.ts` (FR-019, US5 escenario 3): contra la copia congelada `server/src/contrato/openapi.v1.base.json` pasa; con cada tipo de cambio incompatible simulado, falla.
+- [x] T099 [P] [US5] Escribir en `server/src/rutas/v1/contrato.test.ts` (FR-001): `GET /api/v1/openapi.json` devuelve el documento sin sesión, con `Cache-Control` público.
 
 ### Implementación
 
-- [ ] T100 [US5] Crear `server/src/contrato/openapi.v1.base.json` (copia congelada del documento al cerrar US4) y `server/src/rutas/v1/contrato.ts` (`GET /openapi.json`), montado en `server/src/app.ts`. Hace pasar T097, T098 y T099.
-- [ ] T101 [US5] Completar `tests/contrato/api-v1.contrato.test.ts` con suscripciones y problemas, y asegurar que la batería de T050, T057, T071, T077 y esta corre contra memoria en `pnpm test`, contra PostgREST en `pnpm test:docker` y contra Amplify local cuando hay stack ([AWS]), sin agregar workflows nuevos (revisar `.github/workflows/ci.yml`; no tocar `cron.yml`). FR-019, SC-002.
+- [x] T100 [US5] Crear `server/src/contrato/openapi.v1.base.json` (copia congelada del documento al cerrar US4) y `server/src/rutas/v1/contrato.ts` (`GET /openapi.json`), montado en `server/src/app.ts`. Hace pasar T097, T098 y T099.
+- [x] T101 [US5] Completar `tests/contrato/api-v1.contrato.test.ts` con suscripciones y problemas, y asegurar que la batería de T050, T057, T071, T077 y esta corre contra memoria en `pnpm test`, contra PostgREST en `pnpm test:docker` y contra Amplify local cuando hay stack ([AWS]), sin agregar workflows nuevos (revisar `.github/workflows/ci.yml`; no tocar `cron.yml`). FR-019, SC-002.
 
 **Checkpoint**: todas las historias completas.
 

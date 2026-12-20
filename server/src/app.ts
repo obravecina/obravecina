@@ -19,6 +19,7 @@ import type { DependenciasV1 } from './rutas/v1/dependencias.js';
 import { crearRutasDetectores } from './rutas/v1/detectores.js';
 import { conCabecerasApiPublica, crearRutasApiPublica } from './rutas/v1/api-publica.js';
 import { crearRutasObrasApi } from './rutas/v1/obras-api.js';
+import { crearRutaContrato } from './rutas/v1/contrato.js';
 import { crearRutasSuscripciones } from './rutas/v1/suscripciones.js';
 import { crearRutasOpiniones } from './rutas/v1/opiniones.js';
 import { crearRutasDisponibilidadPropuesta, crearRutasPropuestas } from './rutas/v1/propuestas.js';
@@ -95,6 +96,8 @@ export function crearApp(opciones: OpcionesApp = {}) {
   app.get('/salud', (c) => c.json({ estado: 'ok' }));
   if (opciones.panel) app.route('/v1/panel', crearRutasPanel(opciones.panel));
   if (opciones.cron) app.route('/cron', crearRutaCron(opciones.cron));
+  app.route('/v1', crearRutaContrato());
+
   if (opciones.v1) {
     app.route('/v1/puntos', crearRutasResultadoPunto(opciones.v1));
     app.route('/v1/puntos', crearRutasPuntos(opciones.v1));
