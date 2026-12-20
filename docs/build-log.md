@@ -1989,3 +1989,20 @@ Resumen de la 010 antes del PR. Sin código de aplicación nuevo en este paso.
   que la causa no está comprobada y no se cambió la prueba. Hipótesis sin verificar: una recarga
   del servidor de desarrollo de Vite al descubrir dependencias cargadas bajo demanda.
 - **Pendiente de Marco:** T059, SC-003 y T078 (sacar el PR de borrador y unir).
+
+## 2026-12-20 — Fases de la 010, verificación manual y cierre
+
+- **T059 y SC-003 hechas a mano por Marco**, en el preview: el alta del doble factor con una app
+  autenticadora real (SC-003) y la revisión visual de las vistas públicas, incluidas `/mapa`,
+  `/p/:codigo` y `/obras/:cui/proponer`. Las demás páginas se vieron limpias.
+- **`/mapa`, estado de base (ya existía en `main`, no lo introdujo la 010):**
+  - `apps/web/public/mapas/demostracion.pmtiles` pesa 297 bytes y tiene una sola tesela casi vacía,
+    así que el lienzo muestra solo el fondo verde, sin geometría ni marcadores. Los puntos salen
+    solo como lista bajo el lienzo.
+  - La tarjeta de cada punto queda más angosta en escritorio.
+  - La distancia sin una posición de GPS simulada no tiene formato.
+- **Seguimiento planeado:** un PR aparte, `fix/mapa-demo-local`, para el mapa de demostración local
+  (teselas con contenido, marcadores, ancho de la tarjeta y formato de la distancia). No forma parte
+  de la 010.
+- **Nota menor:** en 320 px, «Mis casos» parte líneas de forma poco cómoda. No bloquea.
+- **Estado:** T059, T073 a T077 cumplidas; falta solo T078 (sacar el PR de borrador y unir).

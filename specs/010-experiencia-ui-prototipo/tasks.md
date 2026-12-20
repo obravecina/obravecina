@@ -266,9 +266,9 @@ nuevas; revisión visual a 360 y 1280 px.
 - [x] T057 [US5] `apps/web/src/opinion/Opinion.tsx`
 - [x] T058 [US5] `apps/web/src/propuesta/` (`Proponer`, `MapaPropuesta`, `MisPropuestas`),
   `cola/Pendientes.tsx` y `privacidad/AvisoPrivacidad.tsx` (`Vacio` en listas sin elementos)
-- [ ] T059 [US5] Borrar las clases `publica-*` y `insignia` sin uso; revisión visual a 320, 360 y
-  1280 px y con zoom 200% (anotar en el build-log). **Pendiente de verificación manual en
-  navegador** (`/mapa`, `/p/:codigo`, `/obras/:cui/proponer`); las clases sin uso ya se borraron.
+- [x] T059 [US5] Borrar las clases `publica-*` y `insignia` sin uso; revisión visual a 320, 360 y
+  1280 px y con zoom 200% (anotar en el build-log). Revisión manual en el preview hecha por
+  Marco, incluidas `/mapa`, `/p/:codigo` y `/obras/:cui/proponer` (ver el build-log).
 - [x] T060 Gate del Lote 4
 
 ---
@@ -309,7 +309,7 @@ importaciones de `operacion/` pasa.
 
 - [x] T073 [P] Trazabilidad: cada FR-001 a FR-030 y SC-001 a SC-007 aparece en una prueba o en una
   verificación anotada (FR-029 y FR-030 por revisión de documentos; SC-003 y SC-005 a mano).
-  SC-003 sigue pendiente de medición manual (ver el build-log)
+  SC-003 se verificó a mano con una app autenticadora real (ver el build-log)
 - [x] T074 [P] Seguridad: el diff no agrega archivos en `migrations/`, ni `SECURITY DEFINER`, ni
   `CREATE ROLE`, ni secretos (gitleaks); ninguna clave TOTP en pruebas fijas o documentos; la CSP
   de `vite.config.ts` y del servidor no cambió. gitleaks pasó en el CI del PR #48 (job Gitleaks, historial completo)
