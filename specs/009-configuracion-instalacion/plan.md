@@ -237,11 +237,11 @@ tests/
 
 ## Seguimiento
 
-- [ ] Actualizar el inventario de `spec.md` (D-142): sumar las 9 claves de 005 a 007 y corregir
+- [x] Actualizar el inventario de `spec.md` (D-142): sumar las 9 claves de 005 a 007 y corregir
       `propuesta.atrasada_dias` a 7 días (3–14). Entra como tarea de documentación en
       `/speckit.tasks`.
 - [ ] **(Marco)**: V-2 y V-4 contra un preview antes de unir US1.
-- [ ] **(Marco)**: sumar `pnpm obravecina:instalar` (`tools/instalacion/instalar.ts`) a la lista
+- [x] **(Marco)**: sumar `pnpm obravecina:instalar` (`tools/instalacion/instalar.ts`) a la lista
       de scripts que solo él corre, en el ADR 0006 y en `CLAUDE.md`.
 - [ ] Confirmación legal de los plazos `fotos.*` en el piloto (Assumptions de la spec).
 

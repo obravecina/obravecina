@@ -507,22 +507,22 @@ borrados.
 
 ## Phase 10: Polish y build-log
 
-- [ ] T093 [P] Escribir `tools/parametros/buscar-numeros.ts` y su script `parametros:buscar-numeros` (FR-018, SC-001; D-142): recorre `specs/00[1-8]*/spec.md` y falla si un valor por defecto del inventario aparece como número de comportamiento sin su clave al lado. Las ocurrencias permitidas van en una lista explícita, con su motivo. Agregarlo al CI. Escribir `tools/parametros/buscar-numeros.test.ts`.
-- [ ] T094 Actualizar `specs/001-*/spec.md` a `specs/008-*/spec.md` para que cada número de comportamiento del inventario cite su clave del catálogo (FR-018), sin cambiar ningún comportamiento ni ningún requisito. `pnpm parametros:buscar-numeros` en verde.
-- [ ] T095 [P] Completar la trazabilidad: `pnpm test --grep "FR-0"` y los nombres de las pruebas pgTAP muestran cada FR-001 a FR-024 y SC-001 a SC-004 y SC-006 a SC-008 (agregar el ID a los `it(...)` que falten). SC-005 se anota a mano en `docs/build-log.md` tras cronometrar a una persona que no conoce el panel buscando y cambiando un parámetro.
-- [ ] T096 [P] Revisión de seguridad:
+- [x] T093 [P] Escribir `tools/parametros/buscar-numeros.ts` y su script `parametros:buscar-numeros` (FR-018, SC-001; D-142): recorre `specs/00[1-8]*/spec.md` y falla si un valor por defecto del inventario aparece como número de comportamiento sin su clave al lado. Las ocurrencias permitidas van en una lista explícita, con su motivo. Agregarlo al CI. Escribir `tools/parametros/buscar-numeros.test.ts`.
+- [x] T094 Actualizar `specs/001-*/spec.md` a `specs/008-*/spec.md` para que cada número de comportamiento del inventario cite su clave del catálogo (FR-018), sin cambiar ningún comportamiento ni ningún requisito. `pnpm parametros:buscar-numeros` en verde.
+- [x] T095 [P] Completar la trazabilidad: `pnpm test --grep "FR-0"` y los nombres de las pruebas pgTAP muestran cada FR-001 a FR-024 y SC-001 a SC-004 y SC-006 a SC-008 (agregar el ID a los `it(...)` que falten). SC-005 se anota a mano en `docs/build-log.md` tras cronometrar a una persona que no conoce el panel buscando y cambiando un parámetro.
+- [x] T096 [P] Revisión de seguridad:
   - `grep -rniE "security definer|create role" migrations/` sin resultados nuevos;
   - ningún secreto ni enlace de primer ingreso en el repositorio ni en los registros (prueba de que `instalar.ts` no escribe el enlace en `console.error` ni en archivos);
   - ninguna IP en `auditoria_instalacion`;
   - `@aws-amplifygen3/*` solo en `packages/adapters-aws`;
   - `tests/db/operador_aislamiento.test.sql` sigue en verde con todas las migraciones.
-- [ ] T097 Actualizar `specs/009-configuracion-instalacion/checklists/verificaciones.md` con el estado final de V-2, V-3 y V-4 (local hecho; preview «(Marco) pendiente» o su resultado) y marcar el seguimiento de plan.md.
-- [ ] T098 Agregar a `docs/build-log.md` una entrada «Fases de la 009» con:
+- [x] T097 Actualizar `specs/009-configuracion-instalacion/checklists/verificaciones.md` con el estado final de V-2, V-3 y V-4 (local hecho; preview «(Marco) pendiente» o su resultado) y marcar el seguimiento de plan.md.
+- [x] T098 Agregar a `docs/build-log.md` una entrada «Fases de la 009» con:
   - las tareas hechas;
   - el resultado de V-2, V-3 y V-4 (local y, si Marco ya lo hizo, preview);
   - los desvíos;
   - las filas nuevas de «Uso del skill aws-amplify»: claims del JWT en `backend-auth-keys.md`, permisos por columna, `db lint` y migraciones aditivas. Sin mencionar el concurso.
-- [ ] T099 Correr el gate completo:
+- [x] T099 Correr el gate completo:
   - `pnpm lint && pnpm typecheck && pnpm test && pnpm test:db`;
   - `pnpm parametros:generar --check`, `pnpm parametros:herencia --check`, `pnpm paises:validar` y `pnpm parametros:buscar-numeros`;
   - `aws amplifygen3 local db lint`;

@@ -33,6 +33,7 @@ jobs:
           pnpm paises:validar
           pnpm parametros:generar --check
           pnpm parametros:herencia --check
+          pnpm parametros:buscar-numeros
       - run: pnpm typecheck
       - run: pnpm test
       - name: Pruebas de la base (pgTAP en Docker)

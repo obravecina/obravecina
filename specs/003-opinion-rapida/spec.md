@@ -14,15 +14,15 @@
 
 - Q: Para detectar opiniones coordinadas, ¿qué dato se usa para saber que varias opiniones vienen
   del mismo origen? → A: Una huella de la red de conexión cifrada con una clave que cambia cada
-  día y que se borra a las 48 horas, combinada con el identificador semanal para contar teléfonos
+  día y que se borra a las 48 horas (`opinion.huella_red_horas`), combinada con el identificador semanal para contar teléfonos
   distintos detrás de una misma red. La dirección de red en claro no se guarda ni aparece en
   registros. Solo sirve para advertir en el panel: nunca bloquea ni borra opiniones. El umbral
   tolera redes compartidas (datos móviles, el WiFi de un colegio o de una reunión vecinal). Se
   menciona en el aviso de privacidad.
 - Q: ¿Sobre qué periodo se cuentan las 10 opiniones necesarias para publicar el resultado de un
-  punto? → A: Las últimas 4 semanas, en ventana móvil. La tendencia semanal muestra solo las
+  punto? → A: Las últimas 4 semanas (`opinion.ventana_semanas`), en ventana móvil. La tendencia semanal muestra solo las
   semanas con 10 o más opiniones. Junto a la cifra se muestra su base ("N opiniones en las últimas
-  4 semanas"). El resultado de la obra suma todos sus puntos en la misma ventana y con la misma
+  4 semanas (`opinion.ventana_semanas`)"). El resultado de la obra suma todos sus puntos en la misma ventana y con la misma
   regla de 10, aunque ningún punto llegue a 10 por su cuenta.
 - Q: Cuando un funcionario aprueba un comentario, ¿quién puede leerlo? → A: Solo la
   municipalidad, en el panel. La página pública muestra cifras, temas y respuestas "nos dijeron,
@@ -130,9 +130,9 @@ cual.
 ### User Story 4 - Resultados solo con 10 o más opiniones (Priority: P2)
 
 Las calificaciones y los temas de un punto se muestran en la página pública y en el panel solo
-cuando ese punto tiene al menos 10 opiniones en las últimas 4 semanas. Con menos, se muestra
+cuando ese punto tiene al menos 10 opiniones en las últimas 4 semanas (`opinion.ventana_semanas`). Con menos, se muestra
 "Todavía hay pocas opiniones" sin cifras. Junto a cada cifra se muestra su base, por ejemplo "14
-opiniones en las últimas 4 semanas". La obra completa suma las opiniones de todos sus puntos en
+opiniones en las últimas 4 semanas (`opinion.ventana_semanas`)". La obra completa suma las opiniones de todos sus puntos en
 la misma ventana, con la misma regla.
 
 **Why this priority**: Con pocas opiniones se podría adivinar quién opinó qué, y una cifra basada
@@ -143,15 +143,15 @@ décima, muestra el promedio, la distribución de 1 a 5 y los temas más marcado
 
 **Acceptance Scenarios**:
 
-1. **Given** un punto con 9 opiniones en las últimas 4 semanas, **When** alguien abre la página pública,
+1. **Given** un punto con 9 opiniones en las últimas 4 semanas (`opinion.ventana_semanas`), **When** alguien abre la página pública,
    **Then** ve "Todavía hay pocas opiniones" y ninguna cifra.
 2. **Given** el mismo punto con 10 opiniones, **When** se abre la página, **Then** ve el promedio,
-   la distribución, los temas más marcados y el texto "10 opiniones en las últimas 4 semanas".
-3. **Given** una obra con tres puntos y 12 opiniones en total en las últimas 4 semanas, pero
+   la distribución, los temas más marcados y el texto "10 opiniones en las últimas 4 semanas (`opinion.ventana_semanas`)".
+3. **Given** una obra con tres puntos y 12 opiniones en total en las últimas 4 semanas (`opinion.ventana_semanas`), pero
    ningún punto con 10, **When** se abre la página de la obra, **Then** se muestra el resultado
-   de la obra completa con su base ("12 opiniones en las últimas 4 semanas") y cada punto muestra
+   de la obra completa con su base ("12 opiniones en las últimas 4 semanas (`opinion.ventana_semanas`)") y cada punto muestra
    "Todavía hay pocas opiniones".
-4. **Given** un punto con 25 opiniones hace 5 semanas y 4 en las últimas 4 semanas, **When** se
+4. **Given** un punto con 25 opiniones hace 5 semanas y 4 en las últimas 4 semanas (`opinion.ventana_semanas`), **When** se
    abre su página, **Then** ve "Todavía hay pocas opiniones": las opiniones viejas no cuentan.
 5. **Given** la tendencia semanal de un punto, **When** una semana tiene menos de 10 opiniones,
    **Then** esa semana aparece sin cifra y marcada como "pocas opiniones".

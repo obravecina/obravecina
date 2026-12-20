@@ -6,19 +6,19 @@
 
 **Status**: Draft
 
-**Input**: User description: "002 · Difuminado en el teléfono. Antes de subir una foto, el teléfono detecta caras y placas y las cubre con pixelado grueso y desenfoque, con un margen de 25%. La detección corre en un Web Worker, sobre mosaicos con traslape, para encontrar caras y placas lejanas. El vecino ve la foto protegida y puede tocar zonas para difuminarlas también. La imagen se vuelve a codificar sin EXIF. Si los modelos no cargan o fallan, la foto no se sube y queda guardada para reintentar. Los modelos se sirven desde nuestro dominio y se verifican por hash. En el servidor, cada foto entra en cuarentena y se vuelve a revisar con los mismos detectores. Metas en un set de 200 fotos de calle: 98% de caras de más de 20 px, 95% de placas legibles, menos de 4 s en un Android de gama media."
+**Input**: User description: "002 · Difuminado en el teléfono. Antes de subir una foto, el teléfono detecta caras y placas y las cubre con pixelado grueso y desenfoque, con un margen de 25% (`difuminado.margen_pct`). La detección corre en un Web Worker, sobre mosaicos con traslape, para encontrar caras y placas lejanas. El vecino ve la foto protegida y puede tocar zonas para difuminarlas también. La imagen se vuelve a codificar sin EXIF. Si los modelos no cargan o fallan, la foto no se sube y queda guardada para reintentar. Los modelos se sirven desde nuestro dominio y se verifican por hash. En el servidor, cada foto entra en cuarentena y se vuelve a revisar con los mismos detectores. Metas en un set de 200 fotos de calle: 98% de caras de más de 20 px, 95% de placas legibles, menos de 4 s en un Android de gama media."
 
 ## Clarifications
 
 ### Session 2026-12-14
 
 - Q: Si el difuminado falla, ¿cuánto tiempo puede quedar la foto sin difuminar guardada en el
-  teléfono antes de borrarse? → A: Hasta 24 horas, en el espacio privado de la app (nunca en la
+  teléfono antes de borrarse? → A: Hasta 24 horas (`difuminado.pendiente_max_horas`), en el espacio privado de la app (nunca en la
   galería). Después se borra sola y el vecino ve un aviso.
 - Q: Si la revisión del servidor encuentra una cara o una placa sin cubrir, ¿qué hace con la
   foto? → A: La difumina en el momento, antes de guardarla; guarda solo la versión corregida y
   la marca como "corregida en servidor" para la moderación.
-- Q: ¿Con qué tamaño máximo se envía cada foto? → A: Lado mayor de 2048 píxeles (unos 500 KB).
+- Q: ¿Con qué tamaño máximo se envía cada foto? → A: Lado mayor de 2048 píxeles (unos 500 KB (`difuminado.peso_objetivo_kb`)).
   La detección usa la foto completa de la cámara y la reducción se hace después de difuminar.
 - Q: ¿Qué pasa si no hay un detector de placas que cumpla la meta antes del hackathon? → A: No se
   entrena un detector propio antes del hackathon. Se evalúan dos detectores ya publicados con
@@ -37,7 +37,7 @@
 
 Justo después de la captura (especificación 001), el teléfono busca caras y placas de vehículos
 en la foto, incluso las pequeñas o lejanas, y las cubre con un pixelado grueso más un desenfoque
-que abarca un 25% más que la zona detectada. El vecino ve la foto ya protegida y la envía. La
+que abarca un 25% (`difuminado.margen_pct`) más que la zona detectada. El vecino ve la foto ya protegida y la envía. La
 foto que sale del teléfono no tiene metadatos (ni ubicación, ni modelo del teléfono, ni hora
 original de la cámara).
 
@@ -53,7 +53,7 @@ de la meta.
 
 1. **Given** una foto recién capturada con dos caras y una placa, **When** termina el
    procesamiento, **Then** las tres zonas aparecen cubiertas con pixelado y desenfoque, con un
-   margen del 25% alrededor de cada una.
+   margen del 25% (`difuminado.margen_pct`) alrededor de cada una.
 2. **Given** una persona lejana con la cara de unos 25 píxeles, **When** se procesa la foto,
    **Then** esa cara también queda cubierta.
 3. **Given** la foto protegida, **When** se prepara el archivo para enviar, **Then** el archivo

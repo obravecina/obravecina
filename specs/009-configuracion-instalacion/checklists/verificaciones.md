@@ -1,5 +1,15 @@
 # Verificaciones de arranque (V-2, V-3 y V-4)
 
+## Estado final (T097, 2026-12-20)
+
+| Verificación | Local | Preview |
+|---|---|---|
+| V-2 · `segundoFactor` tras TOTP | PASA con el fix de `IdentidadAmplify` (T041) | (Marco) pendiente, T006 |
+| V-3 · permisos por columna de `valores_parametro` | PASA, sin plan B; `local db lint` sin avisos nuevos | No aplica: lo prueban las migraciones |
+| V-4 · `pnpm obravecina:instalar` | PASA en Docker (0, 3 y 5); en Amplify local el alta se probó con la lectura simulada | (Marco) pendiente, T007 |
+
+Falta, además, una corrida con base vacía en Amplify local (0 y luego 3), junto con T007.
+
 Registro de las tres suposiciones de plataforma de la 009 (research.md, V-2 a V-4). Todo lo de
 esta página se midió en el **stack local de Amplify** (`aws amplifygen3 local run`, gateway en `http://localhost:3001`, clave `hpk_v1.local`). Nada se corrió contra un
 preview ni contra producción. Solo cuentas `*@demo.example`, creadas y borradas por la prueba.

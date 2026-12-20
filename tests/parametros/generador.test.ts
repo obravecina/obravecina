@@ -48,6 +48,7 @@ describe('generador de parámetros', () => {
       ARCHIVOS.prueba,
       ARCHIVOS.paises,
       ARCHIVOS.pruebaPaises,
+      ARCHIVOS.perfiles,
     ]);
   });
 

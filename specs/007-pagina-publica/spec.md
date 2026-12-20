@@ -25,9 +25,9 @@
 
 ### Session 2026-12-19
 
-- Q: ¿Cómo llega a la página una foto o respuesta nueva en 5 minutos si el cron corre cada 6
+- Q: ¿Cómo llega a la página una foto o respuesta nueva en 5 minutos (`publica.actualizacion_max_min`) si el cron corre cada 6
   horas? → A: Al publicar o retirar algo se regeneran en el momento los datos guardados de esa
-  obra; el cron de 6 horas queda como respaldo y la ficha oficial se consulta una vez al día.
+  obra; el cron de 6 horas (`cron.intervalo_horas`) queda como respaldo y la ficha oficial se consulta una vez al día.
 - Q: ¿Cómo se sirven las fotos reducidas? → A: Con lectura pública y claves no adivinables; al
   retirar una foto se borran sus versiones reducidas y el caché de las imágenes no supera
   `publica.actualizacion_max_min`. (Precisado en el plan, D-95 aprobada: la lectura pública es una
@@ -91,9 +91,9 @@ de las especificaciones 003, 004 y 006.
 
 **Acceptance Scenarios**:
 
-1. **Given** una obra con 25 opiniones en las últimas 4 semanas, **When** se abre la página,
+1. **Given** una obra con 25 opiniones en las últimas 4 semanas (`opinion.ventana_semanas`), **When** se abre la página,
    **Then** ve el promedio, la distribución, los temas más marcados y "25 opiniones en las
-   últimas 4 semanas".
+   últimas 4 semanas (`opinion.ventana_semanas`)".
 2. **Given** una obra con 6 opiniones, **When** se abre la página, **Then** ve "Todavía hay pocas
    opiniones" y ninguna cifra.
 3. **Given** respuestas "nos dijeron, hicimos" publicadas, **When** se abre la página, **Then** se
@@ -147,7 +147,7 @@ programada, y que la página carga dentro de la meta.
 1. **Given** 10 000 visitas en una hora, **When** se cuentan las consultas a la fuente oficial de
    datos, **Then** no pasan de las de la actualización programada.
 2. **Given** una foto recién aprobada o una respuesta recién publicada, **When** pasan como máximo
-   5 minutos, **Then** aparece en la página.
+   5 minutos (`publica.actualizacion_max_min`), **Then** aparece en la página.
 3. **Given** que la fuente oficial no responde, **When** alguien abre la página, **Then** ve los
    últimos datos guardados con su fecha.
 4. **Given** la página, **When** se abre, **Then** muestra la fecha de la última actualización de
@@ -302,7 +302,7 @@ que su enlace lleva a la página completa.
   Android de gama media con datos móviles 4G, en el 75% de las visitas.
 - **SC-002**: Con 10 000 visitas en una hora, la fuente oficial de datos no recibe más consultas
   que las de su actualización programada.
-- **SC-003**: El 100% de las fotos aprobadas aparece en el time-lapse en 5 minutos o menos.
+- **SC-003**: El 100% de las fotos aprobadas aparece en el time-lapse en 5 minutos (`publica.actualizacion_max_min`) o menos.
 - **SC-004**: La versión insertable pesa menos de 100 KB antes de cargar imágenes, no deja ninguna
   cookie y no hace ninguna petición a dominios de terceros.
 - **SC-005**: La página pasa una revisión WCAG 2.2 AA sin errores críticos, en español y en

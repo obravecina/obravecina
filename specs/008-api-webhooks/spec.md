@@ -152,7 +152,7 @@ y los reintentos cuando el receptor falla.
    marca de tiempo y el cuerpo, **Then** coincide con la firma enviada.
 3. **Given** un receptor que responde con error, **When** se envía un evento, **Then** se reintenta
    con esperas cada vez más largas, siempre con la misma clave de idempotencia.
-4. **Given** un punto que cumple 14 días sin fotos aprobadas, **When** se detecta, **Then** se
+4. **Given** un punto que cumple 14 días (`panel.punto_sin_fotos_dias`) sin fotos aprobadas, **When** se detecta, **Then** se
    envía `punto.sin_fotos` una sola vez hasta que el punto vuelva a tener fotos.
 5. **Given** el inicio de una semana, **When** se arma el resumen, **Then** se envía
    `resumen.semanal` con los datos agregados de la semana anterior.

@@ -213,7 +213,7 @@ describe('PUT /v1/panel/configuracion/{clave} (US5-2 a US5-4, FR-011, FR-012)', 
     ...extra,
   });
 
-  it('guarda, audita el valor anterior y el nuevo, y el siguiente pedido ya usa el valor', async () => {
+  it('SC-004: guarda, audita el valor anterior y el nuevo, y el siguiente pedido ya usa el valor', async () => {
     const t = await preparar();
     const r = await t.enviar('admin', '/configuracion/opinion.ventana_semanas', 'PUT', cambio(8));
     expect(r.status).toBe(200);
