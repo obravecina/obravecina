@@ -152,6 +152,8 @@ function marcoInsertable(): Plugin {
 }
 
 export default defineConfig({
+  // `dist/.vite/manifest.json` lo lee tools/web/fragmentos.ts (010, FR-014): qué entra al bundle inicial.
+  build: { manifest: true },
   server: {
     port: puertoWeb,
     strictPort: true,

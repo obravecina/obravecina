@@ -61,7 +61,8 @@ describe('primer ingreso del operador (T057)', () => {
     escribir('Contraseña', 'temporal');
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
-    expect(await screen.findByText('JBSWY3DPEHPK3PXP')).toBeTruthy();
+    expect(await screen.findByText('JBSW Y3DP EHPK 3PXP')).toBeTruthy();
+    expect(await screen.findByRole('img', { name: /QR/ })).toBeTruthy();
     expect(pedidos[0]?.url).toBe('/api/v1/operacion/sesion');
     expect(onSesion).not.toHaveBeenCalled();
 
@@ -84,6 +85,16 @@ describe('primer ingreso del operador (T057)', () => {
     fireEvent.click(seguir);
     expect(onSesion).toHaveBeenCalledOnce();
     expect(onSesion.mock.calls[0]?.[0]).toMatchObject({ operadorId: 'op-1' });
+  });
+
+  it('FR-010: tras la 202 de configurar aparecen la clave manual y el campo del código', async () => {
+    montar();
+    respuestas.push({ status: 202, cuerpo: { paso: 'configurar', secreto: 'JBSWY3DPEHPK3PXP' } });
+    escribir('Correo', 'operador@demo.example');
+    escribir('Contraseña', 'temporal');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText('¿No puedes escanear?')).toBeTruthy();
+    expect(screen.getByLabelText('Código de 6 dígitos')).toBeTruthy();
   });
 
   it('una persona que ya configuró su factor pasa directo al inicio', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AltaTotp } from '../componentes/AltaTotp.js';
 import type { ErrorOperacion, SesionOperadorWeb } from './tipos.js';
 import '../panel/entrar.css';
 
@@ -25,6 +26,7 @@ export function Entrar({ onSesion }: PropsEntrarOperacion) {
   const [inicial] = useState(datosDelEnlace);
   const [paso, cambiarPaso] = useState<Paso>('cuenta');
   const [secreto, guardarSecreto] = useState('');
+  const [correo, guardarCorreo] = useState('');
   const [sesion, guardarSesion] = useState<SesionOperadorWeb>();
   const [guardados, marcarGuardados] = useState(false);
   const [error, avisar] = useState<ErrorOperacion>();
@@ -44,6 +46,7 @@ export function Entrar({ onSesion }: PropsEntrarOperacion) {
   function volver() {
     cambiarPaso('cuenta');
     guardarSecreto('');
+    guardarCorreo('');
     avisar(undefined);
   }
 
@@ -51,6 +54,7 @@ export function Entrar({ onSesion }: PropsEntrarOperacion) {
     evento.preventDefault();
     if (paso === 'codigos') return;
     const datos = Object.fromEntries(new FormData(evento.currentTarget));
+    if (typeof datos['correo'] === 'string') guardarCorreo(datos['correo']);
     esperar(true);
     avisar(undefined);
     try {
@@ -115,10 +119,7 @@ export function Entrar({ onSesion }: PropsEntrarOperacion) {
         {(paso === 'configurar' || paso === 'codigo') && (
           <>
             {paso === 'configurar' ? (
-              <>
-                <p>{t('operacion.entrar.configurar')}</p>
-                <code>{secreto}</code>
-              </>
+              <AltaTotp correo={correo} secreto={secreto} />
             ) : (
               <p>{t('operacion.entrar.verificar')}</p>
             )}

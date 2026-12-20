@@ -14,8 +14,6 @@ export const es = {
     correo: 'Correo electrónico',
     contrasena: 'Contraseña',
     codigo: 'Código de 6 dígitos',
-    configurar:
-      'Añade esta clave a tu aplicación de autenticación y escribe el código que aparezca.',
     verificar: 'Abre tu aplicación de autenticación e introduce el código actual.',
     recuperar: 'Usar un código de recuperación',
     recuperacion: 'Código de recuperación',
@@ -587,8 +585,6 @@ export const es = {
       continuar: 'Continuar',
       entrar: 'Entrar',
       volver: 'Volver',
-      configurar:
-        'Primer ingreso: agrega este secreto a tu aplicación de autenticación y escribe el código de 6 dígitos que te muestra.',
       verificar: 'Escribe el código de 6 dígitos de tu aplicación de autenticación.',
       codigo: 'Código de 6 dígitos',
       codigosTitulo: 'Tus códigos de recuperación',
@@ -742,6 +738,18 @@ export const es = {
   inicio: {
     instrucciones: 'Toma una foto desde un punto fijo y cuéntanos qué te parece la obra.',
     sinCuenta: 'No necesitas crear una cuenta.',
+  },
+  altaTotp: {
+    titulo: 'Configura tu doble factor',
+    escanea: 'Escanea este código con tu app autenticadora.',
+    qr: 'Código QR para tu app autenticadora',
+    noPuedes: '¿No puedes escanear?',
+    instruccionesClave: 'Escribe esta clave en tu app, en «ingresar clave».',
+    claveLeida: 'Clave de configuración: {{clave}}',
+    copiar: 'Copiar clave',
+    copiada: 'Clave copiada',
+    noCopiada: 'No se pudo copiar. Cópiala a mano.',
+    despues: 'Luego escribe el código de 6 dígitos que muestra la app.',
   },
   ui: {
     cui: 'Código de obra {{cui}}',

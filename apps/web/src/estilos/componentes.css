@@ -243,3 +243,34 @@
   font-size: var(--tam-s);
   text-align: center;
 }
+
+.alta-totp .qr {
+  shape-rendering: crispEdges;
+  display: block;
+  margin: var(--esp-5) 0;
+}
+.qr-fondo {
+  fill: var(--s1);
+}
+.qr-modulos {
+  fill: var(--noche);
+}
+.alta-totp summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+  cursor: pointer;
+}
+.clave-agrupada {
+  display: block;
+  margin: var(--esp-3) 0;
+  padding: var(--esp-4);
+  border-radius: var(--radio-m);
+  background: var(--s3);
+  font-size: var(--tam-l);
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+}
+.alta-totp-despues {
+  margin-top: var(--esp-6);
+}

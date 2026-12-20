@@ -126,37 +126,37 @@ escaneando el QR con una app real; el código de la app abre la sesión.
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T020 [P] [US2] `server/src/rutas/v1/operacion.primer-ingreso.test.ts` (FR-013): la `202` con
+- [x] T020 [P] [US2] `server/src/rutas/v1/operacion.primer-ingreso.test.ts` (FR-013): la `202` con
   `paso: 'configurar'` y la `202` con `paso: 'codigo'` llevan `Cache-Control: no-store` y no
   llevan `Set-Cookie`; la forma del cuerpo es exactamente `{ paso, secreto }` / `{ paso }`
-- [ ] T021 [P] [US2] `apps/web/src/componentes/AltaTotp.test.tsx` (FR-011): la URI es exactamente
+- [x] T021 [P] [US2] `apps/web/src/componentes/AltaTotp.test.tsx` (FR-011): la URI es exactamente
   `otpauth://totp/ObraVecina:<correo codificado>?secret=<secreto>&issuer=ObraVecina` para correos
   con `+`, mayúsculas y tildes; el SVG tiene `role="img"`, `aria-label` del catálogo, 200 × 200 y
   margen blanco
-- [ ] T022 [P] [US2] Mismo archivo (FR-012): `<details>` muestra la clave en grupos de 4; su
+- [x] T022 [P] [US2] Mismo archivo (FR-012): `<details>` muestra la clave en grupos de 4; su
   `aria-label` la lee por grupos; Copiar escribe la clave sin espacios y anuncia; si el
   portapapeles falla, anuncia el error y la clave sigue visible
-- [ ] T023 [P] [US2] Mismo archivo (FR-011, principio I): durante el alta no hay ningún `fetch` ni
+- [x] T023 [P] [US2] Mismo archivo (FR-011, principio I): durante el alta no hay ningún `fetch` ni
   escritura en `localStorage`, `sessionStorage` o IndexedDB con la clave; si `import('uqr')`
   falla, no hay QR y `<details>` aparece abierto
-- [ ] T024 [P] [US2] `apps/web/src/sw.test.ts` (FR-013): ninguna ruta del service worker atiende
+- [x] T024 [P] [US2] `apps/web/src/sw.test.ts` (FR-013): ninguna ruta del service worker atiende
   `/api/v1/panel/sesion` ni `/api/v1/operacion/sesion`
-- [ ] T025 [P] [US2] `server/src/rutas/v1/panel.sesion.test.ts` (FR-013): la `202` con
+- [x] T025 [P] [US2] `server/src/rutas/v1/panel.sesion.test.ts` (FR-013): la `202` con
   `paso: 'codigo'` también lleva `no-store` (la de `configurar` ya está probada)
 
 ### Implementación
 
-- [ ] T026 [US2] Instalar `uqr` en `apps/web` (`pnpm --filter @obravecina/web add uqr`; verificar
+- [x] T026 [US2] Instalar `uqr` en `apps/web` (`pnpm --filter @obravecina/web add uqr`; verificar
   MIT y 0 dependencias)
-- [ ] T027 [US2] Crear `apps/web/src/componentes/AltaTotp.tsx` según
+- [x] T027 [US2] Crear `apps/web/src/componentes/AltaTotp.tsx` según
   [alta-totp.md](./contracts/alta-totp.md) (`import('uqr')` en `useEffect`, `<path>` SVG, `BotonCopiar`)
   y las claves `altaTotp.*` en `es.ts` y `en.ts`
-- [ ] T028 [US2] `apps/web/src/panel/Entrar.tsx`: usar `AltaTotp` en `paso === 'configurar'` con el
+- [x] T028 [US2] `apps/web/src/panel/Entrar.tsx`: usar `AltaTotp` en `paso === 'configurar'` con el
   correo del formulario; retirar `panel.configurar` de los catálogos; ajustar sus pruebas
-- [ ] T029 [US2] `apps/web/src/operacion/Entrar.tsx`: igual, retirando `operacion.entrar.configurar`;
+- [x] T029 [US2] `apps/web/src/operacion/Entrar.tsx`: igual, retirando `operacion.entrar.configurar`;
   agregar a `operacion/Entrar.test.tsx` y `operacion/ReinicioFactor.test.tsx` el caso de alta tras
   reinicio (FR-010)
-- [ ] T030 [US2] Verificar FR-014 y SC-004: `pnpm build` y comprobar que el fragmento de entrada no
+- [x] T030 [US2] Verificar FR-014 y SC-004: `pnpm build` y comprobar que el fragmento de entrada no
   contiene `uqr` (prueba `apps/web/src/fragmentos.test.ts` sobre `dist/.vite/manifest.json` o, si
   no hay build en `pnpm test`, script `tools/web/fragmentos.ts` en el gate); medir SC-003 a mano en
   el stack local y anotar en el build-log; gate del lote

@@ -13,7 +13,6 @@ export const en: Catalogo = {
     correo: 'Email',
     contrasena: 'Password',
     codigo: '6-digit code',
-    configurar: 'Add this key to your authenticator app and enter the code it shows.',
     verificar: 'Open your authenticator app and enter the current code.',
     recuperar: 'Use a recovery code',
     recuperacion: 'Recovery code',
@@ -583,8 +582,6 @@ export const en: Catalogo = {
       continuar: 'Continue',
       entrar: 'Sign in',
       volver: 'Back',
-      configurar:
-        'First sign-in: add this secret to your authenticator app and type the 6-digit code it shows.',
       verificar: 'Type the 6-digit code from your authenticator app.',
       codigo: '6-digit code',
       codigosTitulo: 'Your recovery codes',
@@ -737,6 +734,18 @@ export const en: Catalogo = {
   inicio: {
     instrucciones: 'Take a photo from a fixed point and tell us what you think of the work.',
     sinCuenta: 'You don’t need to create an account.',
+  },
+  altaTotp: {
+    titulo: 'Set up two-step verification',
+    escanea: 'Scan this code with your authenticator app.',
+    qr: 'QR code for your authenticator app',
+    noPuedes: "Can't scan it?",
+    instruccionesClave: 'Type this key in your app, under "enter a setup key".',
+    claveLeida: 'Setup key: {{clave}}',
+    copiar: 'Copy key',
+    copiada: 'Key copied',
+    noCopiada: "Couldn't copy. Copy it by hand.",
+    despues: 'Then type the 6-digit code the app shows.',
   },
   ui: {
     cui: 'Project code {{cui}}',

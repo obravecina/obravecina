@@ -1819,3 +1819,23 @@ Rama `010-experiencia-ui-prototipo`. Base visual: iconos, tokens, tipografías y
   externos; la revisión de términos vetados se corre en local antes del PR.
 - **Peso de las fuentes precacheadas (meta ≤ 150 KB):** 3 archivos `.woff2` latinos, 102 764 bytes
   (100,4 KiB): Inter 48 368, Noto Sans Mono 32 108 y Space Grotesk 22 288.
+
+## 2026-12-20 — Fases de la 010, Lote 2 (T020 a T030)
+
+Alta del doble factor compartida entre `/panel/entrar` y `/operacion/entrar` (incluido el alta tras
+un reinicio de factor).
+
+- **`AltaTotp` (T027 a T029):** arma la URI `otpauth://` en el cliente, dibuja el QR como un solo
+  `<path>` SVG de 200 × 200 con margen blanco de 4 módulos y ofrece «¿No puedes escanear?» con la
+  clave en grupos de 4 y Copiar. La clave vive solo en el estado del componente. Claves `altaTotp.*`
+  nuevas; se retiran `panel.configurar` y `operacion.entrar.configurar`.
+- **`uqr` (T026, T030):** 0.1.3, MIT, sin dependencias, cargada con `import()`. Queda en su propio
+  fragmento (`assets/dist-*.js`, 10 070 bytes) fuera del de entrada; `pnpm fragmentos:verificar`
+  (en el CI tras el build) lo comprueba con `dist/.vite/manifest.json` (`build.manifest`). El
+  fragmento sí entra al precaché (+10 KB) para que el alta funcione sin conexión tras la primera
+  visita.
+- **Servidor (T020, T025):** el middleware de `operacion` y de `panel` ya enviaba `Cache-Control:
+no-store`; no se tocó. Se agregaron las pruebas de las dos `202` (`configurar` y `codigo`): sin
+  `Set-Cookie` y con el cuerpo exacto.
+- **Service worker (T024):** prueba de que ninguna ruta atiende `*/sesion`.
+- **Pendiente de Marco:** medir SC-003 a mano en el stack local (alta con una app autenticadora real).

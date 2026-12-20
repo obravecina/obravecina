@@ -270,6 +270,15 @@ it(
   },
 );
 
+it('FR-013 (010): la 202 con paso codigo lleva no-store, sin Set-Cookie y solo { paso }', async () => {
+  const { entrar } = preparar();
+  const r = await entrar({});
+  expect(r.status).toBe(202);
+  expect(r.headers.get('cache-control')).toContain('no-store');
+  expect(r.headers.has('set-cookie')).toBe(false);
+  expect(await r.json()).toEqual({ paso: 'codigo' });
+});
+
 it('FR-035 SC-010: el cron purga por inactividad aunque nadie vuelva al panel', async () => {
   const { tareaSesionesVencidas } = await import('../cron.js');
   const { identidad, datos, entrar } = preparar();
