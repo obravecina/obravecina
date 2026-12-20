@@ -1,0 +1,105 @@
+{
+  "$comment": "Contrato entre resolverParametro (packages/domain) y parametro_vigente / parametro_resuelto (SQL). Vitest y el generador de pgTAP leen este archivo; si el dominio y la base difieren, el CI falla (research.md D-139; FR-008 a FR-010, FR-022, SC-002). Reglas: (1) el rango que llega a un nivel = rango del catálogo ∩ rangoAbajo de los niveles de arriba; (2) un nivel no autorizado (más bajo que cambiaDesde), un parámetro solo_codigo o un texto no permitido se ignoran; (3) un valor autorizado se ajusta al rango que llega y, si tiene sentido de privacidad, al vigente de arriba; (4) origen = nivel más bajo que fijó un valor no ignorado; ajustado = ese valor cambió al resolver. Los valores por defecto son los del catálogo al 2026-12-19.",
+  "vectores": [
+    {
+      "id": "V01-sin-valores",
+      "clave": "opinion.minimo_publicar",
+      "niveles": {},
+      "esperado": { "vigente": 10, "origen": "codigo", "ajustado": false }
+    },
+    {
+      "id": "V02-municipalidad-mas-privada",
+      "clave": "opinion.minimo_publicar",
+      "niveles": { "municipalidad": { "valor": 20 } },
+      "esperado": { "vigente": 20, "origen": "municipalidad", "ajustado": false }
+    },
+    {
+      "id": "V03-fuera-del-rango-del-catalogo",
+      "clave": "opinion.minimo_publicar",
+      "niveles": { "municipalidad": { "valor": 5 } },
+      "esperado": { "vigente": 10, "origen": "municipalidad", "ajustado": true }
+    },
+    {
+      "id": "V04-instalacion-dentro-de-rango",
+      "clave": "opinion.huella_red_horas",
+      "niveles": { "instalacion": { "valor": 36 } },
+      "esperado": { "vigente": 36, "origen": "instalacion", "ajustado": false }
+    },
+    {
+      "id": "V05-estrechamiento-ajusta-abajo",
+      "clave": "obra.puntos_max_activos",
+      "niveles": {
+        "instalacion": { "valor": 12, "rangoAbajo": { "min": 5, "max": 15 } },
+        "municipalidad": { "valor": 25 }
+      },
+      "esperado": { "vigente": 15, "origen": "municipalidad", "ajustado": true }
+    },
+    {
+      "id": "V06-obra-dentro-del-rango-estrechado",
+      "clave": "obra.puntos_max_activos",
+      "niveles": {
+        "instalacion": { "valor": 12, "rangoAbajo": { "min": 5, "max": 15 } },
+        "municipalidad": { "valor": 25 },
+        "obra": { "valor": 10 }
+      },
+      "esperado": { "vigente": 10, "origen": "obra", "ajustado": false }
+    },
+    {
+      "id": "V07-privacidad-arriba-arrastra-abajo",
+      "clave": "captura.envio_pendiente_max_horas",
+      "niveles": { "pais": { "valor": 12 }, "instalacion": { "valor": 20 } },
+      "esperado": { "vigente": 12, "origen": "instalacion", "ajustado": true }
+    },
+    {
+      "id": "V08-nivel-no-autorizado-se-ignora",
+      "clave": "difuminado.umbral_caras",
+      "niveles": { "instalacion": { "valor": 0.3 } },
+      "esperado": { "vigente": 0.35, "origen": "codigo", "ajustado": false }
+    },
+    {
+      "id": "V09-pais-fija-umbral",
+      "clave": "difuminado.umbral_caras",
+      "niveles": { "pais": { "valor": 0.3 } },
+      "esperado": { "vigente": 0.3, "origen": "pais", "ajustado": false }
+    },
+    {
+      "id": "V10-solo-codigo-se-ignora",
+      "clave": "opinion.por_telefono_punto_semana",
+      "niveles": { "municipalidad": { "valor": 2 } },
+      "esperado": { "vigente": 1, "origen": "codigo", "ajustado": false }
+    },
+    {
+      "id": "V11-punto-sobre-obra",
+      "clave": "captura.radio_validacion_m",
+      "niveles": { "obra": { "valor": 28 }, "punto": { "valor": 22 } },
+      "esperado": { "vigente": 22, "origen": "punto", "ajustado": false }
+    },
+    {
+      "id": "V12-texto-no-permitido-se-ignora",
+      "clave": "ia.modelo_bedrock",
+      "niveles": { "instalacion": { "valor": "global.amazon.nova-2-lite-v1:0" } },
+      "esperado": { "vigente": "us.amazon.nova-2-lite-v1:0", "origen": "codigo", "ajustado": false }
+    },
+    {
+      "id": "V13-pais-estrecha-municipalidad",
+      "clave": "opinion.ventana_semanas",
+      "niveles": {
+        "pais": { "valor": 4, "rangoAbajo": { "min": 2, "max": 8 } },
+        "municipalidad": { "valor": 10 }
+      },
+      "esperado": { "vigente": 8, "origen": "municipalidad", "ajustado": true }
+    },
+    {
+      "id": "V14-solo-subir-bajo-el-de-arriba",
+      "clave": "difuminado.margen_pct",
+      "niveles": { "pais": { "valor": 40 }, "instalacion": { "valor": 30 } },
+      "esperado": { "vigente": 40, "origen": "instalacion", "ajustado": true }
+    },
+    {
+      "id": "V15-plazo-fotos-mas-corto",
+      "clave": "fotos.aprobadas_tras_cierre_dias",
+      "niveles": { "municipalidad": { "valor": 730 } },
+      "esperado": { "vigente": 730, "origen": "municipalidad", "ajustado": false }
+    }
+  ]
+}

@@ -1,0 +1,386 @@
+openapi: 3.1.0
+info:
+  title: ObraVecina, panel de operación de la instalación
+  version: 1.0.0
+  description: >
+    Rutas de la especificación 009 para el rol "operación de la instalación". Todas exigen una
+    sesión de operador con segundo factor (middleware sesionOperador; research.md D-133). La
+    excepción de demostración nunca alcanza a este rol. Ninguna ruta crea un operador sin sesión
+    de operador (FR-002): el primero lo crea el comando de instalación
+    (comando-instalacion.md). Ninguna ruta devuelve opiniones, comentarios, preguntas, casos,
+    borradores ni fotos sin aprobar (FR-005). Errores con application/problem+json (RFC 9457),
+    como en 008.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: /api
+tags:
+  - name: sesion
+  - name: operadores
+  - name: municipalidades
+  - name: auditoria
+paths:
+  /v1/operacion/sesion:
+    get:
+      operationId: sesionOperador
+      tags: [sesion]
+      summary: Sesión actual y avisos de altas de operadores sin ver (FR-023).
+      responses:
+        '200':
+          description: Sesión de operador con segundo factor.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SesionOperador' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/NoOperador' }
+  /v1/operacion/avisos/{avisoId}/visto:
+    post:
+      operationId: marcarAvisoVisto
+      tags: [sesion]
+      parameters:
+        - { name: avisoId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Marcado. }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /v1/operacion/operadores:
+    get:
+      operationId: listarOperadores
+      tags: [operadores]
+      responses:
+        '200':
+          description: Operadores de la instalación (sin datos de acceso).
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Operador' }
+    post:
+      operationId: invitarOperador
+      tags: [operadores]
+      summary: Invita a otro operador (FR-023). El invitado configura su doble factor al entrar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Invitacion' }
+      responses:
+        '201':
+          description: Invitado; alta en auditoria_instalacion y un aviso por operador activo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Operador' }
+        '409':
+          description: El correo ya es de un operador o de una funcionaria (D-132).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '422': { $ref: '#/components/responses/Invalido' }
+  /v1/operacion/operadores/{operadorId}:
+    delete:
+      operationId: darDeBajaOperador
+      tags: [operadores]
+      summary: Da de baja a un operador. Nunca al último activo (FR-024).
+      parameters:
+        - { name: operadorId, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Dado de baja; sus sesiones se cierran. }
+        '409':
+          description: "`ultimo_operador`: es el último operador activo. Se audita el intento."
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/operacion/municipalidades:
+    get:
+      operationId: listarMunicipalidades
+      tags: [municipalidades]
+      responses:
+        '200':
+          description: Datos de alta de cada municipalidad.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Municipalidad' }
+    post:
+      operationId: crearMunicipalidad
+      tags: [municipalidades]
+      summary: >
+        Crea una municipalidad con su país (FR-003). La marca de demostración solo se pone aquí y
+        siembra los datos de demostración; como máximo una por instalación.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NuevaMunicipalidad' }
+      responses:
+        '201':
+          description: Creada; hereda los valores del perfil de su país. En las dos auditorías.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Municipalidad' }
+        '409':
+          description: "`demostracion_existente`: ya hay una municipalidad de demostración (US2-4)."
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '422': { $ref: '#/components/responses/Invalido' }
+  /v1/operacion/municipalidades/{municipalidadId}:
+    get:
+      operationId: verMunicipalidad
+      tags: [municipalidades]
+      summary: Solo datos de alta y administradoras, sin datos de acceso (US3-2).
+      parameters:
+        - $ref: '#/components/parameters/MunicipalidadId'
+      responses:
+        '200':
+          description: Ficha de operación.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FichaMunicipalidad' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    patch:
+      operationId: cambiarMarcaDemostracion
+      tags: [municipalidades]
+      summary: >
+        No existe un cambio válido de la marca de demostración. Cualquier intento de cambiar
+        `demostracion` se rechaza y se audita (US2-5, principio II).
+      parameters:
+        - $ref: '#/components/parameters/MunicipalidadId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                demostracion: { type: boolean }
+      responses:
+        '409':
+          description: "`marca_demostracion_fija`."
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/operacion/municipalidades/{municipalidadId}/administradoras:
+    post:
+      operationId: invitarPrimeraAdministradora
+      tags: [municipalidades]
+      summary: >
+        Invita a la primera administradora (US2-2). Solo si la municipalidad no tiene ninguna
+        administradora activa; si ya la tiene, ella invita desde el panel municipal (004).
+      parameters:
+        - $ref: '#/components/parameters/MunicipalidadId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Invitacion' }
+      responses:
+        '201':
+          description: Invitada; configura su doble factor al entrar. En las dos auditorías.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Administradora' }
+        '409':
+          description: "`ya_tiene_administradora` o `correo_de_operador` (D-132)."
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /v1/operacion/municipalidades/{municipalidadId}/administradoras/{funcionarioId}/reinicio-factor:
+    post:
+      operationId: reiniciarFactorAdministradora
+      tags: [municipalidades]
+      summary: >
+        Reinicia el doble factor de la única administradora activa, tras verificarla por un canal
+        fuera del sistema (FR-004). Nunca solo con un enlace por correo.
+      parameters:
+        - $ref: '#/components/parameters/MunicipalidadId'
+        - { name: funcionarioId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReinicioFactor' }
+      responses:
+        '204': { description: Reiniciado; sus sesiones se cierran; en las dos auditorías. }
+        '409':
+          description: "`otra_administradora`: hay otra administradora activa (US4-2)."
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '422': { $ref: '#/components/responses/Invalido' }
+  /v1/operacion/municipalidades/{municipalidadId}/auditoria:
+    get:
+      operationId: auditoriaMunicipalPropia
+      tags: [auditoria]
+      summary: Solo las entradas de las acciones del propio operador (FR-006).
+      parameters:
+        - $ref: '#/components/parameters/MunicipalidadId'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de entradas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaAuditoria' }
+  /v1/operacion/auditoria:
+    get:
+      operationId: auditoriaInstalacion
+      tags: [auditoria]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { name: accion, in: query, schema: { type: string, maxLength: 80 } }
+      responses:
+        '200':
+          description: Página de entradas de la auditoría de la instalación.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaAuditoria' }
+  # Las rutas de configuración de nivel instalación están en configuracion.openapi.yaml.
+  # Rutas que NO existen a propósito (prueba de contrato, SC-003): /v1/operacion/**/opiniones,
+  # /comentarios, /preguntas, /casos, /fotos. Cualquier pedido a ellas responde 404.
+components:
+  parameters:
+    MunicipalidadId:
+      name: municipalidadId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string, maxLength: 200 }
+  responses:
+    SinSesion:
+      description: Sin sesión válida.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    NoOperador:
+      description: >
+        La sesión no es de un operador activo con segundo factor (incluye la sesión de
+        demostración). Se registra como `acceso.rechazado`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    NoEncontrado:
+      description: No existe.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    Invalido:
+      description: Cuerpo inválido, con errors[] por campo.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+  schemas:
+    Problema:
+      type: object
+      description: RFC 9457, con title y detail en el idioma de Accept-Language (es/en).
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        codigo: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              campo: { type: string }
+              codigo: { type: string }
+    SesionOperador:
+      type: object
+      required: [operadorId, nombre, venceEn, avisos]
+      properties:
+        operadorId: { type: string }
+        nombre: { type: string }
+        venceEn: { type: string, format: date-time }
+        avisos:
+          type: array
+          items:
+            type: object
+            required: [id, operadorNuevo, creadoEn]
+            properties:
+              id: { type: string, format: uuid }
+              operadorNuevo: { type: string }
+              creadoEn: { type: string, format: date-time }
+    Operador:
+      type: object
+      required: [id, nombre, correo, estado]
+      properties:
+        id: { type: string }
+        nombre: { type: string }
+        correo: { type: string, format: email }
+        estado: { type: string, enum: [invitado, activo, de_baja] }
+        factorConfigurado: { type: boolean }
+    Invitacion:
+      type: object
+      additionalProperties: false
+      required: [correo, nombre]
+      properties:
+        correo: { type: string, format: email, maxLength: 254 }
+        nombre: { type: string, minLength: 1, maxLength: 120 }
+    NuevaMunicipalidad:
+      type: object
+      additionalProperties: false
+      required: [nombre, pais, demostracion]
+      properties:
+        nombre: { type: string, minLength: 3, maxLength: 120 }
+        pais: { type: string, pattern: '^[a-z]{2}$', description: Código de config/paises. }
+        demostracion: { type: boolean }
+    Municipalidad:
+      type: object
+      required: [id, nombre, pais, demostracion]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+        pais: { type: string }
+        demostracion: { type: boolean }
+    Administradora:
+      type: object
+      required: [id, nombre, correo, estado]
+      properties:
+        id: { type: string }
+        nombre: { type: string }
+        correo: { type: string, format: email }
+        estado: { type: string, enum: [invitado, activo, de_baja] }
+    FichaMunicipalidad:
+      allOf:
+        - $ref: '#/components/schemas/Municipalidad'
+        - type: object
+          required: [administradoras]
+          properties:
+            administradoras:
+              type: array
+              items: { $ref: '#/components/schemas/Administradora' }
+    ReinicioFactor:
+      type: object
+      additionalProperties: false
+      required: [motivo, canal]
+      properties:
+        motivo: { type: string, minLength: 10, maxLength: 280 }
+        canal:
+          type: string
+          enum: [telefono_institucional, presencial, oficio]
+    PaginaAuditoria:
+      type: object
+      required: [entradas]
+      properties:
+        entradas:
+          type: array
+          items:
+            type: object
+            required: [id, accion, creadaEn]
+            properties:
+              id: { type: string, format: uuid }
+              accion: { type: string }
+              personaNombre: { type: [string, 'null'] }
+              objetivoTipo: { type: string }
+              objetivoId: { type: [string, 'null'] }
+              motivo: { type: [string, 'null'] }
+              canalVerificacion: { type: [string, 'null'] }
+              detalle: { type: object }
+              creadaEn: { type: string, format: date-time }
+        siguiente: { type: [string, 'null'] }

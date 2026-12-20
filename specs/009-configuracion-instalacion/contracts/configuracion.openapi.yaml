@@ -1,0 +1,277 @@
+openapi: 3.1.0
+info:
+  title: ObraVecina, pantalla de configuración
+  version: 1.0.0
+  description: >
+    Rutas de la especificación 009 para ver y cambiar parámetros del catálogo dentro del rango
+    (US5; FR-007 a FR-014). Las mismas formas sirven al panel municipal (niveles municipalidad,
+    obra y punto; escribe solo el rol administración) y al panel de operación (nivel instalación).
+    La escritura corre con la credencial de la persona (RLS, research.md D-138); el disparador
+    validar_valor_parametro es la segunda línea (D-140). Cada cambio queda en la auditoría con el
+    valor anterior y el nuevo, y rige desde la siguiente acción (FR-011).
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: /api
+tags:
+  - name: configuracion
+paths:
+  /v1/panel/configuracion:
+    get:
+      operationId: verConfiguracionPanel
+      tags: [configuracion]
+      summary: Todos los parámetros que tocan al nivel pedido, resueltos (US5-1, US5-6).
+      parameters:
+        - $ref: '#/components/parameters/NivelPanel'
+        - $ref: '#/components/parameters/ObraId'
+        - $ref: '#/components/parameters/PuntoId'
+      responses:
+        '200':
+          description: Cualquier rol de la municipalidad la ve; solo administración puede cambiar.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Configuracion' }
+  /v1/panel/configuracion/{clave}:
+    put:
+      operationId: fijarParametroPanel
+      tags: [configuracion]
+      parameters:
+        - $ref: '#/components/parameters/Clave'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CambioPanel' }
+      responses:
+        '200':
+          description: Guardado y auditado. Devuelve el parámetro resuelto otra vez.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametroResuelto' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/FueraDeRango' }
+    delete:
+      operationId: volverAlHeredadoPanel
+      tags: [configuracion]
+      summary: Volver al valor heredado (US5-5). Borra el valor propio del nivel y lo audita.
+      parameters:
+        - $ref: '#/components/parameters/Clave'
+        - $ref: '#/components/parameters/NivelPanel'
+        - $ref: '#/components/parameters/ObraId'
+        - $ref: '#/components/parameters/PuntoId'
+      responses:
+        '200':
+          description: Valor heredado vigente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametroResuelto' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+  /v1/operacion/configuracion:
+    get:
+      operationId: verConfiguracionInstalacion
+      tags: [configuracion]
+      summary: >
+        Nivel instalación. Con municipalidadId, el operador ve (sin cambiar) los valores
+        resueltos de esa municipalidad (US3-2).
+      parameters:
+        - { name: municipalidadId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Parámetros resueltos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Configuracion' }
+  /v1/operacion/configuracion/{clave}:
+    put:
+      operationId: fijarParametroInstalacion
+      tags: [configuracion]
+      parameters:
+        - $ref: '#/components/parameters/Clave'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Cambio' }
+      responses:
+        '200':
+          description: >
+            Guardado y auditado. Si estrecha el rango o sube la privacidad, `afectadas` lista las
+            municipalidades cuyo valor quedó ajustado: cada una recibe configuracion.ajustada en
+            su auditoría y un aviso en su pantalla (FR-009).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ParametroResuelto'
+                  - type: object
+                    properties:
+                      afectadas:
+                        type: array
+                        items: { type: string, format: uuid }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/FueraDeRango' }
+    delete:
+      operationId: volverAlHeredadoInstalacion
+      tags: [configuracion]
+      parameters:
+        - $ref: '#/components/parameters/Clave'
+      responses:
+        '200':
+          description: Valor heredado (país o código) vigente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametroResuelto' }
+components:
+  parameters:
+    Clave:
+      name: clave
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-z]+\.[a-z0-9_]+$', maxLength: 80 }
+    NivelPanel:
+      name: nivel
+      in: query
+      required: true
+      schema: { type: string, enum: [municipalidad, obra, punto] }
+    ObraId:
+      name: obraId
+      in: query
+      description: Obligatorio con nivel=obra.
+      schema: { type: string, format: uuid }
+    PuntoId:
+      name: puntoId
+      in: query
+      description: Obligatorio con nivel=punto.
+      schema: { type: string, format: uuid }
+  responses:
+    SinPermiso:
+      description: >
+        "`sin_permiso`: el rol no puede cambiar ese nivel (FR-013), la sesión es de demostración
+        y el valor no es de su municipalidad, o el parámetro es solo código."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemaParametro' }
+    FueraDeRango:
+      description: >
+        "`fuera_de_rango`, `menos_privado`, `nivel_no_autorizado`, `solo_codigo` o `tipo`. Incluye
+        el rango permitido para que la pantalla lo diga (US5-3, US5-4)."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemaParametro' }
+    Conflicto:
+      description: >
+        "`version_cambiada`: otro cambio llegó antes (If-Match con la versión del valor), o
+        `maximo_bajo_activos` (005)."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemaParametro' }
+  schemas:
+    Valor:
+      oneOf:
+        - type: number
+        - type: string
+    Cambio:
+      type: object
+      additionalProperties: false
+      required: [valor]
+      properties:
+        valor: { $ref: '#/components/schemas/Valor' }
+        rangoAbajo:
+          type: object
+          description: Rango que este nivel deja a los de abajo (FR-009). Opcional.
+          additionalProperties: false
+          required: [min, max]
+          properties:
+            min: { type: number }
+            max: { type: number }
+    CambioPanel:
+      allOf:
+        - $ref: '#/components/schemas/Cambio'
+        - type: object
+          required: [nivel]
+          properties:
+            nivel: { type: string, enum: [municipalidad, obra, punto] }
+            obraId: { type: string, format: uuid }
+            puntoId: { type: string, format: uuid }
+    Origen:
+      type: string
+      enum: [codigo, pais, instalacion, municipalidad, obra, punto]
+    ParametroResuelto:
+      type: object
+      required:
+        [clave, tipo, unidad, vigente, origen, rango, cambiaDesde, puedeCambiar, ajustado]
+      properties:
+        clave: { type: string }
+        tipo: { type: string, enum: [entero, decimal, texto] }
+        unidad: { type: string }
+        vigente: { $ref: '#/components/schemas/Valor' }
+        origen: { $ref: '#/components/schemas/Origen' }
+        valorPropio:
+          description: Valor fijado en este nivel, si lo hay.
+          oneOf:
+            - $ref: '#/components/schemas/Valor'
+            - type: 'null'
+        rango:
+          description: Rango permitido para este nivel (catálogo ∩ estrechamientos de arriba).
+          oneOf:
+            - type: object
+              required: [min, max]
+              properties:
+                min: { type: number }
+                max: { type: number }
+            - type: object
+              required: [permitidos]
+              properties:
+                permitidos: { type: array, items: { type: string } }
+        rangoAbajo:
+          oneOf:
+            - type: object
+              properties:
+                min: { type: number }
+                max: { type: number }
+            - type: 'null'
+        privacidad: { type: [string, 'null'], enum: [solo_bajar, solo_subir, null] }
+        cambiaDesde:
+          type: string
+          enum: [pais, instalacion, municipalidad, obra, solo_codigo]
+        puedeCambiar: { type: boolean }
+        ajustado:
+          type: boolean
+          description: El valor propio quedó fuera de lo que deja un nivel de arriba y rige ajustado.
+        version: { type: [string, 'null'], description: Para If-Match. }
+    Configuracion:
+      type: object
+      required: [nivel, parametros]
+      properties:
+        nivel: { $ref: '#/components/schemas/Origen' }
+        parametros:
+          type: array
+          items: { $ref: '#/components/schemas/ParametroResuelto' }
+    ProblemaParametro:
+      type: object
+      required: [type, title, status, codigo]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        codigo:
+          type: string
+          enum:
+            [
+              fuera_de_rango,
+              menos_privado,
+              nivel_no_autorizado,
+              solo_codigo,
+              tipo,
+              sin_permiso,
+              version_cambiada,
+              maximo_bajo_activos,
+            ]
+        rango:
+          type: object
+          properties:
+            min: { type: number }
+            max: { type: number }

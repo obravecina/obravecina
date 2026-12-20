@@ -388,11 +388,14 @@ columna "Cambia desde" dice el nivel más bajo que puede fijar el valor. "Privac
 | `ia.modelo_bedrock` | `us.amazon.nova-2-lite-v1:0` | Perfiles `us.*` con precio en el núcleo | I | | ADR 0010, 001 research D-10 |
 | `ia.modelo_vertex` | `gemini-3.1-flash-lite` | Modelos de Vertex AI con precio en el núcleo | I | | 001 research D-10 |
 | `publica.actualizacion_max_min` | 5 min | 1–15 min | I | | 007 FR-010 |
-| `webhook.reintentos_max_horas` | 24 h | 1–72 h | M | | 008 FR-011 |
-| `webhook.rotacion_secreto_horas` | 24 h | 1–72 h | M | | 008 FR-015 |
-| `webhook.tolerancia_marca_tiempo_min` | 5 min | 1–10 min | I | ↓ | 008 Edge Cases |
-| `api.limite_sin_clave_por_min` | 60 | 10–300 | I | | 008 FR-007 |
-| `api.limite_con_clave_por_min` | 600 | 60–3000 | M | | 008 FR-007 |
+| `webhook.reintentos_max_horas` | 24 h | 1–72 h | M | | 008 FR-011, D-127 |
+| `webhook.rotacion_secreto_horas` | 24 h | 1–72 h | M | | 008 FR-015, D-127 |
+| `webhook.tolerancia_marca_tiempo_min` | 5 min | 1–10 min | I | ↓ | 008 Edge Cases, D-127 |
+| `api.limite_sin_clave_por_min` | 60 | 10–300 | I | | 008 FR-007, D-127 |
+| `api.limite_con_clave_por_min` | 600 | 60–3000 | M | | 008 FR-007, D-127 |
+| `webhook.timeout_envio_seg` | 10 s | 2–10 s | I | | 008 Clarifications (SSRF), D-112, D-114, D-127 |
+| `obra.area_max_vertices` | 500 | 4–2000 | I | | 008 Clarifications (área), D-123, D-127 |
+| `obra.area_max_km2` | 25 km² | 0,01–500 km² | I | | 008 Clarifications (área), D-123, D-127 |
 | `cron.intervalo_horas` | 6 h | 6 h | Solo código | | ADR 0009 |
 | `cron.llamadas_max_ventana` | 3 | 3 | Solo código | | ADR 0009 (límite de uso de `/api/cron`) |
 | `fotos.cuarentena_max_dias` | 14 días | 7–14 días | M | ↓ | Nuevo (FR-019) |
@@ -459,3 +462,8 @@ Los plazos de `fotos.*` quedan pendientes de confirmación legal en el piloto.
 - Los detalles internos de los algoritmos que no cambian lo que se promete (tamaños de
   procesamiento, umbral de IoU, calidad de codificación, tiempos de estabilidad) no son
   parámetros: quedan en el código con nombre y prueba (001/research.md D-17).
+- `TAMANO_TRAMO_CSV` (100 filas por tramo de la carga CSV, `packages/domain/src/csv-obras.ts`) y
+  `TAMANO_LOTE_ENVIOS` (25 envíos de webhook por pasada del despachador,
+  `server/src/webhooks/despachador.ts`) son constantes internas de protocolo y de trabajo de la
+  especificación 008: reparten el trabajo en pedidos cortos sin cambiar lo que se acepta ni lo que
+  ven los vecinos, por lo que quedan fuera del catálogo (008 Complexity Tracking).
