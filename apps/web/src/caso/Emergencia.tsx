@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Aviso } from '../componentes/ui/index.js';
 import { esIdioma } from '../i18n/index.js';
 import { leerCanalesMunicipalidad, TELEFONOS_EMERGENCIA, type CanalVecino } from './canales.js';
+
+const TONO_ERROR = 'error';
 
 /** Un botón `tel:` por canal con teléfono. Sin estado ni red: sirve también offline. */
 export function Telefonos({ canales }: { readonly canales: readonly CanalVecino[] }) {
   const { t, i18n } = useTranslation();
   const en = esIdioma(i18n.language) && i18n.language === 'en';
   return (
-    <ul>
+    <ul className="telefonos">
       {canales
         .filter((c) => c.telefono)
         .map((c) => (
@@ -57,7 +60,7 @@ export function Emergencia({
   return (
     <main>
       <h1>{t('caso.emergencia.titulo')}</h1>
-      <p>{t('caso.emergencia.intro')}</p>
+      <Aviso tono={TONO_ERROR}>{t('caso.emergencia.intro')}</Aviso>
       <Telefonos canales={TELEFONOS_EMERGENCIA} />
       {propios.length > 0 && (
         <section>

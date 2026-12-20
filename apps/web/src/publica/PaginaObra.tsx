@@ -1,9 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Enlace } from '../componentes/Enlace.js';
-import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
-import { FranjaDemostracion } from '../componentes/ui/FranjaDemostracion.js';
-import { Marca } from '../componentes/ui/Marca.js';
+import {
+  BarraAvance,
+  Cabecera,
+  ChipCui,
+  FranjaDemostracion,
+  Insignia,
+  Pie,
+} from '../componentes/ui/index.js';
 import { Animo } from './Animo.js';
 import { PreguntasFrecuentes } from './PreguntasFrecuentes.js';
 import { Respuestas } from './Respuestas.js';
@@ -60,6 +65,8 @@ interface VistaObraPublica {
   readonly borrados?: BorradosWeb;
   readonly generadaEn: string;
 }
+
+const TONO_OK = 'ok';
 
 type Estado =
   | { readonly tipo: 'cargando' }
@@ -204,12 +211,9 @@ export function PaginaObra({
   }, [cui, lang, ejecutar]);
 
   return (
-    <>
-      <header>
-        <Marca />
-        <SelectorIdioma />
-      </header>
-      <main>
+    <div className="vecinos">
+      <Cabecera />
+      <main className="pagina-obra">
         {estado.tipo === 'cargando' && <p role="status">{t('publica.cargando')}</p>}
         {estado.tipo === 'error' && <p role="alert">{t('publica.error')}</p>}
         {estado.tipo === 'noEncontrada' && (
@@ -223,7 +227,8 @@ export function PaginaObra({
         )}
         {estado.tipo === 'lista' && <ContenidoObra vista={estado.vista} ejecutar={pedir} />}
       </main>
-    </>
+      <Pie />
+    </div>
   );
 }
 
@@ -240,11 +245,14 @@ function ContenidoObra({
     <>
       {obra.demostracion === true && <FranjaDemostracion />}
       <h1>{obra.nombre}</h1>
-      <p>{t('publica.municipalidad', { nombre: obra.municipalidad })}</p>
+      <p className="obra-datos">
+        <ChipCui cui={obra.cui} />{' '}
+        <span>{t('publica.municipalidad', { nombre: obra.municipalidad })}</span>
+      </p>
       {obra.estado === 'terminada' ? (
         <section aria-label={t('publica.terminada')}>
           <p>
-            <strong>{t('publica.terminada')}</strong>
+            <Insignia tono={TONO_OK}>{t('publica.terminada')}</Insignia>
           </p>
           <p>{t('publica.terminadaTexto')}</p>
         </section>
@@ -254,8 +262,22 @@ function ContenidoObra({
 
       <section aria-label={t('publica.ficha.titulo')}>
         <h2>{t('publica.ficha.titulo')}</h2>
+        {ficha && (
+          <div className="avance">
+            <p className="avance-cifra">
+              <span className="avance-numero">{`${ficha.avancePct} %`}</span>{' '}
+              <span>{t('publica.ficha.avance')}</span>
+            </p>
+            <BarraAvance valor={ficha.avancePct} max={100} etiqueta={t('publica.ficha.avance')} />
+            <p className="linea-tiempo">
+              <span>{fechaCalendario(ficha.plazoInicio, i18n.language)}</span>
+              <span aria-hidden={true}>→</span>
+              <span>{fechaCalendario(ficha.plazoFin, i18n.language)}</span>
+            </p>
+          </div>
+        )}
         {ficha ? (
-          <dl>
+          <dl className="cuadricula-datos">
             <dt>{t('publica.ficha.queSeConstruye')}</dt>
             <dd>{ficha.queSeConstruye}</dd>
             <dt>{t('publica.ficha.ejecutor')}</dt>
@@ -269,8 +291,6 @@ function ContenidoObra({
                 fin: fechaCalendario(ficha.plazoFin, i18n.language),
               })}
             </dd>
-            <dt>{t('publica.ficha.avance')}</dt>
-            <dd>{`${ficha.avancePct} %`}</dd>
             <dt>{t('publica.ficha.fuente')}</dt>
             <dd>{ficha.fuente}</dd>
           </dl>

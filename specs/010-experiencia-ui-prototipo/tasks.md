@@ -251,24 +251,24 @@ cambia lo que verifica (SC-006).
 **Independent Test**: las pruebas existentes pasan sin tocar sus expectativas; axe sin infracciones
 nuevas; revisión visual a 360 y 1280 px.
 
-- [ ] T051 [P] [US5] Extender `apps/web/src/publica/a11y.test.tsx` (FR-024, SC-002) a mapa,
+- [x] T051 [P] [US5] Extender `apps/web/src/publica/a11y.test.tsx` (FR-024, SC-002) a mapa,
   preguntar, preguntas frecuentes, mis casos, detalle del caso, denuncia, emergencia, punto,
   opinión y propuestas
-- [ ] T052 [US5] `apps/web/src/mapa/Mapa.tsx` y `mapa/mapa.css` con tokens y `Tarjeta`/`Vacio`
-- [ ] T053 [US5] `apps/web/src/publica/` (`PaginaObra`, `Timelapse`, `Metas`, `Animo`,
+- [x] T052 [US5] `apps/web/src/mapa/Mapa.tsx` y `mapa/mapa.css` con tokens y `Tarjeta`/`Vacio`
+- [x] T053 [US5] `apps/web/src/publica/` (`PaginaObra`, `Timelapse`, `Metas`, `Animo`,
   `Respuestas`, `PreguntasFrecuentes`): `Tarjeta`, `ChipCui`, `Insignia`, `BarraAvance`, `Aviso`
-- [ ] T054 [US5] `apps/web/src/caso/Preguntar.tsx` y `caso/PreguntasFrecuentes.tsx`
-- [ ] T055 [US5] `apps/web/src/caso/MisCasos.tsx`, `DetalleCaso.tsx`, `Denuncia.tsx` y
+- [x] T054 [US5] `apps/web/src/caso/Preguntar.tsx` y `caso/PreguntasFrecuentes.tsx`
+- [x] T055 [US5] `apps/web/src/caso/MisCasos.tsx`, `DetalleCaso.tsx`, `Denuncia.tsx` y
   `Emergencia.tsx` (`Aviso tono="error"` para emergencia)
-- [ ] T056 [US5] `apps/web/src/punto/PantallaPunto.tsx`, `captura/Captura.tsx`,
+- [x] T056 [US5] `apps/web/src/punto/PantallaPunto.tsx`, `captura/Captura.tsx`,
   `difuminado/Revision.tsx` y `componentes/ExplicacionPermisos.tsx` (estilos en línea pasan a
   clases con tokens, salvo posiciones calculadas)
-- [ ] T057 [US5] `apps/web/src/opinion/Opinion.tsx`
-- [ ] T058 [US5] `apps/web/src/propuesta/` (`Proponer`, `MapaPropuesta`, `MisPropuestas`),
+- [x] T057 [US5] `apps/web/src/opinion/Opinion.tsx`
+- [x] T058 [US5] `apps/web/src/propuesta/` (`Proponer`, `MapaPropuesta`, `MisPropuestas`),
   `cola/Pendientes.tsx` y `privacidad/AvisoPrivacidad.tsx` (`Vacio` en listas sin elementos)
-- [ ] T059 [US5] Borrar las clases `publica-*` y `insignia` sin uso; revisión visual a 320, 360 y
+- [x] T059 [US5] Borrar las clases `publica-*` y `insignia` sin uso; revisión visual a 320, 360 y
   1280 px y con zoom 200% (anotar en el build-log)
-- [ ] T060 Gate del Lote 4
+- [x] T060 Gate del Lote 4
 
 ---
 

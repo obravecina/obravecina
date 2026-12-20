@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizarCodigoCaso, formatearCodigoCaso } from '@obravecina/domain';
+import { Aviso, Vacio } from '../componentes/ui/index.js';
 import { IDIOMAS, esIdioma } from '../i18n/index.js';
 import { DetalleCaso } from './DetalleCaso.js';
 import {
@@ -64,8 +65,8 @@ export function MisCasos({
   return (
     <main>
       <h1>{t('caso.mis.titulo')}</h1>
-      {sinConexion && <p role="status">{t('caso.mis.sinConexion')}</p>}
-      {lista?.length === 0 && <p>{t('caso.mis.vacia')}</p>}
+      {sinConexion && <Aviso vivo>{t('caso.mis.sinConexion')}</Aviso>}
+      {lista?.length === 0 && <Vacio titulo={t('caso.mis.vacia')} />}
       <ul>
         {lista?.map((c) => (
           <li key={c.id}>

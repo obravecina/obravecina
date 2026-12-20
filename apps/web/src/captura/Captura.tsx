@@ -484,21 +484,10 @@ function Camara({
 
   return (
     <>
-      <div style={{ position: 'relative' }} data-testid="modelos-difuminado" data-estado={modelos}>
-        <video ref={video} playsInline muted autoPlay style={{ width: '100%' }} />
+      <div className="visor-captura" data-testid="modelos-difuminado" data-estado={modelos}>
+        <video ref={video} playsInline muted autoPlay />
         {punto.siluetaUrl && (
-          <img
-            src={punto.siluetaUrl}
-            alt={t('captura.silueta')}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              opacity: 0.6,
-              pointerEvents: 'none',
-            }}
-          />
+          <img src={punto.siluetaUrl} alt={t('captura.silueta')} className="silueta-superpuesta" />
         )}
       </div>
       {!brujulaPermitida && haySilueta && (

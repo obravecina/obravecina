@@ -1866,3 +1866,32 @@ Portada con obras reales, franja de demostración y guía «Cómo funciona».
   las clases usan lo del Lote 1 y el diseño fino queda para los lotes 4 y 5.
 - **Service worker:** `uqr` sigue dentro del precaché (`assets/dist-*.js`, sin `globIgnores`).
   `dist/.vite/manifest.json` queda fuera: `globPatterns` no incluye `.json` y `sw.js` no lo nombra.
+
+## 2026-12-20 — Fases de la 010, Lote 4 (T051 a T060)
+
+Vistas públicas con los tokens y los componentes base. Sin cambios de lógica, de servidor ni de
+migraciones.
+
+- **Hoja nueva `estilos/vistas.css` (T052 a T058):** una sola, importada en `main.tsx` después de
+  `componentes.css`. Todo cuelga de `.vecinos` (el contenedor de `Vecinos` y de `PaginaObra`), así el
+  panel y la operación del Lote 5 no heredan nada. Solo `var(--…)`; campos de formulario con
+  `font-size: max(1rem, 16px)` y `min-height: var(--alto-tactil)`; botones sin clase, escala de
+  opinión y temas como píldoras con `aria-checked`; rejilla de 1, 2 y 3 columnas a 600, 900 y 1250 px.
+- **`PaginaObra` (T053):** `Cabecera` y `Pie` en lugar de la cabecera propia, `ChipCui` e `Insignia`
+  de obra terminada, cifra grande con `avance_pct`, `BarraAvance`, línea de tiempo con
+  `plazo.inicio` y `fin`, y cuadrícula de datos. Las clases `publica-*` que usa el código ahora sí
+  tienen estilo; no quedó ninguna sin uso.
+- **Otras vistas:** `Vacio` en `/mapa`, `/casos`, `/propuestas`, `/pendientes` y preguntas
+  frecuentes; `Aviso` en estados de carga y error; `Aviso tono="error"` en `Emergencia`; preguntas
+  frecuentes como `<details>` (acordeón) en la obra y en `/obras/:cui/preguntas-frecuentes`. Los
+  estilos en línea de `Captura`, `PantallaPunto` y `MapaPropuesta` pasan a clases; el ancho del
+  relleno de `BarraAvance` sigue en línea (posición calculada).
+- **Accesibilidad (T051):** axe (críticas y serias) en es y en sobre preguntar, preguntas
+  frecuentes, mis casos, denuncia, emergencia, opinión, aviso de privacidad, privacidad, pendientes
+  y mis propuestas. Quedan fuera del axe automático `/mapa`, `/p/:codigo` y `/obras/:cui/proponer`
+  (MapLibre y la captura no corren en happy-dom).
+- **Pendiente de Marco (T059):** la revisión visual a 320, 360 y 1280 px y con zoom 200 % no se hizo
+  en esta sesión (sin navegador). El contraste se cubre con las pruebas de `tokens`, y el CSS usa
+  solo pares permitidos. `className="insignia"` queda en `panel/Preguntas.tsx` (Lote 5).
+- **Precaché:** 23 entradas, 2 359,80 KiB (+7,3 KiB sobre el Lote 3). `uqr` sigue dentro y
+  `dist/.vite/manifest.json` fuera. Sin dependencias nuevas ni dominios externos de tipografías.

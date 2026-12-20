@@ -167,7 +167,7 @@ function Vecinos({ ruta }: { ruta: string }) {
   const frecuentes = /^\/obras\/([^/]+)\/preguntas-frecuentes\/?$/.exec(ruta);
   const punto = /^\/p\/([^/]+)(?:\/(llegada|captura))?\/?$/.exec(ruta);
   return (
-    <>
+    <div className="vecinos">
       <Cabecera>
         <NavPildoras
           etiqueta={t('ui.navegacion')}
@@ -218,6 +218,6 @@ function Vecinos({ ruta }: { ruta: string }) {
         <Inicio />
       )}
       <Pie />
-    </>
+    </div>
   );
 }

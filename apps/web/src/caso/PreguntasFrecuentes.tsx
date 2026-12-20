@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Aviso, Vacio } from '../componentes/ui/index.js';
 import { esIdioma } from '../i18n/index.js';
+
+const TONO_ERROR = 'error';
 
 interface Frecuente {
   readonly pregunta: string;
@@ -53,19 +56,23 @@ export function PreguntasFrecuentes({
       <h1>{t('caso.frecuentes.titulo')}</h1>
       <p>{t('caso.frecuentes.obra', { cui })}</p>
       {error ? (
-        <p role="alert">{t('caso.frecuentes.error')}</p>
+        <Aviso tono={TONO_ERROR} vivo>
+          {t('caso.frecuentes.error')}
+        </Aviso>
       ) : !lista ? (
         <p role="status">{t('caso.frecuentes.cargando')}</p>
       ) : lista.length === 0 ? (
-        <p>{t('caso.frecuentes.vacia')}</p>
+        <Vacio titulo={t('caso.frecuentes.vacia')} />
       ) : (
-        <ul>
+        <ul className="lista-acordeon">
           {lista.map((f, i) => (
             <li key={`${i}-${f.pregunta}`}>
-              <h2>{f.pregunta}</h2>
-              <p>{f.respuesta}</p>
-              {f.traduccionAprobada && <p>{t('caso.frecuentes.traduccionAprobada')}</p>}
-              {f.publicadaEnEspanol && <p>{t('caso.frecuentes.publicadaEnEspanol')}</p>}
+              <details className="acordeon">
+                <summary>{f.pregunta}</summary>
+                <p>{f.respuesta}</p>
+                {f.traduccionAprobada && <p>{t('caso.frecuentes.traduccionAprobada')}</p>}
+                {f.publicadaEnEspanol && <p>{t('caso.frecuentes.publicadaEnEspanol')}</p>}
+              </details>
             </li>
           ))}
         </ul>
