@@ -28,6 +28,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - name: Perfiles de país, migraciones generadas y pruebas de herencia al día (009)
+        run: |
+          pnpm paises:validar
+          pnpm parametros:generar --check
+          pnpm parametros:herencia --check
       - run: pnpm typecheck
       - run: pnpm test
       - name: Pruebas de la base (pgTAP en Docker)

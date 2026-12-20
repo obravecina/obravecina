@@ -122,18 +122,18 @@ diseño, antes de escribir migraciones.
 
 ### 2.1 Catálogo e inventario
 
-- [ ] T008 Agregar a `packages/domain/src/configuracion/catalogo.test.ts` las pruebas de las dos claves nuevas de research.md D-142 (`data-model.md` «Parámetro»): `fotos.aprobadas_tras_cierre_dias` (entero, `dias`, 1825, 365–1825, municipalidad, `solo_bajar`) y `punto.nombre_max_caracteres` (entero, `caracteres`, 60, 30–80, `solo_codigo`). Deben fallar.
-- [ ] T009 Agregar las dos claves a `packages/domain/src/configuracion/catalogo.ts`. Reemplazar `NOMBRE_PUNTO_MAX_CARACTERES` de `packages/domain/src/propuestas.ts` por `numeroVigente('punto.nombre_max_caracteres')`, y sus usos en `apps/web/src/panel/Propuestas.tsx` y en las pruebas. El `check` de `puntos_foto.nombre_publico` sigue en 60. Hace pasar T008.
-- [ ] T010 [P] Agregar a `apps/web/src/i18n/es.ts` y `en.ts` las explicaciones `parametros.<clave>` de las dos claves nuevas (la prueba `apps/web/src/i18n/parametros.test.ts` exige las dos lenguas).
-- [ ] T011 Alinear el inventario de `specs/009-configuracion-instalacion/spec.md` con el catálogo (research.md D-142):
+- [x] T008 Agregar a `packages/domain/src/configuracion/catalogo.test.ts` las pruebas de las dos claves nuevas de research.md D-142 (`data-model.md` «Parámetro»): `fotos.aprobadas_tras_cierre_dias` (entero, `dias`, 1825, 365–1825, municipalidad, `solo_bajar`) y `punto.nombre_max_caracteres` (entero, `caracteres`, 60, 30–80, `solo_codigo`). Deben fallar.
+- [x] T009 Agregar las dos claves a `packages/domain/src/configuracion/catalogo.ts`. Reemplazar `NOMBRE_PUNTO_MAX_CARACTERES` de `packages/domain/src/propuestas.ts` por `numeroVigente('punto.nombre_max_caracteres')`, y sus usos en `apps/web/src/panel/Propuestas.tsx` y en las pruebas. El `check` de `puntos_foto.nombre_publico` sigue en 60. Hace pasar T008.
+- [x] T010 [P] Agregar a `apps/web/src/i18n/es.ts` y `en.ts` las explicaciones `parametros.<clave>` de las dos claves nuevas (la prueba `apps/web/src/i18n/parametros.test.ts` exige las dos lenguas).
+- [x] T011 Alinear el inventario de `specs/009-configuracion-instalacion/spec.md` con el catálogo (research.md D-142):
   - sumar las filas de `propuesta.cupo_retencion_semanas`, `propuesta.codigo_consulta_dias`, `caso.retencion_dias`, `caso.respuesta_objetivo_dias`, `publica.racha_min_semanas`, `publica.reducidas_por_corrida`, `publica.reducida_ancho_px`, `publica.ampliada_ancho_px` y `publica.webp_calidad`, con su origen (005 a 007 research);
   - corregir `propuesta.atrasada_dias` a 7 días (3–14, citando 005 D-70).
   - Simplificar `tests/parametros/inventario.test.ts`: compara **todo** el catálogo con la tabla de la spec (defecto, rango, nivel y privacidad) y quita las tablas auxiliares `INVENTARIO_005` a `INVENTARIO_008` y las listas `CLAVES_*_009`. La prueba cita FR-018.
-- [ ] T012 Cambiar `ARCHIVOS.migracion` de `tools/parametros/generar-migracion.ts` a `migrations/20261219007000_parametros_configuracion.sql` y correr `pnpm parametros:generar`, que crea la migración (1 de 7) y actualiza `tests/db/parametros_defecto.test.sql`. `--check` debe quedar en verde.
+- [x] T012 Cambiar `ARCHIVOS.migracion` de `tools/parametros/generar-migracion.ts` a `migrations/20261219007000_parametros_configuracion.sql` y correr `pnpm parametros:generar`, que crea la migración (1 de 7) y actualiza `tests/db/parametros_defecto.test.sql`. `--check` debe quedar en verde.
 
 ### 2.2 Perfil de país y generadores (pruebas primero)
 
-- [ ] T013 [P] Escribir `packages/domain/src/configuracion/perfil-pais.test.ts` (D-141; FR-015, FR-016, FR-017). `validarPerfilPais(perfil, catalogo, detectores)` acepta `pe` y rechaza:
+- [x] T013 [P] Escribir `packages/domain/src/configuracion/perfil-pais.test.ts` (D-141; FR-015, FR-016, FR-017). `validarPerfilPais(perfil, catalogo, detectores)` acepta `pe` y rechaza:
   - una clave que no existe;
   - una clave `solo_codigo`;
   - un nivel `pais` no permitido (clave con `cambiaDesde` más alto que país);
@@ -144,21 +144,21 @@ diseño, antes de escribir migraciones.
   - un `codigo` que no coincide con el nombre del archivo.
 
   Cada rechazo con su motivo.
-- [ ] T014 Crear `packages/domain/src/configuracion/perfil-pais.ts` (tipo `PerfilPais` según `contracts/perfil-pais.schema.json` y `validarPerfilPais`) y exportarlo desde `packages/domain/src/configuracion/index.ts`. Hace pasar T013.
-- [ ] T015 Crear `config/paises/pe.json` (FR-017; `data-model.md` «País», campos `paises.ley_datos`, `paises.politica_url`, `paises.emergencias`, `paises.identificador_obra`, `paises.zona_horaria`, `paises.idioma` y `paises.detector_placas`): `Ley 29733` y su enlace a la política, emergencias 105, 116 y 106 con claves `paises.pe.emergencias.*`, `CUI` con el patrón de 008 (`^[0-9]{7}$`), `America/Lima`, `es`, el detector de placas vigente de 002 con su `sha256` de `tools/modelos/obtener.ts`, y `parametros` vacío salvo que algún valor del país ya exista. Agregar las claves `paises.pe.emergencias.*` a `apps/web/src/i18n/es.ts` y `en.ts`.
-- [ ] T016 Crear `tools/paises/validar.ts` (Ajv 2020 con `contracts/perfil-pais.schema.json`, copiado a `config/paises/perfil-pais.schema.json`, más `validarPerfilPais`) y el script `paises:validar` en `package.json`. Agregar el paso al job de lint de `.github/workflows/ci.yml`. Escribir `tools/paises/validar.test.ts`, que pasa con `pe.json` y falla con perfiles rotos en memoria (FR-016).
-- [ ] T017 Extender `tools/parametros/generar-migracion.ts` para generar también `migrations/20261219007100_paises.sql` (migración 2 de 7, D-141):
+- [x] T014 Crear `packages/domain/src/configuracion/perfil-pais.ts` (tipo `PerfilPais` según `contracts/perfil-pais.schema.json` y `validarPerfilPais`) y exportarlo desde `packages/domain/src/configuracion/index.ts`. Hace pasar T013.
+- [x] T015 Crear `config/paises/pe.json` (FR-017; `data-model.md` «País», campos `paises.ley_datos`, `paises.politica_url`, `paises.emergencias`, `paises.identificador_obra`, `paises.zona_horaria`, `paises.idioma` y `paises.detector_placas`): `Ley 29733` y su enlace a la política, emergencias 105, 116 y 106 con claves `paises.pe.emergencias.*`, `CUI` con el patrón de 008 (`^[0-9]{7}$`), `America/Lima`, `es`, el detector de placas vigente de 002 con su `sha256` de `tools/modelos/obtener.ts`, y `parametros` vacío salvo que algún valor del país ya exista. Agregar las claves `paises.pe.emergencias.*` a `apps/web/src/i18n/es.ts` y `en.ts`.
+- [x] T016 Crear `tools/paises/validar.ts` (Ajv 2020 con `contracts/perfil-pais.schema.json`, copiado a `config/paises/perfil-pais.schema.json`, más `validarPerfilPais`) y el script `paises:validar` en `package.json`. Agregar el paso al job de lint de `.github/workflows/ci.yml`. Escribir `tools/paises/validar.test.ts`, que pasa con `pe.json` y falla con perfiles rotos en memoria (FR-016).
+- [x] T017 Extender `tools/parametros/generar-migracion.ts` para generar también `migrations/20261219007100_paises.sql` (migración 2 de 7, D-141):
   - tablas `paises` y `valores_pais`, con los campos de `data-model.md` «País» y «Valor del país» (`valores_pais.pais`, `valores_pais.clave`, `valores_pais.valor`, `valores_pais.rango_min` y `valores_pais.rango_max`);
   - RLS de solo lectura para `anon` y `authenticated`, sin escritura por la Data API;
   - `insert ... on conflict` desde `config/paises/*.json`;
   - `alter table municipalidades add column pais text not null default 'pe' references paises (codigo)` (`data-model.md` `municipalidades.pais`).
 
   Generar también `tests/db/paises.test.sql`, que comprueba que la base coincide con los JSON. `--check` cubre los archivos nuevos.
-- [ ] T018 Escribir `tools/parametros/generar-pruebas-herencia.ts` y su script `parametros:herencia` (con `--check`). Lee `contracts/vectores-herencia.json` y genera `tests/db/parametros_herencia.test.sql`: por cada vector, siembra los niveles en `valores_pais` y `valores_parametro` dentro de una transacción y comprueba `parametro_vigente` y `parametro_resuelto` (vigente, origen y ajustado). Generar el archivo (falla hasta T031). Sumar `--check` al CI junto al de parámetros.
+- [x] T018 Escribir `tools/parametros/generar-pruebas-herencia.ts` y su script `parametros:herencia` (con `--check`). Lee `contracts/vectores-herencia.json` y genera `tests/db/parametros_herencia.test.sql`: por cada vector, siembra los niveles en `valores_pais` y `valores_parametro` dentro de una transacción y comprueba `parametro_vigente` y `parametro_resuelto` (vigente, origen y ajustado). Generar el archivo (falla hasta T031). Sumar `--check` al CI junto al de parámetros.
 
 ### 2.3 Pruebas de base primero (deben fallar)
 
-- [ ] T019 [P] Escribir `tests/db/operadores.test.sql` (pgTAP; FR-001, FR-023, FR-024, SC-008; D-131, D-132, D-135). Comprueba:
+- [x] T019 [P] Escribir `tests/db/operadores.test.sql` (pgTAP; FR-001, FR-023, FR-024, SC-008; D-131, D-132, D-135). Comprueba:
   - las restricciones de `data-model.md` `operadores.id`, `operadores.correo` (único en minúsculas), `operadores.nombre`, `operadores.estado`, `operadores.factor_confirmado_en` y `operadores.invitado_por`;
   - que `authenticated` solo ve su propia fila y no escribe; `anon` no tiene nada;
   - `es_operador()`: verdadero solo con `estado = 'activo'` y `factor_confirmado_en` no nulo; falso para una funcionaria, un invitado, uno sin factor y uno de baja;
@@ -166,18 +166,18 @@ diseño, antes de escribir migraciones.
   - `operadores_disjuntos` y sus pares en `funcionarios` y `roles_funcionario`: rechazan un `id` compartido en los dos sentidos;
   - `avisos_operador` (`data-model.md` `avisos_operador.destinatario_id`, `avisos_operador.visto_en`): el destinatario lee y marca visto solo lo suyo, y solo de `null` a una fecha;
   - `auditoria_instalacion` (`data-model.md` `auditoria_instalacion.accion`, `auditoria_instalacion.motivo`, `auditoria_instalacion.canal_verificacion` y `auditoria_instalacion.anonimizar_en`): solo se agrega, el operador la lee y la funcionaria no.
-- [ ] T020 [P] Escribir `tests/db/operador_aislamiento.test.sql` (pgTAP; FR-005, SC-003; D-130). Con los claims de un operador activo con factor y datos de demostración en dos municipalidades:
+- [x] T020 [P] Escribir `tests/db/operador_aislamiento.test.sql` (pgTAP; FR-005, SC-003; D-130). Con los claims de un operador activo con factor y datos de demostración en dos municipalidades:
   - en `opiniones`, `huellas_opinion`, `grupos_sospechosos`, `capturas`, `casos`, `borradores_caso`, `respuestas_caso`, `cupos_caso`, `propuestas_punto`, `cupos_propuesta` y en cada vista `v_panel_*` y `cola_moderacion`: `select` devuelve 0 filas o falla por permisos, e `insert`, `update` y `delete` fallan o afectan 0 filas;
   - **guardia**: una consulta a `pg_policies` sobre esas tablas falla si alguna política menciona `operadores` o `es_operador`;
   - lo que sí ve: `municipalidades`, `auditoria_instalacion`, sus propias entradas de `auditoria`, las administradoras por `v_operacion_administradoras` (`data-model.md` «Lecturas del operador») y `valores_parametro`.
-- [ ] T021 [P] Escribir `tests/db/municipalidades_demostracion.test.sql` (pgTAP; FR-003; D-136). Comprueba:
+- [x] T021 [P] Escribir `tests/db/municipalidades_demostracion.test.sql` (pgTAP; FR-003; D-136). Comprueba:
   - `municipalidades_demostracion_fija` rechaza cambiar `data-model.md` `municipalidades.es_demostracion` en los dos sentidos, también como `service_role`;
   - una segunda municipalidad de demostración falla (índice existente);
   - `crear_municipalidad(nombre, pais, demostracion, operador)` crea, siembra la demostración solo si se pide y escribe `municipalidad.creada` en `auditoria_instalacion` y en `auditoria`;
   - `municipalidades.pais` toma el valor `'pe'` por defecto en filas viejas y rechaza un país inexistente;
   - `contar_administradoras_activas` cuenta solo `rol = 'administracion'` con `estado = 'activo'`;
   - `auditoria.elemento_tipo` acepta `municipalidad`.
-- [ ] T022 [P] Escribir `tests/db/valores_parametro_niveles.test.sql` (pgTAP; FR-009 a FR-014; D-138, D-140). Comprueba:
+- [x] T022 [P] Escribir `tests/db/valores_parametro_niveles.test.sql` (pgTAP; FR-009 a FR-014; D-138, D-140). Comprueba:
   - la forma por nivel (`data-model.md` `valores_parametro.nivel`, `valores_parametro.municipalidad_id`, `valores_parametro.obra_id`, `valores_parametro.punto_id`): instalación sin ids, punto sin `obra_id`, etc.;
   - la FK `valores_parametro.clave`;
   - los índices únicos parciales;
@@ -190,23 +190,23 @@ diseño, antes de escribir migraciones.
     - el operador escribe solo el nivel instalación y lee todo;
     - la cuenta de demostración escribe solo en su municipalidad;
     - el `delete` (volver al heredado) sigue las mismas reglas.
-- [ ] T023 [P] Escribir `tests/db/conservacion_fotos.test.sql` (pgTAP; FR-019, FR-020, SC-007; D-143). Comprueba:
+- [x] T023 [P] Escribir `tests/db/conservacion_fotos.test.sql` (pgTAP; FR-019, FR-020, SC-007; D-143). Comprueba:
   - `obras_marcar_terminada` (`data-model.md` `obras.terminada_en`): la fecha se pone al terminar, se borra al reabrir y se renueva al volver a cerrar;
   - `capturas_vencidas_por_plazo(ahora, limite)`: devuelve las capturas en cuarentena vencidas según `fotos.cuarentena_max_dias` de su municipalidad y las aprobadas de obras terminadas según `fotos.aprobadas_tras_cierre_dias`; ninguna de obras activas ni reabiertas; solo la ejecuta `service_role`;
   - `borrados_por_plazo` (`data-model.md` `borrados_por_plazo.plazo`, `borrados_por_plazo.cantidad`): `anon` lee las de obras visibles y solo escribe `service_role`;
   - `v_panel_cola_fotos` tiene `vence_en` y `por_vencer` al final y conserva las columnas anteriores.
-- [ ] T024 [P] Escribir `tests/db/configuracion_demo.test.sql` (pgTAP; Edge Case de reinicio; D-145): con valores de instalación, de la demostración y de otra municipalidad, `reiniciar_demostracion()` vuelve los de la demostración a su semilla y no toca los de instalación, los de otra municipalidad, `paises` ni `valores_pais`. Sigue sin `SECURITY DEFINER` y con `execute` solo para `service_role`.
+- [x] T024 [P] Escribir `tests/db/configuracion_demo.test.sql` (pgTAP; Edge Case de reinicio; D-145): con valores de instalación, de la demostración y de otra municipalidad, `reiniciar_demostracion()` vuelve los de la demostración a su semilla y no toca los de instalación, los de otra municipalidad, `paises` ni `valores_pais`. Sigue sin `SECURITY DEFINER` y con `execute` solo para `service_role`.
 
 ### 2.4 Migraciones
 
-- [ ] T025 Crear `migrations/20261219007200_operadores.sql` (migración 3 de 7; D-131 a D-135):
+- [x] T025 Crear `migrations/20261219007200_operadores.sql` (migración 3 de 7; D-131 a D-135):
   - tablas `operadores` (`data-model.md` `operadores.*`), `avisos_operador` (`data-model.md` `avisos_operador.*`) y `auditoria_instalacion` (`data-model.md` `auditoria_instalacion.*`);
   - `es_operador()` (`stable`, `security invoker`);
   - los disparadores `operadores_ultimo_activo`, `operadores_disjuntos` (y sus pares en `funcionarios` y `roles_funcionario`) y `proteger_auditoria_instalacion`;
   - RLS y `grant` según data-model.md.
 
   Hace pasar T019.
-- [ ] T026 Crear `migrations/20261219007300_operador_lecturas.sql` (migración 4 de 7; D-131, D-136, D-137):
+- [x] T026 Crear `migrations/20261219007300_operador_lecturas.sql` (migración 4 de 7; D-131, D-136, D-137):
   - las políticas `roles_funcionario_select_operador`, `funcionarios_select_operador` y `auditoria_select_operador`;
   - la vista `v_operacion_administradoras` (`security_invoker`);
   - el `check` ampliado de `auditoria.elemento_tipo`;
@@ -214,7 +214,7 @@ diseño, antes de escribir migraciones.
   - las funciones `crear_municipalidad` y `contar_administradoras_activas` (`security invoker`, `execute` solo para `service_role`).
 
   Hace pasar T021 y la parte «lo que sí ve» de T020.
-- [ ] T027 Crear `migrations/20261219007400_valores_parametro_niveles.sql` (migración 5 de 7; D-138 a D-140; o el plan B de T005):
+- [x] T027 Crear `migrations/20261219007400_valores_parametro_niveles.sql` (migración 5 de 7; D-138 a D-140; o el plan B de T005):
   - quitar los `check` de 005 y agregar los nuevos de forma por nivel;
   - `municipalidad_id` sin `not null`;
   - FK de `clave`;
@@ -226,12 +226,12 @@ diseño, antes de escribir migraciones.
   - `parametro_resuelto` y `parametros_resueltos` (`data-model.md` «Funciones de configuración»).
 
   Hace pasar T022 y T018.
-- [ ] T028 Crear `migrations/20261219007500_conservacion_fotos.sql` (migración 6 de 7; D-143): `obras.terminada_en` con su disparador (que marca las obras ya terminadas con `now()` al migrar), la tabla `borrados_por_plazo`, las funciones `capturas_vencidas_por_plazo` y `registrar_borrado_por_plazo`, y `create or replace view v_panel_cola_fotos` con `vence_en` y `por_vencer` al final. Hace pasar T023.
-- [ ] T029 Crear `migrations/20261219007600_configuracion_reinicio_demo.sql` (migración 7 de 7; D-145): `create or replace function public.reiniciar_demostracion()` con el cuerpo de `20261219006800_api_reinicio_demo.sql` más el borrado y la nueva siembra de `valores_parametro` de la demostración (municipalidad, obras y puntos); sin `SECURITY DEFINER`; `execute` solo para `service_role`. Hace pasar T024.
-- [ ] T030 Comprobar que `migrations/20261219007100_paises.sql` (generada en T017) queda antes de `…7200` en el orden de aplicación, que `tests/db/paises.test.sql` pasa y que las filas viejas de `municipalidades` quedan con `pais = 'pe'`.
-- [ ] T031 Correr `pnpm parametros:herencia --check` y `pnpm test:db`: T018 a T024 y todas las pruebas anteriores de 001 a 008 en verde. Si un vector de herencia falla, se corrige la función SQL, no el vector, salvo que el vector contradiga research.md D-139.
-- [ ] T032 Corregir las pruebas pgTAP anteriores que fallen solo porque ahora las funcionarias de lectura y `anon` ven las filas de `valores_parametro` (D-138). Anotar cada cambio en el commit; ninguna prueba de privacidad ciudadana se debilita.
-- [ ] T033 [AWS] `aws amplifygen3 local migration apply` con las siete migraciones y `aws amplifygen3 local db lint` sin advertencias nuevas (repite V-3 con la migración real si T004 lo pidió). Anotar en `checklists/verificaciones.md`.
+- [x] T028 Crear `migrations/20261219007500_conservacion_fotos.sql` (migración 6 de 7; D-143): `obras.terminada_en` con su disparador (que marca las obras ya terminadas con `now()` al migrar), la tabla `borrados_por_plazo`, las funciones `capturas_vencidas_por_plazo` y `registrar_borrado_por_plazo`, y `create or replace view v_panel_cola_fotos` con `vence_en` y `por_vencer` al final. Hace pasar T023.
+- [x] T029 Crear `migrations/20261219007600_configuracion_reinicio_demo.sql` (migración 7 de 7; D-145): `create or replace function public.reiniciar_demostracion()` con el cuerpo de `20261219006800_api_reinicio_demo.sql` más el borrado y la nueva siembra de `valores_parametro` de la demostración (municipalidad, obras y puntos); sin `SECURITY DEFINER`; `execute` solo para `service_role`. Hace pasar T024.
+- [x] T030 Comprobar que `migrations/20261219007100_paises.sql` (generada en T017) queda antes de `…7200` en el orden de aplicación, que `tests/db/paises.test.sql` pasa y que las filas viejas de `municipalidades` quedan con `pais = 'pe'`.
+- [x] T031 Correr `pnpm parametros:herencia --check` y `pnpm test:db`: T018 a T024 y todas las pruebas anteriores de 001 a 008 en verde. Si un vector de herencia falla, se corrige la función SQL, no el vector, salvo que el vector contradiga research.md D-139.
+- [x] T032 Corregir las pruebas pgTAP anteriores que fallen solo porque ahora las funcionarias de lectura y `anon` ven las filas de `valores_parametro` (D-138). Anotar cada cambio en el commit; ninguna prueba de privacidad ciudadana se debilita.
+- [x] T033 [AWS] `aws amplifygen3 local migration apply` con las siete migraciones y `aws amplifygen3 local db lint` sin advertencias nuevas (repite V-3 con la migración real si T004 lo pidió). Anotar en `checklists/verificaciones.md`.
 - [ ] T034 Revisión: `grep -rniE "security definer|create role" migrations/20261219007*.sql` no encuentra nada; `pnpm parametros:generar --check` y `pnpm parametros:herencia --check` en verde.
 
 ### 2.5 Dominio (pruebas primero)

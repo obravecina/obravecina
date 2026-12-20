@@ -166,6 +166,16 @@ export const catalogo: readonly Parametro[] = [
   // Plazos de cola de moderación de fotos (009 FR-019; 004 FR-007).
   entero('fotos.cuarentena_max_dias', 'dias', 14, 7, 14, 'municipalidad', 'solo_bajar'),
   entero('fotos.aviso_por_vencer_dias', 'dias', 3, 1, 7, 'municipalidad'),
+  // 009 D-142, D-143: plazo de las fotos aprobadas de una obra terminada (5 años, solo hacia abajo).
+  entero(
+    'fotos.aprobadas_tras_cierre_dias',
+    'dias',
+    1825,
+    365,
+    1825,
+    'municipalidad',
+    'solo_bajar',
+  ),
   // 005, puntos propuestos por vecinos (research.md D-66, D-70, D-71; inventario de la 009).
   entero('propuesta.distancia_max_m', 'metros', 300, 100, 1000, 'obra'),
   entero('propuesta.duplicado_distancia_m', 'metros', 15, 5, 50, 'municipalidad'),
@@ -182,6 +192,8 @@ export const catalogo: readonly Parametro[] = [
   ),
   entero('propuesta.atrasada_dias', 'dias', 7, 3, 14, 'municipalidad'),
   entero('obra.puntos_max_activos', 'cantidad', 12, 3, 30, 'obra'),
+  // Solo código: el `check` de `puntos_foto.nombre_publico` sigue en 60 (009 D-142).
+  entero('punto.nombre_max_caracteres', 'caracteres', 60, 30, 80, 'solo_codigo'),
   entero('propuesta.cupo_retencion_semanas', 'semanas', 2, 1, 2, 'instalacion', 'solo_bajar'),
   entero('propuesta.codigo_consulta_dias', 'dias', 90, 30, 180, 'municipalidad', 'solo_bajar'),
   // 006, preguntas con código de caso (research.md D-92, D-79; inventario de la 009).

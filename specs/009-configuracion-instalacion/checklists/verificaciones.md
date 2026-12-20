@@ -96,8 +96,14 @@ la migración real (abajo, «Decisión para T027»).
 - **Reinicio**: `aws amplifygen3 local reset --yes` dejó el stack en las 62 migraciones del
   repositorio (sin migraciones pendientes; `valores_parametro_nivel_check` vuelve a
   `nivel = 'obra'`). Solo datos locales de demostración; la prueba borró lo que creó.
-- **Pendiente para T033/T034**: `local db lint` leyó el esquema vivo, no la carpeta
-  `migrations/`; se repite con la migración real `20261219007400` (quickstart 0.3).
+- **T033 (repetido con las migraciones reales, 2026-12-19)**: `aws amplifygen3 local run`
+  aplicó las 7 migraciones `20261219007000` a `…7600` sin error (`local migration list`: sin
+  pendientes) y `local reset --yes` las reprodujo desde cero (69 migraciones, sin error).
+  `local db lint`: **39 avisos** (línea base 41; ningún aviso nuevo de la 009: 29 `no_api_grant`
+  y 10 `unindexed_foreign_keys`, todos anteriores). Un aviso nuevo, `valores_pais_clave_fkey`, se
+  quitó con `valores_pais_clave_idx` en la migración generada `…7100`. Los permisos por columna
+  de `anon` y el `grant update` de la clave (paso 7) van en `…7400`. Stack detenido con
+  `local stop` al terminar.
 
 ## V-4 — comando de instalación con `service_role` en un backend desplegado
 

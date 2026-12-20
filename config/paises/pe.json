@@ -1,0 +1,19 @@
+{
+  "codigo": "pe",
+  "leyDatos": "Ley 29733",
+  "politicaUrl": "https://obravecina.example/privacidad",
+  "emergencias": [
+    { "numero": "105", "servicio": "paises.pe.emergencias.policia" },
+    { "numero": "116", "servicio": "paises.pe.emergencias.bomberos" },
+    { "numero": "106", "servicio": "paises.pe.emergencias.samu" }
+  ],
+  "identificadorObra": { "nombre": "CUI", "patron": "^[0-9]{7}$" },
+  "zonaHoraria": "America/Lima",
+  "idioma": "es",
+  "detectorPlacas": {
+    "id": "placas",
+    "version": "2023mar",
+    "sha256": "6d4978a7b6d25514d5e24811b82bfb511d166bdd8ca3b03aa63c1623d4d039c7"
+  },
+  "parametros": {}
+}

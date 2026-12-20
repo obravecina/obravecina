@@ -23,6 +23,8 @@
     "i18n:insertar": "tsx tools/i18n/extraer-insertar.ts",
     "demo:fotos": "tsx tools/demo/generar-fotos-demo.ts",
     "parametros:generar": "tsx tools/parametros/generar-migracion.ts",
+    "parametros:herencia": "tsx tools/parametros/generar-pruebas-herencia.ts",
+    "paises:validar": "tsx tools/paises/validar.ts",
     "modelos:obtener": "tsx tools/modelos/obtener.ts",
     "evaluacion:muestra": "tsx tools/evaluacion/muestra.ts",
     "evaluacion:comentarios": "tsx tools/evaluacion/comentarios.ts",

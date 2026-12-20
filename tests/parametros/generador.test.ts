@@ -6,8 +6,11 @@ import { catalogo } from '../../packages/domain/src/configuracion/catalogo.js';
 import {
   ARCHIVOS,
   archivosDesactualizados,
+  leerPerfiles,
   sqlMigracion,
+  sqlPaises,
   sqlPrueba,
+  sqlPruebaPaises,
 } from '../../tools/parametros/generar-migracion.js';
 
 /**
@@ -40,10 +43,33 @@ describe('generador de parámetros', () => {
     const raiz = new URL('../../', import.meta.url);
     expect(archivosDesactualizados(catalogo, raiz)).toEqual([]);
     const vacia = pathToFileURL(`${mkdtempSync(`${tmpdir()}/parametros-`)}/`);
-    expect(archivosDesactualizados(catalogo, vacia)).toEqual([ARCHIVOS.migracion, ARCHIVOS.prueba]);
+    expect(archivosDesactualizados(catalogo, vacia)).toEqual([
+      ARCHIVOS.migracion,
+      ARCHIVOS.prueba,
+      ARCHIVOS.paises,
+      ARCHIVOS.pruebaPaises,
+    ]);
   });
 
-  it('la migración de la 008 es la 1 de 9 (research.md D-127)', () => {
-    expect(ARCHIVOS.migracion).toBe('migrations/20261219006000_parametros_api_webhooks.sql');
+  it('D-141: la migración y la prueba de países están al día con config/paises', () => {
+    const perfiles = leerPerfiles(new URL('../../', import.meta.url));
+    expect(perfiles.map((p) => p.codigo)).toContain('pe');
+    expect(leer(ARCHIVOS.paises)).toBe(sqlPaises(perfiles));
+    expect(leer(ARCHIVOS.pruebaPaises)).toBe(sqlPruebaPaises(perfiles));
+  });
+
+  it('D-141: la migración de países no usa SECURITY DEFINER ni crea roles ni da escritura a anon', () => {
+    const sql = sqlPaises(leerPerfiles(new URL('../../', import.meta.url)))
+      .replace(/--.*$/gm, '')
+      .toLowerCase();
+    expect(sql).not.toContain('security definer');
+    expect(sql).not.toContain('create role');
+    expect(sql).not.toMatch(/grant[^;]*(insert|update|delete)[^;]*to[^;]*(anon|authenticated)/);
+    expect(sql).toContain('enable row level security');
+  });
+
+  it('la migración 1 de 7 de la 009 es 20261219007000 y la 2 es 007100 (D-141, D-142)', () => {
+    expect(ARCHIVOS.migracion).toBe('migrations/20261219007000_parametros_configuracion.sql');
+    expect(ARCHIVOS.paises).toBe('migrations/20261219007100_paises.sql');
   });
 });

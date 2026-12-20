@@ -1108,6 +1108,15 @@ export const en: Catalogo = {
     yaOpino: 'You already gave your opinion on this point this week. Thank you for the photo!',
     gracias: 'Thank you for your opinion.',
   },
+  paises: {
+    pe: {
+      emergencias: {
+        policia: 'National Police',
+        bomberos: 'Fire department',
+        samu: 'SAMU (medical emergencies)',
+      },
+    },
+  },
   parametros: {
     captura: {
       radio_validacion_m:
@@ -1162,6 +1171,8 @@ export const en: Catalogo = {
         'Maximum days an unmoderated photo is kept before deletion. Can only go down.',
       aviso_por_vencer_dias:
         'Days before deletion when a photo is flagged as expiring soon in the queue.',
+      aprobadas_tras_cierre_dias:
+        'Days approved photos are kept after the work is finished. Can only go down.',
     },
     propuesta: {
       distancia_max_m: 'Maximum distance, in meters, between the proposed spot and the work edge.',
@@ -1193,6 +1204,9 @@ export const en: Catalogo = {
       ampliada_ancho_px: 'Width in pixels of the enlarged time-lapse photo. Fixed in code.',
       webp_calidad: 'WebP compression quality of the light photos. Fixed in code.',
       reducidas_por_corrida: 'Light photos generated per run of the scheduled tasks.',
+    },
+    punto: {
+      nombre_max_caracteres: 'Maximum length, in characters, of the public name of a photo point.',
     },
     obra: {
       puntos_max_activos: 'Maximum active photo points in the work.',

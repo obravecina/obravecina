@@ -1110,6 +1110,15 @@ export const es = {
     yaOpino: 'Ya opinaste sobre este punto esta semana. ¡Gracias por la foto!',
     gracias: 'Gracias por tu opinión.',
   },
+  paises: {
+    pe: {
+      emergencias: {
+        policia: 'Policía Nacional',
+        bomberos: 'Bomberos',
+        samu: 'SAMU (emergencias médicas)',
+      },
+    },
+  },
   parametros: {
     captura: {
       radio_validacion_m:
@@ -1167,6 +1176,8 @@ export const es = {
         'Días máximos que una foto sin moderar permanece antes de borrarse. Solo puede bajar.',
       aviso_por_vencer_dias:
         'Días antes del borrado en que una foto se marca como por vencer en la cola.',
+      aprobadas_tras_cierre_dias:
+        'Días que se conservan las fotos aprobadas después de terminada la obra. Solo puede bajar.',
     },
     propuesta: {
       distancia_max_m:
@@ -1202,6 +1213,9 @@ export const es = {
       ampliada_ancho_px: 'Ancho en píxeles de la foto ampliada del time-lapse. Fijo en el código.',
       webp_calidad: 'Calidad de compresión WebP de las fotos livianas. Fija en el código.',
       reducidas_por_corrida: 'Fotos livianas que se generan por corrida de las tareas programadas.',
+    },
+    punto: {
+      nombre_max_caracteres: 'Largo máximo, en caracteres, del nombre público de un punto de foto.',
     },
     obra: {
       puntos_max_activos: 'Máximo de puntos de foto activos en la obra.',
