@@ -1972,3 +1972,20 @@ Resumen de la 010 antes del PR. Sin código de aplicación nuevo en este paso.
   entorno conocidas (`edge-blur`, `capturas.revision`, `tests/carga`, `tests/evaluacion`).
   **`pnpm test:db` no se corrió:** levanta un PostgreSQL con Docker y no hay contenedores activos.
 - **Pendiente de Marco:** T059, SC-003, `gitleaks`, `test:db` y T078 (push y PR).
+
+## 2026-12-20 — Fases de la 010, CI del PR #48
+
+- **Verde en el CI:** «Lint, tipos y pruebas» (incluye `pnpm test`, `pnpm test:db`, builds y
+  `pnpm fragmentos:verificar`), «Gitleaks» (historial completo) y «Revisión de dependencias». Con
+  eso T074 y T077 quedan cumplidas.
+- **E2E, `chromium-movil`, 3 fallos reales:** `opinion.spec.ts:55`, `opinion.spec.ts:72` y
+  `opinion-semanal.spec.ts:26` esperaban `getByRole('heading', { name: 'ObraVecina' })` al volver al
+  inicio. La portada nueva (US3) ya no tiene un `h1` con el nombre del producto: el nombre va como
+  texto de `Marca` (un enlace) y el `h1` es `inicio.titulo`. Las pruebas ahora esperan ese
+  encabezado; la aserción de negocio (volver al inicio sin cambiar lo enviado) no cambia.
+- **E2E, flaky `a11y-captura.spec.ts:50`:** `AxeBuilder.analyze` falló una vez con «Execution
+  context was destroyed, most likely because of a navigation» tras abrir la cámara, y pasó en el
+  reintento. El CI no dejó traza ni artefactos y Playwright no corre en este equipo (macOS 12), así
+  que la causa no está comprobada y no se cambió la prueba. Hipótesis sin verificar: una recarga
+  del servidor de desarrollo de Vite al descubrir dependencias cargadas bajo demanda.
+- **Pendiente de Marco:** T059, SC-003 y T078 (sacar el PR de borrador y unir).

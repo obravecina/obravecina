@@ -61,7 +61,7 @@ test('FR-003 SC-001: con solo la calificación se envía en menos de 10 segundos
   const inicio = Date.now();
   await page.getByRole('radio', { name: es.opinion.escala[3] }).click();
   await page.getByRole('button', { name: es.opinion.enviar }).click();
-  await expect(page.getByRole('heading', { name: es.app.nombre })).toBeVisible();
+  await expect(page.getByRole('heading', { name: es.inicio.titulo })).toBeVisible();
   expect(Date.now() - inicio).toBeLessThan(10_000);
   expect(opiniones).toHaveLength(1);
   expect(opiniones[0]).toMatchObject({ calificacion: 4 });
@@ -75,7 +75,7 @@ test('FR-004: "Ahora no" vuelve al inicio y no cambia la foto ya enviada', async
   await expect(page.getByRole('heading', { name: es.opinion.pregunta })).toBeVisible();
   expect(api.capturas).toHaveLength(1);
   await page.getByRole('button', { name: es.opinion.ahoraNo }).click();
-  await expect(page.getByRole('heading', { name: es.app.nombre })).toBeVisible();
+  await expect(page.getByRole('heading', { name: es.inicio.titulo })).toBeVisible();
   expect(opiniones).toHaveLength(0);
   expect(api.capturas).toHaveLength(1);
 });
