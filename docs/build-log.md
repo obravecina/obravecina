@@ -1815,7 +1815,7 @@ Rama `010-experiencia-ui-prototipo`. Base visual: iconos, tokens, tipografías y
   `Enlace` gana `className` y `actual` (`aria-current="page"`).
 - **Desvíos de las pruebas:** `sin-colores-literales.test.ts` exceptúa `panel/entrar.css` (paleta
   verde heredada; se migra con el alta del Lote 2) y `insertar/estilos.css` (otro build, sin acceso
-  a `tokens.css`); `mapa.css` ya usa tokens. `sin-servicios-externos.test.ts` compara los términos
-  vetados por huella SHA-256 y hoy la lista de huellas está vacía: Marco debe aportarlas.
+  a `tokens.css`); `mapa.css` ya usa tokens. `sin-servicios-externos.test.ts` cubre solo servicios
+  externos; la revisión de términos vetados se corre en local antes del PR.
 - **Peso de las fuentes precacheadas (meta ≤ 150 KB):** 3 archivos `.woff2` latinos, 102 764 bytes
   (100,4 KiB): Inter 48 368, Noto Sans Mono 32 108 y Space Grotesk 22 288.

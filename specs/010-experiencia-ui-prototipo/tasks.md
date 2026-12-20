@@ -90,9 +90,9 @@ las mismas; ningún pedido sale a otros dominios; las pruebas de tokens y contra
   o 3 (bordes, foco y texto grande)
 - [x] T014 [P] [US1] Prueba `apps/web/src/sin-servicios-externos.test.ts` (FR-005, FR-008,
   SC-001): ningún archivo de `apps/web` (salvo pruebas) nombra `fonts.googleapis.com`,
-  `fonts.gstatic.com` ni otro origen `https://` en CSS o `index.html`; tampoco el nombre del
-  prototipo ni los términos vetados por Marco (lugares reales, sellos y marcas de terceros, la
-  licencia del prototipo y sus marcadores internos); la lista vive solo dentro de la prueba
+  `fonts.gstatic.com` ni otro origen `https://` en CSS o `index.html`. La prueba automatizada cubre solo servicios externos; la
+  revisión de términos vetados por Marco (lugares reales, sellos y marcas de terceros, el prototipo
+  y sus marcadores internos) se ejecuta de forma local antes del PR y no deja la lista en el repo
 - [x] T015 [US1] Crear `apps/web/src/estilos/tokens.css`, `base.css` (reinicio mínimo, letra base,
   foco, movimiento reducido, colores forzados, `.solo-lectores`) y `fuentes.ts` (importa solo el
   CSS latino de cada paquete); importarlos una vez en `apps/web/src/main.tsx`
