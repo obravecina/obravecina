@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EnvioFallidoWeb, SuscripcionWebhookWeb, TipoEventoWeb } from '../tipos.js';
+import { Insignia } from '../../componentes/ui/Insignia.js';
 
 /**
  * 008 US3 (FR-011, FR-021, FR-022): suscripciones de webhooks y envíos fallidos de la
@@ -152,22 +153,20 @@ export function Envios() {
                   <h3>{s.url}</h3>
                   <ul className="panel-insignias">
                     {s.tipos.map((tipo) => (
-                      <li key={tipo} className="panel-insignia">
-                        {t(`panel.integracion.envios.tipos.${claveTipo(tipo)}`)}
+                      <li key={tipo}>
+                        <Insignia>
+                          {t(`panel.integracion.envios.tipos.${claveTipo(tipo)}`)}
+                        </Insignia>
                       </li>
                     ))}
-                    <li
-                      className={
-                        s.estado === 'desactivada'
-                          ? 'panel-insignia panel-insignia-alerta'
-                          : 'panel-insignia'
-                      }
-                    >
-                      {t(
-                        s.estado === 'activa'
-                          ? 'panel.integracion.envios.estadoActiva'
-                          : 'panel.integracion.envios.estadoDesactivada',
-                      )}
+                    <li>
+                      <Insignia tono={s.estado === 'desactivada' ? 'alerta' : 'neutra'}>
+                        {t(
+                          s.estado === 'activa'
+                            ? 'panel.integracion.envios.estadoActiva'
+                            : 'panel.integracion.envios.estadoDesactivada',
+                        )}
+                      </Insignia>
                     </li>
                   </ul>
                   {s.rotacionHasta && (

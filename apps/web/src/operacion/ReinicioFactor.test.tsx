@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { crearI18n } from '../i18n/index.js';
+import { Entrar } from './Entrar.js';
 import { Ficha } from './Ficha.js';
 import { ReinicioFactor } from './ReinicioFactor.js';
 
@@ -164,5 +165,23 @@ describe('Ficha con el botón de reinicio', () => {
     ficha(adm);
     await mostrar();
     expect(screen.queryByRole('button', { name: /Reiniciar el doble factor de/ })).toBeNull();
+  });
+});
+
+describe('alta tras el reinicio del factor (FR-010, 010)', () => {
+  it('FR-010: en su siguiente ingreso la administradora ve el QR y la clave, como en un primer ingreso', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ paso: 'configurar', secreto: 'JBSWY3DPEHPK3PXP' }), {
+          status: 202,
+        }),
+    );
+    envolver(<Entrar onSesion={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'ana@demo.example' } });
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'temporal' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByRole('img', { name: /QR/ })).toBeTruthy();
+    expect(screen.getByText('JBSW Y3DP EHPK 3PXP')).toBeTruthy();
   });
 });

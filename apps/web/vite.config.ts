@@ -152,6 +152,8 @@ function marcoInsertable(): Plugin {
 }
 
 export default defineConfig({
+  // `dist/.vite/manifest.json` lo lee tools/web/fragmentos.ts (010, FR-014): qué entra al bundle inicial.
+  build: { manifest: true },
   server: {
     port: puertoWeb,
     strictPort: true,
@@ -184,11 +186,20 @@ export default defineConfig({
         short_name: 'ObraVecina',
         description: 'Opina y sigue el avance de las obras de tu barrio.',
         lang: 'es-PE',
-        theme_color: '#0b5d3b',
-        background_color: '#ffffff',
+        theme_color: '#071A3A',
+        background_color: '#F5F7FB',
         display: 'standalone',
         start_url: '/',
-        icons: [],
+        icons: [
+          { src: '/icono-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          {
+            src: '/icono-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
       },
     }),
   ],

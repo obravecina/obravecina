@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizarCodigoPropuesta } from '@obravecina/domain';
 import { Enlace } from '../componentes/Enlace.js';
+import { Aviso, Vacio } from '../componentes/ui/index.js';
 import { IDIOMAS, esIdioma } from '../i18n/index.js';
 import {
   consultarEstados,
@@ -89,8 +90,8 @@ export function MisPropuestas({
   return (
     <main>
       <h1>{t('propuesta.mis.titulo')}</h1>
-      {sinConexion && <p role="status">{t('propuesta.mis.sinConexion')}</p>}
-      {lista?.length === 0 && <p>{t('propuesta.mis.vacia')}</p>}
+      {sinConexion && <Aviso vivo>{t('propuesta.mis.sinConexion')}</Aviso>}
+      {lista?.length === 0 && <Vacio titulo={t('propuesta.mis.vacia')} />}
       <ul>
         {lista?.map((p) => (
           <li key={p.id}>

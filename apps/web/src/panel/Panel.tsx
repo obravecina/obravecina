@@ -9,6 +9,10 @@ import {
 import { PantallaConfiguracion } from '../configuracion/PantallaConfiguracion.js';
 import { Enlace, navegar } from '../componentes/Enlace.js';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
+import { Aviso } from '../componentes/ui/Aviso.js';
+import { Boton } from '../componentes/ui/Boton.js';
+import { Marca } from '../componentes/ui/Marca.js';
+import { NavPildoras } from '../componentes/ui/NavPildoras.js';
 import { Auditoria } from './Auditoria.js';
 import { Comentarios } from './Comentarios.js';
 import { Entrar } from './Entrar.js';
@@ -22,8 +26,13 @@ import { ConfiguracionPreguntas } from './ConfiguracionPreguntas.js';
 import { Preguntas } from './Preguntas.js';
 import { Propuestas } from './Propuestas.js';
 import { Respuestas } from './Respuestas.js';
+import { seccionActual } from './seccion.js';
 import type { ErrorPanelWeb, ObraResumen, SesionWeb } from './tipos.js';
+import '../estilos/administracion.css';
 import './entrar.css';
+
+const SECUNDARIO = 'secundario';
+const TONO_INFO = 'info';
 
 const apiSesion = '/api/v1/panel/sesion';
 const apiObras = '/api/v1/panel/obras';
@@ -280,48 +289,55 @@ export function Panel({ ruta }: { readonly ruta: string }) {
     return <p>{t('panel.noDisponible')}</p>;
   }
 
+  const enlacesNav: { href: string; texto: string }[] = [];
+  if (sesion) {
+    enlacesNav.push({ href: '/panel', texto: t('panel.obras') });
+    enlacesNav.push({ href: '/panel/configuracion', texto: t('configuracion.enlace') });
+    if (veAuditoria) enlacesNav.push({ href: '/panel/auditoria', texto: t('panel.auditoria') });
+    if (veFuncionarios)
+      enlacesNav.push({ href: '/panel/funcionarios', texto: t('panel.funcionarios') });
+    if (veIntegracion) {
+      enlacesNav.push({
+        href: '/panel/integracion/claves',
+        texto: t('panel.integracion.claves.enlace'),
+      });
+      enlacesNav.push({
+        href: '/panel/integracion/envios',
+        texto: t('panel.integracion.envios.enlace'),
+      });
+      enlacesNav.push({ href: '/panel/integracion/csv', texto: t('panel.integracion.csv.enlace') });
+    }
+    if (puedeGestionarCanales(sesion.rol))
+      enlacesNav.push({
+        href: '/panel/configuracion/preguntas',
+        texto: t('panel.casos.config.enlace'),
+      });
+  }
+
   return (
-    <div className={sesion ? 'panel-acceso panel-marco' : 'panel-acceso'}>
+    <div className={sesion ? 'zona-admin panel-acceso panel-marco' : 'zona-admin panel-acceso'}>
       <header>
-        <strong>{t('app.nombre')}</strong>
+        <Marca />
         <div className="panel-cabecera-acciones">
           <SelectorIdioma />
           {sesion && (
-            <button
-              disabled={cerrando}
-              type="button"
-              className="secundario"
-              onClick={() => void cerrar()}
-            >
+            <Boton variante={SECUNDARIO} disabled={cerrando} onClick={() => void cerrar()}>
               {t('panel.cerrar')}
-            </button>
+            </Boton>
           )}
         </div>
       </header>
       {sesion && (
-        <nav className="panel-nav" aria-label={t('panel.nav')}>
-          <Enlace href="/panel">{t('panel.obras')}</Enlace>
-          <Enlace href="/panel/configuracion">{t('configuracion.enlace')}</Enlace>
-          {veAuditoria && <Enlace href="/panel/auditoria">{t('panel.auditoria')}</Enlace>}
-          {veFuncionarios && <Enlace href="/panel/funcionarios">{t('panel.funcionarios')}</Enlace>}
-          {veIntegracion && (
-            <Enlace href="/panel/integracion/claves">{t('panel.integracion.claves.enlace')}</Enlace>
-          )}
-          {veIntegracion && (
-            <Enlace href="/panel/integracion/envios">{t('panel.integracion.envios.enlace')}</Enlace>
-          )}
-          {veIntegracion && (
-            <Enlace href="/panel/integracion/csv">{t('panel.integracion.csv.enlace')}</Enlace>
-          )}
-          {sesion && puedeGestionarCanales(sesion.rol) && (
-            <Enlace href="/panel/configuracion/preguntas">{t('panel.casos.config.enlace')}</Enlace>
-          )}
-        </nav>
+        <NavPildoras
+          etiqueta={t('panel.nav')}
+          enlaces={enlacesNav}
+          actual={seccionActual(ruta, enlacesNav)}
+        />
       )}
       {esDemo && (
-        <p role="status" className="panel-demo-aviso">
+        <Aviso tono={TONO_INFO} vivo>
           {t('panel.demoBanner', { horas: numeroVigente('demo.reinicio_horas') })}
-        </p>
+        </Aviso>
       )}
       <main>
         {sesion ? (

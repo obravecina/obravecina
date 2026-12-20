@@ -657,6 +657,37 @@ describe('Página pública y versiones livianas (007 T016/T017; D-93 a D-96)', (
     expect(await new RepositorioPaginaPublicaAmplify(opciones).leer('NO-EXISTE')).toBeUndefined();
   });
 
+  it('010 FR-015: listar pide instantaneas_publicas visibles, por CUI, con cursor y sin marcas', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [
+        { datos, version: 2, generada_en: '2026-12-19T15:00:00Z', obras: { estado: 'activa' } },
+      ],
+    }));
+    const filas = await new RepositorioPaginaPublicaAmplify(opciones).listar('1000001', 13);
+    expect(filas).toHaveLength(1);
+    expect(filas[0]?.version).toBe(2);
+    expect(filas[0]?.sucia).toBe(false);
+    expect(filas[0]?.suciaDesde).toBeNull();
+    expect(pedidos.map(tabla)).toEqual(['instantaneas_publicas']);
+    const q = decodeURIComponent(pedidos[0]?.url.search ?? '');
+    expect(q).toContain('in.(activa,terminada)');
+    expect(q).toContain('cui=gt.1000001');
+    expect(q).toContain('order=cui.asc');
+    expect(q).toContain('limit=13');
+    expect(q).not.toContain('sucia');
+  });
+
+  it('010 FR-015: sin cursor no filtra por cui, y un fallo es ErrorDatos', async () => {
+    const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
+    expect(await new RepositorioPaginaPublicaAmplify(opciones).listar(undefined, 5)).toEqual([]);
+    expect(decodeURIComponent(pedidos[0]?.url.search ?? '')).not.toContain('cui=gt');
+    const roto = transporteFalso(() => ({ estado: 500, cuerpo: { code: 'XX000' } }));
+    await expect(
+      new RepositorioPaginaPublicaAmplify(roto.opciones).listar(undefined, 5),
+    ).rejects.toBeInstanceOf(ErrorDatos);
+  });
+
   it('FR-008: entradaInstantanea solo lee tablas y columnas permitidas', async () => {
     const { opciones, pedidos } = transporteFalso((p) => {
       switch (tabla(p)) {
@@ -674,7 +705,7 @@ describe('Página pública y versiones livianas (007 T016/T017; D-93 a D-96)', (
             ],
           };
         case 'municipalidades':
-          return { estado: 200, cuerpo: [{ nombre: 'Municipalidad' }] };
+          return { estado: 200, cuerpo: [{ nombre: 'Municipalidad', es_demostracion: true }] };
         case 'fichas_obra':
           return { estado: 200, cuerpo: [] };
         case 'puntos_foto':
@@ -770,6 +801,7 @@ describe('Página pública y versiones livianas (007 T016/T017; D-93 a D-96)', (
       nombre: 'Obra',
       estado: 'activa',
       municipalidad: 'Municipalidad',
+      demostracion: true,
     });
     expect(e?.puntos).toEqual([
       { id: PUNTO, codigo: 'K7MPQ2RX', nombre: 'Esquina', estado: 'activo' },

@@ -65,7 +65,7 @@ export function MapaPropuesta({
       role="img"
       aria-label={t('propuesta.mapa')}
       viewBox={`0 0 ${LADO} ${LADO}`}
-      style={{ width: '100%', maxWidth: 360, border: `1px solid ${TRAZO}` }}
+      className="mapa-propuesta"
       onClick={tocar}
       data-testid="mapa-propuesta"
     >

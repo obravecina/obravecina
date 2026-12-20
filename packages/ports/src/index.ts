@@ -1654,6 +1654,12 @@ export interface RepositorioPaginaPublica {
   /** Lo único que lee la ruta pública. `undefined` si no hay fila o la obra no es visible. */
   leer(cui: string): Promise<FilaInstantanea | undefined>;
   /**
+   * Hasta `limite` instantáneas de obras visibles (`activa` o `terminada`), por CUI ascendente y con
+   * CUI mayor que `desde` (cursor exclusivo). No lee `sucia` ni `sucia_desde`: en las filas valen
+   * `false` y `null` (010 FR-015, FR-016).
+   */
+  listar(desde: string | undefined, limite: number): Promise<readonly FilaInstantanea[]>;
+  /**
    * Lo que alimenta una regeneración: solo columnas que `EntradaInstantanea` admite (nunca
    * comentarios, casos ni propuestas). `undefined` si la obra es `inactiva` o no existe.
    */

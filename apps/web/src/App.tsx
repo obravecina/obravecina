@@ -10,12 +10,14 @@ import {
   vencerPendientes,
   type FotoDifuminada,
 } from './cola/pendientes-difuminar.js';
-import { Enlace, useRuta } from './componentes/Enlace.js';
-import { SelectorIdioma } from './componentes/SelectorIdioma.js';
+import { useRuta } from './componentes/Enlace.js';
+import { Cabecera, NavPildoras, Pie } from './componentes/ui/index.js';
 import { procesarFotoTelefono } from './difuminado/cliente.js';
 import { placasBajoMetaPublicado } from './difuminado/detectores.js';
 import { Revision, type FotoProtegida } from './difuminado/Revision.js';
 import { tokenDispositivo } from './dispositivo/token.js';
+import { ComoFunciona } from './como/ComoFunciona.js';
+import { Inicio } from './inicio/Inicio.js';
 import { Mapa } from './mapa/Mapa.js';
 import { PaginaPrivacidad } from './privacidad/AvisoPrivacidad.js';
 import { PantallaPunto } from './punto/PantallaPunto.js';
@@ -165,14 +167,20 @@ function Vecinos({ ruta }: { ruta: string }) {
   const frecuentes = /^\/obras\/([^/]+)\/preguntas-frecuentes\/?$/.exec(ruta);
   const punto = /^\/p\/([^/]+)(?:\/(llegada|captura))?\/?$/.exec(ruta);
   return (
-    <>
-      <header>
-        <SelectorIdioma />
-        <Enlace href="/mapa">{t('mapa.enlace')}</Enlace>{' '}
-        <Enlace href="/pendientes">{t('pendientes.enlace')}</Enlace>{' '}
-        <Enlace href="/propuestas">{t('propuesta.mis.enlace')}</Enlace>{' '}
-        <Enlace href="/casos">{t('caso.mis.enlace')}</Enlace>
-      </header>
+    <div className="vecinos">
+      <Cabecera>
+        <NavPildoras
+          etiqueta={t('ui.navegacion')}
+          actual={ruta}
+          enlaces={[
+            { href: '/mapa', texto: t('mapa.enlace') },
+            { href: '/como-funciona', texto: t('como.enlace') },
+            { href: '/pendientes', texto: t('pendientes.enlace') },
+            { href: '/propuestas', texto: t('propuesta.mis.enlace') },
+            { href: '/casos', texto: t('caso.mis.enlace') },
+          ]}
+        />
+      </Cabecera>
       {vencidas > 0 && <p role="alert">{t('pendientes.vencidas', { n: vencidas })}</p>}
       {vencidasDifuminado > 0 && (
         <p role="alert">{t('difuminado.pendientesVencidas', { n: vencidasDifuminado })}</p>
@@ -198,6 +206,8 @@ function Vecinos({ ruta }: { ruta: string }) {
         <MisCasos />
       ) : ruta === '/propuestas' ? (
         <MisPropuestas />
+      ) : ruta === '/como-funciona' || ruta === '/como-funciona/' ? (
+        <ComoFunciona />
       ) : ruta === '/privacidad' ? (
         <PaginaPrivacidad />
       ) : ruta === '/pendientes' ? (
@@ -205,12 +215,9 @@ function Vecinos({ ruta }: { ruta: string }) {
       ) : ruta === '/mapa' || ruta === '/mapa/' ? (
         <Mapa />
       ) : (
-        <main>
-          <h1>{t('app.nombre')}</h1>
-          <p>{t('inicio.instrucciones')}</p>
-          <p>{t('inicio.sinCuenta')}</p>
-        </main>
+        <Inicio />
       )}
-    </>
+      <Pie />
+    </div>
   );
 }

@@ -74,6 +74,7 @@ AWS no conectaba.
 | 2026-12-19 | 009 V-3: permisos por columna de `valores_parametro` (D-138)        | `backend-database-cloud.md`, `backend-postgres-best-practices.md`                                      | `anon` lee solo las columnas de valor con `grant select (…)`; un `select=*` como `anon` se rechaza entero (`42501`), no se filtra. El `upsert` de 005 pedía `update` sobre las columnas de la clave, y la migración `…7400` lo da. No hizo falta la vista pública (plan B)                                                                                                                                       |
 | 2026-12-19 | 009 `db lint` de las migraciones 7000 a 7600                        | `backend-database-local.md`                                                                            | `local db lint`: 39 avisos contra una línea base de 41, ninguno nuevo de la 009. Un aviso propio (`valores_pais_clave_fkey`) se quitó con un índice en la migración generada                                                                                                                                                                                                                                     |
 | 2026-12-20 | 009 migraciones aditivas (`…7500` a `…7700`)                        | `backend-migrations-create.md`                                                                         | Una migración aplicada no se edita: `create or replace function` pierde lo que no repita, y el borrado de capturas por plazo (`…7700`) se agregó como migración nueva (`delete` para `service_role`, FK `on delete set null`, `validar_respuesta`) en vez de tocar `…6600`                                                                                                                                       |
+| 2026-12-20 | 010 T038: `listar` de la página pública en `adapters-aws`           | `backend-auth-data-api.md`, `backend-auth-grants-rls.md`                                               | El Data API devuelve como máximo 1 000 filas y filtra con sintaxis PostgREST, así que `listar` pagina con `order=cui.asc` + cursor `cui=gt.<último>` + `limit`, con el mismo cliente `service_role` que `leer` y el filtro `obras!inner(estado)` en `activa`/`terminada`. No pide `sucia` ni `sucia_desde` y no hace falta ninguna migración, grant, política ni `SECURITY DEFINER`                              |
 
 ### Diferencias entre el skill y el CLI
 
@@ -1719,8 +1720,8 @@ Rama `008-api-webhooks`. Cierra la 008: 107 de 107 tareas.
 
 ## 2026-12-20 — Fases de la 009 (T001 a T099)
 
-Rama `009-configuracion-instalacion`. Cierra la 009 salvo lo que hace Marco en `preview` (T006 y T007):
-97 de 99 tareas.
+Rama `009-configuracion-instalacion`. Cierra la 009: 99 de 99 tareas (T006 y T007 las corrió Marco
+en `preview` el 2026-12-20).
 
 - **Verificaciones (T001 a T005):** V-2 y V-3 primero, en local. V-2 falló y se paró el trabajo de
   AWS hasta corregirlo (abajo). V-3 pasó: permisos por columna sin vista pública.
@@ -1745,13 +1746,13 @@ Rama `009-configuracion-instalacion`. Cierra la 009 salvo lo que hace Marco en `
 - **V-2 (segundo factor):** falló en local. Tras el TOTP el `access_token` no trae `aal` ni `amr` y
   `/auth/get-session` no marca el paso del factor. Con la aprobación de Marco, `IdentidadAmplify`
   usa `user.twoFactorEnabled` y revoca las demás sesiones al activar el factor; pasa en local. **En
-  `preview`: pendiente de Marco (T006).**
+  `preview`: PASA (Marco, T006/T007; ver cierre abajo).**
 - **V-3 (permisos por columna):** pasó en local; `anon` lee solo las columnas de valor y el `upsert`
   de 005 necesitaba el `grant update` de la clave (ya en `…7400`). `local db lint`: 39 avisos, ninguno
   nuevo.
 - **V-4 (comando de instalación):** pasó en local con Docker (códigos 0, 3 y 5). En el stack local de
   Amplify la base ya tenía operadores y dio 3; el camino de alta se probó con la lectura simulada.
-  **Pendiente de Marco (T007):** `preview`, con base vacía en Amplify local y los permisos que pide.
+  **En `preview`: PASA (Marco, T006/T007; ver cierre abajo).**
 - **Desvíos:**
   - La migración `…7700` (`conservacion_borrado_captura`) no estaba planeada: la tarea de cron
     necesitaba `delete` sobre `capturas` y que `respuestas.captura_id` quedara en `null`.
@@ -1776,7 +1777,7 @@ Rama `009-configuracion-instalacion`. Cierra la 009 salvo lo que hace Marco en `
   opiniones son de tiempo y pasan solas. `aws amplifygen3 local
 db lint` no corrió en esta pasada (stack local apagado; la última medición es la de V-3); queda
   para CI.
-- **Pendiente de Marco:** T006 y T007 en `preview` antes de unir; SC-005; confirmación legal de
+- **Pendiente de Marco:** SC-005; confirmación legal de
   los plazos `fotos.*` en el piloto; la lista de scripts que solo él corre ya incluye
   `obravecina:instalar` en el ADR 0006 y en `CLAUDE.md`.
 
@@ -1789,3 +1790,219 @@ db lint` no corrió en esta pasada (stack local apagado; la última medición es
   (`https://claude.ai/artifact/UH3FZk5qkNupQy9rY5iLCB#citizen`); código QR en el cliente y botón
   Copiar, y espaciado, en el alta de TOTP de `/operacion/entrar`; cambio de contraseña propia en el
   primer ingreso; además de SC-005 y la confirmación legal de `fotos.*`.
+
+## 2026-12-20 — Fases de la 010, Lote 1 (T001 a T019)
+
+Rama `010-experiencia-ui-prototipo`. Base visual: iconos, tokens, tipografías y componentes base.
+
+- **Limpieza de la 009 (T001, T002):** el cierre queda en 99 de 99 tareas y V-2, V-4 y la lista de
+  pendientes de Marco ya no esperan T006 y T007.
+- **Iconos (T003 a T008):** del kit de marca solo entran los tres archivos sin texto
+  (`icono.svg`, `icono-fondo-oscuro.svg`, `icono-512.png`); el nombre «ObraVecina» va siempre como
+  texto vivo (`t('app.nombre')`). `pnpm iconos:generar` (con `--check` en el CI, compara píxeles)
+  produce `icono-192.png`, `icono-maskable-512.png` (a sangre, glifo al 80 %), `apple-touch-icon.png`
+  (180 px opaco) y `favicon.ico` (16 y 32 px) con `sharp` y un escritor ICO propio. El manifiesto
+  usa `theme_color: '#071A3A'` y `background_color: '#F5F7FB'`.
+- **Licencias (T009, FR-030):** el icono es obra del proyecto, bajo Apache-2.0. Las tipografías
+  Space Grotesk, Inter y Noto Sans Mono (paquetes `@fontsource-variable/*`, autor del paquete
+  Google Inc.) son SIL OFL 1.1; ninguno tiene scripts de instalación. Créditos en el README.
+- **Tipografías (T010, T015):** los paquetes no traen CSS por subconjunto, así que
+  `estilos/fuentes.css` declara solo los `@font-face` latinos y `fuentes.ts` lo importa; no hay
+  ninguna llamada a servicios de tipografías.
+- **Tokens y componentes (T011 a T018):** `tokens.css`, `base.css` (foco de 2 px, colores forzados,
+  movimiento reducido, `.solo-lectores`), `componentes.css` y los 14 componentes de
+  `componentes/ui/`. `Cabecera`, `Pie` y `Marca` entran en `Vecinos`; `Panel`, `Operacion` y
+  `PaginaObra` usan `Marca`. Claves nuevas `ui.*`, `pie.*` y `publica.demostracion.franja`.
+  `Enlace` gana `className` y `actual` (`aria-current="page"`).
+- **Desvíos de las pruebas:** `sin-colores-literales.test.ts` exceptúa `panel/entrar.css` (paleta
+  verde heredada; se migra con el alta del Lote 2) y `insertar/estilos.css` (otro build, sin acceso
+  a `tokens.css`); `mapa.css` ya usa tokens. `sin-servicios-externos.test.ts` cubre solo servicios
+  externos; la revisión de términos vetados se corre en local antes del PR.
+- **Peso de las fuentes precacheadas (meta ≤ 150 KB):** 3 archivos `.woff2` latinos, 102 764 bytes
+  (100,4 KiB): Inter 48 368, Noto Sans Mono 32 108 y Space Grotesk 22 288.
+
+## 2026-12-20 — Fases de la 010, Lote 2 (T020 a T030)
+
+Alta del doble factor compartida entre `/panel/entrar` y `/operacion/entrar` (incluido el alta tras
+un reinicio de factor).
+
+- **`AltaTotp` (T027 a T029):** arma la URI `otpauth://` en el cliente, dibuja el QR como un solo
+  `<path>` SVG de 200 × 200 con margen blanco de 4 módulos y ofrece «¿No puedes escanear?» con la
+  clave en grupos de 4 y Copiar. La clave vive solo en el estado del componente. Claves `altaTotp.*`
+  nuevas; se retiran `panel.configurar` y `operacion.entrar.configurar`.
+- **`uqr` (T026, T030):** 0.1.3, MIT, sin dependencias, cargada con `import()`. Queda en su propio
+  fragmento (`assets/dist-*.js`, 10 070 bytes) fuera del de entrada; `pnpm fragmentos:verificar`
+  (en el CI tras el build) lo comprueba con `dist/.vite/manifest.json` (`build.manifest`). El
+  fragmento sí entra al precaché (+10 KB) para que el alta funcione sin conexión tras la primera
+  visita.
+- **Servidor (T020, T025):** el middleware de `operacion` y de `panel` ya enviaba `Cache-Control:
+no-store`; no se tocó. Se agregaron las pruebas de las dos `202` (`configurar` y `codigo`): sin
+  `Set-Cookie` y con el cuerpo exacto.
+- **Service worker (T024):** prueba de que ninguna ruta atiende `*/sesion`.
+- **Pendiente de Marco:** medir SC-003 a mano en el stack local (alta con una app autenticadora real).
+
+## 2026-12-20 — Fases de la 010, Lote 3 (T031 a T050)
+
+Portada con obras reales, franja de demostración y guía «Cómo funciona».
+
+- **Lista pública (T034, T042):** `GET /api/v1/publica/obras` sale solo de `instantaneas_publicas`
+  (misma RLS de `anon` que `leer`), de 12 en 12 (`POR_PAGINA`), por CUI ascendente y con cursor
+  `desde` validado con los patrones de `identificadorObra` de los perfiles registrados. Pide 13 filas
+  al repositorio para saber si hay `siguiente`. Lleva el `Cache-Control` de la 007, sin `ETag` ni
+  cookies. No toca `/v1/obras/*` ni `openapi.v1.json` (el resumen de la 008 no trae `demostracion`).
+- **`listar` (T038, T040, T041):** puerto nuevo en `RepositorioPaginaPublica`; implementado en
+  memoria, PostgREST y `adapters-aws` (ver la fila del skill). Las filas devueltas no traen las marcas
+  de control: `sucia` vale `false` y `suciaDesde` `null`, porque ni se piden.
+- **`demostracion` (T039, T041):** `entradaInstantanea` lee `municipalidades.es_demostracion` y
+  `armarInstantanea` lo copia a `obra.demostracion`; `vistaPublica` lo devuelve como `false` si la
+  instantánea es anterior a la 010 (esquema de `datos` sigue en 1). Sin migraciones: una prueba
+  (`sin-migraciones-010.test.ts`) compara `migrations/` con `main`.
+- **Cliente (T046 a T048):** `Inicio` (buscador con el patrón del perfil, tarjetas, «Ver más»,
+  `Vacio` y `Aviso` sin conexión), `FranjaDemostracion` arriba del `h1` de la obra y `ComoFunciona`
+  en `Vecinos` (5 pasos, salvaguardas con `numeroVigente`, glosario en `<dl>` y «Pruébalo» con hasta 3
+  obras de demostración). `publica.demostracion.franja` pasó a «Municipalidad de demostración ·
+  datos ficticios». Se agregó «Cómo funciona» a la navegación de `Vecinos`.
+- **Textos y estilos:** todo sale de `es.ts`/`en.ts` (`inicio.*`, `como.*`). No se escribió CSS nuevo:
+  las clases usan lo del Lote 1 y el diseño fino queda para los lotes 4 y 5.
+- **Service worker:** `uqr` sigue dentro del precaché (`assets/dist-*.js`, sin `globIgnores`).
+  `dist/.vite/manifest.json` queda fuera: `globPatterns` no incluye `.json` y `sw.js` no lo nombra.
+
+## 2026-12-20 — Fases de la 010, Lote 4 (T051 a T060)
+
+Vistas públicas con los tokens y los componentes base. Sin cambios de lógica, de servidor ni de
+migraciones.
+
+- **Hoja nueva `estilos/vistas.css` (T052 a T058):** una sola, importada en `main.tsx` después de
+  `componentes.css`. Todo cuelga de `.vecinos` (el contenedor de `Vecinos` y de `PaginaObra`), así el
+  panel y la operación del Lote 5 no heredan nada. Solo `var(--…)`; campos de formulario con
+  `font-size: max(1rem, 16px)` y `min-height: var(--alto-tactil)`; botones sin clase, escala de
+  opinión y temas como píldoras con `aria-checked`; rejilla de 1, 2 y 3 columnas a 600, 900 y 1250 px.
+- **`PaginaObra` (T053):** `Cabecera` y `Pie` en lugar de la cabecera propia, `ChipCui` e `Insignia`
+  de obra terminada, cifra grande con `avance_pct`, `BarraAvance`, línea de tiempo con
+  `plazo.inicio` y `fin`, y cuadrícula de datos. Las clases `publica-*` que usa el código ahora sí
+  tienen estilo; no quedó ninguna sin uso.
+- **Otras vistas:** `Vacio` en `/mapa`, `/casos`, `/propuestas`, `/pendientes` y preguntas
+  frecuentes; `Aviso` en estados de carga y error; `Aviso tono="error"` en `Emergencia`; preguntas
+  frecuentes como `<details>` (acordeón) en la obra y en `/obras/:cui/preguntas-frecuentes`. Los
+  estilos en línea de `Captura`, `PantallaPunto` y `MapaPropuesta` pasan a clases; el ancho del
+  relleno de `BarraAvance` sigue en línea (posición calculada).
+- **Accesibilidad (T051):** axe (críticas y serias) en es y en sobre preguntar, preguntas
+  frecuentes, mis casos, denuncia, emergencia, opinión, aviso de privacidad, privacidad, pendientes
+  y mis propuestas. Quedan fuera del axe automático `/mapa`, `/p/:codigo` y `/obras/:cui/proponer`
+  (MapLibre y la captura no corren en happy-dom).
+- **Pendiente de Marco (T059):** la revisión visual a 320, 360 y 1280 px y con zoom 200 % no se hizo
+  en esta sesión (sin navegador). El contraste se cubre con las pruebas de `tokens`, y el CSS usa
+  solo pares permitidos. `className="insignia"` queda en `panel/Preguntas.tsx` (Lote 5).
+- **Precaché:** 23 entradas, 2 359,80 KiB (+7,3 KiB sobre el Lote 3). `uqr` sigue dentro y
+  `dist/.vite/manifest.json` fuera. Sin dependencias nuevas ni dominios externos de tipografías.
+
+## 2026-12-20 — Fases de la 010, Lote 5 (T061 a T072)
+
+Panel municipal y operación con los tokens y los componentes base. Sin migraciones, sin
+dependencias nuevas, sin cambios de servidor ni de rutas.
+
+- **Hojas (T071):** `estilos/administracion.css` (nueva) trae lo compartido y cuelga de
+  `.zona-admin`; `panel/entrar.css` se reescribió con `var(--…)` y cuelga de `.panel-acceso`. Se
+  quitó `/panel/entrar.css` de `PENDIENTES_DE_MIGRAR` en `sin-colores-literales.test.ts`. Nada toca
+  `.vecinos`. Campos con `font-size: max(1rem, 16px)`, `min-height: var(--alto-tactil)`, foco de 2 px
+  (de `base.css`) y `prefers-reduced-motion` también de `base.css`.
+- **Panel (T065 a T070):** `NavPildoras` reemplaza `panel-nav` (`panel/seccion.ts` elige la sección
+  de ruta más larga; las obras caen en «Obras»); `Aviso` para la franja de demostración; `Boton`
+  en «Cerrar sesión»; `ChipDatoOculto` sobre la pregunta de la cola y del detalle y sobre el
+  comentario; `BotonCopiar` en el fragmento para insertar (el `textarea` sigue de solo lectura;
+  clave nueva `panel.obra.insertar.noCopiado`); `Insignia` en lugar de `panel-insignia` en fotos,
+  respuestas, funcionarios, claves y envíos; `className="insignia"` de `Preguntas` desaparece.
+- **Borrador de IA (FR-026):** `Insignia` tono IA + modelo + fecha. La respuesta del panel hoy solo
+  trae esos dos campos si el servidor los incluye, así que el tipo los declara opcionales y se
+  muestran solo si llegan. No hay fuentes, citas ni verificación.
+- **Desvío:** los botones `className="secundario"` de las pantallas del panel siguen siendo
+  `<button>` nativos; se estilizan con `.zona-admin` en vez de migrarlos uno a uno a `Boton`
+  (riesgo de tocar muchos manejadores sin ganancia visible). `Boton` se usa en las cabeceras. Tampoco se usó `Tarjeta` en fotos, claves ni envíos: siguen con `panel-foto-tarjeta`, ahora con tokens. `PantallaConfiguracion` no cambió de código; hereda el estilo de `.zona-admin`.
+- **Operación (T072):** `<main class="zona-admin operacion-marco">`, `Boton` en «Cerrar sesión» y
+  `NavPildoras` en el inicio. `Operacion` y `Entrar` ya no importan `panel/entrar.css`: usan
+  `estilos/administracion.css`. Sin datos ni rutas nuevas; `AltaTotp` conserva su `uqr` diferido.
+- **Aislamiento (T061):** `operacion/aislamiento-ui.test.ts` recorre las importaciones (estáticas,
+  dinámicas y CSS) desde `Operacion.tsx` y exige que ninguna caiga en `panel/`, `publica/`, `caso/`,
+  `opinion/` ni `propuesta/`.
+- **Pruebas nuevas (T062 a T064):** `panel/estilos-panel.test.tsx` (nav con `aria-current`, chip de
+  dato oculto, borrador de IA sin «fuentes», «citas» ni «verificado»).
+- **Pendiente de Marco:** T059 (revisión visual a 320, 360 y 1280 px y zoom 200 %; `/mapa`,
+  `/p/:codigo`, `/obras/:cui/proponer`), SC-003 (app autenticadora real) y mirar `/panel` y
+  `/operacion` en navegador. Tampoco se han hecho T073, T075, T076, T077 (`test:db`,
+  `iconos:generar --check`, gitleaks) ni T078 (push y PR).
+- **Precaché:** 23 entradas, 2 363,16 KiB. `uqr` sigue en `assets/dist-*.js` dentro del precaché y
+  `dist/.vite/manifest.json` queda fuera.
+
+## 2026-12-20 — Fases de la 010, cierre local (T073 a T077)
+
+Resumen de la 010 antes del PR. Sin código de aplicación nuevo en este paso.
+
+- **Decisiones:** `GET /v1/publica/obras` en la familia pública de la 007 (D-150); `demostracion`
+  dentro de `obra` (D-151); página fija de 12 (D-152); chip del marcador único de dato oculto
+  (D-157); borrador de IA con etiqueta, modelo y fecha (D-158).
+- **Choques C-1 a C-6** (detalle en «Choques con los contratos de 001–009» del plan): lista en
+  `/v1/publica/obras` y no en `/v1/obras` (C-1); `demostracion` aditivo en la 007 (C-2); sin
+  `[DNI]`/`[CELULAR]` (C-3); sin citas ni evidencia del borrador (C-4); tamaño de página como valor
+  de contrato y no de catálogo (C-5); `no-store` ya existente, con pruebas nuevas en `operacion`
+  (C-6). Ninguno cambió un contrato existente.
+- **Dependencias nuevas:** `uqr` 0.1.3 (MIT, sin dependencias; fragmento diferido) y
+  `@fontsource-variable/space-grotesk`, `inter` y `noto-sans-mono` (SIL OFL 1.1). Ninguna con
+  scripts de instalación. Licencias del icono y de las tipografías: ver el plan (FR-030) y el README.
+- **Desvíos aceptados del Lote 5:**
+  1. Los botones `className="secundario"` del panel siguen como `<button>` nativos, estilizados por
+     `.zona-admin`; no se migraron a `Boton` uno a uno.
+  2. Fotos, claves y envíos siguen con `panel-foto-tarjeta` (con tokens) y no usan `Tarjeta`.
+  3. `PantallaConfiguracion` no cambió de código: hereda el estilo de `.zona-admin`.
+- **Skill `aws-amplify`:** las filas de la 010 están en la tabla «Uso del skill aws-amplify»
+  (2026-12-20, T038, `listar` en `adapters-aws`).
+- **T073, trazabilidad:** los FR-001 a FR-029 y SC-001, SC-002, SC-004 y SC-005 aparecen en pruebas
+  de la 010 (33 archivos de prueba en `main..HEAD`). FR-030 se verifica por revisión de documentos
+  (plan, README y este registro). SC-006: toda la suite de `apps/web` pasa sin cambiar lo que
+  verifica (527 pruebas). SC-007: `sin-textos-fijos` y `catalogos.test.ts`. **SC-003 queda a mano**
+  (alta con una app autenticadora real, en el stack local).
+- **T075, SC-004:** JS cargado por `index.html`, sin tipografías ni `uqr`:
+  `main` (009) 1 684 799 B, 468 420 B gzip; esta rama 1 703 961 B, 474 825 B gzip. Crece 1,14 %
+  (1,37 % gzip), bajo el tope de 15 %. El build se hizo con `pnpm --dir apps/web build` en cada rama.
+- **T074, seguridad:** `main..HEAD` no agrega archivos en `migrations/`, ni `SECURITY DEFINER`, ni
+  `CREATE ROLE`; `vite.config.ts` solo cambió `build.manifest`, iconos y colores del manifiesto, y
+  no hay cambios en la CSP. **`gitleaks` no está instalado** en este equipo: el escaneo queda
+  pendiente (lo corre el CI).
+- **T077, gate:** `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm fragmentos:verificar` y
+  `pnpm iconos:generar --check` («Iconos al día») pasan. `pnpm test`: solo fallan pruebas de
+  entorno conocidas (`edge-blur`, `capturas.revision`, `tests/carga`, `tests/evaluacion`).
+  **`pnpm test:db` no se corrió:** levanta un PostgreSQL con Docker y no hay contenedores activos.
+- **Pendiente de Marco:** T059, SC-003, `gitleaks`, `test:db` y T078 (push y PR).
+
+## 2026-12-20 — Fases de la 010, CI del PR #48
+
+- **Verde en el CI:** «Lint, tipos y pruebas» (incluye `pnpm test`, `pnpm test:db`, builds y
+  `pnpm fragmentos:verificar`), «Gitleaks» (historial completo) y «Revisión de dependencias». Con
+  eso T074 y T077 quedan cumplidas.
+- **E2E, `chromium-movil`, 3 fallos reales:** `opinion.spec.ts:55`, `opinion.spec.ts:72` y
+  `opinion-semanal.spec.ts:26` esperaban `getByRole('heading', { name: 'ObraVecina' })` al volver al
+  inicio. La portada nueva (US3) ya no tiene un `h1` con el nombre del producto: el nombre va como
+  texto de `Marca` (un enlace) y el `h1` es `inicio.titulo`. Las pruebas ahora esperan ese
+  encabezado; la aserción de negocio (volver al inicio sin cambiar lo enviado) no cambia.
+- **E2E, flaky `a11y-captura.spec.ts:50`:** `AxeBuilder.analyze` falló una vez con «Execution
+  context was destroyed, most likely because of a navigation» tras abrir la cámara, y pasó en el
+  reintento. El CI no dejó traza ni artefactos y Playwright no corre en este equipo (macOS 12), así
+  que la causa no está comprobada y no se cambió la prueba. Hipótesis sin verificar: una recarga
+  del servidor de desarrollo de Vite al descubrir dependencias cargadas bajo demanda.
+- **Pendiente de Marco:** T059, SC-003 y T078 (sacar el PR de borrador y unir).
+
+## 2026-12-20 — Fases de la 010, verificación manual y cierre
+
+- **T059 y SC-003 hechas a mano por Marco**, en el preview: el alta del doble factor con una app
+  autenticadora real (SC-003) y la revisión visual de las vistas públicas, incluidas `/mapa`,
+  `/p/:codigo` y `/obras/:cui/proponer`. Las demás páginas se vieron limpias.
+- **`/mapa`, estado de base (ya existía en `main`, no lo introdujo la 010):**
+  - `apps/web/public/mapas/demostracion.pmtiles` pesa 297 bytes y tiene una sola tesela casi vacía,
+    así que el lienzo muestra solo el fondo verde, sin geometría ni marcadores. Los puntos salen
+    solo como lista bajo el lienzo.
+  - La tarjeta de cada punto queda más angosta en escritorio.
+  - La distancia sin una posición de GPS simulada no tiene formato.
+- **Seguimiento planeado:** un PR aparte, `fix/mapa-demo-local`, para el mapa de demostración local
+  (teselas con contenido, marcadores, ancho de la tarjeta y formato de la distancia). No forma parte
+  de la 010.
+- **Nota menor:** en 320 px, «Mis casos» parte líneas de forma poco cómoda. No bloquea.
+- **Estado:** T059, T073 a T077 cumplidas; falta solo T078 (sacar el PR de borrador y unir).

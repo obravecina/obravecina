@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { numeroVigente, puedeDecidirGrupo, type RolPanel } from '@obravecina/domain';
 import { Enlace } from '../componentes/Enlace.js';
+import { BotonCopiar } from '../componentes/ui/BotonCopiar.js';
 import { codigoInsercion } from './insertar.js';
 import type { VistaObraWeb } from './tipos.js';
 
@@ -16,7 +17,6 @@ function formatearFecha(iso: string, idioma: string): string {
 /** 007 T034: código de inserción listo para copiar, con el `title` en el idioma de la interfaz. */
 function Insertar({ cui }: { readonly cui: string }) {
   const { t, i18n } = useTranslation();
-  const [copiado, setCopiado] = useState(false);
   const lang = i18n.language.startsWith('es') ? 'es' : 'en';
   const codigo = codigoInsercion({
     origen: window.location.origin,
@@ -35,21 +35,15 @@ function Insertar({ cui }: { readonly cui: string }) {
           rows={4}
           value={codigo}
           onFocus={(e) => e.currentTarget.select()}
-          style={{ width: '100%' }}
+          className="panel-fragmento"
         />
       </label>
-      <button
-        type="button"
-        onClick={() => {
-          void navigator.clipboard
-            ?.writeText(codigo)
-            .then(() => setCopiado(true))
-            .catch(() => setCopiado(false));
-        }}
-      >
-        {t('panel.obra.insertar.copiar')}
-      </button>
-      {copiado && <p role="status">{t('panel.obra.insertar.copiado')}</p>}
+      <BotonCopiar
+        valor={codigo}
+        texto={t('panel.obra.insertar.copiar')}
+        textoCopiado={t('panel.obra.insertar.copiado')}
+        textoError={t('panel.obra.insertar.noCopiado')}
+      />
     </section>
   );
 }

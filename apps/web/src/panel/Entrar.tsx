@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { numeroVigente } from '@obravecina/domain';
+import { AltaTotp } from '../componentes/AltaTotp.js';
 import type { ErrorPanelWeb, SesionWeb } from './tipos.js';
+import '../estilos/administracion.css';
 import './entrar.css';
 
 const api = '/api/v1/panel/sesion';
@@ -18,6 +20,7 @@ export function Entrar({ ocupadoInicial = false, errorInicial, onSesion }: Props
   const { t } = useTranslation();
   const [paso, cambiarPaso] = useState<Paso>('cuenta');
   const [secreto, guardarSecreto] = useState('');
+  const [correo, guardarCorreo] = useState('');
   const [error, avisar] = useState<ErrorPanelWeb | undefined>(errorInicial);
   const [ocupado, esperar] = useState(ocupadoInicial);
   const campo = useRef<HTMLInputElement>(null);
@@ -37,12 +40,14 @@ export function Entrar({ ocupadoInicial = false, errorInicial, onSesion }: Props
   function volver() {
     cambiarPaso('cuenta');
     guardarSecreto('');
+    guardarCorreo('');
     avisar(undefined);
   }
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const datos = Object.fromEntries(new FormData(evento.currentTarget));
+    if (typeof datos['correo'] === 'string') guardarCorreo(datos['correo']);
     esperar(true);
     avisar(undefined);
     try {
@@ -112,12 +117,7 @@ export function Entrar({ ocupadoInicial = false, errorInicial, onSesion }: Props
         </div>
         {paso !== 'cuenta' && (
           <>
-            {paso === 'configurar' && (
-              <>
-                <p>{t('panel.configurar')}</p>
-                <code>{secreto}</code>
-              </>
-            )}
+            {paso === 'configurar' && <AltaTotp correo={correo} secreto={secreto} />}
             {paso === 'codigo' && <p>{t('panel.verificar')}</p>}
             {paso === 'recuperacion' ? (
               <label>

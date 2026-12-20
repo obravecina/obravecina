@@ -21,7 +21,7 @@ function Puntos({ horas }: { horas: number }) {
 export function AvisoPrivacidad({ horas, onAceptar }: { horas: number; onAceptar: () => void }) {
   const { t } = useTranslation();
   return (
-    <section>
+    <section className="aviso-privacidad">
       <h2>{t('privacidad.aviso.titulo')}</h2>
       <Puntos horas={horas} />
       <p>

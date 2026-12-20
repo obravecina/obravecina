@@ -14,7 +14,7 @@ export function PreguntasFrecuentes({
     <section aria-label={t('publica.preguntas.titulo')}>
       <h2>{t('publica.preguntas.titulo')}</h2>
       {preguntas.map((p) => (
-        <details key={p.id}>
+        <details key={p.id} className="acordeon">
           <summary lang={p.pregunta.idioma}>{p.pregunta.texto}</summary>
           <p lang={p.respuesta.idioma}>{p.respuesta.texto}</p>
           <NotaIdioma texto={p.respuesta} />

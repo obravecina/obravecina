@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IDIOMAS, esIdioma } from '../i18n/index.js';
+import { Vacio } from '../componentes/ui/index.js';
 import { borrar, listar, type PendienteVisible } from './cola.js';
 
 /** `/pendientes` (FR-018): el vecino ve las fotos que esperan señal y puede borrarlas. */
@@ -16,7 +17,7 @@ export function Pendientes({ fabrica = indexedDB }: { fabrica?: IDBFactory }) {
   return (
     <main>
       <h1>{t('pendientes.titulo')}</h1>
-      {fotos?.length === 0 && <p>{t('pendientes.vacia')}</p>}
+      {fotos?.length === 0 && <Vacio titulo={t('pendientes.vacia')} />}
       <ul>
         {fotos?.map((f) => (
           <li key={f.id}>

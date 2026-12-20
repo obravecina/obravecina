@@ -15,10 +15,23 @@ export function useRuta(): string {
   return useSyncExternalStore(suscribir, () => window.location.pathname);
 }
 
-export function Enlace({ href, children }: { href: string; children: ReactNode }) {
+export function Enlace({
+  href,
+  children,
+  className,
+  actual,
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+  /** Marca el enlace de la página actual (`aria-current="page"`). */
+  actual?: boolean;
+}) {
   return (
     <a
       href={href}
+      className={className}
+      aria-current={actual ? 'page' : undefined}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();

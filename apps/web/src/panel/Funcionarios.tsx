@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ROLES_PANEL, type RolPanel } from '@obravecina/domain';
 import type { ErrorPanelWeb, FuncionarioWeb } from './tipos.js';
+import { Insignia } from '../componentes/ui/Insignia.js';
 
 const CODIGOS_CONOCIDOS = new Set<ErrorPanelWeb>([
   'prohibido',
@@ -221,21 +222,23 @@ export function Funcionarios({ actualId }: { readonly actualId?: string | undefi
                 <h2>{f.nombre}</h2>
                 <p className="panel-demo-nota">{f.correo}</p>
                 <ul className="panel-insignias">
-                  <li className="panel-insignia">{t(`panel.roles.${f.rol}`)}</li>
-                  <li
-                    className={
-                      f.estado === 'de_baja'
-                        ? 'panel-insignia panel-insignia-alerta'
-                        : 'panel-insignia'
-                    }
-                  >
-                    {t(`panel.estadosFuncionario.${f.estado}`)}
+                  <li>
+                    <Insignia>{t(`panel.roles.${f.rol}`)}</Insignia>
+                  </li>
+                  <li>
+                    <Insignia tono={f.estado === 'de_baja' ? 'alerta' : 'neutra'}>
+                      {t(`panel.estadosFuncionario.${f.estado}`)}
+                    </Insignia>
                   </li>
                   {esPropio && (
-                    <li className="panel-insignia">{t('panel.funcionariosVista.tuCuenta')}</li>
+                    <li>
+                      <Insignia>{t('panel.funcionariosVista.tuCuenta')}</Insignia>
+                    </li>
                   )}
                   {f.cuentaDemo && (
-                    <li className="panel-insignia">{t('panel.funcionariosVista.cuentaDemo')}</li>
+                    <li>
+                      <Insignia>{t('panel.funcionariosVista.cuentaDemo')}</Insignia>
+                    </li>
                   )}
                 </ul>
                 {editable && (

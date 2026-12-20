@@ -8,7 +8,11 @@ import {
   type RolPanel,
 } from '@obravecina/domain';
 import { Enlace } from '../componentes/Enlace.js';
+import { ChipDatoOculto } from '../componentes/ui/ChipDatoOculto.js';
+import { Insignia } from '../componentes/ui/Insignia.js';
 import type { CasoColaWeb, DetalleCasoWeb, FrecuentePanelWeb, TotalesCasosWeb } from './tipos.js';
+
+const TONO_IA = 'ia';
 
 const MOTIVOS = ['abusiva', 'spam', 'fuera_de_tema', 'otro'] as const;
 const ERRORES_CONOCIDOS = [
@@ -38,9 +42,9 @@ function Insignias({ caso }: { readonly caso: CasoColaWeb }) {
   return (
     <>
       {claves.map((k) => (
-        <span key={k} className="insignia">
-          {t(`panel.casos.insignia.${k}` as 'panel.casos.insignia.vencido')}{' '}
-        </span>
+        <Insignia key={k} tono={k === 'vencido' || k === 'peligro' ? 'alerta' : 'neutra'}>
+          {t(`panel.casos.insignia.${k}` as 'panel.casos.insignia.vencido')}
+        </Insignia>
       ))}
     </>
   );
@@ -251,7 +255,9 @@ function Detalle({
       <p>
         <Insignias caso={caso} />
       </p>
-      <blockquote>{caso.pregunta}</blockquote>
+      <blockquote>
+        <ChipDatoOculto texto={caso.pregunta} />
+      </blockquote>
       {caso.ficha && (
         <p>
           {t('panel.casos.ficha', {
@@ -270,9 +276,20 @@ function Detalle({
       {abierto && puedeAprobarRespuesta(rol) && (
         <form onSubmit={aprobar}>
           {caso.borrador ? (
-            <p>
+            <p className="panel-borrador-ia">
+              <Insignia tono={TONO_IA}>{t('panel.casos.iaEtiqueta')}</Insignia>{' '}
               {t('panel.casos.borradorIa')}
               {caso.borrador.fueraDeTema && <> {t('panel.casos.fueraDeTema')}</>}
+              {(caso.borrador.modelo || caso.borrador.creadoEn) && (
+                <span className="panel-borrador-datos">
+                  {caso.borrador.modelo &&
+                    t('panel.casos.borradorModelo', { modelo: caso.borrador.modelo })}
+                  {caso.borrador.creadoEn &&
+                    t('panel.casos.borradorFecha', {
+                      fecha: new Date(caso.borrador.creadoEn).toLocaleDateString(),
+                    })}
+                </span>
+              )}
             </p>
           ) : caso.requierePersona ? (
             <p>{t('panel.casos.sinBorradorPersona')}</p>
@@ -414,7 +431,7 @@ export function Preguntas({ obraId, rol }: { readonly obraId: string; readonly r
               {cola?.map((k) => (
                 <li key={k.id}>
                   <Insignias caso={k} />
-                  {k.pregunta}{' '}
+                  <ChipDatoOculto texto={k.pregunta} />{' '}
                   <button type="button" onClick={() => setAbierto(k.id)}>
                     {t('panel.casos.abrir')}
                   </button>

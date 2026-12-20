@@ -3482,6 +3482,28 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
     };
   }
 
+  async listar(desde: string | undefined, limite: number): Promise<readonly FilaInstantanea[]> {
+    // Mismo cliente que `leer` (010 T038, skill aws-amplify: backend-auth-data-api.md): el Data API
+    // devuelve a lo sumo 1 000 filas, así que se pagina con `order` + cursor + `limit`, y la RLS de
+    // `obras` deja ver solo `activa` o `terminada`. No se piden `sucia` ni `sucia_desde`.
+    let consulta = this.#cliente
+      .from('instantaneas_publicas')
+      .select('datos,version,generada_en,obras!inner(estado)')
+      .in('obras.estado', ['activa', 'terminada']);
+    if (desde !== undefined) consulta = consulta.gt('cui', desde);
+    const { data, error } = await consulta.order('cui', { ascending: true }).limit(limite);
+    if (error) throw new ErrorDatos('la lista de instantáneas públicas', error.code);
+    return ((data ?? []) as unknown as Omit<FilaInstantaneaAmplify, 'sucia' | 'sucia_desde'>[]).map(
+      (f) => ({
+        datos: f.datos,
+        version: Number(f.version),
+        generadaEn: new Date(f.generada_en),
+        sucia: false,
+        suciaDesde: null,
+      }),
+    );
+  }
+
   async entradaInstantanea(obraId: string): Promise<EntradaInstantanea | undefined> {
     if (!UUID.test(obraId)) return undefined;
     const obra = await this.#cliente
@@ -3499,9 +3521,9 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
     if (!obra.data || obra.data.estado === 'inactiva') return undefined;
     const muni = await this.#cliente
       .from('municipalidades')
-      .select('nombre')
+      .select('nombre,es_demostracion')
       .eq('id', obra.data.municipalidad_id)
-      .maybeSingle<{ nombre: string }>();
+      .maybeSingle<{ nombre: string; es_demostracion: boolean }>();
     if (muni.error) throw new ErrorDatos('la municipalidad', muni.error.code);
     const ficha = await this.#cliente
       .from('fichas_obra')
@@ -3613,6 +3635,7 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
         nombre: obra.data.nombre,
         estado: obra.data.estado,
         municipalidad: muni.data?.nombre ?? '',
+        demostracion: muni.data?.es_demostracion === true,
       },
       ficha: ficha.data ? aFichaObra(ficha.data) : null,
       resultados: { obra: aCifras(resObra.data ?? undefined), puntos: resultadosPuntos },

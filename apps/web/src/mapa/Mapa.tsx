@@ -5,12 +5,15 @@ import { Protocol } from 'pmtiles';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Enlace, navegar } from '../componentes/Enlace.js';
+import { Aviso, Vacio } from '../componentes/ui/index.js';
 import type { PuntoPublico } from '../punto/punto.js';
 import { useSensores } from '../sensores/sensores.js';
 import { estiloDemo } from './estilo.js';
 import { bboxDeZona, ZONA_DEMO } from './zona.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './mapa.css';
+
+const TONO_ERROR = 'error';
 
 let protocoloListo = false;
 
@@ -79,13 +82,17 @@ export function Mapa() {
   }, []);
 
   return (
-    <main>
+    <main className="vista-mapa">
       <h1>{t('mapa.titulo')}</h1>
       <p>{t('mapa.indicacion')}</p>
       <div ref={lienzo} className="mapa-lienzo" role="img" aria-label={t('mapa.lienzo')} />
-      {carga.estado === 'cargando' && <p role="status">{t('mapa.cargando')}</p>}
-      {carga.estado === 'error' && <p role="alert">{t('mapa.error')}</p>}
-      {carga.estado === 'ok' && carga.puntos.length === 0 && <p>{t('mapa.vacio')}</p>}
+      {carga.estado === 'cargando' && <Aviso vivo>{t('mapa.cargando')}</Aviso>}
+      {carga.estado === 'error' && (
+        <Aviso tono={TONO_ERROR} vivo>
+          {t('mapa.error')}
+        </Aviso>
+      )}
+      {carga.estado === 'ok' && carga.puntos.length === 0 && <Vacio titulo={t('mapa.vacio')} />}
       {carga.estado === 'ok' && carga.puntos.length > 0 && (
         <ul className="mapa-lista">
           {carga.puntos.map((punto) => (

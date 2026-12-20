@@ -223,6 +223,9 @@ export interface BorradorCasoWeb {
   readonly idioma: 'es' | 'en';
   readonly fueraDeTema: boolean;
   readonly idiomaNoSoportado: boolean;
+  /** Solo si la respuesta del panel los trae (FR-026); nunca fuentes, citas ni verificación. */
+  readonly modelo?: string;
+  readonly creadoEn?: string;
 }
 
 export interface DetalleCasoWeb extends CasoColaWeb {

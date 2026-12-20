@@ -17,7 +17,10 @@ describe('lecturas públicas de la API (T073)', () => {
     expect(resumen.status).toBe(200);
     expect(resumen.headers.get('set-cookie')).toBeNull();
     expect(resumen.headers.get('content-type')).toContain('application/json');
-    expect(await resumen.json()).toMatchObject({ cui: CUI, animo: { pocas_opiniones: true } });
+    const cuerpoResumen = await resumen.json();
+    expect(cuerpoResumen).toMatchObject({ cui: CUI, animo: { pocas_opiniones: true } });
+    // 010 FR-020: la API de integración no cambia; `demostracion` es solo de la página pública.
+    expect(cuerpoResumen).not.toHaveProperty('demostracion');
 
     const tl = await m.leer(TIME_LAPSE);
     expect(tl.status).toBe(200);

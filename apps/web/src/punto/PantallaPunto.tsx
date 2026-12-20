@@ -43,7 +43,7 @@ function Ficha({ punto }: { punto: PuntoPublico }) {
   return (
     <>
       {punto.siluetaUrl && (
-        <img src={punto.siluetaUrl} alt={t('captura.silueta')} style={{ width: '100%' }} />
+        <img src={punto.siluetaUrl} alt={t('captura.silueta')} className="silueta" />
       )}
       <ExplicacionPermisos />
       <p>

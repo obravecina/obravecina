@@ -1,0 +1,373 @@
+/* Vistas públicas (010 Lote 4; contracts/pantallas.md). Solo var(--…) de tokens.css.
+   Todo cuelga de `.vecinos`: el panel y la operación (Lote 5) no heredan estos estilos. */
+
+.vecinos {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.vecinos > main {
+  width: 100%;
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: var(--esp-6) var(--esp-5);
+  flex: 1 0 auto;
+}
+.vecinos > .pie {
+  margin-top: auto;
+}
+
+/* Texto y encabezados */
+.vecinos h1 {
+  margin: 0 0 var(--esp-4);
+  font-size: var(--tam-2xl);
+}
+.vecinos h2 {
+  margin: var(--esp-6) 0 var(--esp-4);
+  font-size: var(--tam-xl);
+}
+.vecinos h3 {
+  font-size: var(--tam-l);
+}
+.vecinos p,
+.vecinos li {
+  max-width: 70ch;
+}
+.vecinos blockquote {
+  margin: var(--esp-4) 0;
+  padding: var(--esp-4) var(--esp-5);
+  border-left: 4px solid var(--marino);
+  background: var(--s2);
+}
+
+/* Formularios: 16 px mínimo evita el zoom automático de iOS; foco y alto táctil de los tokens */
+.vecinos input:not([type='checkbox']):not([type='radio']),
+.vecinos select,
+.vecinos textarea {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  min-height: var(--alto-tactil);
+  margin-top: var(--esp-2);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-m);
+  background: var(--s1);
+  color: var(--noche);
+  font: inherit;
+  font-size: max(1rem, 16px);
+}
+.vecinos textarea {
+  min-height: 7rem;
+}
+.vecinos input[aria-invalid='true'] {
+  border-color: var(--coral);
+}
+.vecinos label {
+  display: block;
+  font-weight: 600;
+}
+.vecinos fieldset {
+  margin: var(--esp-5) 0;
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-l);
+}
+.vecinos legend {
+  padding: 0 var(--esp-3);
+  font-weight: 600;
+}
+
+/* Botones sin clase (flujos de captura, opinión, casos y propuestas) */
+.vecinos button:not(.boton):not([role='radio']):not([role='checkbox']):not([aria-pressed]),
+.vecinos .secundario {
+  min-height: var(--alto-tactil);
+  margin: var(--esp-2) var(--esp-2) var(--esp-2) 0;
+  padding: 0 var(--esp-5);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-m);
+  background: var(--s1);
+  color: var(--real);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vecinos button[type='submit']:not(.boton) {
+  border-color: var(--marino);
+  background: var(--marino);
+  color: var(--blanco);
+}
+.vecinos button:disabled:not(.boton) {
+  border-color: var(--azgris);
+  background: var(--s3);
+  color: var(--azgris);
+  cursor: not-allowed;
+}
+
+/* Escala de opinión y temas: botones tipo píldora con estado marcado */
+.vecinos [role='radiogroup'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  margin: var(--esp-4) 0;
+}
+.vecinos [role='radio'],
+.vecinos [role='checkbox'] {
+  min-height: var(--alto-tactil);
+  min-width: var(--alto-tactil);
+  margin: var(--esp-1);
+  padding: 0 var(--esp-5);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-pildora);
+  background: var(--s1);
+  color: var(--noche);
+  font: inherit;
+  cursor: pointer;
+}
+.vecinos [role='radio'][aria-checked='true'],
+.vecinos [role='checkbox'][aria-checked='true'] {
+  border-color: var(--marino);
+  background: var(--marino);
+  color: var(--blanco);
+}
+.vecinos [role='checkbox']:disabled {
+  background: var(--s3);
+  color: var(--azgris);
+  cursor: not-allowed;
+}
+
+/* Listas de tarjetas */
+.vecinos main > ul:not(.mapa-lista):not(.telefonos):not(.lista-acordeon) li > p:first-child {
+  margin-top: 0;
+}
+.vecinos .mapa-lista,
+.vecinos .lista-acordeon,
+.vecinos .telefonos,
+.vecinos .publica-metas {
+  padding: 0;
+  list-style: none;
+}
+.vecinos .mapa-lista li,
+.vecinos .publica-punto {
+  margin: var(--esp-4) 0;
+  padding: var(--esp-5);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-l);
+  background: var(--s1);
+  box-shadow: var(--sombra-1);
+}
+.vecinos .telefonos a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+  font-weight: 600;
+}
+
+/* Portada */
+.vecinos .rejilla-obras {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--esp-5);
+  margin: var(--esp-5) 0;
+}
+.vecinos .inicio form {
+  margin: var(--esp-5) 0;
+}
+.vecinos .inicio form input {
+  display: inline-block;
+  width: min(100%, 18rem);
+  vertical-align: middle;
+}
+.vecinos .inicio [role='alert'] {
+  margin-top: var(--esp-3);
+}
+.vecinos .insignia-ui + .insignia-ui {
+  margin-left: var(--esp-2);
+}
+
+/* Cómo funciona */
+.vecinos .como-funciona ol {
+  padding-left: var(--esp-6);
+}
+.vecinos .como-funciona li {
+  margin: var(--esp-3) 0;
+}
+.vecinos .como-funciona dl div {
+  margin: var(--esp-4) 0;
+  padding-bottom: var(--esp-4);
+  border-bottom: 1px solid var(--linea);
+}
+.vecinos .como-funciona dt {
+  font-weight: 700;
+}
+.vecinos .como-funciona dd {
+  margin: var(--esp-1) 0 0;
+}
+
+/* Página pública de la obra */
+.vecinos .obra-datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+}
+.vecinos .avance {
+  margin: var(--esp-4) 0;
+}
+.vecinos .avance-cifra {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-3);
+  margin: 0 0 var(--esp-3);
+}
+.vecinos .avance-numero {
+  font-family: var(--letra-titulo);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--marino);
+}
+.vecinos .linea-tiempo {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  margin: var(--esp-3) 0 0;
+  color: var(--azgris);
+  font-size: var(--tam-s);
+}
+.vecinos .cuadricula-datos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--esp-4);
+  margin: var(--esp-5) 0;
+}
+.vecinos .cuadricula-datos dt {
+  color: var(--azgris);
+  font-size: var(--tam-s);
+}
+.vecinos .cuadricula-datos dd {
+  margin: 0;
+  font-weight: 600;
+}
+.vecinos .publica-animo {
+  padding: var(--esp-5);
+  border-radius: var(--radio-l);
+  background: var(--s2);
+}
+.vecinos .publica-metas li {
+  display: inline-block;
+  margin: var(--esp-2) var(--esp-2) 0 0;
+  padding: var(--esp-3) var(--esp-5);
+  border-radius: var(--radio-pildora);
+  background: var(--s2);
+}
+.vecinos .publica-nota,
+.vecinos .publica-borrados {
+  color: var(--azgris);
+  font-size: var(--tam-s);
+}
+.vecinos .publica-sin-fotos {
+  padding: var(--esp-5);
+  border: 2px dashed var(--trazo);
+  border-radius: var(--radio-m);
+}
+.vecinos .publica-timelapse {
+  margin: var(--esp-4) 0;
+}
+.vecinos .publica-timelapse img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radio-m);
+}
+.vecinos .publica-timelapse img[hidden] {
+  display: none;
+}
+.vecinos .publica-controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  margin-top: var(--esp-3);
+}
+.vecinos .publica-ampliada {
+  margin: var(--esp-4) 0;
+}
+
+/* Acordeón (preguntas frecuentes) */
+.vecinos .acordeon {
+  margin: var(--esp-3) 0;
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-m);
+  background: var(--s1);
+}
+.vecinos .acordeon summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+  padding: var(--esp-3) var(--esp-5);
+  font-weight: 600;
+  cursor: pointer;
+}
+.vecinos .acordeon > :not(summary) {
+  margin-right: var(--esp-5);
+  margin-left: var(--esp-5);
+}
+.vecinos .acordeon[open] summary {
+  border-bottom: 1px solid var(--linea);
+}
+
+/* Mapa y captura: las posiciones calculadas siguen en línea; el resto son clases */
+.vecinos .visor-captura {
+  position: relative;
+}
+.vecinos .visor-captura video {
+  display: block;
+  width: 100%;
+}
+.vecinos .silueta-superpuesta {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.vecinos .silueta {
+  width: 100%;
+}
+.vecinos .mapa-propuesta {
+  width: 100%;
+  max-width: 360px;
+  border: 1px solid var(--azgris);
+  color: var(--noche);
+}
+.vecinos video,
+.vecinos canvas {
+  max-width: 100%;
+  border-radius: var(--radio-m);
+}
+.vecinos .aviso-privacidad {
+  padding: var(--esp-5);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-l);
+  background: var(--s1);
+}
+
+@media (min-width: 600px) {
+  .vecinos .cuadricula-datos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 900px) {
+  .vecinos .rejilla-obras {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .vecinos .cuadricula-datos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (min-width: 1250px) {
+  .vecinos .rejilla-obras {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

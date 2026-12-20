@@ -1,0 +1,174 @@
+/* Zonas internas: panel municipal y operación (010 Lote 5; contracts/pantallas.md).
+   Solo var(--…) de tokens.css. Todo cuelga de `.zona-admin`: no toca `.vecinos` ni las vistas
+   públicas, y la operación lo usa sin importar nada de panel/. */
+
+.zona-admin {
+  max-width: 31rem;
+  margin: 0 auto;
+  padding: var(--esp-5);
+  color: var(--tinta-texto);
+  font-family: var(--letra-texto);
+  line-height: 1.5;
+}
+.zona-admin.panel-marco,
+.zona-admin.operacion-marco {
+  max-width: 52rem;
+}
+
+/* Cabecera interna: claro, con la marca en marino */
+.zona-admin > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  padding-bottom: var(--esp-4);
+  border-bottom: 1px solid var(--azgris);
+}
+.zona-admin .marca {
+  color: var(--marino);
+}
+.zona-admin .panel-cabecera-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+}
+.zona-admin .selector-idioma {
+  display: inline-flex;
+  gap: var(--esp-2);
+}
+.zona-admin .selector-idioma button {
+  min-height: var(--alto-tactil);
+  min-width: var(--alto-tactil);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-pildora);
+  background: var(--s1);
+  color: var(--real);
+  font: inherit;
+  cursor: pointer;
+}
+.zona-admin .selector-idioma button[aria-pressed='true'] {
+  background: var(--marino);
+  border-color: var(--marino);
+  color: var(--blanco);
+}
+
+/* Títulos y texto */
+.zona-admin h1 {
+  margin: var(--esp-6) 0 var(--esp-4);
+  font-size: var(--tam-2xl);
+  color: var(--marino);
+}
+.zona-admin h2 {
+  font-size: var(--tam-xl);
+  color: var(--marino);
+}
+.zona-admin h3 {
+  font-size: var(--tam-l);
+}
+.zona-admin a {
+  color: var(--real);
+  font-weight: 600;
+}
+.zona-admin code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.zona-admin .chip-cui,
+.zona-admin .boton-copiar code {
+  display: inline-block;
+}
+.zona-admin > nav,
+.zona-admin main > nav,
+.zona-admin section > nav,
+.zona-admin .nav-pildoras {
+  margin: var(--esp-4) 0;
+}
+
+/* Avisos (cuadro lateral y alertas con rol) */
+.zona-admin aside {
+  padding: var(--esp-4) var(--esp-5);
+  border-left: 4px solid var(--marino);
+  border-radius: var(--radio-s);
+  background: var(--s2);
+  font-size: var(--tam-s);
+}
+.zona-admin aside p {
+  margin: var(--esp-2) 0 0;
+}
+.zona-admin [role='alert'] {
+  color: var(--coral);
+  font-weight: 600;
+}
+.zona-admin .aviso {
+  margin: var(--esp-4) 0;
+  font-weight: 600;
+}
+
+/* Formularios: 16 px mínimo evita el zoom de iOS; alto táctil y foco de los tokens */
+.zona-admin label {
+  display: block;
+  margin: var(--esp-5) 0;
+  font-weight: 600;
+}
+.zona-admin input:not([type='checkbox']):not([type='radio']),
+.zona-admin select,
+.zona-admin textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--alto-tactil);
+  margin-top: var(--esp-2);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-m);
+  background: var(--s1);
+  color: var(--noche);
+  font: inherit;
+  font-size: max(1rem, 16px);
+}
+.zona-admin input[aria-invalid='true'] {
+  border-color: var(--coral);
+}
+.zona-admin textarea.panel-fragmento {
+  font-family: var(--letra-mono);
+  font-size: max(var(--tam-s), 16px);
+  background: var(--s3);
+}
+
+/* Botones sin componente: mismo aspecto que Boton primario/secundario */
+:where(.zona-admin) :not(.selector-idioma) > button:not(.boton) {
+  min-height: var(--alto-tactil);
+  margin-top: var(--esp-2);
+  padding: 0 var(--esp-5);
+  border: 1px solid var(--marino);
+  border-radius: var(--radio-m);
+  background: var(--marino);
+  color: var(--blanco);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+:where(.zona-admin) :not(.selector-idioma) > button.secundario,
+:where(.zona-admin) :not(.selector-idioma) > button[aria-pressed='false'] {
+  border-color: var(--azgris);
+  background: var(--s1);
+  color: var(--real);
+}
+:where(.zona-admin) :not(.selector-idioma) > button:disabled:not(.boton) {
+  border-color: var(--azgris);
+  background: var(--s3);
+  color: var(--azgris);
+  cursor: not-allowed;
+}
+.zona-admin .boton {
+  margin-top: var(--esp-2);
+}
+.zona-admin .insignia-ui {
+  margin: 0 var(--esp-2) var(--esp-2) 0;
+}
+
+/* Alta del doble factor (AltaTotp, con uqr diferido) */
+.zona-admin .alta-totp .qr {
+  max-width: 14rem;
+}

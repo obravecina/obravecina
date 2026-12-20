@@ -179,7 +179,9 @@ describe('Claves de la API (T067)', () => {
     montar('en');
     expect(await screen.findByRole('heading', { name: 'API keys' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create key' })).toBeTruthy();
-    expect(screen.getAllByText('Load and update works', { selector: 'li' })).toHaveLength(2);
+    expect(screen.getAllByText('Load and update works', { selector: '.insignia-ui' })).toHaveLength(
+      2,
+    );
     expect(screen.getByText('Active')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Rotate' })).toBeTruthy();
     expect(es.panel.integracion.claves.titulo).toBe('Claves de la API');

@@ -14,6 +14,7 @@ import type {
   ErrorPanelWeb,
   RespuestaWeb,
 } from './tipos.js';
+import { Insignia } from '../componentes/ui/Insignia.js';
 
 const CODIGOS_ERROR = new Set<ErrorPanelWeb>([
   'prohibido',
@@ -388,13 +389,17 @@ export function Respuestas({
             return (
               <li key={r.id} className="panel-foto-tarjeta panel-tarjeta-simple">
                 <ul className="panel-insignias">
-                  <li className="panel-insignia">{t(`panel.respuestas.estados.${r.estado}`)}</li>
+                  <li>
+                    <Insignia>{t(`panel.respuestas.estados.${r.estado}`)}</Insignia>
+                  </li>
                   {r.editada && (
-                    <li className="panel-insignia">{t('panel.respuestas.editadaMarca')}</li>
+                    <li>
+                      <Insignia>{t('panel.respuestas.editadaMarca')}</Insignia>
+                    </li>
                   )}
                   {publicarEnIngles && (
-                    <li className="panel-insignia">
-                      {t(`panel.respuestas.inglesEstado.${r.textoEnEstado}`)}
+                    <li>
+                      <Insignia>{t(`panel.respuestas.inglesEstado.${r.textoEnEstado}`)}</Insignia>
                     </li>
                   )}
                 </ul>

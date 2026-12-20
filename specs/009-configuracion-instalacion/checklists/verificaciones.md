@@ -8,7 +8,7 @@
 | V-3 · permisos por columna de `valores_parametro` | PASA, sin plan B; `local db lint` sin avisos nuevos | No aplica: lo prueban las migraciones |
 | V-4 · `pnpm obravecina:instalar` | PASA en Docker (0, 3 y 5); en Amplify local el alta se probó con la lectura simulada | PASA en `preview` (Marco, T007) |
 
-Falta, además, una corrida con base vacía en Amplify local (0 y luego 3), junto con T007.
+La corrida con base vacía se cubrió en `preview` (T007: código 0 y luego 3, deployment `9ajmdtjm16`).
 
 Registro de las tres suposiciones de plataforma de la 009 (research.md, V-2 a V-4). Todo lo de
 esta página se midió en el **stack local de Amplify** (`aws amplifygen3 local run`, gateway en `http://localhost:3001`, clave `hpk_v1.local`). Nada se corrió contra un
@@ -136,8 +136,8 @@ la migración real (abajo, «Decisión para T027»).
     contrato, así que la corrida real dio **código 3**. Para el camino de alta se corrió
     `ejecutar()` con la lectura de operadores existentes simulada como vacía (el resto es real):
     **código 0**, fila `invitado`, sin factor, una entrada `operador.instalado`. No se vació la
-    base: `local reset` se denegó y no se buscó otra forma. Falta, por tanto, **una corrida con
-    base vacía en Amplify local** (0 y luego 3): se anota para Marco junto con T007.
+    base: `local reset` se denegó y no se buscó otra forma. La corrida con
+    base vacía se cubrió en `preview` (T007: código 0 y luego 3, deployment `9ajmdtjm16`).
   - Hallazgo: `crearContenedor()` exigía todas las variables (bucket, Bedrock) aunque el comando
     solo usa identidad y datos. Ahora acepta los puertos a validar (`['datos', 'identidad']`).
   - La contraseña temporal se genera en el comando (24 bytes) y viaja en el fragmento del

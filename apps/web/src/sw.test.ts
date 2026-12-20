@@ -31,3 +31,20 @@ describe('FR-012: el service worker deja fuera el marco insertable', () => {
     expect(config).toMatch(/globIgnores:\s*\[[^\]]*insertar\./);
   });
 });
+
+describe('FR-013 (010): el service worker no toca el alta del doble factor', () => {
+  const sw = () => readFileSync(web('src/sw.ts'), 'utf8');
+
+  it('ninguna ruta del service worker atiende las sesiones de panel ni de operación', () => {
+    expect(sw()).not.toMatch(/sesion/);
+    expect(sw()).not.toMatch(/\/panel|\/operacion/);
+  });
+
+  it('las rutas con caché de /api son solo las GET de puntos y canales; la navegación excluye /api/', () => {
+    const fuente = sw();
+    const patrones = [...fuente.matchAll(/\/\^\\\/api\\\/v1\\\/[^\n]*?\//g)].map((m) => m[0]);
+    expect(patrones.length).toBeGreaterThan(0);
+    for (const p of patrones) expect(p).not.toMatch(/sesion/);
+    expect(fuente).toMatch(/denylist:\s*\[\/\^\\\/api\\\//);
+  });
+});

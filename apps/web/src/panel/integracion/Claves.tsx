@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AlcanceClaveWeb, ClaveApiWeb } from '../tipos.js';
+import { Insignia } from '../../componentes/ui/Insignia.js';
 
 /**
  * 008 US1 (FR-021, FR-022, FR-025): claves de la API en el panel, solo administración. La clave en
@@ -256,22 +257,18 @@ export function Claves() {
               </p>
               <ul className="panel-insignias">
                 {k.alcances.map((a) => (
-                  <li key={a} className="panel-insignia">
-                    {t(TEXTO_ALCANCE[a])}
+                  <li key={a}>
+                    <Insignia>{t(TEXTO_ALCANCE[a])}</Insignia>
                   </li>
                 ))}
-                <li
-                  className={
-                    k.estado === 'revocada'
-                      ? 'panel-insignia panel-insignia-alerta'
-                      : 'panel-insignia'
-                  }
-                >
-                  {t(
-                    k.estado === 'activa'
-                      ? 'panel.integracion.claves.estadoActiva'
-                      : 'panel.integracion.claves.estadoRevocada',
-                  )}
+                <li>
+                  <Insignia tono={k.estado === 'revocada' ? 'alerta' : 'neutra'}>
+                    {t(
+                      k.estado === 'activa'
+                        ? 'panel.integracion.claves.estadoActiva'
+                        : 'panel.integracion.claves.estadoRevocada',
+                    )}
+                  </Insignia>
                 </li>
               </ul>
               <p className="panel-demo-nota">

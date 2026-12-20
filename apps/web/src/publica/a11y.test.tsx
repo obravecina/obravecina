@@ -4,8 +4,20 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { crearI18n, type Idioma } from '../i18n/index.js';
+import { IDBFactory } from 'fake-indexeddb';
+import { Denuncia } from '../caso/Denuncia.js';
+import { Emergencia } from '../caso/Emergencia.js';
+import { MisCasos } from '../caso/MisCasos.js';
+import { Preguntar } from '../caso/Preguntar.js';
+import { PreguntasFrecuentes as PreguntasFrecuentesCaso } from '../caso/PreguntasFrecuentes.js';
+import { Pendientes } from '../cola/Pendientes.js';
+import { Opinion } from '../opinion/Opinion.js';
+import { AvisoPrivacidad, PaginaPrivacidad } from '../privacidad/AvisoPrivacidad.js';
+import { MisPropuestas } from '../propuesta/MisPropuestas.js';
+import { ComoFunciona } from '../como/ComoFunciona.js';
+import { Inicio } from '../inicio/Inicio.js';
 import { PaginaObra } from './PaginaObra.js';
 
 /**
@@ -131,6 +143,103 @@ describe('SC-005: accesibilidad de la página completa', () => {
         [],
       );
     });
+  }
+});
+
+describe('010 SC-002: accesibilidad de la portada y de la guía', () => {
+  const OBRAS = {
+    obras: [
+      {
+        cui: '1000001',
+        nombre: 'Parque de demostración',
+        estado: 'activa',
+        municipalidad: 'Municipalidad de Demostración',
+        demostracion: true,
+        puntos: 2,
+        ultimaFotoEn: '2026-12-12T15:00:00.000Z',
+        generadaEn: '2026-12-19T15:00:00.000Z',
+      },
+    ],
+    siguiente: '1000001',
+  };
+  const ejecutar = (async () =>
+    new Response(JSON.stringify(OBRAS), { status: 200 })) as unknown as typeof fetch;
+  const REGLAS = { 'color-contrast': { enabled: false }, region: { enabled: false } };
+
+  for (const idioma of ['es', 'en'] as const) {
+    it(`Inicio: axe no halla violaciones críticas ni serias (${idioma})`, async () => {
+      const { container } = render(
+        <I18nextProvider i18n={crearI18n(idioma)}>
+          <Inicio ejecutar={ejecutar} />
+        </I18nextProvider>,
+      );
+      await screen.findByText('Parque de demostración');
+      const resultado = await axe.run(container, { rules: REGLAS });
+      const graves = resultado.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious',
+      );
+      expect(graves.map((v) => `${v.id}: ${JSON.stringify(v.nodes.map((n) => n.target))}`)).toEqual(
+        [],
+      );
+    });
+
+    it(`ComoFunciona: axe no halla violaciones críticas ni serias (${idioma})`, async () => {
+      const { container } = render(
+        <I18nextProvider i18n={crearI18n(idioma)}>
+          <ComoFunciona ejecutar={ejecutar} />
+        </I18nextProvider>,
+      );
+      await screen.findByText('Parque de demostración');
+      const resultado = await axe.run(container, { rules: REGLAS });
+      const graves = resultado.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious',
+      );
+      expect(graves.map((v) => `${v.id}: ${JSON.stringify(v.nodes.map((n) => n.target))}`)).toEqual(
+        [],
+      );
+    });
+  }
+});
+
+describe('010 FR-024, SC-002: accesibilidad del resto de vistas públicas', () => {
+  const sinRed = (async () => new Response('[]', { status: 200 })) as unknown as typeof fetch;
+  const REGLAS = { 'color-contrast': { enabled: false }, region: { enabled: false } };
+  const NO = () => undefined;
+  // `Preguntar` lee la ficha guardada del navegador con el `indexedDB` global.
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const vistas: Record<string, () => React.ReactElement> = {
+    preguntar: () => <Preguntar cui="1234567" ejecutar={sinRed} />,
+    'preguntas frecuentes': () => <PreguntasFrecuentesCaso cui="1234567" ejecutar={sinRed} />,
+    'mis casos': () => <MisCasos fabrica={new IDBFactory()} ejecutar={sinRed} />,
+    denuncia: () => <Denuncia cui="1234567" alSeguir={NO} alVolver={NO} ejecutar={sinRed} />,
+    emergencia: () => <Emergencia cui="1234567" alSeguir={NO} alVolver={NO} ejecutar={sinRed} />,
+    opinión: () => <Opinion capturaId={null} municipalidadId={undefined} />,
+    'aviso de privacidad': () => <AvisoPrivacidad horas={24} onAceptar={NO} />,
+    privacidad: () => <PaginaPrivacidad />,
+    pendientes: () => <Pendientes fabrica={new IDBFactory()} />,
+    'mis propuestas': () => <MisPropuestas fabrica={new IDBFactory()} ejecutar={sinRed} />,
+  };
+  for (const idioma of ['es', 'en'] as const) {
+    for (const [nombre, vista] of Object.entries(vistas)) {
+      it(`${nombre}: axe no halla violaciones críticas ni serias (${idioma})`, async () => {
+        const { container } = render(
+          <I18nextProvider i18n={crearI18n(idioma)}>{vista()}</I18nextProvider>,
+        );
+        await new Promise((r) => setTimeout(r, 20));
+        const resultado = await axe.run(container, { rules: REGLAS });
+        const graves = resultado.violations.filter(
+          (v) => v.impact === 'critical' || v.impact === 'serious',
+        );
+        expect(
+          graves.map((v) => `${v.id}: ${JSON.stringify(v.nodes.map((n) => n.target))}`),
+        ).toEqual([]);
+      });
+    }
   }
 });
 

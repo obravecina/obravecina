@@ -109,3 +109,26 @@ describe('primer ingreso del operador (FR-001)', () => {
     expect(r.cookie).toBeUndefined();
   });
 });
+
+describe('alta del doble factor: cabeceras y forma de las 202 (FR-013, 010)', () => {
+  it('FR-013: la 202 de configurar lleva no-store, sin Set-Cookie y solo { paso, secreto }', async () => {
+    const e = await invitado();
+    const { r, set } = await e.entrar('nuevo@demo.example', e.clave, null);
+    expect(r.status).toBe(202);
+    expect(r.headers.get('cache-control')).toContain('no-store');
+    expect(set).toBe('');
+    const cuerpo = (await r.json()) as Record<string, unknown>;
+    expect(Object.keys(cuerpo).sort()).toEqual(['paso', 'secreto']);
+    expect(cuerpo['paso']).toBe('configurar');
+  });
+
+  it('FR-013: la 202 de código lleva no-store, sin Set-Cookie y solo { paso }', async () => {
+    const e = crearEntorno();
+    await e.operadorActivo('op-1', 'uno@demo.example');
+    const { r, set } = await e.entrar('uno@demo.example', 'secreto-1', null);
+    expect(r.status).toBe(202);
+    expect(r.headers.get('cache-control')).toContain('no-store');
+    expect(set).toBe('');
+    expect(await r.json()).toEqual({ paso: 'codigo' });
+  });
+});
