@@ -1394,6 +1394,9 @@ export const en: Catalogo = {
     obra: 'Work: {{nombre}}',
     distancia: 'You are {{metros}} m away. Walk towards {{grados}}° (0° is north).',
     ir: 'Go to the point',
+    distanciaKm: 'You are {{km}} km away. Walk towards {{grados}}° (0° is north).',
+    marcador: 'Go to point {{nombre}}',
+    pie: 'Local demonstration map: invented streets and park, with no third-party tiles or trackers.',
   },
   pendientes: {
     enlace: 'Pending',
