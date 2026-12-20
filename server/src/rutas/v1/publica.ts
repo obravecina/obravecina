@@ -6,8 +6,10 @@ import {
   debeRegenerarAlLeer,
   numeroVigente,
   objetoReducido,
+  obraEnLista,
   vistaPublica,
 } from '@obravecina/domain';
+import { codigosDePaises, patronIdentificadorObra } from '@obravecina/domain/paises';
 import type { FilaInstantanea } from '@obravecina/ports';
 import { problema } from '../../problema.js';
 import { regenerarInstantanea } from '../../publica/regenerar.js';
@@ -22,6 +24,15 @@ import type { DependenciasV1 } from './dependencias.js';
 
 const NOMBRE_IMAGEN = /^([A-Za-z0-9_-]{22})-(480|1280)\.webp$/;
 const CODIGO_PUNTO = /^[A-Z0-9]{8}$/;
+
+/** Obras por página de `GET /publica/obras` (D-152, valor del contrato). */
+const POR_PAGINA = 12;
+
+/** `desde` es válido si cumple el patrón del identificador de obra de algún perfil registrado. */
+function esCursorValido(desde: string): boolean {
+  if (desde.length > 64) return false;
+  return codigosDePaises().some((pais) => new RegExp(patronIdentificadorObra(pais)).test(desde));
+}
 
 /** Cabecera de caché de las respuestas 200; toda cifra sale de `publica.actualizacion_max_min`. */
 function cacheControl(): string {
@@ -98,6 +109,33 @@ export function crearRutasPublica(d: DependenciasV1) {
     if (coincideEtag(c.req.header('If-None-Match'), etag)) return c.body(null, 304);
     return c.json(cuerpo() as object);
   }
+
+  /**
+   * Lista pública de obras (010 FR-015, FR-016): solo salen de `instantaneas_publicas`, de a 12 y
+   * por CUI. Sin `ETag` (cambia con cualquier obra) y sin regenerar nada.
+   */
+  app.get('/obras', async (c) => {
+    const { paginaPublica } = d;
+    if (!paginaPublica) return problema(c, 404, 'no_encontrado', 'Not Found');
+    const desde = c.req.query('desde');
+    if (desde !== undefined && !esCursorValido(desde)) {
+      return problema(c, 400, 'pedido_invalido', 'Bad Request');
+    }
+    let filas: readonly FilaInstantanea[];
+    try {
+      // Una fila de más dice si hay página siguiente.
+      filas = await paginaPublica.listar(desde, POR_PAGINA + 1);
+    } catch {
+      return problema(c, 503, 'no_disponible', 'Service Unavailable');
+    }
+    const pagina = filas.slice(0, POR_PAGINA).map((f) => obraEnLista(f.datos));
+    const ultima = pagina.at(-1);
+    c.header('Cache-Control', cacheControl());
+    return c.json({
+      obras: pagina,
+      siguiente: filas.length > POR_PAGINA && ultima ? ultima.cui : null,
+    });
+  });
 
   app.get('/obras/:cui', async (c) => {
     if (!d.paginaPublica) return problema(c, 404, 'no_encontrado', 'Not Found');

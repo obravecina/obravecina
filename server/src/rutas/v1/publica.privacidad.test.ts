@@ -1,3 +1,4 @@
+import { armarInstantanea } from '@obravecina/domain';
 import { describe, expect, it } from 'vitest';
 import type { EntradaInstantanea } from '@obravecina/ports';
 import { CAP_A, CUI, OBRA_ID, prepararPublica } from './prueba-panel-publica.js';
@@ -108,5 +109,74 @@ describe('T048 privacidad de las rutas públicas (FR-008, principio I)', () => {
       puntos: { total: number; ultimo: unknown }[];
     };
     expect(vista.puntos[0]).toMatchObject({ total: 0, ultimo: null });
+  });
+});
+
+const SIN_LISTA = {
+  base: 0,
+  pocasOpiniones: true,
+  promedio: null,
+  distribucion: null,
+  temasTop: null,
+};
+const SECRETO_LISTA = 'Comentario privado que no debe salir en la lista';
+const OBRA_LISTA = '00000000-0000-4000-8000-000000000301';
+
+describe('FR-016 privacidad de GET /publica/obras', () => {
+  it('solo salen los campos de ObraEnLista, aunque la instantánea en memoria tuviera más', async () => {
+    const t = prepararPublica();
+    const entrada: EntradaInstantanea = {
+      obra: {
+        cui: '3000001',
+        nombre: 'Obra',
+        estado: 'activa',
+        municipalidad: 'Muni',
+        demostracion: false,
+      },
+      ficha: null,
+      resultados: { obra: SIN_LISTA, puntos: {} },
+      temas: [],
+      puntos: [],
+      fotos: [],
+      respuestas: [],
+      preguntasFrecuentes: [],
+    };
+    t.paginaPublica.sembrarObra(OBRA_LISTA, '3000001', 'activa', entrada);
+    const datos = {
+      ...armarInstantanea(entrada, new Date('2026-12-20T15:00:00Z'), {
+        minimoPublicar: 10,
+        rachaMinSemanas: 2,
+      }),
+      comentarios: [SECRETO_LISTA],
+      casos: [{ codigo: 'DMX7K2P9QR' }],
+      propuestas: [{ motivo: SECRETO_LISTA }],
+      sucia: true,
+      sucia_desde: '2026-12-20T14:00:00Z',
+    };
+    await t.paginaPublica.guardar(OBRA_LISTA, '3000001', datos, null);
+    await t.paginaPublica.marcarSucia(OBRA_LISTA, new Date('2026-12-20T14:00:00Z'));
+    const r = await t.app.request('/api/v1/publica/obras');
+    const texto = await r.text();
+    for (const prohibido of [
+      SECRETO_LISTA,
+      'DMX7K2P9QR',
+      'comentarios',
+      'casos',
+      'propuestas',
+      'sucia',
+    ]) {
+      expect(texto).not.toContain(prohibido);
+    }
+    const [obra] = (JSON.parse(texto) as { obras: object[] }).obras;
+    expect(Object.keys(obra ?? {}).sort()).toEqual([
+      'cui',
+      'demostracion',
+      'estado',
+      'generadaEn',
+      'municipalidad',
+      'nombre',
+      'puntos',
+      'ultimaFotoEn',
+    ]);
   });
 });

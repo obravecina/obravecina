@@ -81,6 +81,23 @@ export class RepositorioPaginaPublicaEnMemoria implements RepositorioPaginaPubli
     return fila && { ...fila };
   }
 
+  async listar(desde: string | undefined, limite: number): Promise<readonly FilaInstantanea[]> {
+    const filas: FilaInstantanea[] = [];
+    for (const [id, fila] of this.#filas) {
+      const cui = this.#obras.get(id)?.cui;
+      if (cui === undefined || !this.#visible(id)) continue;
+      if (desde !== undefined && !(cui > desde)) continue;
+      filas.push({
+        datos: fila.datos,
+        version: fila.version,
+        generadaEn: fila.generadaEn,
+        sucia: false,
+        suciaDesde: null,
+      });
+    }
+    return filas.sort((a, b) => (a.datos.obra.cui < b.datos.obra.cui ? -1 : 1)).slice(0, limite);
+  }
+
   async entradaInstantanea(obraId: string): Promise<EntradaInstantanea | undefined> {
     if (!this.#visible(obraId)) return undefined;
     return this.#entradas.get(obraId);

@@ -732,8 +732,121 @@ export const en: Catalogo = {
     },
   },
   inicio: {
+    titulo: 'Follow the works in your neighborhood',
     instrucciones: 'Take a photo from a fixed point and tell us what you think of the work.',
     sinCuenta: 'You don’t need to create an account.',
+    buscar: {
+      etiqueta: 'Search for a work by {{nombre}}',
+      boton: 'Search',
+      formato: 'The {{nombre}} does not have the expected format. Check it and try again.',
+    },
+    verMapa: 'See the map',
+    comoFunciona: 'How it works',
+    obras: 'Works',
+    cargando: 'Loading the works…',
+    verMas: 'See more works',
+    vacio: 'No works published yet',
+    vacioAyuda: 'When a municipality publishes a work, you will see it here.',
+    sinConexion: 'We could not load the works. Check your connection and try again.',
+    estado: { activa: 'Active', terminada: 'Completed' },
+    demostracion: 'Demo',
+    tarjeta: {
+      puntos_one: '{{count}} spot',
+      puntos_other: '{{count}} spots',
+      ultimaFoto: 'photo from {{fecha}}',
+      sinFotos: 'no photos yet',
+    },
+  },
+  como: {
+    enlace: 'How it works',
+    titulo: 'How {{app}} works',
+    intro:
+      'A short guide to what {{app}} does, what it protects and what the terms of a public work mean.',
+    pasos: {
+      titulo: 'Five steps',
+      p1: {
+        titulo: 'Go to the photo spot',
+        texto: 'Look for the mark at the work site or find it on the map.',
+      },
+      p2: {
+        titulo: 'Take the guided photo',
+        texto: 'Faces and license plates are blurred on your phone before it is sent.',
+      },
+      p3: {
+        titulo: 'Give your opinion',
+        texto: 'Tell us what you think of the work. You do not need an account.',
+      },
+      p4: {
+        titulo: 'The municipality replies',
+        texto: 'A person at the municipality reviews, moderates and replies.',
+      },
+      p5: {
+        titulo: 'Follow the progress',
+        texto: "See the work's public page and its time-lapse with neighbors' photos.",
+      },
+    },
+    salvaguardas: {
+      titulo: 'What we protect',
+      lista: 'Safeguards',
+      unaOpinion_one: 'You can give {{count}} opinion per phone, spot and week.',
+      unaOpinion_other: 'You can give {{count}} opinions per phone, spot and week.',
+      umbral: 'Results are published from {{n}} opinions; with fewer, no figure is shown.',
+      topeIa:
+        'The AI only proposes drafts. Each municipality has a monthly cap of {{usd}} USD and a person approves everything before it is published.',
+      privacidad:
+        'Your location is only used to check that you are at the spot, and it is discarded.',
+      privacidadEnlace: 'Read the privacy notice',
+    },
+    glosario: {
+      titulo: 'Plain-language glossary',
+      cui: {
+        termino: 'CUI',
+        definicion:
+          'The number that identifies a public work. You can use it to look the work up here.',
+      },
+      expediente: {
+        termino: 'Technical file',
+        definicion: 'The plans, calculations and budget that say how the work must be built.',
+      },
+      residente: {
+        termino: 'Site resident engineer',
+        definicion: 'The person who runs the work on the ground, day to day, for the builder.',
+      },
+      supervisor: {
+        termino: 'Work supervisor',
+        definicion:
+          'The person or firm that checks the work follows the technical file, the schedule and the budget.',
+      },
+      valorizacion: {
+        termino: 'Progress valuation',
+        definicion:
+          'The periodic calculation of how much work was done and how much is due for it.',
+      },
+      adicional: {
+        termino: 'Additional work',
+        definicion:
+          'Extra work that was not in the original plan but is needed to finish the work properly.',
+      },
+      ampliacion: {
+        termino: 'Time extension',
+        definicion:
+          "More days to finish when something outside the builder's control delayed the work.",
+      },
+      recepcion: {
+        termino: 'Work acceptance',
+        definicion:
+          'The act of inspecting the finished work and accepting it if it matches the plan.',
+      },
+      liquidacion: {
+        termino: 'Final settlement',
+        definicion: 'The final account: how much the work cost in total and how much was paid.',
+      },
+    },
+    pruebalo: {
+      titulo: 'Try it',
+      texto: 'These works are demonstrations and their data is fictional. Explore them safely.',
+      entrar: 'Sign in as demo staff',
+    },
   },
   altaTotp: {
     titulo: 'Set up two-step verification',
@@ -1150,7 +1263,7 @@ export const en: Catalogo = {
   },
   publica: {
     demostracion: {
-      franja: 'Demonstration project: the data on this page is not real.',
+      franja: 'Demo municipality · fictional data',
     },
     cargando: 'Loading the work…',
     noEncontrada: 'We could not find this work',

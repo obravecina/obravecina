@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Enlace } from '../componentes/Enlace.js';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
+import { FranjaDemostracion } from '../componentes/ui/FranjaDemostracion.js';
 import { Marca } from '../componentes/ui/Marca.js';
 import { Animo } from './Animo.js';
 import { PreguntasFrecuentes } from './PreguntasFrecuentes.js';
@@ -47,6 +48,8 @@ interface VistaObraPublica {
     readonly nombre: string;
     readonly estado: 'activa' | 'terminada';
     readonly municipalidad: string;
+    /** `true` si la municipalidad es de demostración (010 FR-017); falta en vistas viejas. */
+    readonly demostracion?: boolean;
   };
   readonly ficha: FichaWeb | null;
   readonly resultado: ResultadoWeb;
@@ -235,6 +238,7 @@ function ContenidoObra({
   const { obra, ficha, puntos } = vista;
   return (
     <>
+      {obra.demostracion === true && <FranjaDemostracion />}
       <h1>{obra.nombre}</h1>
       <p>{t('publica.municipalidad', { nombre: obra.municipalidad })}</p>
       {obra.estado === 'terminada' ? (

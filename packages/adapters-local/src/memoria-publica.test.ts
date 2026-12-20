@@ -88,6 +88,49 @@ describe('RepositorioPaginaPublicaEnMemoria (FR-009, FR-010, D-93, D-94)', () =>
   });
 });
 
+describe('RepositorioPaginaPublicaEnMemoria.listar (010 FR-015)', () => {
+  const ID = (n: number) => `00000000-0000-4000-8000-00000000010${n}`;
+  async function conObras(estados: ('activa' | 'terminada' | 'inactiva')[]) {
+    const r = new RepositorioPaginaPublicaEnMemoria();
+    for (const [i, estado] of estados.entries()) {
+      const cui = String(1000000 + i);
+      r.sembrarObra(ID(i), cui, estado, { ...ENTRADA, obra: { ...ENTRADA.obra, cui } });
+      await r.guardar(ID(i), cui, { ...datos(), obra: { ...datos().obra, cui } }, null);
+    }
+    return r;
+  }
+
+  it('FR-015: ordena por CUI ascendente, con cursor exclusivo y el límite pedido', async () => {
+    const r = await conObras(['activa', 'activa', 'terminada', 'activa']);
+    expect((await r.listar(undefined, 3)).map((f) => f.datos.obra.cui)).toEqual([
+      '1000000',
+      '1000001',
+      '1000002',
+    ]);
+    expect((await r.listar('1000001', 10)).map((f) => f.datos.obra.cui)).toEqual([
+      '1000002',
+      '1000003',
+    ]);
+  });
+
+  it('FR-015: no lista obras inactivas ni obras sin instantánea', async () => {
+    const r = await conObras(['activa', 'inactiva', 'terminada']);
+    r.sembrarObra(ID(9), '1000009', 'activa', ENTRADA);
+    expect((await r.listar(undefined, 10)).map((f) => f.datos.obra.cui)).toEqual([
+      '1000000',
+      '1000002',
+    ]);
+  });
+
+  it('FR-016: las filas no traen marcas de control', async () => {
+    const r = await conObras(['activa']);
+    await r.marcarSucia(ID(0), ahora);
+    const [fila] = await r.listar(undefined, 10);
+    expect(fila?.sucia).toBe(false);
+    expect(fila?.suciaDesde).toBeNull();
+  });
+});
+
 describe('RepositorioReducidasEnMemoria (FR-018, D-96)', () => {
   const CLAVE = 'AAAAAAAAAAAAAAAAAAAAAA';
 

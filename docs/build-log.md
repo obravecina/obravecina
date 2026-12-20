@@ -74,6 +74,7 @@ AWS no conectaba.
 | 2026-12-19 | 009 V-3: permisos por columna de `valores_parametro` (D-138)        | `backend-database-cloud.md`, `backend-postgres-best-practices.md`                                      | `anon` lee solo las columnas de valor con `grant select (…)`; un `select=*` como `anon` se rechaza entero (`42501`), no se filtra. El `upsert` de 005 pedía `update` sobre las columnas de la clave, y la migración `…7400` lo da. No hizo falta la vista pública (plan B)                                                                                                                                       |
 | 2026-12-19 | 009 `db lint` de las migraciones 7000 a 7600                        | `backend-database-local.md`                                                                            | `local db lint`: 39 avisos contra una línea base de 41, ninguno nuevo de la 009. Un aviso propio (`valores_pais_clave_fkey`) se quitó con un índice en la migración generada                                                                                                                                                                                                                                     |
 | 2026-12-20 | 009 migraciones aditivas (`…7500` a `…7700`)                        | `backend-migrations-create.md`                                                                         | Una migración aplicada no se edita: `create or replace function` pierde lo que no repita, y el borrado de capturas por plazo (`…7700`) se agregó como migración nueva (`delete` para `service_role`, FK `on delete set null`, `validar_respuesta`) en vez de tocar `…6600`                                                                                                                                       |
+| 2026-12-20 | 010 T038: `listar` de la página pública en `adapters-aws`           | `backend-auth-data-api.md`, `backend-auth-grants-rls.md`                                               | El Data API devuelve como máximo 1 000 filas y filtra con sintaxis PostgREST, así que `listar` pagina con `order=cui.asc` + cursor `cui=gt.<último>` + `limit`, con el mismo cliente `service_role` que `leer` y el filtro `obras!inner(estado)` en `activa`/`terminada`. No pide `sucia` ni `sucia_desde` y no hace falta ninguna migración, grant, política ni `SECURITY DEFINER`                              |
 
 ### Diferencias entre el skill y el CLI
 
@@ -1839,3 +1840,29 @@ no-store`; no se tocó. Se agregaron las pruebas de las dos `202` (`configurar` 
   `Set-Cookie` y con el cuerpo exacto.
 - **Service worker (T024):** prueba de que ninguna ruta atiende `*/sesion`.
 - **Pendiente de Marco:** medir SC-003 a mano en el stack local (alta con una app autenticadora real).
+
+## 2026-12-20 — Fases de la 010, Lote 3 (T031 a T050)
+
+Portada con obras reales, franja de demostración y guía «Cómo funciona».
+
+- **Lista pública (T034, T042):** `GET /api/v1/publica/obras` sale solo de `instantaneas_publicas`
+  (misma RLS de `anon` que `leer`), de 12 en 12 (`POR_PAGINA`), por CUI ascendente y con cursor
+  `desde` validado con los patrones de `identificadorObra` de los perfiles registrados. Pide 13 filas
+  al repositorio para saber si hay `siguiente`. Lleva el `Cache-Control` de la 007, sin `ETag` ni
+  cookies. No toca `/v1/obras/*` ni `openapi.v1.json` (el resumen de la 008 no trae `demostracion`).
+- **`listar` (T038, T040, T041):** puerto nuevo en `RepositorioPaginaPublica`; implementado en
+  memoria, PostgREST y `adapters-aws` (ver la fila del skill). Las filas devueltas no traen las marcas
+  de control: `sucia` vale `false` y `suciaDesde` `null`, porque ni se piden.
+- **`demostracion` (T039, T041):** `entradaInstantanea` lee `municipalidades.es_demostracion` y
+  `armarInstantanea` lo copia a `obra.demostracion`; `vistaPublica` lo devuelve como `false` si la
+  instantánea es anterior a la 010 (esquema de `datos` sigue en 1). Sin migraciones: una prueba
+  (`sin-migraciones-010.test.ts`) compara `migrations/` con `main`.
+- **Cliente (T046 a T048):** `Inicio` (buscador con el patrón del perfil, tarjetas, «Ver más»,
+  `Vacio` y `Aviso` sin conexión), `FranjaDemostracion` arriba del `h1` de la obra y `ComoFunciona`
+  en `Vecinos` (5 pasos, salvaguardas con `numeroVigente`, glosario en `<dl>` y «Pruébalo» con hasta 3
+  obras de demostración). `publica.demostracion.franja` pasó a «Municipalidad de demostración ·
+  datos ficticios». Se agregó «Cómo funciona» a la navegación de `Vecinos`.
+- **Textos y estilos:** todo sale de `es.ts`/`en.ts` (`inicio.*`, `como.*`). No se escribió CSS nuevo:
+  las clases usan lo del Lote 1 y el diseño fino queda para los lotes 4 y 5.
+- **Service worker:** `uqr` sigue dentro del precaché (`assets/dist-*.js`, sin `globIgnores`).
+  `dist/.vite/manifest.json` queda fuera: `globPatterns` no incluye `.json` y `sw.js` no lo nombra.

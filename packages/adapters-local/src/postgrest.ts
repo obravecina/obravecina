@@ -3918,6 +3918,27 @@ export class RepositorioPaginaPublicaPostgrest implements RepositorioPaginaPubli
     };
   }
 
+  async listar(desde: string | undefined, limite: number): Promise<readonly FilaInstantanea[]> {
+    const filasPg = await this.#leer<Omit<FilaInstantaneaPg, 'sucia' | 'sucia_desde'>>(
+      'instantaneas_publicas',
+      {
+        select: 'datos,version,generada_en,obras!inner(estado)',
+        'obras.estado': 'in.(activa,terminada)',
+        ...(desde !== undefined && { cui: `gt.${desde}` }),
+        order: 'cui.asc',
+        limit: String(limite),
+      },
+      'la lista de instantáneas públicas',
+    );
+    return filasPg.map((f) => ({
+      datos: f.datos,
+      version: Number(f.version),
+      generadaEn: new Date(f.generada_en),
+      sucia: false,
+      suciaDesde: null,
+    }));
+  }
+
   async entradaInstantanea(obraId: string): Promise<EntradaInstantanea | undefined> {
     if (!UUID.test(obraId)) return undefined;
     const [obra] = await this.#leer<{
@@ -3928,9 +3949,9 @@ export class RepositorioPaginaPublicaPostgrest implements RepositorioPaginaPubli
       municipalidad_id: string;
     }>('obras', { id: `eq.${obraId}`, select: 'id,cui,nombre,estado,municipalidad_id' }, 'la obra');
     if (!obra || obra.estado === 'inactiva') return undefined;
-    const [muni] = await this.#leer<{ nombre: string }>(
+    const [muni] = await this.#leer<{ nombre: string; es_demostracion: boolean }>(
       'municipalidades',
-      { id: `eq.${obra.municipalidad_id}`, select: 'nombre' },
+      { id: `eq.${obra.municipalidad_id}`, select: 'nombre,es_demostracion' },
       'la municipalidad',
     );
     const [ficha] = await this.#leer<FilaFichaObra>(
@@ -4051,6 +4072,7 @@ export class RepositorioPaginaPublicaPostgrest implements RepositorioPaginaPubli
         nombre: obra.nombre,
         estado: obra.estado,
         municipalidad: muni?.nombre ?? '',
+        demostracion: muni?.es_demostracion === true,
       },
       ficha: ficha ? aFichaObra(ficha) : null,
       resultados: { obra: aCifras(filaObra), puntos: resultadosPuntos },

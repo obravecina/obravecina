@@ -83,6 +83,8 @@ export interface EntradaInstantanea {
     readonly nombre: string;
     readonly estado: EstadoObraPublica;
     readonly municipalidad: string;
+    /** `municipalidades.es_demostracion` (010 FR-017). Ausente = `false`. */
+    readonly demostracion?: boolean;
   };
   readonly ficha: FichaOficialEntrada | null;
   readonly resultados: {
@@ -151,6 +153,8 @@ export interface InstantaneaPublica {
     readonly nombre: string;
     readonly estado: EstadoObraPublica;
     readonly municipalidad: string;
+    /** Falta en las instantáneas guardadas antes de la 010: se lee como `false` (FR-017). */
+    readonly demostracion?: boolean;
   };
   readonly ficha: FichaPublica | null;
   readonly resultado: ResultadoPublico;
@@ -242,6 +246,7 @@ export function armarInstantanea(
       nombre: entrada.obra.nombre,
       estado: entrada.obra.estado,
       municipalidad: entrada.obra.municipalidad,
+      demostracion: entrada.obra.demostracion === true,
     },
     ficha: ficha ? { ...ficha, datosAl: ficha.datosAl.toISOString() } : null,
     resultado,
@@ -333,7 +338,9 @@ export interface PuntoVistaPublica {
 }
 
 export interface VistaPublica {
-  readonly obra: InstantaneaPublica['obra'];
+  readonly obra: Omit<InstantaneaPublica['obra'], 'demostracion'> & {
+    readonly demostracion: boolean;
+  };
   readonly ficha: FichaPublica | null;
   readonly resultado: ResultadoVista;
   readonly puntos: readonly PuntoVistaPublica[];
@@ -394,7 +401,7 @@ export function vistaPublica(inst: InstantaneaPublica, lang: IdiomaPublico): Vis
       : null,
   });
   return {
-    obra: inst.obra,
+    obra: { ...inst.obra, demostracion: inst.obra.demostracion ?? false },
     ficha: inst.ficha,
     resultado: resultado(inst.resultado),
     puntos: inst.puntos.map((p) => ({
@@ -443,4 +450,36 @@ export function debeRegenerarAlLeer(
 ): boolean {
   if (!fila.sucia || !fila.suciaDesde) return false;
   return ahora.getTime() - fila.suciaDesde.getTime() > maxMin * 60_000;
+}
+
+/** Una obra en la lista pública de la portada (010 FR-015, FR-016): nada más que esto sale. */
+export interface ObraEnLista {
+  readonly cui: string;
+  readonly nombre: string;
+  readonly estado: EstadoObraPublica;
+  readonly municipalidad: string;
+  readonly demostracion: boolean;
+  /** Puntos de foto `activo` de la instantánea. */
+  readonly puntos: number;
+  /** `capturadaEn` más reciente entre los cuadros de la instantánea; `null` si no hay. */
+  readonly ultimaFotoEn: string | null;
+  readonly generadaEn: string;
+}
+
+/** Los campos públicos de una instantánea para la lista: se arman uno a uno, sin esparcir. */
+export function obraEnLista(inst: InstantaneaPublica): ObraEnLista {
+  let ultima = -Infinity;
+  for (const p of inst.puntos) {
+    for (const c of p.cuadros) ultima = Math.max(ultima, Date.parse(c.capturadaEn));
+  }
+  return {
+    cui: inst.obra.cui,
+    nombre: inst.obra.nombre,
+    estado: inst.obra.estado,
+    municipalidad: inst.obra.municipalidad,
+    demostracion: inst.obra.demostracion ?? false,
+    puntos: inst.puntos.filter((p) => p.estado === 'activo').length,
+    ultimaFotoEn: Number.isFinite(ultima) ? new Date(ultima).toISOString() : null,
+    generadaEn: inst.generadaEn,
+  };
 }

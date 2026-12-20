@@ -108,6 +108,47 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe('010 FR-018: franja de demostración', () => {
+  const conDemostracion = (demostracion: boolean) =>
+    vista({
+      obra: {
+        cui: 'DEMO-0001',
+        nombre: 'Parque de demostración',
+        estado: 'activa',
+        municipalidad: 'Municipalidad de Demostración',
+        demostracion,
+      },
+    });
+
+  it('solo con obra.demostracion = true: role="note" con el texto del catálogo', async () => {
+    const { ejecutar } = api({ '/publica/obras/': { status: 200, cuerpo: conDemostracion(true) } });
+    montar(ejecutar);
+    await screen.findByRole('heading', { name: 'Parque de demostración' });
+    const franja = screen.getByRole('note');
+    expect(franja.textContent).toBe('Municipalidad de demostración · datos ficticios');
+    // Va arriba del h1.
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(franja.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('en inglés usa el texto en inglés', async () => {
+    const { ejecutar } = api({ '/publica/obras/': { status: 200, cuerpo: conDemostracion(true) } });
+    montar(ejecutar, 'en');
+    await screen.findByRole('heading', { name: 'Parque de demostración' });
+    expect(screen.getByRole('note').textContent).toBe('Demo municipality · fictional data');
+  });
+
+  it('sin el campo o con false no aparece', async () => {
+    for (const cuerpo of [conDemostracion(false), vista()]) {
+      const { ejecutar } = api({ '/publica/obras/': { status: 200, cuerpo } });
+      const { unmount } = montar(ejecutar);
+      await screen.findByRole('heading', { name: 'Parque de demostración' });
+      expect(screen.queryByRole('note')).toBeNull();
+      unmount();
+    }
+  });
+});
+
 describe('FR-001, FR-006: la obra con su ficha y sus puntos', () => {
   it('pide la obra con ?lang= y muestra nombre, ficha con fecha e invitación a participar', async () => {
     const { ejecutar, pedidos } = api({

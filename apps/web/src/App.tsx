@@ -16,6 +16,8 @@ import { procesarFotoTelefono } from './difuminado/cliente.js';
 import { placasBajoMetaPublicado } from './difuminado/detectores.js';
 import { Revision, type FotoProtegida } from './difuminado/Revision.js';
 import { tokenDispositivo } from './dispositivo/token.js';
+import { ComoFunciona } from './como/ComoFunciona.js';
+import { Inicio } from './inicio/Inicio.js';
 import { Mapa } from './mapa/Mapa.js';
 import { PaginaPrivacidad } from './privacidad/AvisoPrivacidad.js';
 import { PantallaPunto } from './punto/PantallaPunto.js';
@@ -172,6 +174,7 @@ function Vecinos({ ruta }: { ruta: string }) {
           actual={ruta}
           enlaces={[
             { href: '/mapa', texto: t('mapa.enlace') },
+            { href: '/como-funciona', texto: t('como.enlace') },
             { href: '/pendientes', texto: t('pendientes.enlace') },
             { href: '/propuestas', texto: t('propuesta.mis.enlace') },
             { href: '/casos', texto: t('caso.mis.enlace') },
@@ -203,6 +206,8 @@ function Vecinos({ ruta }: { ruta: string }) {
         <MisCasos />
       ) : ruta === '/propuestas' ? (
         <MisPropuestas />
+      ) : ruta === '/como-funciona' || ruta === '/como-funciona/' ? (
+        <ComoFunciona />
       ) : ruta === '/privacidad' ? (
         <PaginaPrivacidad />
       ) : ruta === '/pendientes' ? (
@@ -210,11 +215,7 @@ function Vecinos({ ruta }: { ruta: string }) {
       ) : ruta === '/mapa' || ruta === '/mapa/' ? (
         <Mapa />
       ) : (
-        <main>
-          <h1>{t('app.nombre')}</h1>
-          <p>{t('inicio.instrucciones')}</p>
-          <p>{t('inicio.sinCuenta')}</p>
-        </main>
+        <Inicio />
       )}
       <Pie />
     </>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CAP_A, CAP_B, CUI, prepararPublica } from './prueba-panel-publica.js';
+import { armarInstantanea } from '@obravecina/domain';
+import { CAP_A, CAP_B, CUI, OBRA_ID, prepararPublica } from './prueba-panel-publica.js';
 
 /** 007 FR-001, FR-002, FR-018: rutas públicas de la página de la obra, sin sesión ni cookies. */
 async function conDosFotos() {
@@ -101,5 +102,50 @@ describe('T026 rutas públicas (FR-001, FR-002, FR-018)', () => {
   it('las rutas públicas no existen sin la página pública ni las versiones livianas', async () => {
     const { crearApp } = await import('../../app.js');
     expect((await crearApp().request(`/api/v1/publica/obras/${CUI}?lang=es`)).status).toBe(404);
+  });
+});
+
+describe('010 FR-017: obra.demostracion en la vista pública', () => {
+  const PARAMS = { minimoPublicar: 10, rachaMinSemanas: 2 };
+  const AHORA = new Date('2026-12-20T15:00:00Z');
+  const SIN = { base: 0, pocasOpiniones: true, promedio: null, distribucion: null, temasTop: null };
+  const entrada = (demostracion?: boolean) => ({
+    obra: {
+      cui: CUI,
+      nombre: 'Obra',
+      estado: 'activa' as const,
+      municipalidad: 'Muni',
+      ...(demostracion !== undefined && { demostracion }),
+    },
+    ficha: null,
+    resultados: { obra: SIN, puntos: {} },
+    temas: [],
+    puntos: [],
+    fotos: [],
+    respuestas: [],
+    preguntasFrecuentes: [],
+  });
+  async function demostracionDe(t: ReturnType<typeof prepararPublica>) {
+    const r = await t.app.request(`/api/v1/publica/obras/${CUI}?lang=es`);
+    expect(r.status).toBe(200);
+    return ((await r.json()) as { obra: { demostracion: boolean } }).obra.demostracion;
+  }
+
+  it('es true para la municipalidad de demostración y false para otra', async () => {
+    const t = prepararPublica();
+    t.paginaPublica.cambiarEntrada(OBRA_ID, entrada(true));
+    expect(await demostracionDe(t)).toBe(true);
+    const otra = prepararPublica();
+    otra.paginaPublica.cambiarEntrada(OBRA_ID, entrada(false));
+    expect(await demostracionDe(otra)).toBe(false);
+  });
+
+  it('es false en una instantánea guardada antes de la 010 (sin el campo)', async () => {
+    const t = prepararPublica();
+    const inst = armarInstantanea(entrada(), AHORA, PARAMS);
+    const obra: { demostracion?: boolean } = { ...inst.obra };
+    delete obra.demostracion;
+    await t.paginaPublica.guardar(OBRA_ID, CUI, { ...inst, obra } as typeof inst, null);
+    expect(await demostracionDe(t)).toBe(false);
   });
 });

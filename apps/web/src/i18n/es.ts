@@ -736,8 +736,122 @@ export const es = {
     },
   },
   inicio: {
+    titulo: 'Sigue las obras de tu barrio',
     instrucciones: 'Toma una foto desde un punto fijo y cuéntanos qué te parece la obra.',
     sinCuenta: 'No necesitas crear una cuenta.',
+    buscar: {
+      etiqueta: 'Buscar una obra por {{nombre}}',
+      boton: 'Buscar',
+      formato: 'El {{nombre}} no tiene el formato esperado. Revísalo e inténtalo de nuevo.',
+    },
+    verMapa: 'Ver el mapa',
+    comoFunciona: 'Cómo funciona',
+    obras: 'Obras',
+    cargando: 'Cargando las obras…',
+    verMas: 'Ver más obras',
+    vacio: 'Aún no hay obras publicadas',
+    vacioAyuda: 'Cuando una municipalidad publique una obra, la verás aquí.',
+    sinConexion: 'No pudimos cargar las obras. Revisa tu conexión e inténtalo de nuevo.',
+    estado: { activa: 'Activa', terminada: 'Terminada' },
+    demostracion: 'De demostración',
+    tarjeta: {
+      puntos_one: '{{count}} punto',
+      puntos_other: '{{count}} puntos',
+      ultimaFoto: 'foto del {{fecha}}',
+      sinFotos: 'sin fotos todavía',
+    },
+  },
+  como: {
+    enlace: 'Cómo funciona',
+    titulo: 'Cómo funciona {{app}}',
+    intro:
+      'Una guía corta de lo que hace {{app}}, qué cuida y qué significan los términos de una obra.',
+    pasos: {
+      titulo: 'Cinco pasos',
+      p1: {
+        titulo: 'Llega al punto de foto',
+        texto: 'Busca la marca en el sitio de la obra o ubícala en el mapa.',
+      },
+      p2: {
+        titulo: 'Toma la foto guiada',
+        texto: 'Las caras y las placas se difuminan en tu teléfono antes de enviarla.',
+      },
+      p3: {
+        titulo: 'Da tu opinión',
+        texto: 'Cuéntanos qué te parece la obra. No necesitas una cuenta.',
+      },
+      p4: {
+        titulo: 'La municipalidad responde',
+        texto: 'Una persona de la municipalidad revisa, modera y responde.',
+      },
+      p5: {
+        titulo: 'Sigue el avance',
+        texto: 'Mira la página pública de la obra y su time-lapse con las fotos de los vecinos.',
+      },
+    },
+    salvaguardas: {
+      titulo: 'Qué cuidamos',
+      lista: 'Salvaguardas',
+      unaOpinion_one: 'Solo puedes dar {{count}} opinión por teléfono, punto y semana.',
+      unaOpinion_other: 'Solo puedes dar {{count}} opiniones por teléfono, punto y semana.',
+      umbral:
+        'Los resultados se publican desde {{n}} opiniones; con menos, no se muestra ninguna cifra.',
+      topeIa:
+        'La IA solo propone borradores. Cada municipalidad tiene un tope mensual de {{usd}} USD y una persona aprueba todo antes de publicarlo.',
+      privacidad: 'Tu ubicación solo sirve para comprobar que estás en el punto y se descarta.',
+      privacidadEnlace: 'Lee el aviso de privacidad',
+    },
+    glosario: {
+      titulo: 'Glosario en lenguaje claro',
+      cui: {
+        termino: 'CUI',
+        definicion: 'El número que identifica una obra pública. Con él puedes buscarla aquí.',
+      },
+      expediente: {
+        termino: 'Expediente técnico',
+        definicion:
+          'Los planos, cálculos y el presupuesto que dicen cómo se debe construir la obra.',
+      },
+      residente: {
+        termino: 'Residente de obra',
+        definicion:
+          'La persona que dirige la obra en el terreno, día a día, por parte de quien la construye.',
+      },
+      supervisor: {
+        termino: 'Supervisor de obra',
+        definicion:
+          'La persona o empresa que vigila que la obra se haga según el expediente, el plazo y el presupuesto.',
+      },
+      valorizacion: {
+        termino: 'Valorización',
+        definicion:
+          'El cálculo periódico de cuánto trabajo se hizo y cuánto corresponde pagar por él.',
+      },
+      adicional: {
+        termino: 'Adicional de obra',
+        definicion:
+          'Trabajo extra que no estaba en el plan original, pero hace falta para terminar bien la obra.',
+      },
+      ampliacion: {
+        termino: 'Ampliación de plazo',
+        definicion:
+          'Más días para terminar cuando algo fuera del control de quien construye retrasó la obra.',
+      },
+      recepcion: {
+        termino: 'Recepción de obra',
+        definicion:
+          'El acto en que se revisa la obra terminada y se recibe si está conforme con lo planeado.',
+      },
+      liquidacion: {
+        termino: 'Liquidación de obra',
+        definicion: 'La cuenta final: cuánto costó la obra en total y cuánto se pagó.',
+      },
+    },
+    pruebalo: {
+      titulo: 'Pruébalo',
+      texto: 'Estas obras son de demostración y sus datos son ficticios. Explóralas sin riesgo.',
+      entrar: 'Entrar como funcionario de demostración',
+    },
   },
   altaTotp: {
     titulo: 'Configura tu doble factor',
@@ -1153,7 +1267,7 @@ export const es = {
   },
   publica: {
     demostracion: {
-      franja: 'Obra de demostración: los datos de esta página no son reales.',
+      franja: 'Municipalidad de demostración · datos ficticios',
     },
     cargando: 'Cargando la obra…',
     noEncontrada: 'No encontramos esta obra',

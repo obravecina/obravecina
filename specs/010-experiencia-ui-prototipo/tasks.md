@@ -175,69 +175,69 @@ la obra de demostración muestra la franja y `/como-funciona` funciona sin conex
 
 ### Pruebas primero (deben fallar)
 
-- [ ] T031 [P] [US3] `packages/domain/src/pagina-publica.demostracion.test.ts` (FR-017):
+- [x] T031 [P] [US3] `packages/domain/src/pagina-publica.demostracion.test.ts` (FR-017):
   `armarInstantanea` copia `obra.demostracion`; `vistaPublica` devuelve `false` si falta
-- [ ] T032 [P] [US3] `packages/domain/src/pagina-publica.lista.test.ts` (FR-016): `obraEnLista`
+- [x] T032 [P] [US3] `packages/domain/src/pagina-publica.lista.test.ts` (FR-016): `obraEnLista`
   devuelve solo los campos de `ObraEnLista`; `puntos` cuenta solo `activo`; `ultimaFotoEn` es el
   cuadro más reciente o `null`
-- [ ] T033 [P] [US3] Contrato de adaptadores para `RepositorioPaginaPublica.listar` (FR-015) en las
+- [x] T033 [P] [US3] Contrato de adaptadores para `RepositorioPaginaPublica.listar` (FR-015) en las
   pruebas compartidas de `packages/adapters-local` (memoria y PostgREST) y `packages/adapters-aws`:
   orden por CUI, cursor exclusivo, `limite + 1`, sin obras `inactiva`, sin columnas `sucia`; y
   `entradaInstantanea` trae `obra.demostracion`
-- [ ] T034 [P] [US3] `server/src/rutas/v1/publica.lista.test.ts` (FR-015): 200 con
+- [x] T034 [P] [US3] `server/src/rutas/v1/publica.lista.test.ts` (FR-015): 200 con
   [ListaObras](./contracts/publica.openapi.yaml), cabeceras de la 007, sin `Set-Cookie`, 12 por
   página y `siguiente`; 400 con `desde` que no cumple ningún patrón de país; 404 sin
   `paginaPublica`; 503 si el repositorio falla
-- [ ] T035 [P] [US3] `server/src/rutas/v1/publica.privacidad.test.ts` (FR-016): la lista nunca
+- [x] T035 [P] [US3] `server/src/rutas/v1/publica.privacidad.test.ts` (FR-016): la lista nunca
   incluye comentarios, casos, propuestas, `sucia` ni `sucia_desde`, aunque la instantánea en
   memoria los tuviera
-- [ ] T036 [P] [US3] `server/src/rutas/v1/publica.test.ts` (FR-017): `obra.demostracion` es `true`
+- [x] T036 [P] [US3] `server/src/rutas/v1/publica.test.ts` (FR-017): `obra.demostracion` es `true`
   para la municipalidad de demostración, `false` para otra y `false` en una instantánea sin el campo
-- [ ] T037 [P] [US3] Regresión de la 008 y del marco (FR-020): `api-publica.test.ts` confirma que
+- [x] T037 [P] [US3] Regresión de la 008 y del marco (FR-020): `api-publica.test.ts` confirma que
   `GET /v1/obras/{cui}/resumen` no trae `demostracion`; `contrato.test.ts` sigue con las mismas
   rutas de `openapi.v1.json`; el marco insertable no cambia; ninguna migración nueva en
   `migrations/` (prueba que compara la lista con la de `main`)
 
 ### Implementación del servidor (sin migraciones)
 
-- [ ] T038 [US3] Consultar el skill `aws-amplify` (referencia de consultas de la Data API y RLS)
+- [x] T038 [US3] Consultar el skill `aws-amplify` (referencia de consultas de la Data API y RLS)
   antes de escribir `listar` en `packages/adapters-aws`; agregar la fila en «Uso del skill
   aws-amplify» de `docs/build-log.md`
-- [ ] T039 [US3] `packages/domain/src/pagina-publica.ts`: `demostracion` en
+- [x] T039 [US3] `packages/domain/src/pagina-publica.ts`: `demostracion` en
   `EntradaInstantanea.obra` y (opcional) en `InstantaneaPublica.obra`; `obraEnLista()`;
   `vistaPublica` con `?? false`; tipo `ObraEnLista` exportado
-- [ ] T040 [US3] `packages/ports/src/index.ts`: `listar(desde: string | undefined, limite: number):
+- [x] T040 [US3] `packages/ports/src/index.ts`: `listar(desde: string | undefined, limite: number):
   Promise<readonly FilaInstantanea[]>` en `RepositorioPaginaPublica` (solo filas visibles, sin
   columnas de control)
-- [ ] T041 [US3] Implementar `listar` y leer `es_demostracion` en `entradaInstantanea` en
+- [x] T041 [US3] Implementar `listar` y leer `es_demostracion` en `entradaInstantanea` en
   `packages/adapters-local/src/memoria-publica.ts`, `packages/adapters-local/src/postgrest.ts` y
   `packages/adapters-aws/src/backend.ts` (mismo cliente que `leer`)
-- [ ] T042 [US3] `server/src/rutas/v1/publica.ts`: `GET /obras` con `POR_PAGINA = 12` (D-152),
+- [x] T042 [US3] `server/src/rutas/v1/publica.ts`: `GET /obras` con `POR_PAGINA = 12` (D-152),
   validación de `desde` con los patrones de `identificadorObra` de los perfiles registrados, y
   `Cache-Control` de la 007 sin `ETag`
 
 ### Implementación del cliente
 
-- [ ] T043 [P] [US3] Prueba `apps/web/src/inicio/Inicio.test.tsx` (FR-019, SC-005): tarjetas con
+- [x] T043 [P] [US3] Prueba `apps/web/src/inicio/Inicio.test.tsx` (FR-019, SC-005): tarjetas con
   CUI, estado, municipalidad e insignia de demostración; «Ver más» con `desde`; estado vacío; aviso
   sin conexión; buscador que valida con el patrón del perfil y navega en un toque
-- [ ] T044 [P] [US3] Prueba en `apps/web/src/publica/PaginaObra.test.tsx` (FR-018): franja solo con
+- [x] T044 [P] [US3] Prueba en `apps/web/src/publica/PaginaObra.test.tsx` (FR-018): franja solo con
   `obra.demostracion = true`, con `role="note"` y el texto del catálogo
-- [ ] T045 [P] [US4] Prueba `apps/web/src/como/ComoFunciona.test.tsx` (FR-021 a FR-023): 5 pasos en
+- [x] T045 [P] [US4] Prueba `apps/web/src/como/ComoFunciona.test.tsx` (FR-021 a FR-023): 5 pasos en
   `<ol>`; las salvaguardas muestran el valor de `numeroVigente` (la prueba cambia el valor y el
   texto cambia); glosario en `<dl>`; «Pruébalo» solo con obras de demostración y oculto sin ellas;
   no existe reproductor ni modo demostración
-- [ ] T046 [US3] Crear `apps/web/src/inicio/lista-obras.ts` (cliente de `GET /api/v1/publica/obras`)
+- [x] T046 [US3] Crear `apps/web/src/inicio/lista-obras.ts` (cliente de `GET /api/v1/publica/obras`)
   e `apps/web/src/inicio/Inicio.tsx`; ruta `/` en `App.tsx`; claves `inicio.*` nuevas en es/en
   (se conservan `inicio.instrucciones` e `inicio.sinCuenta`)
-- [ ] T047 [US3] `apps/web/src/publica/PaginaObra.tsx` y `publica/tipos.ts`: `FranjaDemostracion`;
+- [x] T047 [US3] `apps/web/src/publica/PaginaObra.tsx` y `publica/tipos.ts`: `FranjaDemostracion`;
   claves `publica.demostracion.franja` en es/en
-- [ ] T048 [US4] Crear `apps/web/src/como/ComoFunciona.tsx` y la ruta `/como-funciona` en
+- [x] T048 [US4] Crear `apps/web/src/como/ComoFunciona.tsx` y la ruta `/como-funciona` en
   `App.tsx` (en `Vecinos`, precacheada); claves `como.*` (pasos, salvaguardas con interpolación de
   `numeroVigente`, glosario, «Pruébalo») en es/en, en lenguaje claro y sin entidades reales
-- [ ] T049 [P] [US3] Agregar `Inicio` y `ComoFunciona` a `apps/web/src/publica/a11y.test.tsx`
+- [x] T049 [P] [US3] Agregar `Inicio` y `ComoFunciona` a `apps/web/src/publica/a11y.test.tsx`
   (SC-002)
-- [ ] T050 Gate del Lote 3 y entrada en el build-log
+- [x] T050 Gate del Lote 3 y entrada en el build-log
 
 **Checkpoint**: US3 y US4 completas.
 

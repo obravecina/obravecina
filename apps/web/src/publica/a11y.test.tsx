@@ -6,6 +6,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { crearI18n, type Idioma } from '../i18n/index.js';
+import { ComoFunciona } from '../como/ComoFunciona.js';
+import { Inicio } from '../inicio/Inicio.js';
 import { PaginaObra } from './PaginaObra.js';
 
 /**
@@ -124,6 +126,61 @@ describe('SC-005: accesibilidad de la página completa', () => {
         // happy-dom no calcula estilos ni diseño: el contraste y las regiones se revisan en el navegador.
         rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
       });
+      const graves = resultado.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious',
+      );
+      expect(graves.map((v) => `${v.id}: ${JSON.stringify(v.nodes.map((n) => n.target))}`)).toEqual(
+        [],
+      );
+    });
+  }
+});
+
+describe('010 SC-002: accesibilidad de la portada y de la guía', () => {
+  const OBRAS = {
+    obras: [
+      {
+        cui: '1000001',
+        nombre: 'Parque de demostración',
+        estado: 'activa',
+        municipalidad: 'Municipalidad de Demostración',
+        demostracion: true,
+        puntos: 2,
+        ultimaFotoEn: '2026-12-12T15:00:00.000Z',
+        generadaEn: '2026-12-19T15:00:00.000Z',
+      },
+    ],
+    siguiente: '1000001',
+  };
+  const ejecutar = (async () =>
+    new Response(JSON.stringify(OBRAS), { status: 200 })) as unknown as typeof fetch;
+  const REGLAS = { 'color-contrast': { enabled: false }, region: { enabled: false } };
+
+  for (const idioma of ['es', 'en'] as const) {
+    it(`Inicio: axe no halla violaciones críticas ni serias (${idioma})`, async () => {
+      const { container } = render(
+        <I18nextProvider i18n={crearI18n(idioma)}>
+          <Inicio ejecutar={ejecutar} />
+        </I18nextProvider>,
+      );
+      await screen.findByText('Parque de demostración');
+      const resultado = await axe.run(container, { rules: REGLAS });
+      const graves = resultado.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious',
+      );
+      expect(graves.map((v) => `${v.id}: ${JSON.stringify(v.nodes.map((n) => n.target))}`)).toEqual(
+        [],
+      );
+    });
+
+    it(`ComoFunciona: axe no halla violaciones críticas ni serias (${idioma})`, async () => {
+      const { container } = render(
+        <I18nextProvider i18n={crearI18n(idioma)}>
+          <ComoFunciona ejecutar={ejecutar} />
+        </I18nextProvider>,
+      );
+      await screen.findByText('Parque de demostración');
+      const resultado = await axe.run(container, { rules: REGLAS });
       const graves = resultado.violations.filter(
         (v) => v.impact === 'critical' || v.impact === 'serious',
       );
