@@ -1895,3 +1895,40 @@ migraciones.
   solo pares permitidos. `className="insignia"` queda en `panel/Preguntas.tsx` (Lote 5).
 - **Precaché:** 23 entradas, 2 359,80 KiB (+7,3 KiB sobre el Lote 3). `uqr` sigue dentro y
   `dist/.vite/manifest.json` fuera. Sin dependencias nuevas ni dominios externos de tipografías.
+
+## 2026-12-20 — Fases de la 010, Lote 5 (T061 a T072)
+
+Panel municipal y operación con los tokens y los componentes base. Sin migraciones, sin
+dependencias nuevas, sin cambios de servidor ni de rutas.
+
+- **Hojas (T071):** `estilos/administracion.css` (nueva) trae lo compartido y cuelga de
+  `.zona-admin`; `panel/entrar.css` se reescribió con `var(--…)` y cuelga de `.panel-acceso`. Se
+  quitó `/panel/entrar.css` de `PENDIENTES_DE_MIGRAR` en `sin-colores-literales.test.ts`. Nada toca
+  `.vecinos`. Campos con `font-size: max(1rem, 16px)`, `min-height: var(--alto-tactil)`, foco de 2 px
+  (de `base.css`) y `prefers-reduced-motion` también de `base.css`.
+- **Panel (T065 a T070):** `NavPildoras` reemplaza `panel-nav` (`panel/seccion.ts` elige la sección
+  de ruta más larga; las obras caen en «Obras»); `Aviso` para la franja de demostración; `Boton`
+  en «Cerrar sesión»; `ChipDatoOculto` sobre la pregunta de la cola y del detalle y sobre el
+  comentario; `BotonCopiar` en el fragmento para insertar (el `textarea` sigue de solo lectura;
+  clave nueva `panel.obra.insertar.noCopiado`); `Insignia` en lugar de `panel-insignia` en fotos,
+  respuestas, funcionarios, claves y envíos; `className="insignia"` de `Preguntas` desaparece.
+- **Borrador de IA (FR-026):** `Insignia` tono IA + modelo + fecha. La respuesta del panel hoy solo
+  trae esos dos campos si el servidor los incluye, así que el tipo los declara opcionales y se
+  muestran solo si llegan. No hay fuentes, citas ni verificación.
+- **Desvío:** los botones `className="secundario"` de las pantallas del panel siguen siendo
+  `<button>` nativos; se estilizan con `.zona-admin` en vez de migrarlos uno a uno a `Boton`
+  (riesgo de tocar muchos manejadores sin ganancia visible). `Boton` se usa en las cabeceras. Tampoco se usó `Tarjeta` en fotos, claves ni envíos: siguen con `panel-foto-tarjeta`, ahora con tokens. `PantallaConfiguracion` no cambió de código; hereda el estilo de `.zona-admin`.
+- **Operación (T072):** `<main class="zona-admin operacion-marco">`, `Boton` en «Cerrar sesión» y
+  `NavPildoras` en el inicio. `Operacion` y `Entrar` ya no importan `panel/entrar.css`: usan
+  `estilos/administracion.css`. Sin datos ni rutas nuevas; `AltaTotp` conserva su `uqr` diferido.
+- **Aislamiento (T061):** `operacion/aislamiento-ui.test.ts` recorre las importaciones (estáticas,
+  dinámicas y CSS) desde `Operacion.tsx` y exige que ninguna caiga en `panel/`, `publica/`, `caso/`,
+  `opinion/` ni `propuesta/`.
+- **Pruebas nuevas (T062 a T064):** `panel/estilos-panel.test.tsx` (nav con `aria-current`, chip de
+  dato oculto, borrador de IA sin «fuentes», «citas» ni «verificado»).
+- **Pendiente de Marco:** T059 (revisión visual a 320, 360 y 1280 px y zoom 200 %; `/mapa`,
+  `/p/:codigo`, `/obras/:cui/proponer`), SC-003 (app autenticadora real) y mirar `/panel` y
+  `/operacion` en navegador. Tampoco se han hecho T073, T075, T076, T077 (`test:db`,
+  `iconos:generar --check`, gitleaks) ni T078 (push y PR).
+- **Precaché:** 23 entradas, 2 363,16 KiB. `uqr` sigue en `assets/dist-*.js` dentro del precaché y
+  `dist/.vite/manifest.json` queda fuera.

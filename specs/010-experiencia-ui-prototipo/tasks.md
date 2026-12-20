@@ -266,8 +266,9 @@ nuevas; revisión visual a 360 y 1280 px.
 - [x] T057 [US5] `apps/web/src/opinion/Opinion.tsx`
 - [x] T058 [US5] `apps/web/src/propuesta/` (`Proponer`, `MapaPropuesta`, `MisPropuestas`),
   `cola/Pendientes.tsx` y `privacidad/AvisoPrivacidad.tsx` (`Vacio` en listas sin elementos)
-- [x] T059 [US5] Borrar las clases `publica-*` y `insignia` sin uso; revisión visual a 320, 360 y
-  1280 px y con zoom 200% (anotar en el build-log)
+- [ ] T059 [US5] Borrar las clases `publica-*` y `insignia` sin uso; revisión visual a 320, 360 y
+  1280 px y con zoom 200% (anotar en el build-log). **Pendiente de verificación manual en
+  navegador** (`/mapa`, `/p/:codigo`, `/obras/:cui/proponer`); las clases sin uso ya se borraron.
 - [x] T060 Gate del Lote 4
 
 ---
@@ -281,27 +282,27 @@ importaciones de `operacion/` pasa.
 
 ### Pruebas primero
 
-- [ ] T061 [P] [US6] `apps/web/src/operacion/aislamiento-ui.test.ts` (FR-027): ningún archivo
+- [x] T061 [P] [US6] `apps/web/src/operacion/aislamiento-ui.test.ts` (FR-027): ningún archivo
   alcanzable desde `operacion/Operacion.tsx` importa de `panel/`, `publica/`, `caso/`, `opinion/` ni
   `propuesta/` (sí de `componentes/ui/` y `componentes/AltaTotp.tsx`)
-- [ ] T062 [P] [US6] Prueba en `apps/web/src/panel/` (FR-025): un texto con `[dato oculto]` se
+- [x] T062 [P] [US6] Prueba en `apps/web/src/panel/` (FR-025): un texto con `[dato oculto]` se
   muestra con `ChipDatoOculto`
-- [ ] T063 [P] [US6] Prueba en `apps/web/src/panel/` (FR-025): `NavPildoras` del panel marca la
+- [x] T063 [P] [US6] Prueba en `apps/web/src/panel/` (FR-025): `NavPildoras` del panel marca la
   sección actual con `aria-current="page"`
-- [ ] T064 [P] [US6] Prueba en `apps/web/src/panel/` (FR-026): el borrador muestra `Insignia` de IA,
+- [x] T064 [P] [US6] Prueba en `apps/web/src/panel/` (FR-026): el borrador muestra `Insignia` de IA,
   modelo y fecha, y no muestra «fuentes», «citas» ni «verificado»
 
 ### Implementación
 
-- [ ] T065 [US6] `apps/web/src/panel/Panel.tsx`: `NavPildoras` en lugar de `panel-nav`
-- [ ] T066 [US6] `panel/Fotos.tsx`, `Comentarios.tsx` y `Propuestas.tsx` (tarjetas de evidencia)
-- [ ] T067 [US6] `panel/Preguntas.tsx` y `Respuestas.tsx` (chips y borrador de IA)
-- [ ] T068 [US6] `panel/Obra.tsx` (`BotonCopiar` en el fragmento para insertar),
+- [x] T065 [US6] `apps/web/src/panel/Panel.tsx`: `NavPildoras` en lugar de `panel-nav`
+- [x] T066 [US6] `panel/Fotos.tsx`, `Comentarios.tsx` y `Propuestas.tsx` (tarjetas de evidencia)
+- [x] T067 [US6] `panel/Preguntas.tsx` y `Respuestas.tsx` (chips y borrador de IA)
+- [x] T068 [US6] `panel/Obra.tsx` (`BotonCopiar` en el fragmento para insertar),
   `ConfiguracionPreguntas.tsx`, `Funcionarios.tsx` y `Auditoria.tsx`
-- [ ] T069 [US6] `panel/integracion/` (`CargasCsv`, `Claves`, `Envios`)
-- [ ] T070 [US6] `apps/web/src/configuracion/PantallaConfiguracion.tsx` (ajustes)
-- [ ] T071 [US6] `panel/entrar.css` con tokens; borrar clases `panel-*` sin uso
-- [ ] T072 [US6] `apps/web/src/operacion/` (`Operacion`, `Inicio`, `Municipalidades`, `Ficha`,
+- [x] T069 [US6] `panel/integracion/` (`CargasCsv`, `Claves`, `Envios`)
+- [x] T070 [US6] `apps/web/src/configuracion/PantallaConfiguracion.tsx` (ajustes)
+- [x] T071 [US6] `panel/entrar.css` con tokens; borrar clases `panel-*` sin uso
+- [x] T072 [US6] `apps/web/src/operacion/` (`Operacion`, `Inicio`, `Municipalidades`, `Ficha`,
   `Operadores`, `ReinicioFactor`, `Auditoria`) con componentes base, sin cambios de datos ni rutas
 
 ### Polish y cierre

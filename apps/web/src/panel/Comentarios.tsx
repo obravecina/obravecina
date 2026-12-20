@@ -2,6 +2,7 @@ import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { puedeModerar, type RolPanel } from '@obravecina/domain';
 import { Enlace } from '../componentes/Enlace.js';
+import { ChipDatoOculto } from '../componentes/ui/ChipDatoOculto.js';
 import type { ComentarioPendienteWeb } from './tipos.js';
 
 function esCampoTexto(objetivo: EventTarget | null): boolean {
@@ -119,7 +120,9 @@ export function Comentarios({ obraId, rol }: { readonly obraId: string; readonly
                     calificacion: item.calificacion,
                   })}
                 </p>
-                <blockquote>{item.comentario}</blockquote>
+                <blockquote>
+                  <ChipDatoOculto texto={item.comentario} />
+                </blockquote>
                 {item.comentarioTuvoOcultamiento && (
                   <p className="panel-demo-nota">{t('panel.comentarios.tuvoOcultamiento')}</p>
                 )}

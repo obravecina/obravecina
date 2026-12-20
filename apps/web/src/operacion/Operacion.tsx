@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
+import { Boton } from '../componentes/ui/Boton.js';
 import { Marca } from '../componentes/ui/Marca.js';
 import { Enlace, navegar } from '../componentes/Enlace.js';
 import { PantallaConfiguracion } from '../configuracion/PantallaConfiguracion.js';
@@ -11,7 +12,9 @@ import { Inicio } from './Inicio.js';
 import { Municipalidades } from './Municipalidades.js';
 import { Operadores } from './Operadores.js';
 import type { ErrorOperacion, SesionOperadorWeb } from './tipos.js';
-import '../panel/entrar.css';
+import '../estilos/administracion.css';
+
+const SECUNDARIO = 'secundario';
 
 const api = '/api/v1/operacion/sesion';
 
@@ -70,14 +73,14 @@ export function Operacion({ ruta }: { readonly ruta: string }) {
   const normal = ruta.replace(/\/+$/, '');
   const idFicha = /^\/operacion\/municipalidades\/([^/]+)$/.exec(normal)?.[1];
   return (
-    <main>
+    <main className="zona-admin operacion-marco">
       <header>
         <Marca />
         <SelectorIdioma />
         {sesion && (
-          <button type="button" className="secundario" onClick={() => void cerrar()}>
+          <Boton variante={SECUNDARIO} onClick={() => void cerrar()}>
             {t('operacion.cerrar')}
-          </button>
+          </Boton>
         )}
       </header>
       {cargando ? (

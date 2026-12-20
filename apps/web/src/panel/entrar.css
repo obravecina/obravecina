@@ -1,260 +1,164 @@
-.panel-acceso {
-  max-width: 31rem;
-  margin: 0 auto;
-  padding: 1rem;
-  color: #132f29;
-  font:
-    1rem/1.5 system-ui,
-    sans-serif;
-}
-.panel-acceso header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #09583c;
-}
-.panel-acceso h1 {
-  font-size: 1.8rem;
-  margin: 1.25rem 0 1rem;
-}
-.panel-acceso aside {
-  background: #eef6f3;
-  border-left: 0.25rem solid #0b6646;
-  padding: 0.9rem 1rem;
-  font-size: 0.9375rem;
-}
-.panel-acceso aside p {
-  margin: 0.3rem 0 0;
-}
-.panel-acceso label {
-  display: block;
-  font-weight: 600;
-  margin: 1rem 0;
-}
-.panel-acceso code {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.panel-acceso input,
-.panel-acceso select,
-.panel-acceso textarea,
-.panel-acceso button {
-  box-sizing: border-box;
-  width: 100%;
-  font: inherit;
-  border: 1px solid #507369;
-  border-radius: 0.4rem;
-  padding: 0.65rem;
-  margin-top: 0.35rem;
-  min-height: 2.8rem;
-}
-.panel-acceso button {
-  background: #09583c;
-  color: white;
-  font-weight: 600;
-  cursor: pointer;
-}
-.panel-acceso header button {
-  width: auto;
-  margin: 0 0 0 0.25rem;
-}
-.panel-acceso button[aria-pressed='false'],
-.panel-acceso button.secundario {
-  color: #09583c;
-  background: white;
-}
-.panel-acceso :focus-visible {
-  outline: 3px solid #1267b8;
-  outline-offset: 2px;
-}
-.panel-acceso [role='alert'] {
-  color: #9e221c;
-  font-weight: 600;
-}
-.panel-acceso button:disabled {
-  cursor: wait;
-  background: #465c55;
-  color: white;
-}
-.panel-marco {
-  max-width: 52rem;
-}
-.panel-cabecera-acciones {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.panel-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 0.75rem 0;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid #c5dbd3;
-}
-.panel-nav a,
-.panel-obra a,
-.panel-cola a,
-.panel-lista-obras a {
-  color: #09583c;
-  font-weight: 600;
-}
+/* Panel municipal (010 Lote 5). Solo var(--…) de tokens.css; lo compartido con la operación
+   está en estilos/administracion.css. Todo cuelga de `.panel-acceso`. */
+
 .panel-demo-bloque {
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid #c5dbd3;
+  margin-top: var(--esp-6);
+  padding-top: var(--esp-5);
+  border-top: 1px solid var(--azgris);
 }
-.panel-demo-nota {
-  font-size: 0.875rem;
-  color: #32544b;
-  margin: 0.5rem 0 0;
+.panel-acceso .panel-demo-nota {
+  margin: var(--esp-3) 0 0;
+  color: var(--azgris);
+  font-size: var(--tam-s);
 }
-.panel-demo-aviso {
-  background: #fff6dc;
-  border-left: 0.25rem solid #9a6700;
-  color: #4a3200;
-  padding: 0.65rem 0.9rem;
-  font-weight: 600;
-  margin: 0.75rem 0;
+.panel-acceso .panel-lista-obras {
+  display: grid;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.panel-alerta-grupo {
-  background: #fff6dc;
-  border-left: 0.25rem solid #9a6700;
-  padding: 0.75rem 1rem;
-  margin: 1rem 0;
+.panel-acceso .panel-lista-obras li {
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-m);
+  background: var(--s1);
 }
-.panel-contadores {
+.panel-acceso .panel-alerta-grupo {
+  margin: var(--esp-5) 0;
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--tinta);
+  border-left-width: 4px;
+  border-radius: var(--radio-m);
+  background: var(--s1);
+  color: var(--noche);
+}
+.panel-acceso .panel-contadores {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 0.75rem;
-  list-style: none;
+  gap: var(--esp-4);
+  margin: 0;
   padding: 0;
+  list-style: none;
 }
-.panel-contadores li a {
-  display: block;
-  border: 1px solid #507369;
-  border-radius: 0.4rem;
-  padding: 0.75rem;
+.panel-acceso .panel-contadores li a {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+  padding: var(--esp-4);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-m);
+  background: var(--s1);
   text-decoration: none;
-  background: #f5faf8;
 }
-.panel-cola-lista {
-  list-style: none;
-  padding: 0;
+.panel-acceso .panel-cola-lista {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--esp-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.panel-foto-tarjeta {
-  border: 1px solid #507369;
-  border-radius: 0.5rem;
-  padding: 1rem;
-  background: #ffffff;
+.panel-acceso .panel-foto-tarjeta {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 1rem;
+  gap: var(--esp-5);
+  padding: var(--esp-5);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-l);
+  background: var(--s1);
+  box-shadow: var(--sombra-1);
 }
-.panel-lienzo-extra img {
+.panel-acceso .panel-tarjeta-simple {
+  display: block;
+}
+.panel-acceso .panel-tarjeta-simple h2 {
+  margin: 0;
+  font-size: var(--tam-l);
+}
+.panel-acceso .panel-lienzo-extra img {
   display: block;
   max-width: 100%;
   height: auto;
-  border-radius: 0.35rem;
-  border: 1px solid #c5dbd3;
+  border-radius: var(--radio-s);
+  border: 1px solid var(--azgris);
 }
-.panel-lienzo-extra.activo img {
+.panel-acceso .panel-lienzo-extra.activo img {
   cursor: crosshair;
-  outline: 2px dashed #09583c;
+  outline: 2px dashed var(--marino);
 }
-.panel-insignias {
-  list-style: none;
+.panel-acceso .panel-insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: var(--esp-3) 0;
   padding: 0;
-  margin: 0.5rem 0;
+  list-style: none;
+}
+.panel-acceso .panel-acciones-fila {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--esp-3);
+  margin-top: var(--esp-4);
 }
-.panel-insignia {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  background: #eef6f3;
-  color: #09583c;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
+.panel-acceso .panel-funcionario-controles {
+  align-items: flex-end;
 }
-.panel-insignia-alerta {
-  background: #fde8e8;
-  color: #9e221c;
+.panel-acceso .panel-funcionario-controles label {
+  min-width: 12rem;
+  margin: 0;
 }
-.panel-acciones-fila {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+.panel-acceso .panel-rechazo-form fieldset {
+  margin: var(--esp-4) 0;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-m);
 }
-.panel-acciones-fila button {
-  width: auto;
-  margin-top: 0;
-  padding: 0.55rem 0.95rem;
-}
-.panel-rechazo-form fieldset {
-  border: 1px solid #c5dbd3;
-  border-radius: 0.4rem;
-  padding: 0.65rem 0.85rem;
-  margin: 0.75rem 0;
-}
-.panel-rechazo-form .panel-radio {
+.panel-acceso .panel-rechazo-form .panel-radio {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--esp-3);
+  min-height: var(--alto-tactil);
+  margin: var(--esp-2) 0;
   font-weight: 500;
-  margin: 0.4rem 0;
 }
-.panel-rechazo-form .panel-radio input {
+.panel-acceso .panel-rechazo-form .panel-radio input {
   width: auto;
   min-height: auto;
   margin: 0;
 }
-.panel-rechazo-form textarea {
-  box-sizing: border-box;
-  width: 100%;
-  font: inherit;
-  border: 1px solid #507369;
-  border-radius: 0.4rem;
-  padding: 0.55rem;
-  margin-top: 0.35rem;
+.panel-acceso .panel-filtros {
+  margin: var(--esp-5) 0;
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-l);
+  background: var(--s2);
 }
-.panel-acceso select {
-  background: white;
-  color: #132f29;
+.panel-acceso .panel-filtros h2 {
+  margin: 0 0 var(--esp-3);
+  font-size: var(--tam-l);
 }
-.panel-filtros {
-  border: 1px solid #c5dbd3;
-  border-radius: 0.5rem;
-  padding: 0.9rem 1rem;
-  margin: 1rem 0;
-  background: #f5faf8;
+.panel-acceso .panel-cita {
+  margin: var(--esp-3) 0;
+  padding: var(--esp-3) var(--esp-4);
+  border-left: 4px solid var(--azgris);
+  background: var(--s2);
 }
-.panel-filtros h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.15rem;
+.panel-acceso blockquote {
+  margin: var(--esp-3) 0;
+  padding: var(--esp-3) var(--esp-4);
+  border-left: 4px solid var(--marino);
+  background: var(--s2);
 }
-.panel-tarjeta-simple {
-  display: block;
+.panel-acceso .panel-borrador-ia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
 }
-.panel-tarjeta-simple h2 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.panel-funcionario-controles {
-  align-items: flex-end;
-}
-.panel-funcionario-controles label {
-  margin: 0;
-  min-width: 12rem;
-}
-.panel-cita {
-  margin: 0.5rem 0;
-  padding: 0.5rem 0.75rem;
-  border-left: 0.25rem solid #507369;
-  background: #f5faf8;
+.panel-acceso .panel-borrador-datos {
+  display: inline-flex;
+  gap: var(--esp-3);
+  color: var(--azgris);
+  font-size: var(--tam-s);
 }

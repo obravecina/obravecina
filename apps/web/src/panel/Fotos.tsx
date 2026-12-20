@@ -9,6 +9,9 @@ import {
 } from '@obravecina/domain';
 import { Enlace } from '../componentes/Enlace.js';
 import type { CapturaAprobadaWeb, FotoColaWeb } from './tipos.js';
+import { Insignia } from '../componentes/ui/Insignia.js';
+
+const TONO_ALERTA = 'alerta';
 
 interface ZonaExtra {
   readonly x: number;
@@ -223,16 +226,24 @@ function TarjetaFoto({
         </p>
         <ul className="panel-insignias">
           {foto.porVencer && (
-            <li className="panel-insignia panel-insignia-alerta">{t('panel.fotos.porVencer')}</li>
+            <li>
+              <Insignia tono={TONO_ALERTA}>{t('panel.fotos.porVencer')}</Insignia>
+            </li>
           )}
           {foto.corregidaEnServidor && (
-            <li className="panel-insignia">{t('panel.fotos.corregidaServidor')}</li>
+            <li>
+              <Insignia>{t('panel.fotos.corregidaServidor')}</Insignia>
+            </li>
           )}
           {foto.capturaManual && (
-            <li className="panel-insignia">{t('panel.fotos.capturaManual')}</li>
+            <li>
+              <Insignia>{t('panel.fotos.capturaManual')}</Insignia>
+            </li>
           )}
           {foto.ubicacionImprecisa && (
-            <li className="panel-insignia">{t('panel.fotos.ubicacionImprecisa')}</li>
+            <li>
+              <Insignia>{t('panel.fotos.ubicacionImprecisa')}</Insignia>
+            </li>
           )}
         </ul>
 

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AltaTotp } from '../componentes/AltaTotp.js';
 import type { ErrorOperacion, SesionOperadorWeb } from './tipos.js';
-import '../panel/entrar.css';
 
 const api = '/api/v1/operacion/sesion';
 type Paso = 'cuenta' | 'configurar' | 'codigo' | 'codigos';

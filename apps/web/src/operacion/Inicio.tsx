@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Enlace } from '../componentes/Enlace.js';
+import { NavPildoras } from '../componentes/ui/NavPildoras.js';
 import type { AvisoWeb, ErrorOperacion, SesionOperadorWeb } from './tipos.js';
 
 /** Inicio de `/operacion`: banner con las altas de operadores sin ver (FR-023) y los accesos. */
@@ -42,24 +42,16 @@ export function Inicio({ sesion }: { readonly sesion: SesionOperadorWeb }) {
         </section>
       )}
       {error && <p role="alert">{t(`operacion.errores.${error}`)}</p>}
-      <nav>
-        <ul>
-          <li>
-            <Enlace href="/operacion/operadores">{t('operacion.inicio.operadores')}</Enlace>
-          </li>
-          <li>
-            <Enlace href="/operacion/municipalidades">
-              {t('operacion.inicio.municipalidades')}
-            </Enlace>
-          </li>
-          <li>
-            <Enlace href="/operacion/configuracion">{t('configuracion.enlaceInstalacion')}</Enlace>
-          </li>
-          <li>
-            <Enlace href="/operacion/auditoria">{t('operacion.inicio.auditoria')}</Enlace>
-          </li>
-        </ul>
-      </nav>
+      <NavPildoras
+        etiqueta={t('operacion.inicio.nav')}
+        actual=""
+        enlaces={[
+          { href: '/operacion/operadores', texto: t('operacion.inicio.operadores') },
+          { href: '/operacion/municipalidades', texto: t('operacion.inicio.municipalidades') },
+          { href: '/operacion/configuracion', texto: t('configuracion.enlaceInstalacion') },
+          { href: '/operacion/auditoria', texto: t('operacion.inicio.auditoria') },
+        ]}
+      />
     </section>
   );
 }

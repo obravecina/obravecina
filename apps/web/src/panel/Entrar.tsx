@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { numeroVigente } from '@obravecina/domain';
 import { AltaTotp } from '../componentes/AltaTotp.js';
 import type { ErrorPanelWeb, SesionWeb } from './tipos.js';
+import '../estilos/administracion.css';
 import './entrar.css';
 
 const api = '/api/v1/panel/sesion';

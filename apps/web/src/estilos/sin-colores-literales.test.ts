@@ -6,7 +6,7 @@ import { archivos, leer, SRC } from './utiles.js';
  * Hojas heredadas de la 005/009 que todavía traen su paleta verde. Se migran con las pantallas que
  * las usan (Lote 2: alta del doble factor); cuando una se migra, se quita de esta lista.
  */
-const PENDIENTES_DE_MIGRAR = ['/panel/entrar.css'];
+const PENDIENTES_DE_MIGRAR: string[] = [];
 /** El marco insertable (007) es otro build, sin acceso a tokens.css; lleva su propia paleta neutra. */
 const APARTE = ['/insertar/estilos.css'];
 
