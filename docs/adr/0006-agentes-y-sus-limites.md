@@ -35,9 +35,16 @@ promuevan, reviertan ni borren ramas o datos.
   | `scripts/desplegar-preview.sh`           | compila en local y despliega a `preview` con `--prebuilt` (ADR 0004) |
   | `platform/aws/crear-bucket.sh`           | crea o corrige el bucket de fotos de un entorno (D-08)               |
   | `platform/aws/conectar-integraciones.sh` | conecta las integraciones s3 y bedrock de un entorno (ADR 0010)      |
+  | `pnpm obravecina:instalar`               | crea el primer operador o reinicia su doble factor (009 D-134)       |
 
   Los agentes sí pueden editarlos y probarlos sin ejecutarlos (`tests/despliegue/`). La guía es
   `docs/despliegue-aws.md`.
+
+  `pnpm obravecina:instalar` (`tools/instalacion/instalar.ts`) es distinto: los agentes pueden
+  editarlo y probarlo, y correrlo contra el stack local o Docker, pero nunca contra un backend
+  desplegado (un preview o producción). Por eso `.claude/settings.json` no lo niega por nombre: la
+  regla es de uso, no de acceso. Muestra el enlace de primer ingreso una sola vez, así que quien
+  lo corre en un entorno real es quien lo entrega.
 
 ## Consecuencias
 

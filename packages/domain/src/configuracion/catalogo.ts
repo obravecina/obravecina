@@ -6,15 +6,19 @@
  * Los textos que explican cada parámetro viven en el catálogo de mensajes es/en de la web, bajo
  * `parametros.<clave>` (principio IX).
  */
+import { resolverParametro } from './resolver.js';
 
-/** Niveles de herencia, de arriba abajo: código → país → instalación → municipalidad → obra o punto. */
-export const NIVELES = ['codigo', 'pais', 'instalacion', 'municipalidad', 'obra'] as const;
+/** Niveles de herencia, de arriba abajo: código → país → instalación → municipalidad → obra → punto. */
+export const NIVELES = ['codigo', 'pais', 'instalacion', 'municipalidad', 'obra', 'punto'] as const;
 export type Nivel = (typeof NIVELES)[number];
 /** Niveles que pueden fijar un valor (todos menos el código). */
 export type NivelConfigurable = Exclude<Nivel, 'codigo'>;
 
-/** Nivel más bajo que puede cambiar el parámetro, o "solo código" (se cambia por pull request). */
-export type CambiaDesde = NivelConfigurable | 'solo_codigo';
+/**
+ * Nivel más bajo que puede cambiar el parámetro, o "solo código" (se cambia por pull request).
+ * `obra` admite también el punto, que hereda de la obra (D-139).
+ */
+export type CambiaDesde = Exclude<NivelConfigurable, 'punto'> | 'solo_codigo';
 
 /** Único sentido permitido para los parámetros que protegen los principios I a V. */
 export type SentidoPrivacidad = 'solo_bajar' | 'solo_subir';
@@ -166,6 +170,16 @@ export const catalogo: readonly Parametro[] = [
   // Plazos de cola de moderación de fotos (009 FR-019; 004 FR-007).
   entero('fotos.cuarentena_max_dias', 'dias', 14, 7, 14, 'municipalidad', 'solo_bajar'),
   entero('fotos.aviso_por_vencer_dias', 'dias', 3, 1, 7, 'municipalidad'),
+  // 009 D-142, D-143: plazo de las fotos aprobadas de una obra terminada (5 años, solo hacia abajo).
+  entero(
+    'fotos.aprobadas_tras_cierre_dias',
+    'dias',
+    1825,
+    365,
+    1825,
+    'municipalidad',
+    'solo_bajar',
+  ),
   // 005, puntos propuestos por vecinos (research.md D-66, D-70, D-71; inventario de la 009).
   entero('propuesta.distancia_max_m', 'metros', 300, 100, 1000, 'obra'),
   entero('propuesta.duplicado_distancia_m', 'metros', 15, 5, 50, 'municipalidad'),
@@ -182,6 +196,8 @@ export const catalogo: readonly Parametro[] = [
   ),
   entero('propuesta.atrasada_dias', 'dias', 7, 3, 14, 'municipalidad'),
   entero('obra.puntos_max_activos', 'cantidad', 12, 3, 30, 'obra'),
+  // Solo código: el `check` de `puntos_foto.nombre_publico` sigue en 60 (009 D-142).
+  entero('punto.nombre_max_caracteres', 'caracteres', 60, 30, 80, 'solo_codigo'),
   entero('propuesta.cupo_retencion_semanas', 'semanas', 2, 1, 2, 'instalacion', 'solo_bajar'),
   entero('propuesta.codigo_consulta_dias', 'dias', 90, 30, 180, 'municipalidad', 'solo_bajar'),
   // 006, preguntas con código de caso (research.md D-92, D-79; inventario de la 009).
@@ -254,20 +270,33 @@ export function parametro(clave: string): Parametro {
 
 export type Validacion = { readonly ok: true } | { readonly ok: false; readonly motivo: string };
 
+/** Rango que un nivel de arriba deja a los de abajo (D-139). */
+export interface RangoParametro {
+  readonly min: number;
+  readonly max: number;
+}
+
+/** Índice (en `NIVELES`) del nivel más bajo que puede fijar el parámetro; el obra admite el punto. */
+function indiceMasBajo(cambiaDesde: Exclude<CambiaDesde, 'solo_codigo'>): number {
+  return NIVELES.indexOf(cambiaDesde === 'obra' ? 'punto' : cambiaDesde);
+}
+
 /**
  * Valida un valor que quiere fijar un nivel, frente al valor vigente del nivel de arriba
- * (`referencia`, por defecto el del código): tipo, rango o lista permitida, nivel autorizado y
- * sentido de privacidad (principio XIII).
+ * (`referencia`, por defecto el del código) y al rango que llega de arriba (`rangoArriba`, por
+ * defecto el del catálogo): tipo, rango o lista permitida, nivel autorizado y sentido de
+ * privacidad (principio XIII). Es la misma regla que el disparador `validar_valor_parametro`.
  */
 export function validarValor(
   clave: string,
   valor: ValorParametro,
   nivel: NivelConfigurable,
   referencia?: ValorParametro,
+  rangoArriba?: RangoParametro,
 ): Validacion {
   const p = parametro(clave);
   if (p.cambiaDesde === 'solo_codigo') return { ok: false, motivo: 'solo_codigo' };
-  if (NIVELES.indexOf(nivel) > NIVELES.indexOf(p.cambiaDesde)) {
+  if (NIVELES.indexOf(nivel) > indiceMasBajo(p.cambiaDesde)) {
     return { ok: false, motivo: 'nivel_no_autorizado' };
   }
   if (p.tipo === 'texto') {
@@ -279,6 +308,9 @@ export function validarValor(
   if (typeof valor !== 'number' || !Number.isFinite(valor)) return { ok: false, motivo: 'tipo' };
   if (p.tipo === 'entero' && !Number.isInteger(valor)) return { ok: false, motivo: 'tipo' };
   if (valor < p.min || valor > p.max) return { ok: false, motivo: 'fuera_de_rango' };
+  if (rangoArriba && (valor < rangoArriba.min || valor > rangoArriba.max)) {
+    return { ok: false, motivo: 'fuera_de_rango' };
+  }
   const arriba = typeof referencia === 'number' ? referencia : p.defecto;
   if (p.privacidad === 'solo_bajar' && valor > arriba)
     return { ok: false, motivo: 'menos_privado' };
@@ -287,28 +319,47 @@ export function validarValor(
   return { ok: true };
 }
 
-/** Valores fijados por nivel. En 001 a 003 solo hay código (y país cuando exista su perfil). */
-export type ValoresPorNivel = Partial<Record<NivelConfigurable, ValorParametro>>;
+/**
+ * Valida el rango que un nivel deja a los de abajo: contiene su propio valor, cabe dentro del
+ * catálogo y del rango que llega de arriba, y no se aplica a un texto (D-140).
+ */
+export function validarRangoAbajo(
+  clave: string,
+  valor: ValorParametro,
+  rangoAbajo: RangoParametro,
+  rangoArriba?: RangoParametro,
+): Validacion {
+  const p = parametro(clave);
+  if (p.tipo === 'texto' || typeof valor !== 'number')
+    return { ok: false, motivo: 'fuera_de_rango' };
+  const { min, max } = rangoAbajo;
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return { ok: false, motivo: 'tipo' };
+  const lo = Math.max(p.min, rangoArriba?.min ?? p.min);
+  const hi = Math.min(p.max, rangoArriba?.max ?? p.max);
+  if (min > valor || max < valor || min < lo || max > hi) {
+    return { ok: false, motivo: 'fuera_de_rango' };
+  }
+  return { ok: true };
+}
+
+/** Valores fijados por nivel, sin rango. Es lo que reciben `valorVigente` y `numeroVigente`. */
+export type ValoresSimples = Partial<Record<NivelConfigurable, ValorParametro>>;
 
 /**
- * Valor vigente: el del nivel más bajo que fijó uno válido. Un valor que no cumple las reglas
- * frente al nivel de arriba se ignora y rige el de arriba (009 completa la herencia con su tabla
- * y su pantalla, sin cambiar a quien llama).
+ * Valor vigente: el del nivel más bajo que fijó uno autorizado, ajustado al rango que llega y,
+ * en los de privacidad, al valor de arriba (D-139; antes se ignoraba el valor inválido).
+ * Misma firma que desde 001.
  */
-export function valorVigente(clave: string, niveles: ValoresPorNivel = {}): ValorParametro {
-  const p = parametro(clave);
-  let vigente: ValorParametro = p.defecto;
-  for (const nivel of NIVELES) {
-    if (nivel === 'codigo') continue;
-    const valor = niveles[nivel];
-    if (valor === undefined) continue;
-    if (validarValor(clave, valor, nivel, vigente).ok) vigente = valor;
+export function valorVigente(clave: string, niveles: ValoresSimples = {}): ValorParametro {
+  const completos: Partial<Record<NivelConfigurable, { valor: ValorParametro }>> = {};
+  for (const [nivel, valor] of Object.entries(niveles) as [NivelConfigurable, ValorParametro][]) {
+    if (valor !== undefined) completos[nivel] = { valor };
   }
-  return vigente;
+  return resolverParametro(clave, completos).vigente;
 }
 
 /** Valor vigente de un parámetro numérico. Falla si la clave es de texto. */
-export function numeroVigente(clave: string, niveles: ValoresPorNivel = {}): number {
+export function numeroVigente(clave: string, niveles: ValoresSimples = {}): number {
   const valor = valorVigente(clave, niveles);
   if (typeof valor !== 'number') throw new Error(`El parámetro ${clave} no es numérico`);
   return valor;

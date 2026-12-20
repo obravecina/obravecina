@@ -413,7 +413,7 @@ verifica que esas 6 aparecen agrupadas y que una sola respuesta aprobada llega a
 - **SC-005**: El 100% de los casos se guarda sin ningún dato de contacto del vecino (verificado
   con pruebas automáticas y una revisión de la base).
 - **SC-006**: En un millón de intentos al azar, ningún código de caso válido se adivina.
-- **SC-007**: La mediana del tiempo entre la pregunta y la respuesta aprobada es de 3 días hábiles
+- **SC-007**: La mediana del tiempo entre la pregunta y la respuesta aprobada es de 3 días (`caso.respuesta_objetivo_dias`) hábiles
   o menos en el piloto de demostración.
 - **SC-008**: El 100% de las preguntas frecuentes publicadas no contiene el código ni ningún
   vínculo con su caso de origen, y sigue visible después de cerrar ese caso.

@@ -739,7 +739,7 @@ export class IdentidadEnMemoria implements IdentidadFuncionarios {
       id,
       correo: datos.correo.toLowerCase(),
       nombre: datos.nombre,
-      contrasena: '',
+      contrasena: datos.contrasenaTemporal ?? '',
       codigo: null,
       segundoFactor: false,
       demostracion: false,

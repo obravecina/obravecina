@@ -1,4 +1,5 @@
 import { parametro } from './configuracion/index.js';
+import { zonaHorariaDe } from './configuracion/paises.js';
 import { diferenciaAngulo } from './geo.js';
 
 /**
@@ -22,10 +23,10 @@ export const MAX_BYTES_FOTO = 1_048_576;
 /** Adelanto aceptado del reloj del teléfono respecto del servidor. */
 export const TOLERANCIA_RELOJ_MS = 5 * 60_000;
 /**
- * Zona horaria del día de FR-017. Igual que la unicidad de `capturas`; pasará al perfil de país
- * (009) cuando exista.
+ * Zona horaria del día de FR-017, la del perfil del país por defecto (009 FR-015). Igual que la
+ * unicidad de `capturas`.
  */
-export const ZONA_HORARIA_PAIS = 'America/Lima';
+export const ZONA_HORARIA_PAIS = zonaHorariaDe();
 
 const HORA_MS = 3_600_000;
 

@@ -33,6 +33,9 @@ import {
   RepositorioEventosProgramadosAmplify,
   RepositorioObrasApiAmplify,
   RepositorioWebhooksAmplify,
+  RepositorioOperacionAmplify,
+  RepositorioConfiguracionAmplify,
+  RepositorioConservacionAmplify,
 } from '@obravecina/adapters-aws';
 import {
   ColaDeEnviosEnLineaGcp,
@@ -76,6 +79,9 @@ import {
   RepositorioEventosProgramadosPostgrest,
   RepositorioObrasApiPostgrest,
   RepositorioWebhooksPostgrest,
+  RepositorioOperacionPostgrest,
+  RepositorioConfiguracionPostgrest,
+  RepositorioConservacionPostgrest,
 } from '@obravecina/adapters-local';
 import { numeroVigente, parametro, valorVigente } from '@obravecina/domain';
 import { ReductorImagenesSharp } from './publica/reductor-sharp.js';
@@ -93,6 +99,9 @@ import type {
   RepositorioEventosProgramados,
   RepositorioObrasApi,
   RepositorioWebhooks,
+  RepositorioOperacion,
+  RepositorioConfiguracion,
+  RepositorioConservacion,
   ResolvedorDns,
   IdentidadFuncionarios,
   RepositorioPanel,
@@ -140,7 +149,7 @@ const PUERTOS = {
   identidad: { variable: 'OBRAVECINA_IDENTIDAD', valores: ['amplify', 'better-auth'] },
   correo: { variable: 'OBRAVECINA_CORREO', valores: ['nulo', 'consola', 'ses'] },
 } as const;
-type Puerto = keyof typeof PUERTOS;
+export type Puerto = keyof typeof PUERTOS;
 
 export type Eleccion = { readonly nube: Nube } & {
   readonly [P in Puerto]: (typeof PUERTOS)[P]['valores'][number];
@@ -245,17 +254,21 @@ export function elegirAdaptadores(entorno: Entorno): Eleccion {
 }
 
 /** Las variables que exigen los adaptadores elegidos y faltan, sin repetir. */
-export function variablesFaltantes(eleccion: Eleccion, entorno: Entorno): string[] {
-  const exigidas = (Object.keys(PUERTOS) as Puerto[]).flatMap(
+export function variablesFaltantes(
+  eleccion: Eleccion,
+  entorno: Entorno,
+  puertos: readonly Puerto[] = Object.keys(PUERTOS) as Puerto[],
+): string[] {
+  const exigidas = puertos.flatMap(
     (puerto) => (VARIABLES[puerto] as Record<string, readonly string[]>)[eleccion[puerto]] ?? [],
   );
   return [...new Set(exigidas)].filter((variable) => leer(entorno, variable) === undefined);
 }
 
 /** Elige y comprueba que estén todas las variables. Lo llama el servidor al arrancar. */
-export function validarEntorno(entorno: Entorno): Eleccion {
+export function validarEntorno(entorno: Entorno, puertos?: readonly Puerto[]): Eleccion {
   const eleccion = elegirAdaptadores(entorno);
-  const faltan = variablesFaltantes(eleccion, entorno);
+  const faltan = variablesFaltantes(eleccion, entorno, puertos);
   if (faltan.length > 0) {
     throw new ErrorConfiguracion(`Faltan variables de entorno: ${faltan.join(', ')}`);
   }
@@ -307,6 +320,12 @@ export interface Contenedor {
   repositorioEventosHechos?(): RepositorioEventosHechos;
   /** Lo que leen y escriben las tareas de cron de los eventos (008 D-129). */
   repositorioEventosProgramados?(): RepositorioEventosProgramados;
+  /** Panel de la instalación (009): operadores, municipalidades, auditoría. */
+  repositorioOperacion?(): RepositorioOperacion;
+  /** Valores de configuración por nivel (009). */
+  repositorioConfiguracion?(): RepositorioConfiguracion;
+  /** Borrado por plazo de las fotos (009 D-143). */
+  repositorioConservacion?(): RepositorioConservacion;
   /** Suscripciones y envíos. Solo existe con `OBRAVECINA_CIFRADO_WEBHOOKS` válida. */
   repositorioWebhooks?(): RepositorioWebhooks;
   /** Clave de `OBRAVECINA_CIFRADO_WEBHOOKS` (32 bytes). Mismo caso que `repositorioWebhooks`. */
@@ -369,8 +388,15 @@ export function leerClaveCifrado(
   return { clave: new Uint8Array(bytes) };
 }
 
-export function crearContenedor(entorno: Entorno = process.env): Contenedor {
-  const eleccion = validarEntorno(entorno);
+/**
+ * `puertos` acota las variables que se exigen al arrancar: un comando que solo usa la identidad y
+ * los datos (el de instalación, 009 D-134) no necesita el bucket ni Bedrock. Sin él, se exigen todas.
+ */
+export function crearContenedor(
+  entorno: Entorno = process.env,
+  puertos?: readonly Puerto[],
+): Contenedor {
+  const eleccion = validarEntorno(entorno, puertos);
   const cifrado = leerClaveCifrado(entorno);
 
   const backend = unaVez(() => {
@@ -450,10 +476,29 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
         })()
       : {};
 
-  return {
+  const contenedor: Contenedor = {
     eleccion,
     ...('aviso' in cifrado && { avisos: [cifrado.aviso] }),
     ...conCifrado,
+    repositorioOperacion: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioOperacionPostgrest(postgrest())
+        : new RepositorioOperacionAmplify(backend()),
+    ),
+    repositorioConfiguracion: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioConfiguracionPostgrest(postgrest())
+        : new RepositorioConfiguracionAmplify(backend()),
+    ),
+    repositorioConservacion: unaVez(() => {
+      const reducidas = contenedor.repositorioReducidas?.();
+      if (!reducidas)
+        throw new Error('La conservación de fotos necesita el repositorio de reducidas.');
+      const opciones = { almacen: contenedor.almacenFotos(), reducidas };
+      return eleccion.datos === 'postgrest'
+        ? new RepositorioConservacionPostgrest({ ...postgrest(), ...opciones })
+        : new RepositorioConservacionAmplify({ ...backend(), ...opciones });
+    }),
     repositorioClavesApi: unaVez(() =>
       eleccion.datos === 'postgrest'
         ? new RepositorioClavesApiPostgrest(postgrest())
@@ -623,4 +668,5 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
     // El reloj sigue al alojamiento (D-05): todas las nubes usan el del sistema.
     reloj,
   };
+  return contenedor;
 }

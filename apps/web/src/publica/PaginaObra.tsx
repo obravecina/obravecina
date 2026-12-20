@@ -5,7 +5,7 @@ import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
 import { Animo } from './Animo.js';
 import { PreguntasFrecuentes } from './PreguntasFrecuentes.js';
 import { Respuestas } from './Respuestas.js';
-import { Timelapse, urlImagen, type CuadroWeb } from './Timelapse.js';
+import { Timelapse, urlImagen, type BorradosWeb, type CuadroWeb } from './Timelapse.js';
 import {
   fechaLima,
   locale,
@@ -53,6 +53,7 @@ interface VistaObraPublica {
   readonly respuestas: readonly RespuestaWeb[];
   readonly preguntasFrecuentes: readonly PreguntaFrecuenteWeb[];
   readonly metas: readonly MetaWeb[];
+  readonly borrados?: BorradosWeb;
   readonly generadaEn: string;
 }
 
@@ -91,10 +92,12 @@ type Cuadros =
 function PuntoObra({
   cui,
   punto,
+  borrados,
   ejecutar,
 }: {
   readonly cui: string;
   readonly punto: PuntoWeb;
+  readonly borrados?: BorradosWeb | undefined;
   readonly ejecutar: typeof fetch;
 }) {
   const { t, i18n } = useTranslation();
@@ -149,7 +152,9 @@ function PuntoObra({
           </button>
         </>
       )}
-      {cuadros.tipo === 'lista' && <Timelapse punto={punto} cuadros={cuadros.cuadros} />}
+      {cuadros.tipo === 'lista' && (
+        <Timelapse punto={punto} cuadros={cuadros.cuadros} borrados={borrados} />
+      )}
       <Animo resultado={punto.resultado} nivel={4} />
     </li>
   );
@@ -284,7 +289,13 @@ function ContenidoObra({
         ) : (
           <ul>
             {puntos.map((punto) => (
-              <PuntoObra key={punto.codigo} cui={obra.cui} punto={punto} ejecutar={ejecutar} />
+              <PuntoObra
+                key={punto.codigo}
+                cui={obra.cui}
+                punto={punto}
+                borrados={vista.borrados}
+                ejecutar={ejecutar}
+              />
             ))}
           </ul>
         )}

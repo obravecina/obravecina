@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { PERFIL_PAIS_PE } from '@obravecina/domain';
+import { emergenciasDe } from '@obravecina/domain';
+import { catalogo } from '../../i18n/index.js';
 import { problema } from '../../problema.js';
 import { esUuid } from './validacion.js';
 import type { DependenciasV1 } from './dependencias.js';
@@ -20,11 +21,12 @@ async function cuerpoCanales(d: DependenciasV1, municipalidadId: string) {
     ...(x.telefono && { telefono: x.telefono }),
     ...(x.enlace && { enlace: x.enlace }),
   }));
-  const pais = PERFIL_PAIS_PE.canales.map((x) => ({
-    tipo: x.tipo,
-    nombreEs: x.nombre_es,
-    nombreEn: x.nombre_en,
-    telefono: x.telefono,
+  // Los teléfonos nacionales salen del perfil del país (009 FR-015); el nombre, del catálogo.
+  const pais = emergenciasDe().map((x) => ({
+    tipo: 'emergencia' as const,
+    nombreEs: catalogo('es').servicios[x.servicio] ?? x.clave,
+    nombreEn: catalogo('en').servicios[x.servicio] ?? x.clave,
+    telefono: x.numero,
   }));
   return [...pais, ...propios];
 }

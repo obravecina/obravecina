@@ -26,6 +26,11 @@ import { PreguntasFrecuentes } from './caso/PreguntasFrecuentes.js';
 import { guardarMiPropuesta } from './propuesta/mis-propuestas.js';
 import { Proponer } from './propuesta/Proponer.js';
 
+// 009: el panel de operación de la instalación se carga aparte; no arrastra el mapa ni el panel.
+const Operacion = lazy(() =>
+  import('./operacion/Operacion.js').then((m) => ({ default: m.Operacion })),
+);
+
 // 007: la página pública de la obra se carga aparte; no arrastra el mapa, ONNX ni el panel.
 const PaginaObra = lazy(() =>
   import('./publica/PaginaObra.js').then((m) => ({ default: m.PaginaObra })),
@@ -51,6 +56,13 @@ export function App() {
     return (
       <Suspense fallback={null}>
         <PaginaObra cui={decodeURIComponent(publica[1])} />
+      </Suspense>
+    );
+  }
+  if (/^\/operacion(?:\/|$)/.test(ruta)) {
+    return (
+      <Suspense fallback={null}>
+        <Operacion ruta={ruta} />
       </Suspense>
     );
   }

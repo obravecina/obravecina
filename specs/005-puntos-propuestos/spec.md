@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "005 · Puntos propuestos por vecinos. El vecino propone un punto nuevo con ubicación, dirección, primera foto y motivo. El sistema revisa que esté a 300 m o menos de la obra, fuera de su polígono, y marca un posible duplicado si hay un punto activo a menos de 15 m con menos de 30 grados de diferencia. La municipalidad aprueba, fusiona, ajusta o rechaza con un motivo que el vecino ve. Una propuesta por dispositivo, obra y semana, y un máximo configurable de puntos activos por obra."
+**Input**: User description: "005 · Puntos propuestos por vecinos. El vecino propone un punto nuevo con ubicación, dirección, primera foto y motivo. El sistema revisa que esté a 300 m (`propuesta.distancia_max_m`) o menos de la obra, fuera de su polígono, y marca un posible duplicado si hay un punto activo a menos de 15 m (`propuesta.duplicado_distancia_m`) con menos de 30 grados (`propuesta.duplicado_rumbo_grados`) de diferencia. La municipalidad aprueba, fusiona, ajusta o rechaza con un motivo que el vecino ve. Una propuesta por dispositivo, obra y semana, y un máximo configurable de puntos activos por obra."
 
 ## Clarifications
 
@@ -105,9 +105,9 @@ difuminada y motivo, y que ella recibe un código de propuesta.
 
 ### User Story 2 - Revisiones automáticas antes de llegar a la municipalidad (Priority: P1)
 
-Antes de aceptar la propuesta, el sistema revisa que el lugar esté a 300 m o menos de la obra y
-fuera de su área de trabajo. Si ya existe un punto activo a menos de 15 m que mira casi con el
-mismo rumbo (menos de 30 grados de diferencia), marca la propuesta como posible duplicado
+Antes de aceptar la propuesta, el sistema revisa que el lugar esté a 300 m (`propuesta.distancia_max_m`) o menos de la obra y
+fuera de su área de trabajo. Si ya existe un punto activo a menos de 15 m (`propuesta.duplicado_distancia_m`) que mira casi con el
+mismo rumbo (menos de 30 grados (`propuesta.duplicado_rumbo_grados`) de diferencia), marca la propuesta como posible duplicado
 para que la municipalidad lo vea.
 
 **Why this priority**: Evita puntos dentro de la obra (peligrosos), puntos lejanos que no
@@ -119,7 +119,7 @@ con 20 grados de diferencia (aceptada y marcada como posible duplicado).
 
 **Acceptance Scenarios**:
 
-1. **Given** una ubicación a más de 300 m del borde de la obra, **When** la vecina intenta
+1. **Given** una ubicación a más de 300 m (`propuesta.distancia_max_m`) del borde de la obra, **When** la vecina intenta
    proponer, **Then** la app le explica "Este lugar está demasiado lejos de la obra" y no envía.
 2. **Given** una ubicación dentro del área de la obra, **When** intenta proponer, **Then** la app
    le dice "Por tu seguridad, propón un lugar fuera de la obra" y no envía.
@@ -372,10 +372,10 @@ comportan la propuesta y la aprobación.
 ### Measurable Outcomes
 
 - **SC-001**: Una vecina completa una propuesta en menos de 2 minutos en el 80% de los casos.
-- **SC-002**: El 100% de las propuestas dentro del área o a más de 300 m se rechaza antes de
+- **SC-002**: El 100% de las propuestas dentro del área o a más de 300 m (`propuesta.distancia_max_m`) se rechaza antes de
   llegar a la municipalidad (verificado con pruebas automáticas).
 - **SC-003**: En un conjunto de prueba de propuestas, al menos el 95% de los duplicados reales
-  (a menos de 15 m y menos de 30 grados) queda marcado.
+  (a menos de 15 m (`propuesta.duplicado_distancia_m`) y menos de 30 grados (`propuesta.duplicado_rumbo_grados`)) queda marcado.
 - **SC-004**: El 100% de los intentos de una segunda propuesta desde el mismo teléfono, obra y
   semana se rechaza.
 - **SC-005**: El 100% de las propuestas rechazadas muestra su motivo al consultar el código.

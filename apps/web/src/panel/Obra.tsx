@@ -226,6 +226,10 @@ export function Obra({ obraId, rol }: { readonly obraId: string; readonly rol: R
         </ul>
       </section>
 
+      <p>
+        <Enlace href={`${baseUrl}/configuracion`}>{t('configuracion.enlaceObra')}</Enlace>
+      </p>
+
       <section aria-label={t('panel.obra.respuestasTitulo')}>
         <h2>{t('panel.obra.respuestasTitulo')}</h2>
         <p>
@@ -313,6 +317,9 @@ export function Obra({ obraId, rol }: { readonly obraId: string; readonly rol: R
                       })
                     : t('panel.obra.sinFotoAprobada')}
                 </p>
+                <Enlace href={`${baseUrl}/puntos/${encodeURIComponent(p.puntoId)}/configuracion`}>
+                  {t('configuracion.enlacePunto')}
+                </Enlace>
               </li>
             ))}
           </ul>

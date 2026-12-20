@@ -70,6 +70,10 @@ AWS no conectaba.
 | 2026-12-19 | 007 Fase 7: marco insertable y vista previa en redes (D-101, D-103) | `core-routes.md`                                                                                       | `amplify.jsonc` no tiene opción de cabeceras: la CSP del marco (`frame-ancestors *`) y los `og:*` los pone Hono en `conFallbackSpa`, no el hosting. `insertar.js` e `insertar.css` salen como archivos estáticos con las cabeceras por defecto; al ser un script clásico no necesitan CORS ni CSP propia. Queda por comprobar en el preview que `/insertar/obras/{cui}` llegue al servidor y no a `spa_fallback` |
 | 2026-12-19 | 008 V-1: rol de la API sin `SECURITY DEFINER` (D-113)               | `backend-auth-keys.md`, `backend-database-cloud.md`, `backend-database-orm.md`                         | La Data API solo tiene `anon`, `authenticated` y `service_role`, y `amplify_admin` no puede crear roles ni hacer `set local role`. La API entra como `anon` y llama a funciones `SECURITY INVOKER` que reciben la clave en claro y fijan `obravecina.clave_hash`; se quitó `db-js` y `pg` de `adapters-aws`                                                                                                      |
 | 2026-12-19 | 008 Polish: tareas programadas y prueba de humo (D-111, T105)       | `backend-available.md`                                                                                 | Sin cron propio: los reintentos y `resumen.semanal` salen por la corrida de `/api/cron` del workflow. El humo del servidor compilado ahora pide también `/api/v1/openapi.json` y el resumen por CUI                                                                                                                                                                                                              |
+| 2026-12-19 | 009 V-2: claims del JWT y segundo factor (D-133)                    | `backend-auth-keys.md`, `backend-auth-signin.md`                                                       | El `access_token` del backend no lleva `aal`, `amr` ni `sid`, ni siquiera tras el TOTP. `IdentidadAmplify.sesion()` usa `user.twoFactorEnabled` de la sesión válida; activar el factor revoca las demás sesiones, y las llamadas mandan solo la cookie (sin `x-amplifygen3-session`) y `Origin`. La base no ve el factor: comprueba `factor_confirmado_en`                                                       |
+| 2026-12-19 | 009 V-3: permisos por columna de `valores_parametro` (D-138)        | `backend-database-cloud.md`, `backend-postgres-best-practices.md`                                      | `anon` lee solo las columnas de valor con `grant select (…)`; un `select=*` como `anon` se rechaza entero (`42501`), no se filtra. El `upsert` de 005 pedía `update` sobre las columnas de la clave, y la migración `…7400` lo da. No hizo falta la vista pública (plan B)                                                                                                                                       |
+| 2026-12-19 | 009 `db lint` de las migraciones 7000 a 7600                        | `backend-database-local.md`                                                                            | `local db lint`: 39 avisos contra una línea base de 41, ninguno nuevo de la 009. Un aviso propio (`valores_pais_clave_fkey`) se quitó con un índice en la migración generada                                                                                                                                                                                                                                     |
+| 2026-12-20 | 009 migraciones aditivas (`…7500` a `…7700`)                        | `backend-migrations-create.md`                                                                         | Una migración aplicada no se edita: `create or replace function` pierde lo que no repita, y el borrado de capturas por plazo (`…7700`) se agregó como migración nueva (`delete` para `service_role`, FK `on delete set null`, `validar_respuesta`) en vez de tocar `…6600`                                                                                                                                       |
 
 ### Diferencias entre el skill y el CLI
 
@@ -1712,3 +1716,76 @@ Rama `008-api-webhooks`. Cierra la 008: 107 de 107 tareas.
   máquina por el mismo binario de `onnxruntime-node`; la sintaxis del script está comprobada. Corre en CI.
 - **Pendiente de Marco:** V-1 en el preview (quickstart 0.4) y SC-005. Las tres claves nuevas de
   parámetros quedan anotadas en `specs/008-api-webhooks/checklists/requirements.md` para la 009.
+
+## 2026-12-20 — Fases de la 009 (T001 a T099)
+
+Rama `009-configuracion-instalacion`. Cierra la 009 salvo lo que hace Marco en `preview` (T006 y T007):
+97 de 99 tareas.
+
+- **Verificaciones (T001 a T005):** V-2 y V-3 primero, en local. V-2 falló y se paró el trabajo de
+  AWS hasta corregirlo (abajo). V-3 pasó: permisos por columna sin vista pública.
+- **Base (T008 a T053):** catálogo con `fotos.aprobadas_tras_cierre_dias` y
+  `punto.nombre_max_caracteres`; perfiles de país (`config/paises/*.json`, `pnpm paises:validar`) y
+  su registro generado; migraciones `…7000` a `…7700` con pgTAP; resolver de herencia con vectores
+  compartidos entre el dominio y SQL (`pnpm parametros:herencia`); puertos y adaptadores.
+- **US1 a US4 (T054 a T075):** `pnpm obravecina:instalar` (primer operador, códigos 0 a 5, enlace
+  mostrado una sola vez); panel de operación con cookie propia `ov_operacion`; municipalidades
+  (la marca de demostración es inmutable); **aislamiento del operador**: sin acceso a opiniones,
+  comentarios, preguntas, casos ni fotos sin aprobar (RLS y permisos por columna, con
+  `operador_aislamiento.test.sql`); reinicio de factor con motivo y canal de verificación.
+- **US5 a US7 (T076 a T092):** configuración por niveles (país, instalación, municipalidad, obra,
+  punto) con rango, sentido de privacidad y auditoría del valor anterior y el nuevo; perfil de Perú
+  en lugar de `America/Lima` y de las emergencias fijas; conservación de fotos por la tarea
+  `fotos_conservacion` del cron, cola con «Por vencer» y aviso de borrados en el time-lapse.
+- **Polish (T093 a T099):** `pnpm parametros:buscar-numeros` (en el CI) recorre `specs/00[1-8]*/spec.md`
+  y falla si el valor por defecto de un parámetro aparece con su unidad sin su clave. Encontró 59:
+  47 ahora citan su clave, y 6 ocurrencias distintas (12 apariciones) están permitidas con motivo
+  (metas medidas como «10 segundos», plazos del piloto, la sesión antigua de 7 días), sin cambiar
+  ningún requisito.
+- **V-2 (segundo factor):** falló en local. Tras el TOTP el `access_token` no trae `aal` ni `amr` y
+  `/auth/get-session` no marca el paso del factor. Con la aprobación de Marco, `IdentidadAmplify`
+  usa `user.twoFactorEnabled` y revoca las demás sesiones al activar el factor; pasa en local. **En
+  `preview`: pendiente de Marco (T006).**
+- **V-3 (permisos por columna):** pasó en local; `anon` lee solo las columnas de valor y el `upsert`
+  de 005 necesitaba el `grant update` de la clave (ya en `…7400`). `local db lint`: 39 avisos, ninguno
+  nuevo.
+- **V-4 (comando de instalación):** pasó en local con Docker (códigos 0, 3 y 5). En el stack local de
+  Amplify la base ya tenía operadores y dio 3; el camino de alta se probó con la lectura simulada.
+  **Pendiente de Marco (T007):** `preview`, con base vacía en Amplify local y los permisos que pide.
+- **Desvíos:**
+  - La migración `…7700` (`conservacion_borrado_captura`) no estaba planeada: la tarea de cron
+    necesitaba `delete` sobre `capturas` y que `respuestas.captura_id` quedara en `null`.
+  - `…7500` (`conservacion_fotos`) se ajustó en el último commit de US7; `pnpm test:db` la
+    comprueba con todo el conjunto.
+  - `crearContenedor()` ahora valida solo los puertos que el comando usa.
+  - `tests/parametros/generador.test.ts` esperaba cuatro archivos y el generador escribe cinco
+    (suma `paises.json`): se corrigió la prueba.
+- **Seguridad (T096):** ninguna migración `…7000` a `…7700` usa `SECURITY DEFINER` ni
+  `CREATE ROLE` (solo un comentario que dice «Sin»); `instalar.ts` solo escribe por `deps.escribir`
+  y no guarda el enlace en archivos ni en registros; `auditoria_instalacion` no tiene columna de IP;
+  `@aws-amplifygen3/*` solo está en `packages/adapters-aws`.
+- **Trazabilidad (T095):** cada FR-001 a FR-024 y SC-001 a SC-004 y SC-006 a SC-008 aparece en una
+  prueba (SC-004 se agregó al caso de guardar con auditoría). **SC-005** (una administradora
+  encuentra y cambia un parámetro en menos de 1 minuto) queda para anotar a mano tras cronometrar a
+  una persona que no conozca el panel.
+- **Gate (T099):** `pnpm lint`, `pnpm typecheck` y `pnpm build` pasan; `pnpm test:db` (63 archivos,
+  1231 pruebas), `pnpm test:docker` (111 pruebas), `parametros:generar --check`, `paises:validar`,
+  `parametros:herencia --check` y `parametros:buscar-numeros` pasan; `adapter-nodejs build --route /api`
+  termina en 0. `pnpm test`: 3377 pasan y 7 fallan, todas ajenas a la 009: falta el binario de
+  `onnxruntime-node` (`edge-blur`, `capturas.revision`, `fr-014`), y `tamano.test.ts` y la carga de
+  opiniones son de tiempo y pasan solas. `aws amplifygen3 local
+db lint` no corrió en esta pasada (stack local apagado; la última medición es la de V-3); queda
+  para CI.
+- **Pendiente de Marco:** T006 y T007 en `preview` antes de unir; SC-005; confirmación legal de
+  los plazos `fotos.*` en el piloto; la lista de scripts que solo él corre ya incluye
+  `obravecina:instalar` en el ADR 0006 y en `CLAUDE.md`.
+
+- **Cierre en `preview` (T006 y T007, Marco, 2026-12-20):** deployment `9ajmdtjm16`, 8 migraciones
+  hasta `…7700`, `/health` 200. V-2: primer ingreso, alta manual de TOTP y acceso confirmados. V-4:
+  código 0 y luego 3. Requisito operativo descubierto: Amplify Gen 3 no expone `SecretKey` en
+  `backend info`, así que `pnpm obravecina:instalar` contra un backend desplegado necesita
+  `OBRAVECINA_NUBE=aws`, `OBRAVECINA_URL_PUBLICA` y firma SigV4.
+- **Diferido fuera de la 009:** alineación de estilos con el prototipo
+  (`https://claude.ai/artifact/UH3FZk5qkNupQy9rY5iLCB#citizen`); código QR en el cliente y botón
+  Copiar, y espaciado, en el alta de TOTP de `/operacion/entrar`; cambio de contraseña propia en el
+  primer ingreso; además de SC-005 y la confirmación legal de `fotos.*`.

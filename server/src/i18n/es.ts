@@ -12,6 +12,8 @@ export interface CatalogoProblemas {
   readonly problemas: Readonly<Record<string, TextoProblema>>;
   /** Detalle de cada `ErrorCampo.codigo`. */
   readonly campos: Readonly<Record<string, string>>;
+  /** Nombre de cada servicio de emergencia de los perfiles de país, por su clave `paises.<código>.emergencias.<servicio>`. */
+  readonly servicios: Readonly<Record<string, string>>;
 }
 
 export const es: CatalogoProblemas = {
@@ -72,6 +74,71 @@ export const es: CatalogoProblemas = {
       title: 'Destino no permitido',
       detalle: 'La URL del receptor no es pública o no usa https.',
     },
+    no_operador: {
+      title: 'No eres operador de la instalación',
+      detalle: 'Esta operación es solo para operadores activos con segundo factor.',
+    },
+    es_funcionaria: {
+      title: 'Ese correo es de una funcionaria',
+      detalle: 'Un correo de funcionaria no puede ser de un operador.',
+    },
+    correo_en_uso: {
+      title: 'Ese correo ya está en uso',
+      detalle: 'Ya existe una cuenta o un operador con ese correo.',
+    },
+    ultimo_operador: {
+      title: 'Es el último operador activo',
+      detalle: 'La instalación no puede quedarse sin operadores activos.',
+    },
+    demostracion_existente: {
+      title: 'Ya hay una municipalidad de demostración',
+      detalle: 'Solo puede haber una municipalidad de demostración.',
+    },
+    marca_demostracion_fija: {
+      title: 'La marca de demostración no se cambia',
+      detalle: 'Se decide al crear la municipalidad y no se puede cambiar después.',
+    },
+    ya_tiene_administradora: {
+      title: 'Ya tiene administradora',
+      detalle: 'La municipalidad ya tiene una administradora activa.',
+    },
+    correo_de_operador: {
+      title: 'Ese correo es de un operador',
+      detalle: 'Un correo de operador no puede ser de una funcionaria.',
+    },
+    otra_administradora: {
+      title: 'Hay otra administradora activa',
+      detalle: 'El reinicio del factor lo hace otra administradora de la municipalidad.',
+    },
+    fuera_de_rango: {
+      title: 'Valor fuera de rango',
+      detalle: 'El valor queda fuera del rango que permite el nivel superior.',
+    },
+    menos_privado: {
+      title: 'Valor menos privado',
+      detalle: 'El valor protege menos la privacidad que el heredado.',
+    },
+    nivel_no_autorizado: {
+      title: 'Nivel no autorizado',
+      detalle: 'Este parámetro no se puede cambiar en este nivel.',
+    },
+    solo_codigo: {
+      title: 'Solo se cambia en el código',
+      detalle: 'Este parámetro solo se cambia en el código.',
+    },
+    sin_permiso: {
+      title: 'Sin permiso',
+      detalle: 'Tu rol no permite esta operación.',
+    },
+    version_cambiada: {
+      title: 'La versión cambió',
+      detalle: 'El valor cambió desde que lo leíste. Vuelve a leerlo y reintenta.',
+    },
+  },
+  servicios: {
+    'paises.pe.emergencias.policia': 'Policía Nacional',
+    'paises.pe.emergencias.bomberos': 'Bomberos',
+    'paises.pe.emergencias.samu': 'SAMU (emergencias médicas)',
   },
   campos: {
     requerido: 'Falta este campo.',

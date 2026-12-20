@@ -6,7 +6,7 @@ import {
   type AreaGeoJson,
   type Coordenada,
 } from './geo.js';
-import { validarValor } from './configuracion/catalogo.js';
+import { numeroVigente, validarValor } from './configuracion/catalogo.js';
 import { generarCodigoPropuesta } from './codigo-propuesta.js';
 import { identificadorRotativo } from './identificador-rotativo.js';
 import { finDeRetencionClaveSemana } from './opiniones.js';
@@ -206,9 +206,6 @@ export function semanaLimiteCupos(ahora: Date, retencionSemanas: number): string
 // ---------------------------------------------------------------------------------------------
 // Decisión de la municipalidad (005 US3; D-59, D-64, D-68, D-70)
 
-/** Largo máximo del nombre público de un punto: el `CHECK` de `puntos_foto.nombre_publico`. */
-export const NOMBRE_PUNTO_MAX_CARACTERES = 60;
-
 export type MotivoAreaNoCumple = 'lugar_no_seguro' | 'no_muestra_la_obra';
 
 /** Motivo de rechazo que sugiere la regla del área nueva (FR-024). Solo sugiere; decide una persona. */
@@ -252,7 +249,7 @@ export function aplicarAjuste(
 
 /**
  * Nombre público ya filtrado (D-42) o `null` si no sirve: vacío, o más largo que
- * `NOMBRE_PUNTO_MAX_CARACTERES`. El filtro lo inyecta quien llama para no acoplar este módulo.
+ * `punto.nombre_max_caracteres`. El filtro lo inyecta quien llama para no acoplar este módulo.
  */
 export function nombrePublicoValido(
   texto: string,
@@ -261,7 +258,8 @@ export function nombrePublicoValido(
   const filtrado = filtrar(texto.trim());
   if (filtrado === null) return null;
   const limpio = filtrado.trim();
-  if (limpio.length === 0 || limpio.length > NOMBRE_PUNTO_MAX_CARACTERES) return null;
+  if (limpio.length === 0 || limpio.length > numeroVigente('punto.nombre_max_caracteres'))
+    return null;
   return limpio;
 }
 

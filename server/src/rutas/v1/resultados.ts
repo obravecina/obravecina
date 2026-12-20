@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { puedePublicarResultado, ventanaContrato } from '@obravecina/domain';
+import { CUI_PATRON_PE, puedePublicarResultado, ventanaContrato } from '@obravecina/domain';
 import type { ResultadoPublico } from '@obravecina/ports';
 import { problema } from '../../problema.js';
 import type { DependenciasV1 } from './dependencias.js';
@@ -11,7 +11,7 @@ import { esCodigoPunto } from './validacion.js';
  * un adaptador no publique por error. Nunca devuelve comentarios.
  */
 
-const CUI = /^\d{7}$/;
+const CUI = new RegExp(CUI_PATRON_PE);
 
 function publico(resultado: ResultadoPublico): ResultadoPublico {
   if (puedePublicarResultado(resultado.base) && !resultado.pocasOpiniones) {

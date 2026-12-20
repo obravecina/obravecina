@@ -91,7 +91,14 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
       (!!correoDemo && correoSesion === correoDemo);
     return {
       funcionarioId: usuario.id,
-      segundoFactor: !demostracion && (claims?.aal === 'aal2' || segundoPorAmr(claims?.amr)),
+      // El JWT local no trae `aal`/`amr` (V-2): con la sesión válida, `twoFactorEnabled` del
+      // usuario dice si la cuenta tiene factor. El alta del factor revoca las demás sesiones.
+      segundoFactor:
+        !demostracion &&
+        (claims?.aal === 'aal2' ||
+          segundoPorAmr(claims?.amr) ||
+          cuerpo?.user?.twoFactorEnabled === true ||
+          (camposExtra(usuario) as { twoFactorEnabled?: unknown }).twoFactorEnabled === true),
       demostracion,
       inicio,
       venceEn,
@@ -154,9 +161,30 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
     }
     const verificada = await cliente.twoFactor.verifyTotp({ code: codigo });
     if (verificada.error) return { tipo: 'rechazado' };
-    const { data, error } = await cliente.twoFactor.generateBackupCodes({ password: contrasena });
+    // La verificación abre una sesión nueva y el cliente conserva la cookie vieja: de aquí en
+    // adelante se llama con la cookie capturada.
+    const llamar = (ruta: string, cuerpo: object) =>
+      this.#fetch(`${this.#authUrl}/${ruta}`, {
+        method: 'POST',
+        headers: {
+          cookie: capturada.cookie,
+          origin: this.#origen(),
+          apikey: this.#opciones.clavePublicable,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(cuerpo),
+      });
+    // Al activar el factor, cualquier otra sesión previa deja de valer.
+    const otras = await llamar('revoke-other-sessions', {});
+    if (!otras.ok) return { tipo: 'rechazado' };
+    const respuestaCodigos = await llamar('two-factor/generate-backup-codes', {
+      password: contrasena,
+    });
+    const data = respuestaCodigos.ok
+      ? ((await respuestaCodigos.json()) as { backupCodes?: string[] })
+      : null;
     const sesion = await this.sesion(new Headers(capturada));
-    if (error || !data || !sesion?.segundoFactor) return { tipo: 'rechazado' };
+    if (!data?.backupCodes || !sesion?.segundoFactor) return { tipo: 'rechazado' };
     const codigos = await guardarCodigos(this.#opciones, sesion.funcionarioId, data.backupCodes);
     return { tipo: 'sesion', sesion, cookie: capturada.cookie, codigos };
   }
@@ -168,8 +196,8 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
       method: 'POST',
       headers: {
         cookie,
+        origin: this.#origen(),
         apikey: this.#opciones.clavePublicable,
-        'x-amplifygen3-session': cookie,
         'content-type': 'application/json',
       },
       body: '{}',
@@ -223,7 +251,7 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
     const { data, error } = await admin.createUser({
       email: datos.correo,
       name: datos.nombre,
-      password: claveTemporal(),
+      password: datos.contrasenaTemporal ?? claveTemporal(),
     });
     if (error || !data.user) throw new Error('No se pudo invitar a la persona');
     return { id: data.user.id, correo: datos.correo.toLowerCase() };
@@ -249,17 +277,20 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
     return createServerAdmin({ baseUrl: this.#authUrl, fetch: this.#fetch });
   }
 
+  #origen(): string {
+    return new URL(this.#authUrl).origin;
+  }
+
   #cliente(capturada: { cookie: string }, cookieInicial?: string, origen?: OrigenSesion) {
     const fetchCaptura: typeof fetch = async (entrada, init) => {
       const respuesta = await this.#fetch(entrada, init);
       const jar = respuesta.headers.get('x-amplifygen3-set-session');
       const nuevas = jar ? lineasDeJar(jar) : (respuesta.headers.getSetCookie?.() ?? []);
-      if (nuevas.length > 0) {
-        capturada.cookie = nuevas
-          .map((linea) => linea.split(';', 1)[0]?.trim() ?? '')
-          .filter((par) => par.includes('='))
-          .join('; ');
-      }
+      // Las filas vacías son borrados de cookie (p. ej. un `get-session` con la sesión anterior): no pisan la nueva.
+      const valores = nuevas
+        .map((linea) => linea.split(';', 1)[0]?.trim() ?? '')
+        .filter((par) => par.includes('=') && !par.endsWith('='));
+      if (valores.length > 0) capturada.cookie = valores.join('; ');
       const sesion = respuesta.headers.get('x-amplifygen3-session');
       if (sesion && !capturada.cookie) capturada.cookie = `x-amplifygen3-session=${sesion}`;
       return respuesta;
@@ -268,11 +299,13 @@ export class IdentidadAmplify implements IdentidadFuncionarios {
       url: this.#authUrl,
       headers: {
         apikey: this.#opciones.clavePublicable,
+        origin: this.#origen(),
         ...(cookieInicial ? { cookie: cookieInicial } : {}),
         ...(origen?.ip && { 'x-forwarded-for': origen.ip }),
         ...(origen?.navegador && { 'user-agent': origen.navegador }),
       },
-      authMode: 'token',
+      // Con cookie propia no se manda también `x-amplifygen3-session` (TOKEN_MODE_WITH_COOKIE).
+      authMode: cookieInicial ? 'cookie' : 'token',
       sessionStore: 'memory',
       fetch: fetchCaptura,
     });
@@ -294,6 +327,7 @@ interface SesionCruda {
   readonly session?: { readonly createdAt?: unknown; readonly expiresAt?: unknown };
   readonly user?: {
     readonly banned?: boolean;
+    readonly twoFactorEnabled?: boolean;
     readonly deBaja?: boolean;
     readonly demostracion?: boolean;
     readonly email?: string;

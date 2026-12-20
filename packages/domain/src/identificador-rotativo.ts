@@ -85,7 +85,7 @@ export async function identificadorRotativo(
   return aBase64Url(new Uint8Array(await subtle.sign('HMAC', clave, datos)));
 }
 
-/** Fecha local `AAAA-MM-DD` en la zona horaria del país (por ejemplo, `America/Lima`). */
+/** Fecha local `AAAA-MM-DD` en la zona horaria del país (la `zonaHoraria` de su perfil). */
 export function periodoDia(fecha: Date, zonaHoraria: string): string {
   const partes = new Intl.DateTimeFormat('en-CA', {
     timeZone: zonaHoraria,

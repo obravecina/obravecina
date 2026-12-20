@@ -364,6 +364,11 @@ export type ResultadoInicioSesion =
 export interface InvitacionFuncionario {
   readonly correo: string;
   readonly nombre: string;
+  /**
+   * Contraseña inicial que entrega quien invita (el comando de instalación, 009 D-134). Sin ella el
+   * adaptador pone una al azar que nadie conoce.
+   */
+  readonly contrasenaTemporal?: string;
 }
 
 export interface FuncionarioInvitado {
@@ -623,7 +628,8 @@ export interface EntradaAuditoriaNueva {
     | 'caso'
     | 'pregunta_frecuente'
     | 'canal'
-    | 'palabra_clave';
+    | 'palabra_clave'
+    | 'municipalidad';
   readonly elemento_id: string;
   readonly motivo?: string | null;
   readonly nota_interna?: string | null;
@@ -708,6 +714,12 @@ export interface ElementoColaFotos {
   readonly objeto: string;
   readonly cuarentenaMaxDias: number;
   readonly avisoPorVencerDias: number;
+  /**
+   * Cuándo se borra la foto por plazo y si ya está en el aviso (`v_panel_cola_fotos.vence_en` y
+   * `por_vencer`, 009 D-143). Sin ellos, quien lee los calcula con los dos plazos de arriba.
+   */
+  readonly venceEn?: Date;
+  readonly porVencer?: boolean;
 }
 
 export interface CapturaParaModerar {
@@ -2094,4 +2106,356 @@ export interface RepositorioEventosProgramados {
   emitir(evento: EventoProgramado): Promise<string | null>;
   /** Borra los contadores de límites de ventanas anteriores a `antes`. Devuelve cuántos. */
   limpiarContadores(antes: Date): Promise<number>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Configuración y operación de la instalación (009; research.md D-131 a D-146). Los repositorios
+// van aparte para no obligar a quien ya implementa los demás; los adaptadores de cada nube
+// implementan los tres. Las altas, la auditoría de la instalación y la conservación corren como
+// servicio (`service_role`) después de que el servidor comprueba la sesión; la configuración y las
+// lecturas del operador corren con la credencial del actor, para que la RLS decida (D-136, D-143).
+
+export type EstadoOperadorInstalacion = 'invitado' | 'activo' | 'de_baja';
+
+/** Operador de la instalación (data-model.md `operadores`). Nunca lleva datos de acceso. */
+export interface OperadorPanel {
+  readonly id: string;
+  readonly correo: string;
+  readonly nombre: string;
+  readonly estado: EstadoOperadorInstalacion;
+  /** Lo pone el servidor tras verificar TOTP y guardar los códigos; el reinicio lo vuelve a `null`. */
+  readonly factorConfirmadoEn: Date | null;
+  /** `null` solo para el operador que creó el comando de instalación. */
+  readonly invitadoPor: string | null;
+  readonly creadoEn: Date;
+  readonly bajaEn: Date | null;
+}
+
+export interface NuevoOperador {
+  /** El `auth.uid()` de la cuenta que creó la identidad. */
+  readonly id: string;
+  readonly correo: string;
+  readonly nombre: string;
+  readonly invitadoPor: string | null;
+  readonly creadoEn: Date;
+}
+
+/** `false`: ya existe un operador con ese id o ese correo, o el id es de una funcionaria. */
+export type ResultadoAltaOperador = 'ok' | 'correo_repetido' | 'id_repetido' | 'es_funcionaria';
+export type ResultadoBajaOperador = 'ok' | 'ultimo_operador' | 'no_encontrado' | 'ya_de_baja';
+
+/** Aviso de alta de un operador nuevo a los demás operadores activos (FR-023). */
+export interface AvisoOperador {
+  readonly id: string;
+  readonly destinatarioId: string;
+  readonly operadorNuevoId: string;
+  readonly operadorNuevoNombre: string;
+  readonly creadoEn: Date;
+  readonly vistoEn: Date | null;
+}
+
+export interface MunicipalidadOperacion {
+  readonly id: string;
+  readonly nombre: string;
+  readonly pais: string;
+  readonly esDemostracion: boolean;
+}
+
+/** Lo único que el operador ve de una administradora (`v_operacion_administradoras`, US3-2). */
+export interface AdministradoraOperacion {
+  readonly id: string;
+  readonly municipalidadId: string;
+  readonly nombre: string;
+  readonly correo: string;
+  readonly estado: 'invitado' | 'activo' | 'de_baja';
+}
+
+export interface FichaMunicipalidad extends MunicipalidadOperacion {
+  readonly administradoras: readonly AdministradoraOperacion[];
+}
+
+export interface NuevaMunicipalidad {
+  readonly nombre: string;
+  readonly pais: string;
+  readonly demostracion: boolean;
+}
+
+export type ResultadoCrearMunicipalidad =
+  | { readonly tipo: 'creada'; readonly municipalidad: MunicipalidadOperacion }
+  /** `municipalidades_una_demostracion` (US2-4). */
+  | { readonly tipo: 'demostracion_existente' }
+  | { readonly tipo: 'pais_desconocido' };
+
+/** La marca de demostración no cambia nunca, tampoco con `service_role` (US2-5). */
+export type ResultadoMarcaDemostracion = 'rechazada' | 'sin_cambio' | 'no_encontrada';
+
+export interface NuevaAdministradora {
+  /** El `auth.uid()` de la cuenta que creó la identidad. */
+  readonly id: string;
+  readonly correo: string;
+  readonly nombre: string;
+}
+
+export type ResultadoPrimeraAdministradora =
+  'ok' | 'ya_tiene_administradora' | 'correo_de_operador' | 'municipalidad_no_encontrada';
+
+/** Acciones de data-model.md `auditoria_instalacion`. */
+export type AccionAuditoriaInstalacion =
+  | 'operador.instalado'
+  | 'operador.invitado'
+  | 'operador.activado'
+  | 'operador.baja'
+  | 'operador.baja_rechazada'
+  | 'operador.factor_reiniciado'
+  | 'municipalidad.creada'
+  | 'municipalidad.marca_rechazada'
+  | 'administradora.invitada'
+  | 'administradora.factor_reiniciado'
+  | 'configuracion.cambiada'
+  | 'configuracion.restablecida'
+  | 'configuracion.ajustada'
+  | 'acceso.rechazado';
+
+/** Canales de verificación del reinicio de una administradora (D-137). */
+export type CanalVerificacionReinicio = 'telefono_institucional' | 'presencial' | 'oficio';
+
+export interface EntradaAuditoriaInstalacionNueva {
+  /** `null` en una acción del comando de instalación o tras anonimizar. */
+  readonly operadorId: string | null;
+  readonly operadorNombre: string | null;
+  readonly accion: AccionAuditoriaInstalacion;
+  readonly municipalidadId?: string | null;
+  readonly objetivoTipo: string;
+  readonly objetivoId: string;
+  /** 10 a 280 caracteres; obligatorio en los reinicios de factor. */
+  readonly motivo?: string | null;
+  readonly canalVerificacion?: CanalVerificacionReinicio | null;
+  readonly detalle?: Readonly<Record<string, unknown>>;
+  readonly creadaEn: Date;
+  readonly anonimizarEn: Date;
+}
+
+export interface EntradaAuditoriaInstalacion extends Omit<
+  EntradaAuditoriaInstalacionNueva,
+  'detalle' | 'municipalidadId'
+> {
+  readonly id: string;
+  readonly municipalidadId: string | null;
+  readonly detalle: Readonly<Record<string, unknown>>;
+}
+
+export interface PaginaAuditoriaInstalacion {
+  readonly entradas: readonly EntradaAuditoriaInstalacion[];
+  /** Cursor opaco de la página siguiente; `null` en la última. */
+  readonly siguiente: string | null;
+}
+
+export interface FiltrosAuditoriaInstalacion {
+  readonly accion?: AccionAuditoriaInstalacion;
+  readonly municipalidadId?: string;
+}
+
+/**
+ * Quien llama a la base con su propia credencial para que la RLS decida (D-136). Sin `actor`, las
+ * lecturas del operador corren como servicio con el filtro explícito.
+ */
+export interface ActorOperacion {
+  readonly id: string;
+  readonly credencial?: string;
+}
+
+export interface RepositorioOperacion {
+  // Operadores
+  listarOperadores(): Promise<readonly OperadorPanel[]>;
+  operador(id: string): Promise<OperadorPanel | undefined>;
+  crearOperador(nuevo: NuevoOperador): Promise<ResultadoAltaOperador>;
+  /** `invitado → activo`. `false` si no estaba `invitado`. */
+  activarOperador(id: string): Promise<boolean>;
+  /** Pone o quita (`null`) `factor_confirmado_en`. `false` si el operador no existe. */
+  confirmarFactor(id: string, en: Date | null): Promise<boolean>;
+  /** El disparador `operadores_ultimo_activo` rechaza al último activo (FR-024, SC-008). */
+  darDeBajaOperador(id: string, ahora: Date): Promise<ResultadoBajaOperador>;
+
+  // Avisos de alta (FR-023)
+  /** Un aviso por cada otro operador activo; devuelve cuántos creó. */
+  avisarAltaOperador(operadorNuevoId: string, ahora: Date): Promise<number>;
+  avisosPendientes(operadorId: string, actor?: ActorOperacion): Promise<readonly AvisoOperador[]>;
+  /** `false` si no es suyo o ya estaba visto. */
+  marcarAvisoVisto(
+    operadorId: string,
+    avisoId: string,
+    ahora: Date,
+    actor?: ActorOperacion,
+  ): Promise<boolean>;
+
+  // Municipalidades y administradoras (D-136, D-137)
+  crearMunicipalidad(
+    datos: NuevaMunicipalidad,
+    operador: { readonly id: string; readonly nombre: string },
+    ahora: Date,
+  ): Promise<ResultadoCrearMunicipalidad>;
+  listarMunicipalidades(): Promise<readonly MunicipalidadOperacion[]>;
+  fichaMunicipalidad(id: string, actor?: ActorOperacion): Promise<FichaMunicipalidad | undefined>;
+  /** Intenta cambiar la marca; la base la rechaza siempre (US2-5). */
+  cambiarMarcaDemostracion(
+    municipalidadId: string,
+    esDemostracion: boolean,
+  ): Promise<ResultadoMarcaDemostracion>;
+  /** Alta de la primera administradora (`funcionarios` y `roles_funcionario`); solo si no hay ninguna activa. */
+  crearPrimeraAdministradora(
+    municipalidadId: string,
+    datos: NuevaAdministradora,
+    asignadoPor: string,
+    ahora: Date,
+  ): Promise<ResultadoPrimeraAdministradora>;
+  contarAdministradorasActivas(municipalidadId: string): Promise<number>;
+
+  // Auditoría
+  agregarAuditoriaInstalacion(entrada: EntradaAuditoriaInstalacionNueva): Promise<void>;
+  paginaAuditoriaInstalacion(
+    filtros: FiltrosAuditoriaInstalacion,
+    cursor: string | null,
+    limite: number,
+    actor?: ActorOperacion,
+  ): Promise<PaginaAuditoriaInstalacion>;
+  /** Las entradas de `auditoria` que escribió ese operador en una municipalidad (FR-006). */
+  auditoriaMunicipalPropia(
+    operadorId: string,
+    municipalidadId: string,
+    actor?: ActorOperacion,
+  ): Promise<readonly EntradaAuditoria[]>;
+  /** Escribe en la auditoría de la municipalidad (FR-006: toda acción sobre una municipalidad deja dos). */
+  auditarMunicipal(entrada: EntradaAuditoriaNueva): Promise<void>;
+}
+
+// --- Configuración ---
+
+export type NivelConfiguracion = 'instalacion' | 'municipalidad' | 'obra' | 'punto';
+
+/** Dónde se lee o escribe: la instalación no lleva ids; los demás niveles llevan el suyo. */
+export interface AmbitoConfiguracion {
+  readonly municipalidadId?: string;
+  readonly obraId?: string;
+  readonly puntoId?: string;
+}
+
+/** Motivos de D-140: el prefijo estable del disparador `validar_valor_parametro`. */
+export type MotivoFijar =
+  | 'fuera_de_rango'
+  | 'menos_privado'
+  | 'nivel_no_autorizado'
+  | 'solo_codigo'
+  | 'version_cambiada'
+  | 'sin_permiso'
+  | 'maximo_bajo_activos'
+  | 'tipo'
+  | 'valor_no_permitido'
+  | 'clave_desconocida'
+  | 'ambito_incoherente';
+
+export type ResultadoFijar =
+  /** `version`: opaca, para `If-Match` en el siguiente cambio de ese valor; `null` si se volvió al heredado. */
+  | { readonly ok: true; readonly version: string | null }
+  | {
+      readonly ok: false;
+      readonly motivo: MotivoFijar;
+      /** El rango que llega a ese nivel, para que la pantalla lo diga (US5-3). */
+      readonly rango?: { readonly min: number; readonly max: number };
+    };
+
+/** `contracts/configuracion.openapi.yaml` `ParametroResuelto`. */
+export interface ParametroResueltoPanel {
+  readonly clave: string;
+  readonly tipo: 'entero' | 'decimal' | 'texto';
+  readonly unidad: string;
+  readonly vigente: number | string;
+  readonly origen: 'codigo' | 'pais' | 'instalacion' | 'municipalidad' | 'obra' | 'punto';
+  readonly valorPropio: number | string | null;
+  /** Rango permitido para este nivel (catálogo ∩ estrechamientos de arriba), o la lista de un texto. */
+  readonly rango:
+    { readonly min: number; readonly max: number } | { readonly permitidos: readonly string[] };
+  readonly rangoAbajo: { readonly min: number; readonly max: number } | null;
+  readonly privacidad: 'solo_bajar' | 'solo_subir' | null;
+  readonly cambiaDesde: 'pais' | 'instalacion' | 'municipalidad' | 'obra' | 'solo_codigo';
+  /** Lo que admite el catálogo en ese nivel; el servidor lo reduce según el rol de la sesión. */
+  readonly puedeCambiar: boolean;
+  readonly ajustado: boolean;
+  readonly version: string | null;
+}
+
+/** Una municipalidad cuyo valor propio un estrechamiento acaba de ajustar (D-139). */
+export interface AfectadaPorEstrechamiento {
+  readonly municipalidadId: string;
+  readonly nivel: NivelConfiguracion;
+  readonly obraId: string | null;
+  readonly puntoId: string | null;
+  readonly valorPropio: number | string;
+  readonly vigente: number | string;
+}
+
+export interface RepositorioConfiguracion {
+  /** El catálogo entero de un nivel con su valor vigente, origen y rango, en un solo pedido. */
+  resueltos(
+    actor: ActorOperacion,
+    nivel: NivelConfiguracion,
+    ambito: AmbitoConfiguracion,
+  ): Promise<readonly ParametroResueltoPanel[]>;
+  /** Fija (o reemplaza) el valor del nivel; `version` es la que leyó el actor, para detectar otro cambio. */
+  fijar(
+    actor: ActorOperacion,
+    nivel: NivelConfiguracion,
+    ambito: AmbitoConfiguracion,
+    clave: string,
+    valor: number | string,
+    rangoAbajo?: { readonly min: number; readonly max: number },
+    version?: string | null,
+  ): Promise<ResultadoFijar>;
+  /** Borra el valor propio del nivel: rige el heredado. */
+  volverAlHeredado(
+    actor: ActorOperacion,
+    nivel: NivelConfiguracion,
+    ambito: AmbitoConfiguracion,
+    clave: string,
+    version?: string | null,
+  ): Promise<ResultadoFijar>;
+  /**
+   * Los valores propios de los niveles de abajo que el valor vigente de `nivel` acaba de ajustar
+   * (como servicio: el estrechamiento cruza municipalidades; D-139).
+   */
+  afectadasPorEstrechamiento(
+    clave: string,
+    nivel: NivelConfiguracion,
+  ): Promise<readonly AfectadaPorEstrechamiento[]>;
+}
+
+// --- Conservación de fotos (D-143) ---
+
+export type PlazoConservacion = 'cuarentena' | 'tras_cierre';
+
+export interface CapturaVencida {
+  readonly capturaId: string;
+  readonly obraId: string;
+  /** De quién es la obra: la auditoría del borrado (FR-020) va a su municipalidad. */
+  readonly municipalidadId: string;
+  readonly plazo: PlazoConservacion;
+  readonly objeto: string;
+}
+
+export interface RepositorioConservacion {
+  /** Las capturas que vencieron a `ahora`, las más antiguas primero, hasta `limite`. */
+  vencidas(ahora: Date, limite: number): Promise<readonly CapturaVencida[]>;
+  /**
+   * Borra la captura en este orden: versiones reducidas (objetos y filas), objeto original
+   * (`AlmacenFotos.borrar`, también el de `cuarentena/` o `revisadas/` que quede) y la fila.
+   * Cada paso es idempotente: una caída a la mitad la termina la siguiente corrida. `false` si
+   * la captura ya no existía.
+   */
+  borrarCaptura(capturaId: string): Promise<boolean>;
+  /** Una fila por obra y plazo en `borrados_por_plazo`, para el aviso del time-lapse (US7-2). */
+  registrarBorrado(
+    obraId: string,
+    plazo: PlazoConservacion,
+    cantidad: number,
+    ahora: Date,
+  ): Promise<void>;
 }

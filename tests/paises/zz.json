@@ -1,0 +1,20 @@
+{
+  "codigo": "zz",
+  "leyDatos": "Ley de demostración 123",
+  "politicaUrl": "https://obravecina.example/zz/privacidad",
+  "emergencias": [
+    { "numero": "911", "servicio": "paises.zz.emergencias.policia" },
+    { "numero": "112", "servicio": "paises.zz.emergencias.bomberos" }
+  ],
+  "identificadorObra": { "nombre": "ZID", "patron": "^Z[0-9]{4}$" },
+  "zonaHoraria": "America/Bogota",
+  "idioma": "es",
+  "detectorPlacas": {
+    "id": "placas",
+    "version": "2023mar",
+    "sha256": "6d4978a7b6d25514d5e24811b82bfb511d166bdd8ca3b03aa63c1623d4d039c7"
+  },
+  "parametros": {
+    "opinion.ventana_semanas": { "valor": 6, "rangoAbajo": { "min": 4, "max": 8 } }
+  }
+}

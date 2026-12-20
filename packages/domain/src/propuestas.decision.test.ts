@@ -8,11 +8,11 @@ import {
   validarMaximoPuntos,
   motivoSugeridoPorArea,
   nombrePublicoValido,
-  NOMBRE_PUNTO_MAX_CARACTERES,
   plazoFoto,
   propuestaAtrasada,
 } from './propuestas.js';
 import type { AreaGeoJson } from './geo.js';
+import { numeroVigente } from './configuracion/catalogo.js';
 
 /** Reglas puras de la decisión de la municipalidad (005 US3). */
 
@@ -63,11 +63,12 @@ describe('aplicarAjuste', () => {
 
 describe('nombrePublicoValido', () => {
   const sin = (t: string) => t;
+  const nombreMax = numeroVigente('punto.nombre_max_caracteres');
   it('FR-018: exige entre 1 y el máximo de caracteres y recorta espacios', () => {
     expect(nombrePublicoValido('  Esquina  ', sin)).toBe('Esquina');
     expect(nombrePublicoValido('   ', sin)).toBeNull();
-    expect(nombrePublicoValido('x'.repeat(NOMBRE_PUNTO_MAX_CARACTERES), sin)).not.toBeNull();
-    expect(nombrePublicoValido('x'.repeat(NOMBRE_PUNTO_MAX_CARACTERES + 1), sin)).toBeNull();
+    expect(nombrePublicoValido('x'.repeat(nombreMax), sin)).not.toBeNull();
+    expect(nombrePublicoValido('x'.repeat(nombreMax + 1), sin)).toBeNull();
   });
   it('FR-018: usa el filtro de datos personales y lo rechaza si no deja nada', () => {
     expect(nombrePublicoValido('Llamar al 999', () => 'Llamar al [oculto]')).toBe(

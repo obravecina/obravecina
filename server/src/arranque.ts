@@ -16,6 +16,7 @@ import {
   tareaAreaPropuestas,
   tareaPropuestasArchivadas,
   tareaCasos,
+  tareaFotosConservacion,
   tareaFotosPropuestaVencidas,
   tareaRevisionesPropuestas,
   tareaPaginaPublica,
@@ -112,6 +113,9 @@ export function opcionesDeArranque(
   } catch {
     traductor = undefined;
   }
+  // Configuración por niveles (009 US5): la comparten el panel municipal y el de la instalación.
+  const configuracion = contenedor.repositorioConfiguracion?.();
+  const conservacion = contenedor.repositorioReducidas && contenedor.repositorioConservacion?.();
   const panel = identidad
     ? {
         identidad,
@@ -144,10 +148,27 @@ export function opcionesDeArranque(
         ...(api.eventosHechos && { eventosHechos: api.eventosHechos }),
         puntos: v1.puntos,
         ...(api.cargasCsv && { cargasCsv: api.cargasCsv }),
+        ...(configuracion && { configuracion }),
       }
     : undefined;
   if (!panel) avisos.push('Sin BETTER_AUTH_SECRET o DATABASE_URL no se monta el panel.');
-  const rutas = { ...base, v1, ...(panel && { panel }) };
+  // Instalación y configuración (009): solo si el contenedor ofrece los repositorios.
+  const operacion =
+    identidad && contenedor.repositorioOperacion
+      ? {
+          identidad,
+          operacion: contenedor.repositorioOperacion(),
+          reloj: v1.reloj,
+          origen: contenedor.origenPedido(),
+          ...(configuracion && { configuracion }),
+        }
+      : undefined;
+  const rutas = {
+    ...base,
+    v1,
+    ...(panel && { panel }),
+    ...(operacion && { operacion }),
+  };
   const secreto = entorno['CRON_SECRET'];
   if (!secreto) {
     avisos.push('Sin CRON_SECRET: no se monta /api/cron.');
@@ -192,6 +213,16 @@ export function opcionesDeArranque(
                   paginaPublica: v1.paginaPublica,
                   almacen: v1.almacen,
                   reductor: v1.reductor,
+                  reloj: v1.reloj,
+                }),
+              ]
+            : []),
+          ...(panel && v1.paginaPublica && conservacion
+            ? [
+                tareaFotosConservacion({
+                  conservacion,
+                  paginaPublica: v1.paginaPublica,
+                  datos: panel.datos,
                   reloj: v1.reloj,
                 }),
               ]

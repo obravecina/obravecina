@@ -6,6 +6,7 @@ import {
   puedeConsultarAuditoria,
   puedeGestionarCanales,
 } from '@obravecina/domain';
+import { PantallaConfiguracion } from '../configuracion/PantallaConfiguracion.js';
 import { Enlace, navegar } from '../componentes/Enlace.js';
 import { SelectorIdioma } from '../componentes/SelectorIdioma.js';
 import { Auditoria } from './Auditoria.js';
@@ -140,9 +141,11 @@ export function Panel({ ruta }: { readonly ruta: string }) {
   const veAuditoria = sesion !== undefined && (puedeConsultarAuditoria(sesion.rol) || esDemo);
 
   const obraCoincide =
-    /^\/panel\/obras\/([^/]+)(?:\/(fotos|comentarios|preguntas|propuestas|respuestas))?\/?$/.exec(
+    /^\/panel\/obras\/([^/]+)(?:\/(fotos|comentarios|preguntas|propuestas|respuestas|configuracion))?\/?$/.exec(
       ruta,
     );
+
+  const puntoCoincide = /^\/panel\/obras\/([^/]+)\/puntos\/([^/]+)\/configuracion\/?$/.exec(ruta);
 
   function contenidoAutenticado(actual: SesionWeb) {
     if (actual.codigos) {
@@ -180,10 +183,46 @@ export function Panel({ ruta }: { readonly ruta: string }) {
       return <ListaObras />;
     }
 
+    if (ruta === '/panel/configuracion' || ruta === '/panel/configuracion/') {
+      return <PantallaConfiguracion ambito={{ api: 'panel', nivel: 'municipalidad' }} />;
+    }
+
+    if (puntoCoincide?.[1] && puntoCoincide[2]) {
+      const obraId = decodeURIComponent(puntoCoincide[1]);
+      return (
+        <>
+          <p>
+            <Enlace href={`/panel/obras/${encodeURIComponent(obraId)}`}>
+              {t('configuracion.volverObra')}
+            </Enlace>
+          </p>
+          <PantallaConfiguracion
+            ambito={{
+              api: 'panel',
+              nivel: 'punto',
+              obraId,
+              puntoId: decodeURIComponent(puntoCoincide[2]),
+            }}
+          />
+        </>
+      );
+    }
+
     if (obraCoincide?.[1]) {
       const obraId = decodeURIComponent(obraCoincide[1]);
       const cola = obraCoincide[2];
       if (!cola) return <Obra obraId={obraId} rol={actual.rol} />;
+      if (cola === 'configuracion')
+        return (
+          <>
+            <p>
+              <Enlace href={`/panel/obras/${encodeURIComponent(obraId)}`}>
+                {t('configuracion.volverObra')}
+              </Enlace>
+            </p>
+            <PantallaConfiguracion ambito={{ api: 'panel', nivel: 'obra', obraId }} />
+          </>
+        );
       if (cola === 'fotos') return <Fotos obraId={obraId} rol={actual.rol} />;
       if (cola === 'comentarios') return <Comentarios obraId={obraId} rol={actual.rol} />;
       if (cola === 'preguntas') return <Preguntas obraId={obraId} rol={actual.rol} />;
@@ -262,6 +301,7 @@ export function Panel({ ruta }: { readonly ruta: string }) {
       {sesion && (
         <nav className="panel-nav" aria-label={t('panel.nav')}>
           <Enlace href="/panel">{t('panel.obras')}</Enlace>
+          <Enlace href="/panel/configuracion">{t('configuracion.enlace')}</Enlace>
           {veAuditoria && <Enlace href="/panel/auditoria">{t('panel.auditoria')}</Enlace>}
           {veFuncionarios && <Enlace href="/panel/funcionarios">{t('panel.funcionarios')}</Enlace>}
           {veIntegracion && (

@@ -20,7 +20,7 @@
   doble factor, y queda en la auditoría; nunca se reinicia solo por correo. Además, un botón
   "Entrar como funcionario de demostración" abre sin doble factor el panel de la municipalidad de
   demostración y solo de ella; la separación la garantiza row-level security y sus datos se
-  reinician cada 6 horas con la tarea programada. Toda otra municipalidad exige doble factor
+  reinician cada 6 horas (`demo.reinicio_horas`) con la tarea programada. Toda otra municipalidad exige doble factor
   siempre. La excepción queda en la constitución (principio II) y en el ADR 0008.
 - Q: ¿En qué idioma se publican las respuestas "nos dijeron, hicimos" que escribe el funcionario?
   → A: En español, y cada municipalidad elige si publica también en inglés (activado en la
@@ -29,7 +29,7 @@
   página en inglés la muestra con la etiqueta "Machine translation approved by the
   municipality". Si está desactivado, o la versión en inglés no fue aprobada, la página en
   inglés muestra la respuesta en español con la nota "Published in Spanish".
-- Q: ¿Cuánto tiempo se conserva el registro de auditoría? → A: 5 años desde cada entrada por
+- Q: ¿Cuánto tiempo se conserva el registro de auditoría? → A: 5 años (`auditoria.conservacion_anios`) desde cada entrada por
   defecto, configurable por municipalidad porque las normas de archivo pueden pedir otro plazo.
   Al vencer, se borra el nombre del funcionario y se conserva la acción sin nombre. El registro
   solo admite agregar entradas: nunca se edita ni se borra antes de tiempo. Queda pendiente del
@@ -75,7 +75,7 @@
   de prueba con código de autenticación, o ambos? → A: Los dos. El botón de demostración sigue
   sin doble factor. Además, la municipalidad de demostración tiene un funcionario de prueba con
   contraseña y código de autenticación, con rol de moderación, para recorrer el inicio de sesión
-  real. Queda aislado por la misma separación de filas, sus datos se reinician cada 6 horas y las
+  real. Queda aislado por la misma separación de filas, sus datos se reinician cada 6 horas (`demo.reinicio_horas`) y las
   credenciales no van en el repositorio. Ninguna otra municipalidad entra sin doble factor.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -100,7 +100,7 @@ llega a ninguna pantalla con datos, y que con él se llega al listado de obras.
    código del segundo factor, **Then** no ve ningún dato y la app le pide el código otra vez.
 2. **Given** una funcionaria invitada que entra por primera vez, **When** termina de crear su
    contraseña, **Then** la app la obliga a configurar el segundo factor antes de mostrar datos.
-3. **Given** una sesión sin actividad durante 30 minutos, **When** la funcionaria vuelve, **Then**
+3. **Given** una sesión sin actividad durante 30 minutos (`panel.sesion_inactividad_min`), **When** la funcionaria vuelve, **Then**
    tiene que iniciar sesión otra vez.
 4. **Given** un navegador en inglés, **When** se abre la pantalla de inicio de sesión, **Then**
    todos los textos aparecen en inglés.
@@ -116,7 +116,7 @@ Cualquier persona que evalúe el proyecto toca "Entrar como funcionario de demos
 sin contraseña ni doble factor, al panel de la municipalidad de demostración. Puede moderar,
 publicar respuestas y ver la auditoría de esa municipalidad, pero no ve ni toca nada de otra.
 Quien necesite recorrer el inicio de sesión real usa el funcionario de prueba de esa misma
-municipalidad, con contraseña y código de autenticación (FR-038). Cada 6 horas los datos de la
+municipalidad, con contraseña y código de autenticación (FR-038). Cada 6 horas (`demo.reinicio_horas`) los datos de la
 demostración vuelven a su estado inicial y la cuenta de prueba permanece.
 
 **Why this priority**: Permite probar el panel completo en segundos, sin crear cuentas, mientras
@@ -130,12 +130,12 @@ vuelven al estado inicial.
 
 1. **Given** la pantalla de inicio de sesión, **When** alguien toca "Entrar como funcionario de
    demostración", **Then** entra al panel de la municipalidad de demostración sin contraseña ni
-   doble factor, con un aviso visible "Modo demostración: los datos se reinician cada 6 horas".
+   doble factor, con un aviso visible "Modo demostración: los datos se reinician cada 6 horas (`demo.reinicio_horas`)".
 2. **Given** una sesión de demostración, **When** pide datos de otra municipalidad, **Then** el
    sistema responde como si no existieran.
 3. **Given** una sesión de demostración, **When** intenta invitar personas, dar de baja o cambiar
    roles, **Then** el sistema lo rechaza.
-4. **Given** cambios hechos en la demostración, **When** corre el reinicio de cada 6 horas,
+4. **Given** cambios hechos en la demostración, **When** corre el reinicio de cada 6 horas (`demo.reinicio_horas`),
    **Then** la municipalidad de demostración vuelve a su estado inicial, incluida su auditoría, y
    ninguna otra municipalidad cambia. La cuenta del funcionario de prueba sigue existiendo.
 5. **Given** cualquier otra municipalidad, **When** se busca entrar sin doble factor por cualquier
@@ -162,11 +162,11 @@ especificación 003.
 
 **Acceptance Scenarios**:
 
-1. **Given** una obra con 40 opiniones en las últimas 4 semanas, **When** la funcionaria abre la
+1. **Given** una obra con 40 opiniones en las últimas 4 semanas (`opinion.ventana_semanas`), **When** la funcionaria abre la
    obra, **Then** ve el promedio, la distribución de 1 a 5 y los temas más marcados con su base.
 2. **Given** una obra con 8 semanas de datos, **When** abre la tendencia, **Then** ve una cifra
    por semana y las semanas con menos de 10 opiniones marcadas como "pocas opiniones".
-3. **Given** un punto sin capturas aprobadas en los últimos 14 días, **When** abre la obra,
+3. **Given** un punto sin capturas aprobadas en los últimos 14 días (`panel.punto_sin_fotos_dias`), **When** abre la obra,
    **Then** ese punto aparece en "Puntos sin fotos" con la fecha de su última foto.
 4. **Given** 3 fotos, 5 comentarios, 2 preguntas y 1 punto propuesto pendientes, **When** abre la
    obra, **Then** ve esos cuatro contadores y cada uno lleva a su cola.
@@ -511,7 +511,7 @@ datos; todos los intentos fallan.
   códigos de recuperación guardados solo como hash. El funcionario de prueba (FR-038) es uno de
   estos, de la municipalidad de demostración, con rol de moderación.
 - **Sesión de funcionario**: funcionario, inicio, último uso y vencimiento. El servicio de inicio
-  de sesión también guarda la dirección IP y el navegador, y vence a las 12 horas sin alargarlas
+  de sesión también guarda la dirección IP y el navegador, y vence a las 12 horas (`panel.sesion_max_horas`) sin alargarlas
   por el uso (FR-034). La IP y el navegador se borran cuando la sesión se cierra o vence
   (FR-035) y no se copian a la auditoría.
 - **Municipalidad de demostración**: municipalidad con la marca de demostración, su estado
@@ -553,7 +553,7 @@ datos; todos los intentos fallan.
   su plazo y el 100% queda sin datos del funcionario después; ningún intento de editar o borrar
   una entrada antes de tiempo tiene éxito.
 - **SC-010**: En pruebas con el reloj adelantado, el 100% de las sesiones se rechaza después de
-  su plazo, ninguna sesión guardada en el servicio de inicio de sesión dura más de 12 horas ni se
+  su plazo, ninguna sesión guardada en el servicio de inicio de sesión dura más de 12 horas (`panel.sesion_max_horas`) ni se
   alarga por el uso, y ninguna sesión cerrada o vencida conserva la IP ni el navegador después de
   la siguiente ejecución de la tarea programada. Esos datos no aparecen en la auditoría.
 - **SC-011**: En las pruebas de permisos, el 100% de los intentos de lectura de cambiar un grupo

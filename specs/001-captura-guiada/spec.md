@@ -13,15 +13,15 @@
 ### Session 2026-12-14
 
 - Q: Si la imagen no logra alinearse sola, ¿el vecino puede disparar la foto a mano? → A: Sí.
-  Después de 20 segundos sin alinear aparece un botón de disparo manual; la foto queda marcada
+  Después de 20 segundos (`captura.disparo_manual_tras_s`) sin alinear aparece un botón de disparo manual; la foto queda marcada
   como "captura manual" y la moderación la revisa con más cuidado.
 - Q: ¿Cuántas fotos puede subir un mismo teléfono desde el mismo punto? → A: Una por teléfono,
   punto y día, controlada con un identificador anónimo que rota (igual que las opiniones).
 - Q: Si en el punto no hay señal de datos, ¿la foto se guarda en el teléfono y se envía después?
-  → A: Sí, hasta 24 horas. La foto ya difuminada queda en el teléfono y se envía sola cuando
+  → A: Sí, hasta 24 horas (`captura.envio_pendiente_max_horas`). La foto ya difuminada queda en el teléfono y se envía sola cuando
   vuelve la conexión; pasado ese plazo se descarta.
 - Q: Si el GPS del teléfono es menos preciso que el radio del punto, ¿qué hacemos con la captura?
-  → A: La app espera hasta 30 segundos a que mejore. Si sigue imprecisa pero el punto queda
+  → A: La app espera hasta 30 segundos (`captura.espera_gps_s`) a que mejore. Si sigue imprecisa pero el punto queda
   dentro del margen de error, permite capturar y marca la foto como "ubicación imprecisa" para
   la moderación.
 - Q: Antes de la primera foto, ¿el vecino tiene que aceptar un aviso de privacidad? → A: Sí,

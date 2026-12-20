@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   MOTIVOS_RECHAZO_PROPUESTA,
-  NOMBRE_PUNTO_MAX_CARACTERES,
   numeroVigente,
   parametro,
   puedeCambiarMaximoPuntos,
@@ -253,11 +252,13 @@ function FilaPropuesta({
       {(accion === 'aprobar' || accion === 'ajustar') && (
         <form onSubmit={alAprobar}>
           <label>
-            {t('panel.propuestas.aprobarForm.nombre', { max: NOMBRE_PUNTO_MAX_CARACTERES })}
+            {t('panel.propuestas.aprobarForm.nombre', {
+              max: numeroVigente('punto.nombre_max_caracteres'),
+            })}
             <input
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
-              maxLength={NOMBRE_PUNTO_MAX_CARACTERES}
+              maxLength={numeroVigente('punto.nombre_max_caracteres')}
               required
             />
           </label>

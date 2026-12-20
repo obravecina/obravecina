@@ -59,6 +59,71 @@ export const en: CatalogoProblemas = {
       title: 'Destination not allowed',
       detalle: 'The receiver URL is not public or does not use https.',
     },
+    no_operador: {
+      title: 'You are not an installation operator',
+      detalle: 'This operation is only for active operators with a second factor.',
+    },
+    es_funcionaria: {
+      title: 'That email belongs to a municipal staff member',
+      detalle: 'A municipal staff email cannot also be an operator email.',
+    },
+    correo_en_uso: {
+      title: 'That email is already in use',
+      detalle: 'An account or an operator with that email already exists.',
+    },
+    ultimo_operador: {
+      title: 'This is the last active operator',
+      detalle: 'The installation cannot be left without active operators.',
+    },
+    demostracion_existente: {
+      title: 'A demonstration municipality already exists',
+      detalle: 'Only one demonstration municipality is allowed.',
+    },
+    marca_demostracion_fija: {
+      title: 'The demonstration mark cannot be changed',
+      detalle: 'It is set when the municipality is created and cannot be changed afterwards.',
+    },
+    ya_tiene_administradora: {
+      title: 'Already has an administrator',
+      detalle: 'The municipality already has an active administrator.',
+    },
+    correo_de_operador: {
+      title: 'That email belongs to an operator',
+      detalle: 'An operator email cannot belong to an official.',
+    },
+    otra_administradora: {
+      title: 'Another administrator is active',
+      detalle: 'Another administrator of the municipality must reset the factor.',
+    },
+    fuera_de_rango: {
+      title: 'Value out of range',
+      detalle: 'The value is outside the range allowed by the level above.',
+    },
+    menos_privado: {
+      title: 'Less private value',
+      detalle: 'The value protects privacy less than the inherited one.',
+    },
+    nivel_no_autorizado: {
+      title: 'Level not authorized',
+      detalle: 'This parameter cannot be changed at this level.',
+    },
+    solo_codigo: {
+      title: 'Code-only parameter',
+      detalle: 'This parameter can only be changed in the code.',
+    },
+    sin_permiso: {
+      title: 'Forbidden',
+      detalle: 'Your role does not allow this operation.',
+    },
+    version_cambiada: {
+      title: 'The version changed',
+      detalle: 'The value changed since you read it. Read it again and retry.',
+    },
+  },
+  servicios: {
+    'paises.pe.emergencias.policia': 'National Police',
+    'paises.pe.emergencias.bomberos': 'Fire department',
+    'paises.pe.emergencias.samu': 'SAMU (medical emergencies)',
   },
   campos: {
     requerido: 'This field is required.',

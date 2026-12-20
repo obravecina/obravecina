@@ -78,6 +78,17 @@ describe('007 T034: código de inserción', () => {
   });
 });
 
+describe('009 T082: enlaces a la configuración', () => {
+  it('la obra enlaza a su configuración y cada punto a la suya', async () => {
+    const PUNTO = '00000000-0000-4000-8000-000000000021';
+    montar(vista({ puntosSinFotos: [{ puntoId: PUNTO, nombre: 'Entrada', ultimaFoto: null }] }));
+    const obra = await screen.findByRole('link', { name: 'Configuración de la obra' });
+    expect(obra.getAttribute('href')).toBe(`/panel/obras/${OBRA}/configuracion`);
+    const punto = screen.getByRole('link', { name: 'Configuración del punto' });
+    expect(punto.getAttribute('href')).toBe(`/panel/obras/${OBRA}/puntos/${PUNTO}/configuracion`);
+  });
+});
+
 describe('codigoInsercion', () => {
   it('escapa el título y el CUI para que no rompan el atributo', () => {
     const html = codigoInsercion({

@@ -82,6 +82,15 @@ import type {
 } from '@obravecina/ports';
 import { createClient, type AwsCredentialsProvider } from '@aws-amplifygen3/backend-client-js';
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers';
+import {
+  NIVELES_RESOLUCION,
+  catalogo,
+  indiceMasBajoPermitido,
+  objetoReducido,
+  objetosDeCaptura,
+  CUI_PATRON_PE,
+} from '@obravecina/domain';
+import type * as Puertos009 from '@obravecina/ports';
 import type {
   AmbitoClave,
   Captura,
@@ -119,6 +128,8 @@ import type {
   Opinion,
   Tema,
 } from '@obravecina/ports';
+/** El CUI de las obras de Perú, del perfil del país (009 FR-015). */
+const PATRON_CUI = new RegExp(CUI_PATRON_PE);
 
 /**
  * Repositorios sobre el backend de Amplify Gen 3 (001/research.md D-03 y D-04; T028). Escriben
@@ -151,6 +162,18 @@ export function opcionesBackendDesdeEntorno(
 }
 
 type ClienteServicio = ReturnType<typeof crearClienteServicio>;
+
+/**
+ * Cliente de la Data API con la credencial de una persona (la RLS ve su `auth.uid()`), no la del
+ * servicio. Lo usan las pruebas de aislamiento de 009 (T067).
+ */
+export function crearClienteConCredencial(opciones: OpcionesBackendAmplify, credencial: string) {
+  if (!opciones.clavePublicable) throw new ErrorDatos('clave publicable', '401');
+  return createClient(opciones.urlBackend, opciones.clavePublicable, {
+    webTokenProvider: () => credencial,
+    ...(opciones.fetch && { global: { fetch: opciones.fetch } }),
+  });
+}
 
 export function crearClienteServicio(opciones: OpcionesBackendAmplify) {
   return createClient(opciones.urlBackend, {
@@ -904,7 +927,7 @@ export class RepositorioResultadosAmplify implements RepositorioResultados {
   }
 
   async obraPorCui(cui: string): Promise<string | undefined> {
-    if (!/^\d{7}$/.test(cui)) return undefined;
+    if (!PATRON_CUI.test(cui)) return undefined;
     const { data, error } = await this.#cliente
       .from('obras')
       .select('id')
@@ -1206,7 +1229,7 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
     const { data, error } = await this.#cliente
       .from('v_panel_cola_fotos')
       .select(
-        'id,punto_id,punto_nombre,capturada_en,captura_manual,ubicacion_imprecisa,corregida_en_servidor,objeto,cuarentena_max_dias,aviso_por_vencer_dias',
+        'id,punto_id,punto_nombre,capturada_en,captura_manual,ubicacion_imprecisa,corregida_en_servidor,objeto,cuarentena_max_dias,aviso_por_vencer_dias,vence_en,por_vencer',
       )
       .eq('municipalidad_id', municipalidadId)
       .eq('obra_id', obraId);
@@ -1223,6 +1246,8 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
         objeto: string;
         cuarentena_max_dias: number;
         aviso_por_vencer_dias: number;
+        vence_en?: string | null;
+        por_vencer?: boolean | null;
       }[]
     ).map((f) => ({
       id: f.id,
@@ -1235,6 +1260,8 @@ export class RepositorioPanelAmplify implements RepositorioPanel {
       objeto: f.objeto,
       cuarentenaMaxDias: Number(f.cuarentena_max_dias),
       avisoPorVencerDias: Number(f.aviso_por_vencer_dias),
+      ...(f.vence_en && { venceEn: new Date(f.vence_en) }),
+      ...(typeof f.por_vencer === 'boolean' && { porVencer: f.por_vencer }),
     }));
   }
   async capturaParaModerar(
@@ -3575,6 +3602,11 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
       .eq('estado', 'publicada')
       .order('publicada_en', { ascending: false });
     if (frecuentes.error) throw new ErrorDatos('las preguntas frecuentes', frecuentes.error.code);
+    const borrados = await this.#cliente
+      .from('borrados_por_plazo')
+      .select('cantidad,ejecutado_en')
+      .eq('obra_id', obraId);
+    if (borrados.error) throw new ErrorDatos('los borrados por plazo', borrados.error.code);
     return {
       obra: {
         cui: obra.data.cui,
@@ -3628,6 +3660,9 @@ export class RepositorioPaginaPublicaAmplify implements RepositorioPaginaPublica
           respuestaEn: en ? q.respuesta_en : null,
         };
       }),
+      borrados: (
+        (borrados.data ?? []) as unknown as { cantidad: number; ejecutado_en: string }[]
+      ).map((b) => ({ cantidad: Number(b.cantidad), ejecutadoEn: new Date(b.ejecutado_en) })),
     };
   }
 
@@ -3817,5 +3852,926 @@ export class RepositorioReducidasAmplify implements RepositorioReducidas {
       clave: x.clave,
       anchos: x.anchos,
     }));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Configuración y operación de la instalación (009; research.md D-131 a D-146)
+//
+// Mismo reparto de credenciales que en Docker (D-136, D-143): la configuración y las lecturas del
+// operador van con la credencial del actor, para que la RLS decida; las altas, la auditoría de la
+// instalación y la conservación, como servicio. Sin credencial, el actor no escribe: se falla
+// cerrado (401), nunca se cae al cliente de servicio.
+
+const NIVELES_CONFIGURACION: readonly Puertos009.NivelConfiguracion[] = [
+  'instalacion',
+  'municipalidad',
+  'obra',
+  'punto',
+];
+
+/** Lo que reconoce de un error de la Data API: código, mensaje y detalle, nunca los datos. */
+interface ErrorApi {
+  readonly code?: string | undefined;
+  readonly message?: string | undefined;
+  readonly details?: string | undefined;
+}
+
+const textoDeError = (e: ErrorApi): string =>
+  [e.message, e.details].filter((x): x is string => typeof x === 'string').join(' ');
+
+/** El prefijo estable del mensaje del disparador `validar_valor_parametro` (D-140). */
+const MOTIVOS_FIJAR: readonly Puertos009.MotivoFijar[] = [
+  'fuera_de_rango',
+  'menos_privado',
+  'nivel_no_autorizado',
+  'solo_codigo',
+  'maximo_bajo_activos',
+  'tipo',
+  'valor_no_permitido',
+  'clave_desconocida',
+  'ambito_incoherente',
+];
+
+/** Traduce el mensaje del disparador a un motivo de `ResultadoFijar`. */
+export function motivoDeDisparador(e: ErrorApi): Puertos009.MotivoFijar | undefined {
+  const mensaje = textoDeError(e);
+  return MOTIVOS_FIJAR.find((m) => mensaje.startsWith(`${m}:`));
+}
+
+interface Filtrable {
+  eq(columna: string, valor: string): unknown;
+}
+
+/** Cliente con la credencial del actor; sin credencial, falla cerrado. */
+function clienteDeOperacion(opciones: OpcionesBackendAmplify, actor: Puertos009.ActorOperacion) {
+  const clave = opciones.clavePublicable;
+  if (!clave || !actor.credencial) throw new ErrorDatos('credencial del actor', '401');
+  const token = actor.credencial;
+  return createClient(opciones.urlBackend, clave, {
+    webTokenProvider: () => token,
+    ...(opciones.fetch && { global: { fetch: opciones.fetch } }),
+  });
+}
+
+interface FilaOperador {
+  id: string;
+  correo: string;
+  nombre: string;
+  estado: 'invitado' | 'activo' | 'de_baja';
+  factor_confirmado_en: string | null;
+  invitado_por: string | null;
+  creado_en: string;
+  baja_en: string | null;
+}
+
+const COLUMNAS_OPERADOR =
+  'id,correo,nombre,estado,factor_confirmado_en,invitado_por,creado_en,baja_en';
+const aFechaONula = (v: string | null): Date | null => (v === null ? null : new Date(v));
+
+function aOperador(f: FilaOperador): Puertos009.OperadorPanel {
+  return {
+    id: f.id,
+    correo: f.correo,
+    nombre: f.nombre,
+    estado: f.estado,
+    factorConfirmadoEn: aFechaONula(f.factor_confirmado_en),
+    invitadoPor: f.invitado_por,
+    creadoEn: new Date(f.creado_en),
+    bajaEn: aFechaONula(f.baja_en),
+  };
+}
+
+interface FilaMunicipalidad {
+  id: string;
+  nombre: string;
+  pais: string;
+  es_demostracion: boolean;
+}
+
+const aMunicipalidad = (f: FilaMunicipalidad): Puertos009.MunicipalidadOperacion => ({
+  id: f.id,
+  nombre: f.nombre,
+  pais: f.pais,
+  esDemostracion: f.es_demostracion,
+});
+
+interface FilaAuditoriaInstalacion {
+  id: string;
+  operador_id: string | null;
+  operador_nombre: string | null;
+  accion: Puertos009.AccionAuditoriaInstalacion;
+  municipalidad_id: string | null;
+  objetivo_tipo: string | null;
+  objetivo_id: string | null;
+  motivo: string | null;
+  canal_verificacion: Puertos009.CanalVerificacionReinicio | null;
+  detalle: Record<string, unknown> | null;
+  creada_en: string;
+  anonimizar_en: string;
+}
+
+/** Operadores, municipalidades y auditoría de la instalación sobre la Data API (009). */
+export class RepositorioOperacionAmplify implements Puertos009.RepositorioOperacion {
+  readonly #cliente: ClienteServicio;
+  readonly #opciones: OpcionesBackendAmplify;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#opciones = opciones;
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  /** La credencial del actor para leer con RLS; sin `actor`, el servicio con el filtro explícito. */
+  #lectura(actor?: Puertos009.ActorOperacion): ClienteServicio {
+    return actor?.credencial
+      ? (clienteDeOperacion(this.#opciones, actor) as unknown as ClienteServicio)
+      : this.#cliente;
+  }
+
+  async listarOperadores() {
+    const { data, error } = await this.#cliente
+      .from('operadores')
+      .select(COLUMNAS_OPERADOR)
+      .order('creado_en', { ascending: true })
+      .order('id', { ascending: true });
+    if (error) throw new ErrorDatos('operadores', error.code);
+    return ((data ?? []) as unknown as FilaOperador[]).map(aOperador);
+  }
+
+  async operador(id: string) {
+    const { data, error } = await this.#cliente
+      .from('operadores')
+      .select(COLUMNAS_OPERADOR)
+      .eq('id', id)
+      .maybeSingle<FilaOperador>();
+    if (error) throw new ErrorDatos('operador', error.code);
+    return data ? aOperador(data) : undefined;
+  }
+
+  async crearOperador(nuevo: Puertos009.NuevoOperador): Promise<Puertos009.ResultadoAltaOperador> {
+    const { error } = await this.#cliente.from('operadores').insert({
+      id: nuevo.id,
+      correo: nuevo.correo,
+      nombre: nuevo.nombre,
+      estado: 'invitado',
+      invitado_por: nuevo.invitadoPor,
+      creado_en: nuevo.creadoEn.toISOString(),
+    });
+    if (!error) return 'ok';
+    const texto = textoDeError(error);
+    if (error.code === UNICIDAD) {
+      return texto.includes('operadores_correo_uq') ? 'correo_repetido' : 'id_repetido';
+    }
+    if (error.code === CHECK_VIOLATION && texto.includes('operador_disjunto')) {
+      return 'es_funcionaria';
+    }
+    throw new ErrorDatos('alta de operador', error.code);
+  }
+
+  async activarOperador(id: string) {
+    const { data, error } = await this.#cliente
+      .from('operadores')
+      .update({ estado: 'activo' })
+      .eq('id', id)
+      .eq('estado', 'invitado')
+      .select('id');
+    if (error) throw new ErrorDatos('activar operador', error.code);
+    return (data ?? []).length > 0;
+  }
+
+  async confirmarFactor(id: string, en: Date | null) {
+    const { data, error } = await this.#cliente
+      .from('operadores')
+      .update({ factor_confirmado_en: en === null ? null : en.toISOString() })
+      .eq('id', id)
+      .select('id');
+    // `operadores_invitado_sin_factor`: un invitado no tiene el factor confirmado.
+    if (error?.code === CHECK_VIOLATION) return false;
+    if (error) throw new ErrorDatos('confirmar factor', error.code);
+    return (data ?? []).length > 0;
+  }
+
+  async darDeBajaOperador(id: string, ahora: Date): Promise<Puertos009.ResultadoBajaOperador> {
+    const { data, error } = await this.#cliente
+      .from('operadores')
+      .update({ estado: 'de_baja', baja_en: ahora.toISOString() })
+      .eq('id', id)
+      .neq('estado', 'de_baja')
+      .select('id');
+    if (error) {
+      if (error.code === CHECK_VIOLATION && textoDeError(error).startsWith('ultimo_operador')) {
+        return 'ultimo_operador';
+      }
+      throw new ErrorDatos('baja de operador', error.code);
+    }
+    if ((data ?? []).length > 0) return 'ok';
+    return (await this.operador(id)) ? 'ya_de_baja' : 'no_encontrado';
+  }
+
+  async avisarAltaOperador(operadorNuevoId: string, ahora: Date) {
+    const { data, error } = await this.#cliente
+      .from('operadores')
+      .select('id')
+      .eq('estado', 'activo')
+      .neq('id', operadorNuevoId);
+    if (error) throw new ErrorDatos('operadores activos', error.code);
+    const destinatarios = (data ?? []) as unknown as { id: string }[];
+    if (destinatarios.length === 0) return 0;
+    const w = await this.#cliente.from('avisos_operador').insert(
+      destinatarios.map((d) => ({
+        destinatario_id: d.id,
+        operador_nuevo_id: operadorNuevoId,
+        creado_en: ahora.toISOString(),
+      })),
+    );
+    if (w.error) throw new ErrorDatos('avisos de alta', w.error.code);
+    return destinatarios.length;
+  }
+
+  async avisosPendientes(operadorId: string, actor?: Puertos009.ActorOperacion) {
+    const { data, error } = await this.#lectura(actor)
+      .from('avisos_operador')
+      .select('id,destinatario_id,operador_nuevo_id,creado_en,visto_en')
+      .eq('destinatario_id', operadorId)
+      .is('visto_en', null)
+      .order('creado_en', { ascending: true })
+      .order('id', { ascending: true });
+    if (error) throw new ErrorDatos('avisos', error.code);
+    const avisos = (data ?? []) as unknown as {
+      id: string;
+      destinatario_id: string;
+      operador_nuevo_id: string;
+      creado_en: string;
+      visto_en: string | null;
+    }[];
+    if (avisos.length === 0) return [];
+    // El operador solo lee su propia fila de `operadores`: los nombres los lee el servicio.
+    const ids = [...new Set(avisos.map((a) => a.operador_nuevo_id))];
+    const n = await this.#cliente.from('operadores').select('id,nombre').in('id', ids);
+    if (n.error) throw new ErrorDatos('nombres de operadores', n.error.code);
+    const nombres = new Map(
+      ((n.data ?? []) as unknown as { id: string; nombre: string }[]).map((o) => [o.id, o.nombre]),
+    );
+    return avisos.map((a) => ({
+      id: a.id,
+      destinatarioId: a.destinatario_id,
+      operadorNuevoId: a.operador_nuevo_id,
+      operadorNuevoNombre: nombres.get(a.operador_nuevo_id) ?? '',
+      creadoEn: new Date(a.creado_en),
+      vistoEn: aFechaONula(a.visto_en),
+    }));
+  }
+
+  async marcarAvisoVisto(
+    operadorId: string,
+    avisoId: string,
+    ahora: Date,
+    actor?: Puertos009.ActorOperacion,
+  ) {
+    const { data, error } = await this.#lectura(actor)
+      .from('avisos_operador')
+      .update({ visto_en: ahora.toISOString() })
+      .eq('id', avisoId)
+      .eq('destinatario_id', operadorId)
+      .is('visto_en', null)
+      .select('id');
+    if (error) throw new ErrorDatos('marcar aviso visto', error.code);
+    return (data ?? []).length > 0;
+  }
+
+  async crearMunicipalidad(
+    datos: Puertos009.NuevaMunicipalidad,
+    operador: { readonly id: string; readonly nombre: string },
+  ): Promise<Puertos009.ResultadoCrearMunicipalidad> {
+    const { data, error } = await this.#cliente.rpc('crear_municipalidad', {
+      p_nombre: datos.nombre,
+      p_pais: datos.pais,
+      p_demostracion: datos.demostracion,
+      p_operador: operador.id,
+    });
+    if (error) {
+      if (error.code === UNICIDAD) return { tipo: 'demostracion_existente' };
+      if (error.code === '23503') return { tipo: 'pais_desconocido' };
+      throw new ErrorDatos('crear municipalidad', error.code);
+    }
+    const ficha = await this.#municipalidad(String(data));
+    if (!ficha) throw new ErrorDatos('municipalidad creada', undefined);
+    return { tipo: 'creada', municipalidad: ficha };
+  }
+
+  async #municipalidad(id: string): Promise<Puertos009.MunicipalidadOperacion | undefined> {
+    if (!UUID.test(id)) return undefined;
+    const { data, error } = await this.#cliente
+      .from('municipalidades')
+      .select('id,nombre,pais,es_demostracion')
+      .eq('id', id)
+      .maybeSingle<FilaMunicipalidad>();
+    if (error) throw new ErrorDatos('municipalidad', error.code);
+    return data ? aMunicipalidad(data) : undefined;
+  }
+
+  async listarMunicipalidades() {
+    const { data, error } = await this.#cliente
+      .from('municipalidades')
+      .select('id,nombre,pais,es_demostracion')
+      .order('nombre', { ascending: true })
+      .order('id', { ascending: true });
+    if (error) throw new ErrorDatos('municipalidades', error.code);
+    return ((data ?? []) as unknown as FilaMunicipalidad[]).map(aMunicipalidad);
+  }
+
+  async fichaMunicipalidad(id: string, actor?: Puertos009.ActorOperacion) {
+    const municipalidad = await this.#municipalidad(id);
+    if (!municipalidad) return undefined;
+    const { data, error } = await this.#lectura(actor)
+      .from('v_operacion_administradoras')
+      .select('id,nombre,correo,estado,municipalidad_id')
+      .eq('municipalidad_id', id)
+      .order('nombre', { ascending: true })
+      .order('id', { ascending: true });
+    if (error) throw new ErrorDatos('administradoras', error.code);
+    return {
+      ...municipalidad,
+      administradoras: (
+        (data ?? []) as unknown as {
+          id: string;
+          nombre: string;
+          correo: string;
+          estado: 'invitado' | 'activo' | 'de_baja';
+          municipalidad_id: string;
+        }[]
+      ).map((f) => ({
+        id: f.id,
+        municipalidadId: f.municipalidad_id,
+        nombre: f.nombre,
+        correo: f.correo,
+        estado: f.estado,
+      })),
+    };
+  }
+
+  async cambiarMarcaDemostracion(
+    municipalidadId: string,
+    esDemostracion: boolean,
+  ): Promise<Puertos009.ResultadoMarcaDemostracion> {
+    const actual = await this.#municipalidad(municipalidadId);
+    if (!actual) return 'no_encontrada';
+    if (actual.esDemostracion === esDemostracion) return 'sin_cambio';
+    const { error } = await this.#cliente
+      .from('municipalidades')
+      .update({ es_demostracion: esDemostracion })
+      .eq('id', municipalidadId);
+    // `municipalidades_demostracion_fija` lo rechaza siempre, también con `service_role` (US2-5).
+    if (error && error.code !== PERMISO_DENEGADO) {
+      throw new ErrorDatos('marca de demostración', error.code);
+    }
+    return 'rechazada';
+  }
+
+  async crearPrimeraAdministradora(
+    municipalidadId: string,
+    datos: Puertos009.NuevaAdministradora,
+    asignadoPor: string,
+    ahora: Date,
+  ): Promise<Puertos009.ResultadoPrimeraAdministradora> {
+    if (!(await this.#municipalidad(municipalidadId))) return 'municipalidad_no_encontrada';
+    const o = await this.#cliente.from('operadores').select('id,correo');
+    if (o.error) throw new ErrorDatos('operadores', o.error.code);
+    const correo = datos.correo.toLowerCase();
+    if (
+      ((o.data ?? []) as unknown as { id: string; correo: string }[]).some(
+        (x) => x.id === datos.id || x.correo.toLowerCase() === correo,
+      )
+    ) {
+      return 'correo_de_operador';
+    }
+    if ((await this.contarAdministradorasActivas(municipalidadId)) > 0) {
+      return 'ya_tiene_administradora';
+    }
+    const f = await this.#cliente.from('funcionarios').insert({
+      id: datos.id,
+      municipalidad_id: municipalidadId,
+      correo: datos.correo,
+      nombre: datos.nombre,
+      estado: 'invitado',
+      creado_en: ahora.toISOString(),
+    });
+    if (f.error) {
+      if (f.error.code === CHECK_VIOLATION && textoDeError(f.error).includes('operador_disjunto')) {
+        return 'correo_de_operador';
+      }
+      throw new ErrorDatos('alta de administradora', f.error.code);
+    }
+    const rol = await this.#cliente.from('roles_funcionario').insert({
+      funcionario_id: datos.id,
+      municipalidad_id: municipalidadId,
+      rol: 'administracion',
+      asignado_por: asignadoPor,
+      asignado_en: ahora.toISOString(),
+    });
+    if (rol.error) throw new ErrorDatos('rol de administradora', rol.error.code);
+    return 'ok';
+  }
+
+  async contarAdministradorasActivas(municipalidadId: string) {
+    const { data, error } = await this.#cliente.rpc('contar_administradoras_activas', {
+      p_municipalidad: municipalidadId,
+    });
+    if (error) throw new ErrorDatos('contar administradoras', error.code);
+    return Number(data);
+  }
+
+  async agregarAuditoriaInstalacion(entrada: Puertos009.EntradaAuditoriaInstalacionNueva) {
+    const { error } = await this.#cliente.from('auditoria_instalacion').insert({
+      operador_id: entrada.operadorId,
+      operador_nombre: entrada.operadorNombre,
+      accion: entrada.accion,
+      municipalidad_id: entrada.municipalidadId ?? null,
+      objetivo_tipo: entrada.objetivoTipo,
+      objetivo_id: entrada.objetivoId,
+      motivo: entrada.motivo ?? null,
+      canal_verificacion: entrada.canalVerificacion ?? null,
+      detalle: entrada.detalle ?? {},
+      creada_en: entrada.creadaEn.toISOString(),
+      anonimizar_en: entrada.anonimizarEn.toISOString(),
+    });
+    if (error) throw new ErrorDatos('auditoría de la instalación', error.code);
+  }
+
+  async paginaAuditoriaInstalacion(
+    filtros: Puertos009.FiltrosAuditoriaInstalacion,
+    cursor: string | null,
+    limite: number,
+    actor?: Puertos009.ActorOperacion,
+  ) {
+    const desde = cursor === null ? 0 : Number(cursor);
+    let consulta = this.#lectura(actor)
+      .from('auditoria_instalacion')
+      .select(
+        'id,operador_id,operador_nombre,accion,municipalidad_id,objetivo_tipo,objetivo_id,motivo,canal_verificacion,detalle,creada_en,anonimizar_en',
+      );
+    if (filtros.accion) consulta = consulta.eq('accion', filtros.accion);
+    if (filtros.municipalidadId)
+      consulta = consulta.eq('municipalidad_id', filtros.municipalidadId);
+    const { data, error } = await consulta
+      .order('creada_en', { ascending: false })
+      .order('id', { ascending: false })
+      .range(desde, desde + limite);
+    if (error) throw new ErrorDatos('auditoría de la instalación', error.code);
+    const todas = (data ?? []) as unknown as FilaAuditoriaInstalacion[];
+    return {
+      entradas: todas.slice(0, limite).map((f): Puertos009.EntradaAuditoriaInstalacion => ({
+        id: f.id,
+        operadorId: f.operador_id,
+        operadorNombre: f.operador_nombre,
+        accion: f.accion,
+        municipalidadId: f.municipalidad_id,
+        objetivoTipo: f.objetivo_tipo ?? '',
+        objetivoId: f.objetivo_id ?? '',
+        motivo: f.motivo,
+        canalVerificacion: f.canal_verificacion,
+        detalle: f.detalle ?? {},
+        creadaEn: new Date(f.creada_en),
+        anonimizarEn: new Date(f.anonimizar_en),
+      })),
+      siguiente: todas.length > limite ? String(desde + limite) : null,
+    };
+  }
+
+  async auditoriaMunicipalPropia(
+    operadorId: string,
+    municipalidadId: string,
+    actor?: Puertos009.ActorOperacion,
+  ) {
+    const { data, error } = await this.#lectura(actor)
+      .from('auditoria')
+      .select(
+        'id,persona_id,persona_nombre,accion,elemento_tipo,elemento_id,motivo,nota_interna,creada_en',
+      )
+      .eq('persona_id', operadorId)
+      .eq('municipalidad_id', municipalidadId)
+      .order('creada_en', { ascending: false })
+      .order('id', { ascending: false });
+    if (error) throw new ErrorDatos('auditoría municipal propia', error.code);
+    return (
+      (data ?? []) as unknown as {
+        id: string;
+        persona_id: string | null;
+        persona_nombre: string | null;
+        accion: string;
+        elemento_tipo: Puertos009.EntradaAuditoria['elementoTipo'];
+        elemento_id: string | null;
+        motivo: string | null;
+        nota_interna: string | null;
+        creada_en: string;
+      }[]
+    ).map((f): Puertos009.EntradaAuditoria => ({
+      id: f.id,
+      personaId: f.persona_id,
+      personaNombre: f.persona_nombre,
+      accion: f.accion,
+      elementoTipo: f.elemento_tipo,
+      elementoId: f.elemento_id,
+      motivo: f.motivo,
+      notaInterna: f.nota_interna,
+      creadaEn: new Date(f.creada_en),
+    }));
+  }
+
+  async auditarMunicipal(entrada: Puertos009.EntradaAuditoriaNueva) {
+    const { error } = await this.#cliente.from('auditoria').insert(entrada);
+    if (error) throw new ErrorDatos('auditoría municipal', error.code);
+  }
+}
+
+interface FilaResuelta {
+  clave: string;
+  vigente: number | string;
+  origen: Puertos009.ParametroResueltoPanel['origen'];
+  rango_min: number | string | null;
+  rango_max: number | string | null;
+  valor_propio: number | string | null;
+  ajustado: boolean;
+}
+
+/** Valores de configuración sobre la Data API: `parametros_resueltos` y `valores_parametro`. */
+export class RepositorioConfiguracionAmplify implements Puertos009.RepositorioConfiguracion {
+  readonly #cliente: ClienteServicio;
+  readonly #opciones: OpcionesBackendAmplify;
+  constructor(opciones: OpcionesBackendAmplify) {
+    this.#opciones = opciones;
+    this.#cliente = crearClienteServicio(opciones);
+  }
+
+  #delActor(actor: Puertos009.ActorOperacion): ClienteServicio {
+    return clienteDeOperacion(this.#opciones, actor) as unknown as ClienteServicio;
+  }
+
+  /** Los ids que identifican al valor en su nivel (la forma por nivel de D-138). */
+  #identidad(
+    nivel: Puertos009.NivelConfiguracion,
+    ambito: Puertos009.AmbitoConfiguracion,
+  ): Record<string, string | null> {
+    if (nivel === 'instalacion') return { municipalidad_id: null, obra_id: null, punto_id: null };
+    if (nivel === 'municipalidad') {
+      return { municipalidad_id: ambito.municipalidadId ?? null, obra_id: null, punto_id: null };
+    }
+    if (nivel === 'obra') {
+      return {
+        municipalidad_id: ambito.municipalidadId ?? null,
+        obra_id: ambito.obraId ?? null,
+        punto_id: null,
+      };
+    }
+    return {
+      municipalidad_id: ambito.municipalidadId ?? null,
+      obra_id: null,
+      punto_id: ambito.puntoId ?? null,
+    };
+  }
+
+  /** Filtra por la fila que identifican nivel, ámbito y clave (D-138). */
+  #filtrar<Q>(
+    consulta: Q,
+    nivel: Puertos009.NivelConfiguracion,
+    ambito: Puertos009.AmbitoConfiguracion,
+    clave: string,
+  ): Q {
+    const pares: [string, string][] = [
+      ['nivel', nivel],
+      ['clave', clave],
+    ];
+    if (nivel === 'municipalidad') pares.push(['municipalidad_id', ambito.municipalidadId ?? '']);
+    if (nivel === 'obra') pares.push(['obra_id', ambito.obraId ?? '']);
+    if (nivel === 'punto') pares.push(['punto_id', ambito.puntoId ?? '']);
+    let q = consulta as unknown as Filtrable;
+    for (const [columna, valor] of pares) q = q.eq(columna, valor) as Filtrable;
+    return q as unknown as Q;
+  }
+
+  #argumentosRpc(nivel: Puertos009.NivelConfiguracion, ambito: Puertos009.AmbitoConfiguracion) {
+    return {
+      p_nivel: nivel,
+      p_municipalidad: ambito.municipalidadId ?? null,
+      p_obra: ambito.obraId ?? null,
+      p_punto: ambito.puntoId ?? null,
+    };
+  }
+
+  async resueltos(
+    actor: Puertos009.ActorOperacion,
+    nivel: Puertos009.NivelConfiguracion,
+    ambito: Puertos009.AmbitoConfiguracion,
+  ) {
+    const cliente = this.#delActor(actor);
+    const r = await cliente.rpc('parametros_resueltos', this.#argumentosRpc(nivel, ambito));
+    if (r.error) throw new ErrorDatos('parámetros resueltos', r.error.code);
+    // La versión y el rango estrechado de cada valor propio salen de su fila.
+    const base = cliente
+      .from('valores_parametro')
+      .select('clave,cambiado_en,rango_min,rango_max')
+      .eq('nivel', nivel);
+    const filtrada =
+      nivel === 'municipalidad'
+        ? base.eq('municipalidad_id', ambito.municipalidadId ?? '')
+        : nivel === 'obra'
+          ? base.eq('obra_id', ambito.obraId ?? '')
+          : nivel === 'punto'
+            ? base.eq('punto_id', ambito.puntoId ?? '')
+            : base;
+    const propias = await filtrada;
+    if (propias.error) throw new ErrorDatos('valores propios', propias.error.code);
+    const porClave = new Map(
+      (
+        (propias.data ?? []) as unknown as {
+          clave: string;
+          cambiado_en: string;
+          rango_min: number | string | null;
+          rango_max: number | string | null;
+        }[]
+      ).map((f) => [f.clave, f]),
+    );
+    const resueltas = new Map(
+      ((r.data ?? []) as unknown as FilaResuelta[]).map((f) => [f.clave, f]),
+    );
+    return catalogo.map((p): Puertos009.ParametroResueltoPanel => {
+      const f = resueltas.get(p.clave);
+      const propia = porClave.get(p.clave);
+      const tope = indiceMasBajoPermitido(p.cambiaDesde);
+      const indice = NIVELES_RESOLUCION.indexOf(nivel);
+      const rango =
+        p.tipo === 'texto'
+          ? { permitidos: p.permitidos }
+          : { min: Number(f?.rango_min ?? p.min), max: Number(f?.rango_max ?? p.max) };
+      return {
+        clave: p.clave,
+        tipo: p.tipo,
+        unidad: p.unidad,
+        vigente: f?.vigente ?? p.defecto,
+        origen: f?.origen ?? 'codigo',
+        valorPropio: f?.valor_propio ?? null,
+        rango,
+        rangoAbajo:
+          propia && propia.rango_min !== null && propia.rango_max !== null
+            ? { min: Number(propia.rango_min), max: Number(propia.rango_max) }
+            : null,
+        privacidad: p.privacidad ?? null,
+        cambiaDesde: p.cambiaDesde,
+        puedeCambiar: tope >= indice,
+        ajustado: f?.ajustado ?? false,
+        version: propia?.cambiado_en ?? null,
+      };
+    });
+  }
+
+  async #rangoQueLlega(
+    nivel: Puertos009.NivelConfiguracion,
+    ambito: Puertos009.AmbitoConfiguracion,
+    clave: string,
+  ): Promise<{ min: number; max: number } | undefined> {
+    const { data, error } = await this.#cliente.rpc('parametro_resuelto', {
+      p_clave: clave,
+      ...this.#argumentosRpc(nivel, ambito),
+    });
+    if (error) return undefined;
+    const f = ((data ?? []) as unknown as FilaResuelta[])[0];
+    if (!f || f.rango_min === null || f.rango_max === null) return undefined;
+    return { min: Number(f.rango_min), max: Number(f.rango_max) };
+  }
+
+  async #versionActual(
+    cliente: ClienteServicio,
+    nivel: Puertos009.NivelConfiguracion,
+    ambito: Puertos009.AmbitoConfiguracion,
+    clave: string,
+  ): Promise<string | null> {
+    const { data, error } = await this.#filtrar(
+      cliente.from('valores_parametro').select('cambiado_en'),
+      nivel,
+      ambito,
+      clave,
+    ).limit(1);
+    if (error) throw new ErrorDatos('valor propio', error.code);
+    return ((data ?? []) as unknown as { cambiado_en: string }[])[0]?.cambiado_en ?? null;
+  }
+
+  async #falla(
+    error: ErrorApi,
+    nivel: Puertos009.NivelConfiguracion,
+    ambito: Puertos009.AmbitoConfiguracion,
+    clave: string,
+  ): Promise<Puertos009.ResultadoFijar> {
+    if (error.code === PERMISO_DENEGADO) return { ok: false, motivo: 'sin_permiso' };
+    const motivo = motivoDeDisparador(error);
+    if (motivo) {
+      const rango =
+        motivo === 'fuera_de_rango' ? await this.#rangoQueLlega(nivel, ambito, clave) : undefined;
+      return { ok: false, motivo, ...(rango && { rango }) };
+    }
+    throw new ErrorDatos('fijar parámetro', error.code);
+  }
+
+  async fijar(
+    actor: Puertos009.ActorOperacion,
+    nivel: Puertos009.NivelConfiguracion,
+    ambito: Puertos009.AmbitoConfiguracion,
+    clave: string,
+    valor: number | string,
+    rangoAbajo?: { readonly min: number; readonly max: number },
+    version?: string | null,
+  ): Promise<Puertos009.ResultadoFijar> {
+    const cliente = this.#delActor(actor);
+    const actual = await this.#versionActual(cliente, nivel, ambito, clave);
+    if (version !== undefined && actual !== version)
+      return { ok: false, motivo: 'version_cambiada' };
+    // La versión es `cambiado_en`: siempre crece, aunque dos cambios caigan en el mismo milisegundo.
+    const previoMs = actual === null ? 0 : new Date(actual).getTime();
+    const cambiadoEn = new Date(Math.max(Date.now(), previoMs + 1)).toISOString();
+    const fila = {
+      valor,
+      rango_min: rangoAbajo?.min ?? null,
+      rango_max: rangoAbajo?.max ?? null,
+      cambiado_por: actor.id,
+      cambiado_en: cambiadoEn,
+    };
+
+    if (actual !== null) {
+      const { data, error } = await this.#filtrar(
+        cliente.from('valores_parametro').update(fila),
+        nivel,
+        ambito,
+        clave,
+      )
+        .eq('cambiado_en', actual)
+        .select('cambiado_en');
+      if (error) return this.#falla(error, nivel, ambito, clave);
+      const f = ((data ?? []) as unknown as { cambiado_en: string }[])[0];
+      if (f) return { ok: true, version: f.cambiado_en };
+      // Ninguna fila: otro cambio llegó antes, o el actor lee el valor pero no lo puede cambiar.
+      const ahora = await this.#versionActual(cliente, nivel, ambito, clave);
+      return { ok: false, motivo: ahora === actual ? 'sin_permiso' : 'version_cambiada' };
+    }
+
+    const { data, error } = await cliente
+      .from('valores_parametro')
+      .insert({ nivel, ...this.#identidad(nivel, ambito), clave, ...fila })
+      .select('cambiado_en');
+    if (error) {
+      // La Data API junta «ya existe» y «la RLS no lo permite» en `WRITE_CONFLICT`: si ahora hay
+      // una fila, otro cambio llegó antes; si no, el actor no tiene permiso.
+      if (error.code === UNICIDAD || error.code === 'WRITE_CONFLICT') {
+        const ahora = await this.#versionActual(cliente, nivel, ambito, clave);
+        return { ok: false, motivo: ahora === null ? 'sin_permiso' : 'version_cambiada' };
+      }
+      return this.#falla(error, nivel, ambito, clave);
+    }
+    return {
+      ok: true,
+      version: ((data ?? []) as unknown as { cambiado_en: string }[])[0]?.cambiado_en ?? cambiadoEn,
+    };
+  }
+
+  async volverAlHeredado(
+    actor: Puertos009.ActorOperacion,
+    nivel: Puertos009.NivelConfiguracion,
+    ambito: Puertos009.AmbitoConfiguracion,
+    clave: string,
+    version?: string | null,
+  ): Promise<Puertos009.ResultadoFijar> {
+    const cliente = this.#delActor(actor);
+    const actual = await this.#versionActual(cliente, nivel, ambito, clave);
+    if (version !== undefined && actual !== version)
+      return { ok: false, motivo: 'version_cambiada' };
+    if (actual === null) return { ok: true, version: null };
+    const { data, error } = await this.#filtrar(
+      cliente.from('valores_parametro').delete(),
+      nivel,
+      ambito,
+      clave,
+    )
+      .eq('cambiado_en', actual)
+      .select('clave');
+    if (error) return this.#falla(error, nivel, ambito, clave);
+    if ((data ?? []).length > 0) return { ok: true, version: null };
+    const ahora = await this.#versionActual(cliente, nivel, ambito, clave);
+    if (ahora === null) return { ok: true, version: null };
+    return { ok: false, motivo: ahora === actual ? 'sin_permiso' : 'version_cambiada' };
+  }
+
+  async afectadasPorEstrechamiento(clave: string, nivel: Puertos009.NivelConfiguracion) {
+    const debajo = NIVELES_CONFIGURACION.slice(NIVELES_CONFIGURACION.indexOf(nivel) + 1);
+    if (debajo.length === 0) return [];
+    const { data, error } = await this.#cliente
+      .from('valores_parametro')
+      .select('nivel,municipalidad_id,obra_id,punto_id,valor')
+      .eq('clave', clave)
+      .in('nivel', debajo);
+    if (error) throw new ErrorDatos('valores de abajo', error.code);
+    const afectadas: Puertos009.AfectadaPorEstrechamiento[] = [];
+    for (const f of (data ?? []) as unknown as {
+      nivel: Puertos009.NivelConfiguracion;
+      municipalidad_id: string | null;
+      obra_id: string | null;
+      punto_id: string | null;
+      valor: number | string;
+    }[]) {
+      const res = await this.#cliente.rpc('parametro_resuelto', {
+        p_clave: clave,
+        p_nivel: f.nivel,
+        p_municipalidad: f.municipalidad_id,
+        p_obra: f.obra_id,
+        p_punto: f.punto_id,
+      });
+      if (res.error) throw new ErrorDatos('parámetro resuelto', res.error.code);
+      const x = ((res.data ?? []) as unknown as FilaResuelta[])[0];
+      if (x && x.ajustado && x.origen === f.nivel) {
+        afectadas.push({
+          municipalidadId: f.municipalidad_id ?? '',
+          nivel: f.nivel,
+          obraId: f.obra_id,
+          puntoId: f.punto_id,
+          valorPropio: f.valor,
+          vigente: x.vigente,
+        });
+      }
+    }
+    return afectadas;
+  }
+}
+
+export interface OpcionesConservacionAmplify extends OpcionesBackendAmplify {
+  readonly almacen: Puertos009.AlmacenFotos;
+  readonly reducidas: Puertos009.RepositorioReducidas;
+}
+
+/** Conservación de fotos (D-143) sobre la Data API. Siempre como servicio. */
+export class RepositorioConservacionAmplify implements Puertos009.RepositorioConservacion {
+  readonly #cliente: ClienteServicio;
+  readonly #almacen: Puertos009.AlmacenFotos;
+  readonly #reducidas: Puertos009.RepositorioReducidas;
+  constructor(opciones: OpcionesConservacionAmplify) {
+    this.#cliente = crearClienteServicio(opciones);
+    this.#almacen = opciones.almacen;
+    this.#reducidas = opciones.reducidas;
+  }
+
+  async vencidas(ahora: Date, limite: number) {
+    const { data, error } = await this.#cliente.rpc('capturas_vencidas_por_plazo', {
+      p_ahora: ahora.toISOString(),
+      p_limite: limite,
+    });
+    if (error) throw new ErrorDatos('capturas vencidas', error.code);
+    return (
+      (data ?? []) as unknown as {
+        captura_id: string;
+        obra_id: string;
+        municipalidad_id: string;
+        plazo: Puertos009.PlazoConservacion;
+        objeto: string;
+      }[]
+    ).map((f) => ({
+      capturaId: f.captura_id,
+      obraId: f.obra_id,
+      municipalidadId: f.municipalidad_id,
+      plazo: f.plazo,
+      objeto: f.objeto,
+    }));
+  }
+
+  async borrarCaptura(capturaId: string) {
+    // 1. Las versiones reducidas: objetos y filas. Cada paso es idempotente.
+    const version = await this.#reducidas.deCaptura(capturaId);
+    if (version) {
+      for (const ancho of version.anchos) {
+        await this.#almacen.borrar(objetoReducido(version.clave, ancho));
+      }
+      await this.#reducidas.borrar(capturaId);
+    }
+    // 2. El objeto original (y el que pudo quedar en la etapa vecina), 3. la fila.
+    const { data, error } = await this.#cliente
+      .from('capturas')
+      .select('objeto')
+      .eq('id', capturaId)
+      .maybeSingle<{ objeto: string }>();
+    if (error) throw new ErrorDatos('captura', error.code);
+    if (!data) return false;
+    for (const objeto of objetosDeCaptura(data.objeto)) await this.#almacen.borrar(objeto);
+    const borrada = await this.#cliente.from('capturas').delete().eq('id', capturaId).select('id');
+    if (borrada.error) throw new ErrorDatos('borrar captura', borrada.error.code);
+    return (borrada.data ?? []).length > 0;
+  }
+
+  async registrarBorrado(
+    obraId: string,
+    plazo: Puertos009.PlazoConservacion,
+    cantidad: number,
+    ahora: Date,
+  ) {
+    const { error } = await this.#cliente.rpc('registrar_borrado_por_plazo', {
+      p_obra: obraId,
+      p_plazo: plazo,
+      p_cantidad: cantidad,
+      p_ahora: ahora.toISOString(),
+    });
+    if (error) throw new ErrorDatos('registrar borrado', error.code);
   }
 }

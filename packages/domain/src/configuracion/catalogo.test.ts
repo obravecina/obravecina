@@ -216,6 +216,29 @@ describe('catálogo de parámetros (principio XIII)', () => {
     expect(() => numeroVigente('ia.modelo_bedrock')).toThrow();
   });
 
+  it('FR-019 y D-142: las claves de conservación y de nombre de punto de la 009 tienen los rangos esperados', () => {
+    const cierre = numerico('fotos.aprobadas_tras_cierre_dias');
+    expect([cierre.defecto, cierre.min, cierre.max, cierre.cambiaDesde, cierre.privacidad]).toEqual(
+      [1825, 365, 1825, 'municipalidad', 'solo_bajar'],
+    );
+    expect(cierre.tipo).toBe('entero');
+    expect(cierre.unidad).toBe('dias');
+    expect(validarValor(cierre.clave, 1826, 'municipalidad').ok).toBe(false);
+    expect(validarValor(cierre.clave, 364, 'municipalidad').ok).toBe(false);
+    expect(validarValor(cierre.clave, 730, 'municipalidad').ok).toBe(true);
+
+    const nombre = numerico('punto.nombre_max_caracteres');
+    expect([nombre.defecto, nombre.min, nombre.max, nombre.cambiaDesde, nombre.privacidad]).toEqual(
+      [60, 30, 80, 'solo_codigo', undefined],
+    );
+    expect(nombre.tipo).toBe('entero');
+    expect(nombre.unidad).toBe('caracteres');
+    expect(validarValor(nombre.clave, 50, 'municipalidad')).toEqual({
+      ok: false,
+      motivo: 'solo_codigo',
+    });
+  });
+
   it('parametro() falla con una clave que no existe', () => {
     expect(() => parametro('no.existe')).toThrow();
   });

@@ -377,22 +377,34 @@ columna "Cambia desde" dice el nivel más bajo que puede fijar el valor. "Privac
 | `propuesta.duplicado_rumbo_grados` | 30° | 10–90° | M | | 005 FR-004 |
 | `propuesta.por_telefono_obra_semana` | 1 | 1–3 | M | | 005 FR-011 |
 | `propuesta.motivo_max_caracteres` | 200 | 100–500 | M | ↓ | 005 FR-001 |
-| `propuesta.atrasada_dias` | 30 días | 7–90 días | M | | 005 Edge Cases |
+| `propuesta.atrasada_dias` | 7 días | 3–14 días | M | | 005 Edge Cases, D-70 |
 | `obra.puntos_max_activos` | 12 | 3–30 | O (obra) | | 005 FR-012 |
+| `propuesta.cupo_retencion_semanas` | 2 semanas | 1–2 semanas | I | ↓ | 005 D-71 |
+| `propuesta.codigo_consulta_dias` | 90 días | 30–180 días | M | ↓ | 005 D-66 |
 | `punto.nombre_max_caracteres` | 60 | 30–80 | Solo código | | 005 FR-018 |
 | `caso.pregunta_max_caracteres` | 500 | 200–1000 | M | ↓ | 006 FR-001 |
 | `caso.preguntas_por_telefono_dia` | 3 | 1–10 | M | | 006 FR-014 |
 | `caso.cierre_sin_reaccion_dias` | 14 días | 7–30 días | M | | 006 FR-012 |
+| `caso.retencion_dias` | 90 días | 30–180 días | M | ↓ | 006 D-92 |
+| `caso.respuesta_objetivo_dias` | 3 días | 1–10 días | M | | 006 D-92 |
 | `ia.tiempo_max_s` | 30 s | 10–50 s | I | | 006 FR-018 |
 | `ia.tope_mensual_usd` | 10 USD | 0–100 USD | M | | Principio VII |
 | `ia.modelo_bedrock` | `us.amazon.nova-2-lite-v1:0` | Perfiles `us.*` con precio en el núcleo | I | | ADR 0010, 001 research D-10 |
 | `ia.modelo_vertex` | `gemini-3.1-flash-lite` | Modelos de Vertex AI con precio en el núcleo | I | | 001 research D-10 |
 | `publica.actualizacion_max_min` | 5 min | 1–15 min | I | | 007 FR-010 |
-| `webhook.reintentos_max_horas` | 24 h | 1–72 h | M | | 008 FR-011 |
-| `webhook.rotacion_secreto_horas` | 24 h | 1–72 h | M | | 008 FR-015 |
-| `webhook.tolerancia_marca_tiempo_min` | 5 min | 1–10 min | I | ↓ | 008 Edge Cases |
-| `api.limite_sin_clave_por_min` | 60 | 10–300 | I | | 008 FR-007 |
-| `api.limite_con_clave_por_min` | 600 | 60–3000 | M | | 008 FR-007 |
+| `publica.racha_min_semanas` | 2 semanas | 2–12 semanas | M | | 007 D-108 |
+| `publica.reducidas_por_corrida` | 200 | 50–500 | I | | 007 D-108 |
+| `publica.reducida_ancho_px` | 480 px | 480 px | Solo código | | 007 D-96 |
+| `publica.ampliada_ancho_px` | 1280 px | 1280 px | Solo código | | 007 D-96 |
+| `publica.webp_calidad` | 70 | 70 | Solo código | | 007 D-98 |
+| `webhook.reintentos_max_horas` | 24 h | 1–72 h | M | | 008 FR-011, D-127 |
+| `webhook.rotacion_secreto_horas` | 24 h | 1–72 h | M | | 008 FR-015, D-127 |
+| `webhook.tolerancia_marca_tiempo_min` | 5 min | 1–10 min | I | ↓ | 008 Edge Cases, D-127 |
+| `api.limite_sin_clave_por_min` | 60 | 10–300 | I | | 008 FR-007, D-127 |
+| `api.limite_con_clave_por_min` | 600 | 60–3000 | M | | 008 FR-007, D-127 |
+| `webhook.timeout_envio_seg` | 10 s | 2–10 s | I | | 008 Clarifications (SSRF), D-112, D-114, D-127 |
+| `obra.area_max_vertices` | 500 | 4–2000 | I | | 008 Clarifications (área), D-123, D-127 |
+| `obra.area_max_km2` | 25 km² | 0,01–500 km² | I | | 008 Clarifications (área), D-123, D-127 |
 | `cron.intervalo_horas` | 6 h | 6 h | Solo código | | ADR 0009 |
 | `cron.llamadas_max_ventana` | 3 | 3 | Solo código | | ADR 0009 (límite de uso de `/api/cron`) |
 | `fotos.cuarentena_max_dias` | 14 días | 7–14 días | M | ↓ | Nuevo (FR-019) |
@@ -459,3 +471,8 @@ Los plazos de `fotos.*` quedan pendientes de confirmación legal en el piloto.
 - Los detalles internos de los algoritmos que no cambian lo que se promete (tamaños de
   procesamiento, umbral de IoU, calidad de codificación, tiempos de estabilidad) no son
   parámetros: quedan en el código con nombre y prueba (001/research.md D-17).
+- `TAMANO_TRAMO_CSV` (100 filas por tramo de la carga CSV, `packages/domain/src/csv-obras.ts`) y
+  `TAMANO_LOTE_ENVIOS` (25 envíos de webhook por pasada del despachador,
+  `server/src/webhooks/despachador.ts`) son constantes internas de protocolo y de trabajo de la
+  especificación 008: reparten el trabajo en pedidos cortos sin cambiar lo que se acepta ni lo que
+  ven los vecinos, por lo que quedan fuera del catálogo (008 Complexity Tracking).

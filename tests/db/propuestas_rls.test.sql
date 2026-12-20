@@ -49,8 +49,9 @@ select throws_ok($$select codigo_hash from public.propuestas_punto$$, '42501', n
   'FR-006: anon no lee las columnas privadas de propuestas_punto');
 select throws_ok($$select count(*) from public.cupos_propuesta$$, '42501', null,
   'FR-006: anon no lee cupos_propuesta');
-select is((select count(*)::int from public.valores_parametro), 0,
-  'FR-026: anon no ve ninguna fila de valores_parametro');
+-- 009 D-138: anon lee el valor (lo necesita parametro_vigente), pero no quién ni cuándo lo cambió.
+select throws_ok($$select cambiado_por from public.valores_parametro$$, '42501', null,
+  'FR-026: anon no lee quién cambió valores_parametro (009 D-138)');
 select throws_ok(
   $$insert into public.cupos_propuesta values (repeat('z', 43), '00000000-0000-4000-8000-000000000511', current_date)$$,
   '42501', null, 'FR-006: anon no escribe cupos_propuesta');

@@ -36,6 +36,7 @@ import {
   type RepositorioCargasCsv,
   type RepositorioCasosPanel,
   type RepositorioClavesApi,
+  type RepositorioConfiguracion,
   type RepositorioEventosHechos,
   type RepositorioPreguntasFrecuentes,
   type RepositorioPaginaPublica,
@@ -61,6 +62,7 @@ import { sinRegistroDeCuerpo } from '../../middleware/sin-registro-de-cuerpo.js'
 import { problema } from '../../problema.js';
 import { origenDelPedido } from '../../publica/origen.js';
 import { avisarEventos, cuiDeObra, eventoCapturaAprobada } from '../../webhooks/eventos-panel.js';
+import { registrarRutasConfiguracionPanel } from './configuracion.js';
 import { registrarRutasCasosPanel } from './panel.casos.js';
 import { registrarRutasFrecuentesPanel } from './panel.preguntas-frecuentes.js';
 import { registrarRutasIntegracionPanel } from './panel.integracion.js';
@@ -115,6 +117,8 @@ export interface OpcionesPanel {
   readonly cargasCsv?: RepositorioCargasCsv;
   /** Contenido de `plantilla-obras.csv` para `GET /integracion/cargas-csv/plantilla` (008). */
   readonly plantillaCsv?: string;
+  /** Valores de configuración por nivel (009 US5). Sin él, `/configuracion` no existe. */
+  readonly configuracion?: RepositorioConfiguracion;
 }
 
 const INSTRUCCIONES_TRADUCCION =
@@ -385,6 +389,8 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
       ...(opciones.consumoIa && { consumoIa: opciones.consumoIa }),
       ...(opciones.traductor && { traductor: opciones.traductor }),
     });
+  if (opciones.configuracion)
+    registrarRutasConfiguracionPanel(app, { datos, configuracion: opciones.configuracion, reloj });
   if (opciones.clavesApi)
     registrarRutasIntegracionPanel(app, {
       datos,
@@ -472,8 +478,11 @@ export function crearRutasPanel(opciones: OpcionesPanel) {
         const avisoDias = numeroVigente('fotos.aviso_por_vencer_dias', {
           municipalidad: item.avisoPorVencerDias,
         });
-        const borrarMs = item.capturadaEn.getTime() + cuarentenaDias * DIA_MS;
-        const porVencer = borrarMs - ahora <= avisoDias * DIA_MS;
+        // Si la base ya dijo cuándo vence y si está por vencer (`vence_en`, `por_vencer`), eso manda.
+        const borrarMs = item.venceEn
+          ? item.venceEn.getTime()
+          : item.capturadaEn.getTime() + cuarentenaDias * DIA_MS;
+        const porVencer = item.porVencer ?? borrarMs - ahora <= avisoDias * DIA_MS;
         return {
           id: item.id,
           puntoId: item.puntoId,

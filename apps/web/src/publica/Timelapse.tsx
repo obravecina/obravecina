@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { zonaHorariaDe } from '@obravecina/domain/paises';
 import { Enlace } from '../componentes/Enlace.js';
 
 export interface CuadroWeb {
   readonly clave: string;
   readonly capturadaEn: string;
+}
+
+export interface BorradosWeb {
+  readonly cantidad: number;
+  readonly ultimoEn: string;
 }
 
 export interface PuntoTimelapse {
@@ -34,13 +40,17 @@ function prefiereMenosMovimiento(): boolean {
   );
 }
 
-/** Fecha del cuadro en la zona de Lima, en el idioma de la interfaz (FR-002). */
-export function fechaDeCuadro(iso: string, idioma: string): string {
+/** Fecha del cuadro en la zona horaria del país, en el idioma de la interfaz (FR-002). */
+export function fechaDeCuadro(
+  iso: string,
+  idioma: string,
+  zonaHoraria: string = zonaHorariaDe(),
+): string {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return iso;
   return new Intl.DateTimeFormat(idioma.startsWith('es') ? 'es-PE' : 'en', {
     dateStyle: 'long',
-    timeZone: 'America/Lima',
+    timeZone: zonaHoraria,
   }).format(fecha);
 }
 
@@ -53,9 +63,12 @@ export function fechaDeCuadro(iso: string, idioma: string): string {
 export function Timelapse({
   punto,
   cuadros,
+  borrados,
 }: {
   readonly punto: PuntoTimelapse;
   readonly cuadros: readonly CuadroWeb[];
+  /** Fotos borradas por plazo de conservación en esta obra (009 US7-2), si hubo. */
+  readonly borrados?: BorradosWeb | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const reducido = useMemo(prefiereMenosMovimiento, []);
@@ -131,6 +144,14 @@ export function Timelapse({
       tabIndex={0}
       onKeyDown={alPresionarTecla}
     >
+      {borrados && borrados.cantidad > 0 && (
+        <p className="publica-borrados">
+          {t('publica.reproductor.borradosPorPlazo', {
+            count: borrados.cantidad,
+            fecha: fechaDeCuadro(borrados.ultimoEn, i18n.language),
+          })}
+        </p>
+      )}
       {reducido && <p>{t('publica.reproductor.movimientoReducido')}</p>}
       <div className="publica-cuadros">
         {secuencia.map((cuadro, i) => (

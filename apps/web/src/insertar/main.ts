@@ -1,4 +1,5 @@
 import './estilos.css';
+import { zonaHorariaDe } from '@obravecina/domain/paises';
 import { crearReproductor, type CuadroMarco } from './reproductor.js';
 import { textos } from './textos.generados.js';
 
@@ -83,12 +84,12 @@ function traductor(lang: Idioma) {
     );
 }
 
-function fechaLima(iso: string, lang: Idioma): string {
+function fechaLima(iso: string, lang: Idioma, zonaHoraria: string = zonaHorariaDe()): string {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return iso;
   return new Intl.DateTimeFormat(lang === 'es' ? 'es-PE' : 'en', {
     dateStyle: 'long',
-    timeZone: 'America/Lima',
+    timeZone: zonaHoraria,
   }).format(fecha);
 }
 

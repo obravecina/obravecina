@@ -401,7 +401,7 @@ class IdentidadBetterAuthLocal implements IdentidadBetterAuth {
   }
 
   async invitar(datos: InvitacionFuncionario): Promise<FuncionarioInvitado> {
-    const contrasena = randomBytes(24).toString('base64url');
+    const contrasena = datos.contrasenaTemporal ?? randomBytes(24).toString('base64url');
     const creada = await this.crearCuenta({
       correo: datos.correo,
       nombre: datos.nombre,
