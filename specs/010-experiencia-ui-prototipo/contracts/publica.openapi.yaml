@@ -1,0 +1,123 @@
+openapi: 3.1.0
+info:
+  title: ObraVecina, página pública (cambios de la 010 sobre la 007)
+  version: 1.1.0
+  description: |
+    Delta sobre specs/007-pagina-publica/contracts/publica.openapi.yaml. Solo agrega:
+    - `GET /publica/obras` (lista paginada, FR-015 y FR-016);
+    - `obra.demostracion` en `GET /publica/obras/{cui}` (FR-017).
+    Todo lo demás de la 007 sigue igual. Las rutas salen solo de `instantaneas_publicas`, leídas con
+    el mismo cliente que `RepositorioPaginaPublica.leer` (row-level security de `anon`: solo obras
+    `activa` o `terminada`, sin `sucia` ni `sucia_desde`). Sin migraciones.
+
+    Cabeceras de las respuestas 200 (las de la 007):
+    - `Cache-Control: public, max-age=<maxMin·12>, s-maxage=<maxMin·48>, stale-if-error=<maxMin·17280>`
+      con `maxMin = publica.actualizacion_max_min`
+    - `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`
+    - Nunca `Set-Cookie`.
+    La lista no lleva `ETag` (cambia con cualquier obra); la vista de una obra lo conserva.
+
+    No toca `/v1/obras/*` (API de integración de la 008) ni `server/src/contrato/openapi.v1.json`.
+servers:
+  - url: /api/v1
+paths:
+  /publica/obras:
+    get:
+      summary: Obras visibles de la instalación, por CUI ascendente
+      parameters:
+        - name: desde
+          in: query
+          required: false
+          description: |
+            Cursor: el `siguiente` de la página anterior (el último CUI devuelto). Se valida con el
+            patrón `identificadorObra.patron` de algún perfil de país registrado; si no vale, 400.
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: Una página de 12 obras como máximo (`POR_PAGINA = 12`, valor del contrato)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ListaObras' }
+        '400':
+          description: '`desde` inválido (`pedido_invalido`)'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '404':
+          description: Página pública apagada en esta instalación (`no_encontrado`), como en la 007
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '503':
+          description: No se pudo leer la base (`no_disponible`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+  /publica/obras/{cui}:
+    get:
+      summary: Igual que en la 007; `obra` suma `demostracion`
+      description: |
+        `obra.demostracion` sale de `municipalidades.es_demostracion` al regenerar la instantánea
+        (`EntradaInstantanea.obra.demostracion` → `InstantaneaPublica.obra.demostracion`). En
+        instantáneas guardadas antes de la 010 falta: `vistaPublica` la devuelve como `false`.
+        El esquema de `datos` sigue siendo 1 (campo opcional y aditivo).
+      responses:
+        '200':
+          description: Vista pública; solo se muestra el cambio en `obra`
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  obra: { $ref: '#/components/schemas/ObraPublica' }
+components:
+  schemas:
+    ObraPublica:
+      type: object
+      required: [cui, nombre, estado, municipalidad, demostracion]
+      additionalProperties: false
+      properties:
+        cui: { type: string }
+        nombre: { type: string }
+        estado: { type: string, enum: [activa, terminada] }
+        municipalidad: { type: string }
+        demostracion: { type: boolean }
+    ObraEnLista:
+      type: object
+      required: [cui, nombre, estado, municipalidad, demostracion, puntos, ultimaFotoEn, generadaEn]
+      additionalProperties: false
+      properties:
+        cui: { type: string }
+        nombre: { type: string }
+        estado: { type: string, enum: [activa, terminada] }
+        municipalidad: { type: string }
+        demostracion: { type: boolean }
+        puntos:
+          type: integer
+          minimum: 0
+          description: Puntos `activo` de la instantánea
+        ultimaFotoEn:
+          type: [string, 'null']
+          format: date-time
+          description: '`capturadaEn` más reciente entre los cuadros de la instantánea; null si no hay'
+        generadaEn: { type: string, format: date-time }
+    ListaObras:
+      type: object
+      required: [obras, siguiente]
+      additionalProperties: false
+      properties:
+        obras:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/ObraEnLista' }
+        siguiente:
+          type: [string, 'null']
+          description: CUI para pedir la página siguiente; null en la última
+    Problema:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string }
