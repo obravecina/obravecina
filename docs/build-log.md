@@ -68,6 +68,8 @@ AWS no conectaba.
 | 2026-12-18 | 005 Fase 8: reinicio de la demostración (migración nueva)           | `backend-migrations-create.md`                                                                         | La migración `20261219003000_propuestas_reinicio_demo.sql` sigue la marca de tiempo de 14 dígitos que ya exigió la 001 (D-09 de migraciones). No se abrió ninguna otra referencia del skill en este lote: el resto del trabajo fue de dominio, rutas y pruebas                                                                                                                                                   |
 | 2026-12-19 | 006 Fase 9: reinicio de la demostración con casos (migración nueva) | `backend-migrations-create.md`                                                                         | La migración `20261219004800_casos_reinicio_demo.sql` lleva marca de 14 dígitos fija (D-91) y no edita la anterior (regla 3). Por la regla 11, `create or replace function` pierde lo que no repita: se conservó `set search_path = ''` de la versión de la 005 y se volvió a dar `execute` solo a `service_role`. Los cupos diarios no se tocan: no tienen municipalidad, y los borra el cron                   |
 | 2026-12-19 | 007 Fase 7: marco insertable y vista previa en redes (D-101, D-103) | `core-routes.md`                                                                                       | `amplify.jsonc` no tiene opción de cabeceras: la CSP del marco (`frame-ancestors *`) y los `og:*` los pone Hono en `conFallbackSpa`, no el hosting. `insertar.js` e `insertar.css` salen como archivos estáticos con las cabeceras por defecto; al ser un script clásico no necesitan CORS ni CSP propia. Queda por comprobar en el preview que `/insertar/obras/{cui}` llegue al servidor y no a `spa_fallback` |
+| 2026-12-19 | 008 V-1: rol de la API sin `SECURITY DEFINER` (D-113)               | `backend-auth-keys.md`, `backend-database-cloud.md`, `backend-database-orm.md`                         | La Data API solo tiene `anon`, `authenticated` y `service_role`, y `amplify_admin` no puede crear roles ni hacer `set local role`. La API entra como `anon` y llama a funciones `SECURITY INVOKER` que reciben la clave en claro y fijan `obravecina.clave_hash`; se quitó `db-js` y `pg` de `adapters-aws`                                                                                                      |
+| 2026-12-19 | 008 Polish: tareas programadas y prueba de humo (D-111, T105)       | `backend-available.md`                                                                                 | Sin cron propio: los reintentos y `resumen.semanal` salen por la corrida de `/api/cron` del workflow. El humo del servidor compilado ahora pide también `/api/v1/openapi.json` y el resumen por CUI                                                                                                                                                                                                              |
 
 ### Diferencias entre el skill y el CLI
 
@@ -1674,3 +1676,39 @@ Rama `007-pagina-publica`. Cierra la 007: 89 de 89 tareas.
   reales las prueba `server/src/app.insertar.test.ts`.
 - **Nota de relevo:** `pnpm test:e2e` no corrió en esta máquina (sin Chromium de Playwright): el contrato del
   marco queda para CI. Las fallas de `onnxruntime-node` y `tsx` que ya existían siguen igual.
+
+## 2026-12-19 — Fases de la 008 (T001 a T107)
+
+Rama `008-api-webhooks`. Cierra la 008: 107 de 107 tareas.
+
+- **Base (T001 a T026):** V-1 primero. Amplify rechazó `create role` y `set local role` desde
+  `amplify_admin`, así que D-113 se ajustó: la API entra como `anon` con funciones `SECURITY INVOKER`
+  (`guardar_obra_api` recibe la clave en claro, calcula `sha256` en SQL y fija `obravecina.clave_hash`).
+  Las políticas de `anon` en `obras` y `fichas_obra` exigen `auth.uid() is null` y
+  `api_municipalidad() is not null` en `INSERT` y `UPDATE`; `DELETE` queda negado. Migraciones
+  `…6000` a `…6900`, con pgTAP; `reiniciar_demostracion()` borra lo de la 008 sin emitir eventos.
+- **Dominio y puertos (T027 a T064):** RFC 9457 con punteros JSON, validación de áreas GeoJSON,
+  `ObraEntrada` con hash canónico, SSRF con parser IPv4/IPv6 propio, firma HMAC con doble `v1` en
+  rotación, cifrado AES-256-GCM de secretos, claves `ovk_`. Puertos y adaptadores (memoria, PostgREST,
+  Data API), colas (memoria, proceso, en línea) y middleware de clave y de límites.
+- **US1 a US3 (T065 a T089):** `PUT /v1/obras/{cui}` con `If-Match`; lecturas por CUI que proyectan la
+  instantánea pública; suscripciones, los cinco eventos, despachador y pantalla de envíos.
+- **US4 y US5 (T090 a T101):** carga CSV por tramos de 100 filas (500 obras en la prueba de SC-006);
+  OpenAPI 3.1 en `/api/v1/openapi.json` y comprobador de compatibilidad contra la copia congelada.
+- **Polish (T102 a T107):** guía `docs/integracion/README.md`; humo del servidor con el contrato.
+- **Seguridad (T104):** ninguna migración de la 008 usa `SECURITY DEFINER` (solo dos comentarios que
+  dicen «sin»). Las claves `ovk_` del repositorio son de demostración. `pg` solo en
+  `packages/adapters-local` (desde la 001, para la identidad local) y `undici` solo en `server`
+  (`server/src/webhooks/`); `adapters-aws` ya no depende de `db-js` ni de `pg`.
+- **Trazabilidad (T102):** cada FR-001 a FR-027 y SC-001 a SC-004, SC-006 a SC-008 está en una prueba
+  de la 008 (los pgTAP y las de Vitest citan el ID). SC-005 (seguir la guía desde cero) queda para la
+  anotación manual con una persona que no conozca el proyecto.
+- **Gate (T107):** `pnpm lint`, `pnpm typecheck`, `pnpm build` y `pnpm test:db` (54 archivos, 979
+  pruebas) pasan; `adapter-nodejs build --route /api` termina en 0. `pnpm test`: 2088 pasan y 6 fallan,
+  todas ajenas a la 008 (falta el binario de `onnxruntime-node` y `tsx` en esta máquina; la de
+  opiniones de la 004 es de tiempo y pasa sola). Sin Docker en marcha no corrieron `pnpm test:docker`
+  ni `aws amplifygen3 local db lint` (el stack local no estaba arriba); quedan para CI.
+- **Humo del servidor:** `tests/despliegue/humo-servidor.sh` no puede arrancar el bundle en esta
+  máquina por el mismo binario de `onnxruntime-node`; la sintaxis del script está comprobada. Corre en CI.
+- **Pendiente de Marco:** V-1 en el preview (quickstart 0.4) y SC-005. Las tres claves nuevas de
+  parámetros quedan anotadas en `specs/008-api-webhooks/checklists/requirements.md` para la 009.
