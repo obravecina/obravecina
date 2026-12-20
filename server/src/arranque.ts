@@ -147,7 +147,21 @@ export function opcionesDeArranque(
       }
     : undefined;
   if (!panel) avisos.push('Sin BETTER_AUTH_SECRET o DATABASE_URL no se monta el panel.');
-  const rutas = { ...base, v1, ...(panel && { panel }) };
+  // Instalación y configuración (009): solo si el contenedor ofrece los repositorios.
+  const operacion =
+    identidad && contenedor.repositorioOperacion
+      ? { identidad, operacion: contenedor.repositorioOperacion(), reloj: v1.reloj }
+      : undefined;
+  const configuracion = contenedor.repositorioConfiguracion
+    ? { configuracion: contenedor.repositorioConfiguracion() }
+    : undefined;
+  const rutas = {
+    ...base,
+    v1,
+    ...(panel && { panel }),
+    ...(operacion && { operacion }),
+    ...(configuracion && { configuracion }),
+  };
   const secreto = entorno['CRON_SECRET'];
   if (!secreto) {
     avisos.push('Sin CRON_SECRET: no se monta /api/cron.');

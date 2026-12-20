@@ -10,13 +10,26 @@ import { subirConPostFirmado } from '@obravecina/adapters-aws';
 import { crearApp } from '../../../server/src/app.js';
 import { AlmacenFotosEnMemoria, RelojDelSistema, RepositorioPuntosEnMemoria } from './memoria.js';
 import {
+  jwtServicio,
   ProveedorClavesPostgrest,
   RepositorioCasosPostgrest,
+  RepositorioConfiguracionPostgrest,
+  RepositorioConservacionPostgrest,
+  RepositorioOperacionPostgrest,
+  RepositorioReducidasPostgrest,
   RegistroCronPostgrest,
   RepositorioCapturasPostgrest,
   RepositorioPuntosPostgrest,
   opcionesPostgrestDesdeEntorno,
 } from './postgrest.js';
+import {
+  probarRepositorioConfiguracion,
+  probarRepositorioConservacion,
+  probarRepositorioOperacion,
+  type SiembraConservacion,
+  type SiembraOperacion,
+  requerir,
+} from './operacion.contrato.js';
 import {
   asegurarBucketSeaweedFs,
   crearAlmacenFotosSeaweedFs,
@@ -81,6 +94,139 @@ probarRegistroCron(
   'PostgREST (Docker)',
   async () => ({ registro: new RegistroCronPostgrest(opcionesPostgrestDesdeEntorno()) }),
   opcionesPostgrest,
+);
+
+/**
+ * 009 (T046): la batería de contrato de operación, configuración y conservación sobre PostgREST.
+ * Las siembras escriben como `service_role` lo que ningún puerto de 009 ofrece (activar una
+ * administradora, una obra, un punto, una captura).
+ */
+async function escribirComoServicio(
+  metodo: string,
+  ruta: string,
+  cuerpo?: unknown,
+): Promise<unknown> {
+  const url = `${entorno['OBRAVECINA_POSTGREST_URL']}/${ruta}`;
+  const r = await fetch(url, {
+    method: metodo,
+    headers: {
+      Authorization: `Bearer ${jwtServicio(entorno['PGRST_JWT_SECRET'] ?? '')}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Prefer: 'return=representation',
+    },
+    ...(cuerpo !== undefined && { body: JSON.stringify(cuerpo) }),
+  });
+  const texto = await r.text();
+  if (!r.ok) throw new Error(`${metodo} ${ruta}: ${r.status} ${texto}`);
+  return texto ? (JSON.parse(texto) as unknown) : undefined;
+}
+
+const alfabetoPunto = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+const alAzar = (n: number, alfabeto: string): string =>
+  Array.from({ length: n }, () => alfabeto[Math.floor(Math.random() * alfabeto.length)]).join('');
+
+const siembraPostgrest: SiembraOperacion = {
+  async activarAdministradora(id) {
+    await escribirComoServicio('PATCH', `funcionarios?id=eq.${id}`, { estado: 'activo' });
+  },
+};
+
+const siembraConservacionPostgrest: SiembraConservacion = {
+  async obraConPunto(municipalidadId) {
+    const [obra] = (await escribirComoServicio('POST', 'obras', {
+      municipalidad_id: municipalidadId,
+      cui: `PLZ-${alAzar(8, alfabetoPunto)}`,
+      nombre: 'Obra de prueba de conservación',
+      estado: 'activa',
+    })) as { id: string }[];
+    const [punto] = (await escribirComoServicio('POST', 'puntos_foto', {
+      obra_id: requerir(obra).id,
+      codigo: alAzar(8, alfabetoPunto),
+      nombre_publico: 'Punto de prueba',
+      lat: -12.05,
+      lng: -77.04,
+      radio_m: 25,
+      rumbo_ref: 90,
+      inclinacion_ref: 0,
+      estado: 'activo',
+    })) as { id: string }[];
+    return { obraId: requerir(obra).id, puntoId: requerir(punto).id };
+  },
+  async captura(puntoId, estado, enviadaEn, objeto) {
+    const [c] = (await escribirComoServicio('POST', 'capturas', {
+      punto_id: puntoId,
+      capturada_en: enviadaEn.toISOString(),
+      enviada_en: enviadaEn.toISOString(),
+      modo_guia: 'completa',
+      id_anonimo_dia: alAzar(43, 'abcdefghijklmnopqrstuvwxyz0123456789'),
+      estado,
+      objeto,
+    })) as { id: string }[];
+    const almacen = crearAlmacenFotosSeaweedFs(opcionesSeaweedFsDesdeEntorno());
+    await almacen.guardar(objeto, new Uint8Array([1, 2, 3]), 'image/webp');
+    return requerir(c).id;
+  },
+  async estadoObra(obraId, estado, terminadaEn) {
+    await escribirComoServicio('PATCH', `obras?id=eq.${obraId}`, { estado });
+    if (estado === 'terminada' && terminadaEn) {
+      await escribirComoServicio('PATCH', `obras?id=eq.${obraId}`, {
+        terminada_en: terminadaEn.toISOString(),
+      });
+    }
+  },
+  async existeCaptura(id) {
+    const filas = (await escribirComoServicio(
+      'GET',
+      `capturas?id=eq.${id}&select=id`,
+    )) as unknown[];
+    return filas.length > 0;
+  },
+};
+
+probarRepositorioOperacion(
+  'PostgREST (Docker)',
+  async () => ({
+    operacion: new RepositorioOperacionPostgrest(opcionesPostgrestDesdeEntorno()),
+    siembra: siembraPostgrest,
+  }),
+  opcionesPostgrest,
+);
+
+probarRepositorioConfiguracion(
+  'PostgREST (Docker)',
+  async () => {
+    const opciones = opcionesPostgrestDesdeEntorno();
+    return {
+      operacion: new RepositorioOperacionPostgrest(opciones),
+      configuracion: new RepositorioConfiguracionPostgrest(opciones),
+      siembra: siembraPostgrest,
+    };
+  },
+  opcionesPostgrest,
+);
+
+probarRepositorioConservacion(
+  'PostgREST (Docker + SeaweedFS)',
+  async () => {
+    const opciones = opcionesPostgrestDesdeEntorno();
+    const seaweed = opcionesSeaweedFsDesdeEntorno();
+    if (!bucketListo) {
+      await asegurarBucketSeaweedFs(seaweed);
+      bucketListo = true;
+    }
+    const almacen = crearAlmacenFotosSeaweedFs(seaweed);
+    const reducidas = new RepositorioReducidasPostgrest(opciones);
+    return {
+      operacion: new RepositorioOperacionPostgrest(opciones),
+      siembra: siembraPostgrest,
+      conservacion: new RepositorioConservacionPostgrest({ ...opciones, almacen, reducidas }),
+      almacen,
+      reducidas,
+      siembraConservacion: siembraConservacionPostgrest,
+    };
+  },
+  { saltar: !conPostgrest || !conAlmacen, tiempoMs: 30_000 },
 );
 
 /**

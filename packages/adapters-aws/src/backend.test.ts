@@ -959,3 +959,19 @@ describe('Página pública y versiones livianas (007 T016/T017; D-93 a D-96)', (
     expect(patch?.cuerpo).toEqual({ estado: 'retirada', nota_interna: 'Aparece una persona' });
   });
 });
+
+describe('motivoDeDisparador (009, D-140)', () => {
+  it('traduce el prefijo estable del mensaje del disparador', async () => {
+    const { motivoDeDisparador } = await import('./backend.js');
+    expect(motivoDeDisparador({ message: 'fuera_de_rango: 12 no cabe entre 1 y 8' })).toBe(
+      'fuera_de_rango',
+    );
+    expect(
+      motivoDeDisparador({
+        message: 'maximo_bajo_activos: 2 es menor que los puntos activos (3)',
+      }),
+    ).toBe('maximo_bajo_activos');
+    expect(motivoDeDisparador({ message: 'otra cosa: x' })).toBeUndefined();
+    expect(motivoDeDisparador({ message: 'fuera_de_rango sin dos puntos' })).toBeUndefined();
+  });
+});

@@ -21,6 +21,7 @@ describe.skipIf(saltar)('V-2: segundo factor en IdentidadAmplify.sesion() (stack
     const correo = `v2-${sufijo}@demo.example`;
     const contrasena = `Clave-${randomBytes(9).toString('hex')}`;
     await crearCuentaLocal(correo, contrasena);
+    let id = '';
     try {
       // El stack local exige `Origin` en los POST con cookie; se usa el del propio backend,
       // que siempre es de confianza (backend-auth-config.md).
@@ -42,44 +43,58 @@ describe.skipIf(saltar)('V-2: segundo factor en IdentidadAmplify.sesion() (stack
       expect(sinFactor.sesion.segundoFactor).toBe(false);
       expect(sinFactor.sesion.demostracion).toBe(false);
 
-      // Alta del factor TOTP con HTTP directo (solo cookie). `configurarFactor` manda además
-      // `x-amplifygen3-session` y el stack local responde 400 TOKEN_MODE_WITH_COOKIE: hallazgo
-      // aparte de V-2, anotado en checklists/verificaciones.md.
-      const cookie = sinFactor.cookie;
-      const cabeceras = {
-        origin: origen,
-        apikey: entorno['AMPLIFY_BACKEND_PUBLISHABLE_KEY'] ?? '',
-        cookie,
-        'content-type': 'application/json',
-      };
-      const url = `${origen}/auth/two-factor`;
-      const habilitar = await fetch(`${url}/enable`, {
-        method: 'POST',
-        headers: cabeceras,
-        body: JSON.stringify({ password: contrasena, issuer: 'ObraVecina' }),
-      });
-      expect(habilitar.status).toBe(200);
-      const { totpURI } = (await habilitar.json()) as { totpURI: string };
-      const secreto = new URL(totpURI).searchParams.get('secret') ?? '';
-      const verificar = await fetch(`${url}/verify-totp`, {
-        method: 'POST',
-        headers: cabeceras,
-        body: JSON.stringify({ code: totp(secreto) }),
-      });
-      expect(verificar.status).toBe(200);
+      // `recuperacion_panel` referencia `funcionarios`: se siembra la fila de la cuenta.
+      id = sinFactor.sesion.funcionarioId;
+      await ejecutar('aws', [
+        'amplifygen3',
+        'local',
+        'db',
+        'query',
+        `insert into public.funcionarios (id, municipalidad_id, correo, nombre, estado)
+           values ('${id}', 'd0000000-0000-4000-8000-000000000001', '${correo}', 'V2 demo', 'activo')`,
+      ]);
+      // Alta del factor con el propio adaptador (cookie sola, con Origin).
+      const origenSesion = { ip: '127.0.0.1', navegador: 'vitest' };
+      const paso0 = await identidad.configurarFactor(
+        sinFactor.cookie,
+        contrasena,
+        undefined,
+        origenSesion,
+      );
+      expect(paso0.tipo).toBe('configurar');
+      if (paso0.tipo !== 'configurar') return;
+      const secreto = paso0.secreto;
+      const alta = await identidad.configurarFactor(
+        sinFactor.cookie,
+        contrasena,
+        totp(secreto),
+        origenSesion,
+      );
+      expect(alta.tipo).toBe('sesion');
+      if (alta.tipo !== 'sesion') return;
+      expect(alta.sesion.segundoFactor).toBe(true);
+      await identidad.cerrarSesion(new Headers({ cookie: alta.cookie }));
 
       // Entrada con contraseña y TOTP.
       const paso1 = await identidad.iniciarSesion(correo, contrasena);
       expect(paso1.tipo).toBe('segundo_factor');
       const paso2 = await identidad.iniciarSesion(correo, contrasena, totp(secreto));
-      // Falla en el stack local (V-2): `iniciarSesion` rechaza porque `sesion()` da
-      // `segundoFactor === false` aunque `verify-totp` respondió 200. Ver checklists/verificaciones.md.
       expect(paso2.tipo).toBe('sesion');
       if (paso2.tipo !== 'sesion') return;
       console.info('V-2 claims con TOTP:', JSON.stringify(claimsDe(paso2.sesion)));
       expect(paso2.sesion.segundoFactor).toBe(true);
       expect(paso2.sesion.demostracion).toBe(false);
     } finally {
+      if (id) {
+        await ejecutar('aws', [
+          'amplifygen3',
+          'local',
+          'db',
+          'query',
+          `delete from public.recuperacion_panel where funcionario_id = '${id}';
+           delete from public.funcionarios where id = '${id}'`,
+        ]).catch(() => undefined);
+      }
       await borrarCuentaLocal(correo);
     }
   });

@@ -33,6 +33,8 @@ import {
   RepositorioEventosProgramadosAmplify,
   RepositorioObrasApiAmplify,
   RepositorioWebhooksAmplify,
+  RepositorioOperacionAmplify,
+  RepositorioConfiguracionAmplify,
 } from '@obravecina/adapters-aws';
 import {
   ColaDeEnviosEnLineaGcp,
@@ -76,6 +78,8 @@ import {
   RepositorioEventosProgramadosPostgrest,
   RepositorioObrasApiPostgrest,
   RepositorioWebhooksPostgrest,
+  RepositorioOperacionPostgrest,
+  RepositorioConfiguracionPostgrest,
 } from '@obravecina/adapters-local';
 import { numeroVigente, parametro, valorVigente } from '@obravecina/domain';
 import { ReductorImagenesSharp } from './publica/reductor-sharp.js';
@@ -93,6 +97,8 @@ import type {
   RepositorioEventosProgramados,
   RepositorioObrasApi,
   RepositorioWebhooks,
+  RepositorioOperacion,
+  RepositorioConfiguracion,
   ResolvedorDns,
   IdentidadFuncionarios,
   RepositorioPanel,
@@ -307,6 +313,10 @@ export interface Contenedor {
   repositorioEventosHechos?(): RepositorioEventosHechos;
   /** Lo que leen y escriben las tareas de cron de los eventos (008 D-129). */
   repositorioEventosProgramados?(): RepositorioEventosProgramados;
+  /** Panel de la instalación (009): operadores, municipalidades, auditoría. */
+  repositorioOperacion?(): RepositorioOperacion;
+  /** Valores de configuración por nivel (009). */
+  repositorioConfiguracion?(): RepositorioConfiguracion;
   /** Suscripciones y envíos. Solo existe con `OBRAVECINA_CIFRADO_WEBHOOKS` válida. */
   repositorioWebhooks?(): RepositorioWebhooks;
   /** Clave de `OBRAVECINA_CIFRADO_WEBHOOKS` (32 bytes). Mismo caso que `repositorioWebhooks`. */
@@ -454,6 +464,16 @@ export function crearContenedor(entorno: Entorno = process.env): Contenedor {
     eleccion,
     ...('aviso' in cifrado && { avisos: [cifrado.aviso] }),
     ...conCifrado,
+    repositorioOperacion: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioOperacionPostgrest(postgrest())
+        : new RepositorioOperacionAmplify(backend()),
+    ),
+    repositorioConfiguracion: unaVez(() =>
+      eleccion.datos === 'postgrest'
+        ? new RepositorioConfiguracionPostgrest(postgrest())
+        : new RepositorioConfiguracionAmplify(backend()),
+    ),
     repositorioClavesApi: unaVez(() =>
       eleccion.datos === 'postgrest'
         ? new RepositorioClavesApiPostgrest(postgrest())

@@ -18,7 +18,7 @@
     "test:e2e": "playwright test",
     "test:db": "bash tests/db/ejecutar.sh",
     "test:docker": "bash tests/docker/ejecutar.sh",
-    "test:contrato:aws": "OBRAVECINA_CONTRATO_AWS=1 vitest run packages/adapters-aws/src/backend.contrato packages/adapters-aws/src/fotos.contrato packages/adapters-aws/src/ia-bedrock.contrato packages/adapters-aws/src/identidad.segundo-factor.contrato packages/adapters-aws/src/configuracion.v3.contrato",
+    "test:contrato:aws": "OBRAVECINA_CONTRATO_AWS=1 vitest run packages/adapters-aws/src/backend.contrato packages/adapters-aws/src/fotos.contrato packages/adapters-aws/src/ia-bedrock.contrato packages/adapters-aws/src/identidad.segundo-factor.contrato packages/adapters-aws/src/configuracion.v3.contrato packages/adapters-aws/src/operacion.contrato",
     "test:contrato:vertex": "vitest run packages/adapters-gcp/src/ia-vertex.contrato",
     "i18n:insertar": "tsx tools/i18n/extraer-insertar.ts",
     "demo:fotos": "tsx tools/demo/generar-fotos-demo.ts",

@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crearRutasPanel, type OpcionesPanel } from './rutas/v1/panel.js';
+import { crearRutasOperacion, type OpcionesOperacion } from './rutas/v1/operacion.js';
+import { crearRutasConfiguracion, type OpcionesConfiguracion } from './rutas/v1/configuracion.js';
 import { Hono } from 'hono';
 import { numeroVigente } from '@obravecina/domain';
 import type { RepositorioPaginaPublica } from '@obravecina/ports';
@@ -38,6 +40,10 @@ import { conCabecerasPublicas, crearRutasPublica } from './rutas/v1/publica.js';
  */
 export interface OpcionesApp {
   readonly panel?: OpcionesPanel;
+  /** Panel de la instalación (009): solo con identidad y `RepositorioOperacion`. */
+  readonly operacion?: OpcionesOperacion;
+  /** Configuración (009): solo con `RepositorioConfiguracion`. */
+  readonly configuracion?: OpcionesConfiguracion;
   /** URL del backend que la PWA llama desde el navegador; se permite en connect-src. */
   readonly urlBackend?: string;
   /** Recibe una entrada por pedido, sin cuerpo ni consulta (FR-004). Sin él, no se anota nada. */
@@ -95,6 +101,9 @@ export function crearApp(opciones: OpcionesApp = {}) {
 
   app.get('/salud', (c) => c.json({ estado: 'ok' }));
   if (opciones.panel) app.route('/v1/panel', crearRutasPanel(opciones.panel));
+  if (opciones.operacion) app.route('/v1/operacion', crearRutasOperacion(opciones.operacion));
+  if (opciones.configuracion)
+    app.route('/v1/configuracion', crearRutasConfiguracion(opciones.configuracion));
   if (opciones.cron) app.route('/cron', crearRutaCron(opciones.cron));
   app.route('/v1', crearRutaContrato());
 

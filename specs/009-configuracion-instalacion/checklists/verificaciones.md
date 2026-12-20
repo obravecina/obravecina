@@ -8,7 +8,11 @@ Fecha de las corridas locales: 2026-12-19 (hora local; el servidor las fecha 202
 
 ## V-2 — `segundoFactor` tras entrar con TOTP
 
-**Resultado local: FALLA (`segundoFactor === false` con TOTP). Punto de parada T003 activado.**
+**Resultado local tras el fix (T041): PASA.** Antes del fix fallaba (`segundoFactor === false` con TOTP; punto de parada T003). El fix, aprobado por Marco, está en `IdentidadAmplify`:
+`sesion()` usa `user.twoFactorEnabled` junto con la sesión válida; `configurarFactor` revoca las
+demás sesiones al activar el factor, usa solo la cookie (sin `x-amplifygen3-session`: ya no hay
+`TOKEN_MODE_WITH_COOKIE`) y manda `Origin`; `cerrarSesion` igual. La prueba da ahora de alta el
+factor con el propio adaptador y pasa contra el stack local. Lo que sigue es el registro previo al fix.
 
 - **Prueba**: `packages/adapters-aws/src/identidad.segundo-factor.contrato.test.ts`
   (`OBRAVECINA_CONTRATO_AWS=1 AMPLIFY_BACKEND_URL=http://localhost:3001 AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local pnpm exec vitest run packages/adapters-aws/src/identidad.segundo-factor.contrato.test.ts`).

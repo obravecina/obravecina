@@ -44,6 +44,34 @@ const TITULOS: Readonly<Record<string, { readonly es: string; readonly en: strin
   demasiados_pedidos: { es: 'Demasiados pedidos', en: 'Too many requests' },
   tipo_no_admitido: { es: 'Tipo no admitido', en: 'Unsupported type' },
   destino_no_permitido: { es: 'Destino no permitido', en: 'Destination not allowed' },
+  no_operador: {
+    es: 'No eres operador de la instalación',
+    en: 'You are not an installation operator',
+  },
+  ultimo_operador: { es: 'Es el último operador activo', en: 'This is the last active operator' },
+  demostracion_existente: {
+    es: 'Ya hay una municipalidad de demostración',
+    en: 'A demonstration municipality already exists',
+  },
+  marca_demostracion_fija: {
+    es: 'La marca de demostración no se cambia',
+    en: 'The demonstration mark cannot be changed',
+  },
+  ya_tiene_administradora: { es: 'Ya tiene administradora', en: 'Already has an administrator' },
+  correo_de_operador: {
+    es: 'Ese correo es de un operador',
+    en: 'That email belongs to an operator',
+  },
+  otra_administradora: {
+    es: 'Hay otra administradora activa',
+    en: 'Another administrator is active',
+  },
+  fuera_de_rango: { es: 'Valor fuera de rango', en: 'Value out of range' },
+  menos_privado: { es: 'Valor menos privado', en: 'Less private value' },
+  nivel_no_autorizado: { es: 'Nivel no autorizado', en: 'Level not authorized' },
+  solo_codigo: { es: 'Solo se cambia en el código', en: 'Code-only parameter' },
+  sin_permiso: { es: 'Sin permiso', en: 'Forbidden' },
+  version_cambiada: { es: 'La versión cambió', en: 'The version changed' },
 };
 
 const TITULO_GENERICO = { es: 'Error', en: 'Error' } as const;
