@@ -116,11 +116,15 @@ function validarContra(nombre: string, cuerpo: unknown): void {
   expect(validador(cuerpo), JSON.stringify(validador.errors)).toBe(true);
 }
 
-/** CUI demo al azar que no se repite dentro de la corrida (un choque daría 200 en vez de 201). */
+/**
+ * CUI demo al azar que no se repite dentro de la corrida (un choque daría 200 en vez de 201).
+ * Sale de DEMO-5000 a DEMO-8999: la base de Docker es una sola para todos los archivos, y los
+ * demás usan DEMO-0001 a DEMO-0099 (semillas) y DEMO-1000 a DEMO-1499 (carga de 500 obras, SC-006).
+ */
 const usados = new Set<string>(['DEMO-9998']); // el CUI que las pruebas 404 dan por inexistente
 function cuiUnico(): string {
   for (;;) {
-    const cui = `DEMO-${String(Math.floor(Math.random() * 10_000)).padStart(4, '0')}`;
+    const cui = `DEMO-${String(5000 + Math.floor(Math.random() * 4000))}`;
     if (!usados.has(cui)) {
       usados.add(cui);
       return cui;

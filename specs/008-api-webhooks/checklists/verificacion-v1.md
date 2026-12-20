@@ -39,7 +39,7 @@ clave publicable entra como `anon`.
    `search_path = ''`; ahora parte de `migrations/20261219006100_rol_api.sql`). Llamada:
 
    ```text
-   curl -X POST -H "apikey: hpk_v1.local" -H "Content-Type: application/json" \
+   curl -X POST -H "apikey: <PUBLISHABLE_KEY>" -H "Content-Type: application/json" \
      -d '{"p_clave":"ovk_demo_ABCDEFGH_x"}' http://localhost:3001/rest/rpc/verificar_contexto_api
    → {"rol":"anon","salta_rls":false,"hash_fijado":true}
    ```
