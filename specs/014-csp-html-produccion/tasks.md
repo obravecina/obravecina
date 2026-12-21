@@ -43,7 +43,7 @@ Marco en `preview`.
 - [x] T006 [US1] `tools/web/csp.ts` + prueba + script `csp:verificar` en `package.json` + paso en
   `.github/workflows/ci.yml` después del build de la web (FR-013)
 - [x] T007 [US1] Revisar el `dist/index.html` y los CSS: sin `<style>` ni `style=` en el HTML (D-197)
-- [ ] T008 [US1] Proyecto `produccion` en `playwright.config.ts` (build + `vite preview` con `/api`
+- [x] T008 [US1] Proyecto `produccion` en `playwright.config.ts` (build + `vite preview` con `/api`
   al servidor local) y `tests/e2e/csp-produccion.spec.ts` (FR-010, FR-011, SC-001, SC-002)
 - [ ] T009 [US1] Correr `rendimiento-difuminado.spec.ts` en el proyecto `produccion` (SC-005)
   _Pendiente: la prueba importa `/src/difuminado/cliente.ts`, que solo existe en el servidor de
@@ -57,7 +57,7 @@ Marco en `preview`.
   no responde ni cambia ninguna cabecera (D-198). Debe fallar
 - [x] T011 [US2] Manejador de navegación con cabeceras en `apps/web/src/sw.ts` (D-193, D-198) hasta
   pasar T010
-- [ ] T012 [US2] `tests/e2e/csp-service-worker.spec.ts` (FR-005, FR-009): segunda navegación con
+- [x] T012 [US2] `tests/e2e/csp-service-worker.spec.ts` (FR-005, FR-009): segunda navegación con
   cabeceras, `crossOriginIsolated` en Chromium, y `/insertar/obras/{cui}` con el service worker
   activo conserva exactamente `cabecerasMarco` (`frame-ancestors *`, sin COOP ni COEP)
 
@@ -67,7 +67,7 @@ Marco en `preview`.
   fallar
 - [x] T014 [US3] `cabecerasHtml` en `conFallbackSpa` (`server/src/app.ts`) y su armado en
   `server/src/main.ts` con los orígenes de fotos de la configuración (D-194)
-- [ ] T015 [US3] `pnpm --filter @obravecina/server build` + `bash tests/despliegue/humo-servidor.sh`
+- [x] T015 [US3] `pnpm --filter @obravecina/server build` + `bash tests/despliegue/humo-servidor.sh`
   en verde
 
 ## Phase 5: Despliegue y documentación
@@ -92,7 +92,7 @@ Marco en `preview`.
 
 - [x] T020 [P] Verificar FR-015: el diff no toca `migrations/` ni el contrato
   `server/src/contrato/openapi.v1.json`
-- [ ] T021 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` y los pasos del CI en verde
+- [x] T021 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` y los pasos del CI en verde
 - [ ] T022 Para Marco: verificar SC-004 en `preview` y anotarlo en el build-log
 - [ ] T023 Para Marco, en `preview` (D-196): comprobar con `curl -sI <url>/` si `/` recibe la CSP
   como cabecera HTTP desde Hono (pasa por el cómputo) o si sale del `index.html` estático y depende

@@ -2051,7 +2051,10 @@ Rama `fix/csp-html-produccion`. Spec, plan y tareas en `specs/014-csp-html-produ
 - **E2E:** proyecto `produccion` en `playwright.config.ts` (`vite build` + `vite preview`, con el mapa
   de demostración en modo real y `http://localhost:8333` como origen de fotos) para
   `csp-produccion.spec.ts` y `csp-service-worker.spec.ts`. No corrieron en esta máquina (sin Chromium de
-  Playwright): corren en el CI.
+  Playwright); en el CI del PR pasan las 9 (73 pruebas en total). Dos ajustes salieron del CI: el
+  proyecto usa el puerto 4174 (4173 es de `rendimiento-punto.spec.ts`) y su vista previa arranca con
+  `--bypass-lock`, porque Vite 8 (`vite:command-lock`) rechaza una segunda vista previa del mismo
+  proyecto.
 - **T009 pendiente:** `rendimiento-difuminado.spec.ts` importa `/src/difuminado/cliente.ts`, que solo
   existe en el servidor de desarrollo, así que no corre tal cual contra el build. Sigue en el proyecto
   de desarrollo; la captura con difuminado bajo la política de producción la cubre
