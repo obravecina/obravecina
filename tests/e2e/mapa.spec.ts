@@ -31,9 +31,9 @@ test('FR-001: desde el mapa se abre la llegada con la distancia y dentro del rad
   await page.goto('/mapa?lang=es');
   await expect(page.getByRole('heading', { name: 'Mapa de obras y puntos' })).toBeVisible();
 
-  const punto = page
-    .getByRole('link', { name: 'Esquina del parque' })
-    .or(page.getByRole('button', { name: 'Esquina del parque' }));
+  // El marcador del lienzo también nombra el punto: la lista se elige por su enlace exacto.
+  await expect(page.getByRole('button', { name: 'Ir al punto Esquina del parque' })).toBeVisible();
+  const punto = page.getByRole('link', { name: 'Esquina del parque', exact: true });
   await expect(punto).toBeVisible();
   await expect(page.getByText('Obra de demostración')).toBeVisible();
   await punto.click();
