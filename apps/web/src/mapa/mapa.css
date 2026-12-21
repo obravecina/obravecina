@@ -50,3 +50,118 @@
     margin: 0;
   }
 }
+
+.mapa-marcador {
+  transition: transform 120ms;
+}
+
+.mapa-marcador-activo {
+  transform: scale(1.35);
+  background: var(--dorado);
+  border-color: var(--noche);
+}
+
+.mapa-marcador-activo:focus-visible {
+  outline-color: var(--noche);
+}
+
+.mapa-aviso-discreto {
+  margin: 0.5rem 0;
+  font-size: var(--tam-s);
+  color: var(--azgris);
+}
+
+/* Paso 2: tarjeta del punto elegido, en el flujo normal bajo el mapa (320 px y hasta 1280 px). */
+.mapa-tarjeta {
+  margin: 0.75rem 0;
+  padding: var(--esp-4) var(--esp-5);
+  border: 2px solid var(--marino);
+  border-radius: var(--radio-m);
+  background: var(--s1);
+  color: var(--noche);
+  box-shadow: var(--sombra-1);
+}
+
+.mapa-tarjeta-cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--esp-4);
+}
+
+.mapa-tarjeta-texto {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mapa-tarjeta-texto h2 {
+  margin: 0 0 var(--esp-2);
+  font-size: var(--tam-l);
+}
+
+.mapa-tarjeta-texto p {
+  margin: 0 0 var(--esp-2);
+}
+
+.mapa-tarjeta-silueta {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: none;
+  object-fit: contain;
+  border-radius: var(--radio-s);
+  background: var(--s2);
+}
+
+.mapa-tarjeta-cerrar {
+  margin-left: auto;
+}
+
+.mapa-tarjeta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  margin: var(--esp-4) 0 0;
+}
+
+.mapa-tarjeta-acciones .boton {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.mapa-lista li.mapa-lista-activa {
+  outline: 2px solid var(--marino);
+  outline-offset: 2px;
+}
+
+.mapa-lista li {
+  cursor: pointer;
+}
+
+.mapa-sin-conexion {
+  margin: 0.75rem 0;
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--azgris);
+  border-radius: var(--radio-m);
+  background: var(--s2);
+}
+
+.mapa-sin-conexion h2 {
+  margin: 0 0 var(--esp-3);
+  font-size: var(--tam-l);
+}
+
+.mapa-sin-conexion progress {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  height: 0.75rem;
+  accent-color: var(--marino);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapa-marcador {
+    transition: none;
+  }
+}

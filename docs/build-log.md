@@ -2006,3 +2006,21 @@ Resumen de la 010 antes del PR. Sin código de aplicación nuevo en este paso.
   de la 010.
 - **Nota menor:** en 320 px, «Mis casos» parte líneas de forma poco cómoda. No bloquea.
 - **Estado:** T059, T073 a T077 cumplidas; falta solo T078 (sacar el PR de borrador y unir).
+
+## 2026-12-20 — `/mapa` con mapa real opcional, copia sin conexión y selección en dos pasos
+
+Rama `feat/mapa-pmtiles-offline`. Detalles de uso y de generación del extracto en
+[mapas.md](mapas.md).
+
+- **Mapa real opcional:** `VITE_MAPA_PMTILES_URL`, `VITE_MAPA_GLYPHS_URL` y `VITE_MAPA_CENTRO`, solo rutas
+  del mismo origen. Sin ellas, el mapa de demostración y `estiloDemo()` quedan igual.
+- **Copia sin conexión:** descarga opt-in a OPFS o IndexedDB, fuera del precaché (`mapas/**` en
+  `globIgnores`); `pnpm fragmentos:verificar` ahora también revisa el precaché de `dist/sw.js`.
+- **`/mapa` en dos pasos:** el marcador (y el botón «Ver en el mapa» de la lista) elige el punto y abre una
+  tarjeta; «Ir al punto» lleva a la llegada. Rumbo con puntos cardinales (`cardinal()` en `packages/domain`)
+  y aviso discreto sin ubicación o a más de 50 km del punto más cercano.
+- **Sin cambios:** `server/`, `MapaPropuesta.tsx`, `fuentes.css` ni `demostracion.pmtiles`.
+- **Seguimiento (otro PR):** el HTML de `/mapa` en producción no emite ninguna CSP; `cabecerasApp` solo
+  existe en `apps/web/vite.config.ts` (desarrollo y `vite preview`). Se mantuvo todo en el mismo origen para
+  que cuadre con la CSP actual cuando se agregue.
+- **Skill `aws-amplify`:** este PR no tocó Amplify, así que no agrega filas a su tabla.

@@ -7,6 +7,7 @@
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { verificarPrecache } from './precache.js';
 
 export interface EntradaManifiesto {
   readonly file: string;
@@ -62,9 +63,19 @@ function main(): void {
     for (const p of problemas) console.error(p);
     process.exit(1);
   }
+  const sw = 'apps/web/dist/sw.js';
+  if (!existsSync(sw)) {
+    console.error(`No existe ${sw}: corre pnpm build primero.`);
+    process.exit(1);
+  }
+  const mal = verificarPrecache(readFileSync(sw, 'utf8'), archivoUqr);
+  if (mal.length > 0) {
+    for (const p of mal) console.error(p);
+    process.exit(1);
+  }
   const bytes = statSync(`apps/web/dist/${archivoUqr}`).size;
   console.log(
-    `uqr va aparte en ${archivoUqr} (${bytes} bytes); el fragmento de entrada no lo trae.`,
+    `uqr va aparte en ${archivoUqr} (${bytes} bytes); el fragmento de entrada no lo trae. El precaché no incluye .pmtiles ni .pbf.`,
   );
 }
 

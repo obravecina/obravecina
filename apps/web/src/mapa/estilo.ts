@@ -1,4 +1,8 @@
-import type { GeoJSONSourceSpecification, StyleSpecification } from 'maplibre-gl';
+import type {
+  ExpressionSpecification,
+  GeoJSONSourceSpecification,
+  StyleSpecification,
+} from 'maplibre-gl';
 import { MAPA_PMTILES, ZONA_DEMO } from './zona.js';
 
 type Par = [number, number];
@@ -112,5 +116,145 @@ export function estiloDemo(): StyleSpecification {
         paint: { 'line-color': '#8c7b5a', 'line-width': 2, 'line-dasharray': [2, 2] },
       },
     ],
+  };
+}
+
+/** Tipo de capa de MapLibre, sin importarlo entero. */
+type Capa = StyleSpecification['layers'][number];
+
+export interface OpcionesEstiloReal {
+  /** `/mapas/….pmtiles` del mismo origen. */
+  readonly pmtilesUrl: string;
+  /** Plantilla de glyphs; sin ella no se declaran `glyphs` ni capas de texto. */
+  readonly glyphsUrl?: string | undefined;
+  /** `© OpenStreetMap contributors` (ODbL), tomado del catálogo de textos. */
+  readonly atribucion: string;
+}
+
+const FUENTE_REAL = 'osm';
+const PILA_REGULAR = ['Noto Sans Regular'];
+const PILA_MEDIA = ['Noto Sans Medium'];
+
+const ancho = (a: number, b: number, c: number): ExpressionSpecification => [
+  'interpolate',
+  ['exponential', 1.6],
+  ['zoom'],
+  10,
+  a,
+  15,
+  b,
+  18,
+  c,
+];
+
+/**
+ * Estilo del mapa real: un extracto de OpenStreetMap en PMTiles con el esquema de teselas de
+ * Protomaps v4 (capas `earth`, `landuse`, `water`, `roads`, `buildings`, `places`; propiedades `kind`,
+ * `kind_detail` y `name`; ver docs/mapas.md). Sin geometría inventada. Los textos (calles, parques,
+ * barrios) solo se declaran si hay `glyphsUrl`.
+ */
+export function estiloReal({
+  pmtilesUrl,
+  glyphsUrl,
+  atribucion,
+}: OpcionesEstiloReal): StyleSpecification {
+  const fuente = (capa: string) => ({ source: FUENTE_REAL, 'source-layer': capa });
+  const calle = (
+    id: string,
+    tipos: string[],
+    color: string,
+    w: [number, number, number],
+  ): Capa => ({
+    id,
+    type: 'line',
+    ...fuente('roads'),
+    filter: ['in', ['get', 'kind'], ['literal', tipos]],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': color, 'line-width': ancho(...w) },
+  });
+
+  const capas: Capa[] = [
+    { id: 'fondo', type: 'background', paint: { 'background-color': '#eef0e8' } },
+    { id: 'tierra', type: 'fill', ...fuente('earth'), paint: { 'fill-color': '#eef0e8' } },
+    {
+      id: 'verde',
+      type: 'fill',
+      ...fuente('landuse'),
+      filter: [
+        'in',
+        ['get', 'kind'],
+        ['literal', ['park', 'garden', 'playground', 'pitch', 'forest', 'wood', 'nature_reserve']],
+      ],
+      paint: { 'fill-color': '#cfe3c4' },
+    },
+    { id: 'agua', type: 'fill', ...fuente('water'), paint: { 'fill-color': '#a8cfe6' } },
+    {
+      id: 'edificios',
+      type: 'fill',
+      ...fuente('buildings'),
+      minzoom: 14,
+      paint: { 'fill-color': '#dcd9d0', 'fill-outline-color': '#c4c0b4' },
+    },
+    {
+      id: 'senderos',
+      type: 'line',
+      ...fuente('roads'),
+      filter: ['in', ['get', 'kind'], ['literal', ['path', 'other']]],
+      minzoom: 14,
+      paint: { 'line-color': '#9b8a66', 'line-width': 1.5, 'line-dasharray': [2, 2] },
+    },
+    calle('calles-menores', ['minor_road'], '#ffffff', [1, 6, 14]),
+    calle('calles-medianas', ['medium_road'], '#fff4d6', [1.5, 8, 18]),
+    calle('calles-mayores', ['major_road'], '#fbe3a6', [2, 10, 22]),
+    calle('autopistas', ['highway'], '#f4c56a', [2.5, 12, 26]),
+  ];
+
+  if (glyphsUrl !== undefined) {
+    capas.push(
+      {
+        id: 'nombres-calles',
+        type: 'symbol',
+        ...fuente('roads'),
+        minzoom: 14,
+        filter: ['all', ['has', 'name'], ['!=', ['get', 'kind'], 'path']],
+        layout: {
+          'symbol-placement': 'line',
+          'text-field': ['get', 'name'],
+          'text-font': PILA_REGULAR,
+          'text-size': ['interpolate', ['linear'], ['zoom'], 14, 10, 18, 14],
+        },
+        paint: { 'text-color': '#3a3f4a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+      },
+      {
+        id: 'nombres-verde',
+        type: 'symbol',
+        ...fuente('landuse'),
+        minzoom: 14,
+        filter: ['all', ['has', 'name'], ['in', ['get', 'kind'], ['literal', ['park', 'garden']]]],
+        layout: { 'text-field': ['get', 'name'], 'text-font': PILA_REGULAR, 'text-size': 12 },
+        paint: { 'text-color': '#3b6a3a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+      },
+      {
+        id: 'nombres-lugares',
+        type: 'symbol',
+        ...fuente('places'),
+        filter: ['has', 'name'],
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': PILA_MEDIA,
+          'text-size': ['interpolate', ['linear'], ['zoom'], 10, 12, 16, 16],
+        },
+        paint: { 'text-color': '#1f2430', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 },
+      },
+    );
+  }
+
+  return {
+    version: 8,
+    ...(glyphsUrl === undefined ? {} : { glyphs: glyphsUrl }),
+    sources: {
+      [FUENTE_REAL]: { type: 'vector', url: `pmtiles://${pmtilesUrl}`, attribution: atribucion },
+    },
+    layers: capas,
   };
 }
