@@ -178,8 +178,9 @@ export default defineConfig({
       filename: 'sw.ts',
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
-        // El marco insertable (007 US5) es otro build y nunca entra al precaché de la app.
-        globIgnores: ['insertar.*'],
+        // El marco insertable (007 US5) es otro build y nunca entra al precaché de la app. Tampoco
+        // el mapa real ni sus glyphs (011): se bajan solo si la persona los pide.
+        globIgnores: ['insertar.*', 'mapas/**'],
       },
       manifest: {
         name: 'ObraVecina',

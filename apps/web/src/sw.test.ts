@@ -32,6 +32,18 @@ describe('FR-012: el service worker deja fuera el marco insertable', () => {
   });
 });
 
+describe('011: el precaché deja fuera el mapa real y sus glyphs', () => {
+  it('globIgnores excluye mapas/** (el .pmtiles y los .pbf se guardan solo bajo demanda)', () => {
+    const config = readFileSync(web('vite.config.ts'), 'utf8');
+    expect(config).toMatch(/globIgnores:\s*\[[^\]]*'mapas\/\*\*'/);
+    expect(config).not.toMatch(/globPatterns:[^\]]*(pmtiles|pbf)/);
+  });
+
+  it('el service worker no registra ninguna ruta para /mapas/', () => {
+    expect(readFileSync(web('src/sw.ts'), 'utf8')).not.toMatch(/mapas|pmtiles|\.pbf/);
+  });
+});
+
 describe('FR-013 (010): el service worker no toca el alta del doble factor', () => {
   const sw = () => readFileSync(web('src/sw.ts'), 'utf8');
 

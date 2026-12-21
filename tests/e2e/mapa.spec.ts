@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { CODIGO, PUNTO, prepararApi } from './apoyo.js';
 
-/** T060: desde el mapa se llega al punto y, dentro del radio, se ofrece la cámara (FR-001). */
+/** T060: desde el mapa se llega al punto y, dentro del radio, se ofrece la cámara (FR-001); 011: en dos pasos. */
 
 const ficha = {
   codigo: CODIGO,
@@ -32,7 +32,7 @@ test('FR-001: desde el mapa se abre la llegada con la distancia y dentro del rad
   await expect(page.getByRole('heading', { name: 'Mapa de obras y puntos' })).toBeVisible();
 
   // El marcador del lienzo también nombra el punto: la lista se elige por su enlace exacto.
-  await expect(page.getByRole('button', { name: 'Ir al punto Esquina del parque' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver el punto Esquina del parque' })).toBeVisible();
   const punto = page.getByRole('link', { name: 'Esquina del parque', exact: true });
   await expect(punto).toBeVisible();
   await expect(page.getByText('Obra de demostración')).toBeVisible();
@@ -41,4 +41,25 @@ test('FR-001: desde el mapa se abre la llegada con la distancia y dentro del rad
   await expect(page).toHaveURL(new RegExp(`/p/${CODIGO}/llegada`));
   await expect(page.getByText(/\d+ m/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abrir la cámara' })).toBeEnabled();
+});
+
+test('FR-001: en dos pasos, el marcador abre la tarjeta y «Ir al punto» lleva a la llegada', async ({
+  page,
+}) => {
+  await prepararApi(page);
+  await page.route('**/api/v1/mapa/puntos*', (r) => r.fulfill({ json: [ficha] }));
+
+  await page.goto('/mapa?lang=es');
+  const marcador = page.getByRole('button', { name: 'Ver el punto Esquina del parque' });
+  await marcador.click();
+
+  // Paso 1: elegir. La tarjeta aparece y la página sigue en el mapa.
+  const tarjeta = page.getByRole('region', { name: 'Esquina del parque' });
+  await expect(tarjeta).toBeVisible();
+  await expect(marcador).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/\/mapa/);
+
+  // Paso 2: ir.
+  await tarjeta.getByRole('link', { name: 'Ir al punto' }).click();
+  await expect(page).toHaveURL(new RegExp(`/p/${CODIGO}/llegada`));
 });

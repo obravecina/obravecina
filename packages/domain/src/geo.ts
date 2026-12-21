@@ -418,3 +418,14 @@ export function validarAreaGeoJson(
   }
   return { ok: true, area: { type: 'Polygon', coordinates: normalizados }, km2 };
 }
+
+/** Los ocho rumbos de la brújula. Claves neutras: cada idioma las traduce en su catálogo. */
+export const CARDINALES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+export type Cardinal = (typeof CARDINALES)[number];
+
+/** Rumbo en grados desde el norte → el punto cardinal más cercano (sectores de 45°, N centrado en 0°). */
+export function cardinal(grados: number): Cardinal {
+  if (!Number.isFinite(grados)) return 'N';
+  const sector = Math.round(normalizar(grados) / 45) % 8;
+  return CARDINALES[sector] as Cardinal;
+}
