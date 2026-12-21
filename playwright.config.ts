@@ -63,7 +63,9 @@ export default defineConfig({
         },
         {
           // Build de producción con el mapa real de demostración (PMTiles y glifos del mismo origen).
-          command: `pnpm --filter @obravecina/web build && pnpm --filter @obravecina/web preview --port ${PUERTO_PRODUCCION} --strictPort`,
+          // `--bypass-lock`: Vite 8 no deja levantar otra vista previa del mismo proyecto mientras
+          // esta corre, y rendimiento-punto.spec.ts levanta la suya.
+          command: `pnpm --filter @obravecina/web build && pnpm --filter @obravecina/web preview --port ${PUERTO_PRODUCCION} --strictPort --bypass-lock`,
           url: `http://localhost:${PUERTO_PRODUCCION}`,
           reuseExistingServer: !process.env.CI,
           timeout: 300_000,
