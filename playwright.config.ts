@@ -9,7 +9,8 @@ import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/te
  * `/api` al servidor de `pnpm dev`. El origen de fotos es uno local compatible con S3: las pruebas
  * comprueban que la política lo deja pasar y bloquea cualquier otro.
  */
-const PUERTO_PRODUCCION = 4173;
+// 4173 lo usa la vista previa propia de rendimiento-punto.spec.ts.
+const PUERTO_PRODUCCION = 4174;
 // El mismo que `ORIGEN_FOTOS` de tests/e2e/csp-apoyo.ts.
 const ORIGEN_FOTOS_E2E = 'http://localhost:8333';
 const urlExterna = process.env.OBRAVECINA_E2E_URL;

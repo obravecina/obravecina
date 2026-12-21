@@ -156,8 +156,11 @@ test('FR-002 FR-003: la política bloquea un script en línea inyectado y un ori
   }, ORIGEN_FOTOS);
   expect(resultado.inyectado).toBe(false);
   expect(resultado.tercero).toBe('bloqueado');
+  // Solo los eventos `securitypolicyviolation` (directiva y URL bloqueada): el aviso del navegador
+  // repite la directiva entera, que incluye el origen permitido del bucket.
+  const eventos = () => v.violaciones.filter((m) => m.startsWith('Content Security Policy: '));
+  await expect.poll(() => eventos().join('\n')).toMatch(/script-src/);
+  expect(eventos().join('\n')).toMatch(/connect-src https:\/\/tercero\.example/);
   // El bucket está permitido: si el pedido no llega a nada, es la red, no la CSP.
-  await expect.poll(() => v.violaciones.join('\n')).toMatch(/script-src/);
-  expect(v.violaciones.join('\n')).toMatch(/connect-src/);
-  expect(v.violaciones.join('\n')).not.toContain(ORIGEN_FOTOS);
+  expect(eventos().some((m) => m.includes(ORIGEN_FOTOS))).toBe(false);
 });
