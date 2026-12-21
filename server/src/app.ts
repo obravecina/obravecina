@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { crearRutasPanel, type OpcionesPanel } from './rutas/v1/panel.js';
 import { crearRutasOperacion, type OpcionesOperacion } from './rutas/v1/operacion.js';
 import { Hono } from 'hono';
-import { numeroVigente } from '@obravecina/domain';
+import { numeroVigente, politicaSeguridad } from '@obravecina/domain';
 import type { RepositorioPaginaPublica } from '@obravecina/ports';
 import { conVistaPrevia } from './publica/og.js';
 import { origenDelPedido } from './publica/origen.js';
@@ -170,6 +170,11 @@ export interface OpcionesFallbackSpa {
   readonly origenPublico?: string;
   /** Contenido de `insertar.html` (va dentro del bundle): con él se sirve `/insertar/obras/{cui}` con las cabeceras del marco (D-103). */
   readonly htmlInsertar?: string;
+  /**
+   * Cabeceras de la política del HTML de la app (014 FR-008), de `politicaSeguridad`. Sin ellas, la
+   * política sin orígenes externos. Nunca se aplican al marco insertable (FR-009).
+   */
+  readonly cabecerasHtml?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -213,12 +218,16 @@ export function conFallbackSpa(
   servidor.all('/health', delegar);
   servidor.all('/health/*', delegar);
   const { htmlInsertar, paginaPublica } = opciones;
+  // El marco se registra antes que todo lo demás y con sus propias cabeceras (FR-009).
   if (htmlInsertar !== undefined) {
     servidor.get('/insertar/obras/:cui', (c) => c.html(htmlInsertar, 200, cabecerasMarco()));
   }
+  const cabeceras = {
+    ...(opciones.cabecerasHtml ?? politicaSeguridad().cabeceras),
+    'Cache-Control': 'no-cache',
+  };
   if (paginaPublica) {
     servidor.get('/obras/:cui', async (c) => {
-      const cabeceras = { 'Cache-Control': 'no-cache' };
       try {
         const fila = await paginaPublica.leer(c.req.param('cui'));
         if (!fila) return c.html(htmlSpa, 200, cabeceras);
@@ -233,7 +242,7 @@ export function conFallbackSpa(
   servidor.get('*', (c) => {
     const ultimoSegmento = c.req.path.slice(c.req.path.lastIndexOf('/') + 1);
     if (ultimoSegmento.includes('.')) return api.fetch(c.req.raw, c.env);
-    return c.html(htmlSpa, 200, { 'Cache-Control': 'no-cache' });
+    return c.html(htmlSpa, 200, cabeceras);
   });
   servidor.all('*', delegar);
   return servidor;

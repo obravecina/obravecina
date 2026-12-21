@@ -1,4 +1,7 @@
-import { readFileSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -94,5 +97,96 @@ describe('scripts/desplegar-preview.sh (ADR 0004)', () => {
     expect(postBuild).toContain('onnxruntime_binding.node');
     expect(postBuild).toContain('libvips-cpp.so*');
     expect(postBuild).toContain('[ ! -f "$COMPUTE_DIR/static/index.html" ]');
+  });
+});
+
+/**
+ * 014 D-195, FR-016: el script resuelve el origen del bucket de fotos y lo exporta en
+ * OBRAVECINA_CSP_ORIGENES antes del build; si no puede, se detiene. Las pruebas corren solo el
+ * fragmento marcado, con un `aws` falso: el script nunca se ejecuta (principio XII).
+ */
+describe('scripts/desplegar-preview.sh: OBRAVECINA_CSP_ORIGENES (014 FR-016)', () => {
+  const INICIO = '# >>> 014: origen del bucket de fotos para la CSP';
+  const FIN = '# <<< 014';
+  const fragmento = script.slice(script.indexOf(INICIO), script.indexOf(FIN) + FIN.length);
+
+  function correr(salidaAws: string, codigoAws = 0, extra: Record<string, string> = {}) {
+    const dir = mkdtempSync(join(tmpdir(), 'csp-origenes-'));
+    try {
+      const archivo = join(dir, 'fragmento.sh');
+      writeFileSync(
+        archivo,
+        [
+          'set -euo pipefail',
+          'APP="obravecina"; PERFIL="obravecina"; ENTORNO="preview"',
+          // `aws` falso: imprime la salida de `var list --all` y anota con qué argumentos se llamó.
+          `aws() { echo "$*" >&2; printf '%s' "$SALIDA_AWS"; return ${codigoAws}; }`,
+          fragmento,
+          'echo "ORIGENES=$OBRAVECINA_CSP_ORIGENES"',
+        ].join('\n'),
+      );
+      return spawnSync('bash', [archivo], {
+        encoding: 'utf8',
+        env: { PATH: process.env['PATH'] ?? '', SALIDA_AWS: salidaAws, ...extra },
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('FR-016: el fragmento existe y va después de backend info y antes del build', () => {
+    expect(script.indexOf(INICIO)).toBeGreaterThan(-1);
+    expect(script.indexOf(FIN)).toBeGreaterThan(script.indexOf(INICIO));
+    const idxBackend = script.indexOf('export AMPLIFY_BACKEND_URL AMPLIFY_BACKEND_PUBLISHABLE_KEY');
+    const idxExport = script.indexOf('export OBRAVECINA_CSP_ORIGENES');
+    const idxBuild = script.indexOf(configAmplify().deploy.build);
+    expect(idxExport).toBeGreaterThan(idxBackend);
+    expect(idxBuild).toBeGreaterThan(idxExport);
+    expect(fragmento).toContain('aws amplifygen3 var list --all -e "$ENTORNO" --profile "$PERFIL"');
+  });
+
+  it('FR-016: con BUCKET_NAME y BUCKET_REGION exporta el origen de host virtual', () => {
+    const r = correr(
+      'NODE_ENV=production\n' +
+        'BUCKET_NAME=fotos-demo-preview  # integration: fotos_preview\n' +
+        'BUCKET_REGION=us-east-2  # integration: fotos_preview\n',
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('ORIGENES=https://fotos-demo-preview.s3.us-east-2.amazonaws.com');
+    expect(r.stderr).toContain('amplifygen3 var list --all -e preview --profile obravecina');
+    // No repite el nombre del bucket en el registro.
+    expect(r.stdout.replace(/ORIGENES=.*/, '')).not.toContain('fotos-demo-preview');
+  });
+
+  it.each([
+    ['sin la integración s3', 'NODE_ENV=production\n'],
+    ['sin BUCKET_REGION', 'BUCKET_NAME=fotos-demo-preview\n'],
+    [
+      'con un bucket con puntos (sin host virtual con TLS)',
+      'BUCKET_NAME=fotos.demo\nBUCKET_REGION=us-east-2\n',
+    ],
+    ['con una región inválida', 'BUCKET_NAME=fotos-demo\nBUCKET_REGION=us east\n'],
+  ])('FR-016: %s, termina con un error explícito y código distinto de 0', (_caso, salida) => {
+    const r = correr(salida);
+    expect(r.status).not.toBe(0);
+    expect(r.stdout).not.toContain('ORIGENES=');
+    expect(r.stderr).toContain('OBRAVECINA_CSP_ORIGENES');
+  });
+
+  it('FR-016: el primer despliegue sin bucket sigue solo si se pide de forma explícita, con aviso', () => {
+    const r = correr('NODE_ENV=production\n', 0, { OBRAVECINA_CSP_SIN_FOTOS: '1' });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('ORIGENES=\n');
+    expect(r.stderr).toContain('AVISO: OBRAVECINA_CSP_SIN_FOTOS=1');
+    // Cualquier otro valor no cuenta como permiso.
+    expect(correr('NODE_ENV=production\n', 0, { OBRAVECINA_CSP_SIN_FOTOS: 'si' }).status).not.toBe(
+      0,
+    );
+  });
+
+  it('FR-016: si aws falla, se detiene antes del build', () => {
+    const r = correr('', 3);
+    expect(r.status).not.toBe(0);
+    expect(r.stdout).not.toContain('ORIGENES=');
   });
 });

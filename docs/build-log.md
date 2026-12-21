@@ -75,6 +75,8 @@ AWS no conectaba.
 | 2026-12-19 | 009 `db lint` de las migraciones 7000 a 7600                        | `backend-database-local.md`                                                                            | `local db lint`: 39 avisos contra una línea base de 41, ninguno nuevo de la 009. Un aviso propio (`valores_pais_clave_fkey`) se quitó con un índice en la migración generada                                                                                                                                                                                                                                     |
 | 2026-12-20 | 009 migraciones aditivas (`…7500` a `…7700`)                        | `backend-migrations-create.md`                                                                         | Una migración aplicada no se edita: `create or replace function` pierde lo que no repita, y el borrado de capturas por plazo (`…7700`) se agregó como migración nueva (`delete` para `service_role`, FK `on delete set null`, `validar_respuesta`) en vez de tocar `…6600`                                                                                                                                       |
 | 2026-12-20 | 010 T038: `listar` de la página pública en `adapters-aws`           | `backend-auth-data-api.md`, `backend-auth-grants-rls.md`                                               | El Data API devuelve como máximo 1 000 filas y filtra con sintaxis PostgREST, así que `listar` pagina con `order=cui.asc` + cursor `cui=gt.<último>` + `limit`, con el mismo cliente `service_role` que `leer` y el filtro `obras!inner(estado)` en `activa`/`terminada`. No pide `sucia` ni `sucia_desde` y no hace falta ninguna migración, grant, política ni `SECURITY DEFINER`                              |
+| 2026-12-21 | 014: cabeceras del HTML de la SPA (D-194, D-196)                    | `core-routes.md`                                                                                       | Un sitio estático sin Next.js, Nuxt, Astro ni SvelteKit no puede fijar cabeceras y `amplify.jsonc` no tiene opción para ellas. La política va en tres capas: cabeceras de Hono en `conFallbackSpa` (rutas de la SPA que llegan al cómputo por el parche del manifiesto), meta CSP en `dist/index.html` y cabeceras del service worker                                                                            |
+| 2026-12-21 | 014: origen del bucket para la CSP en el despliegue (D-195)         | `integration-overview.md`, `integration-aws.md`, `core-var.md`, `cli-json-output.md`                   | `BUCKET_NAME` y `BUCKET_REGION` son solo del servidor, así que el build recibe `OBRAVECINA_CSP_ORIGENES`. `var list --all` lista las variables que aporta la integración como líneas `KEY=VALUE`; la forma JSON de `integration get` no está documentada, así que `scripts/desplegar-preview.sh` lee `var list --all -e preview` y se detiene si no hay bucket                                                   |
 
 ### Diferencias entre el skill y el CLI
 
@@ -2024,3 +2026,39 @@ Rama `feat/mapa-pmtiles-offline`. Detalles de uso y de generación del extracto 
   existe en `apps/web/vite.config.ts` (desarrollo y `vite preview`). Se mantuvo todo en el mismo origen para
   que cuadre con la CSP actual cuando se agregue.
 - **Skill `aws-amplify`:** este PR no tocó Amplify, así que no agrega filas a su tabla.
+
+## 2026-12-21 — Política de seguridad del HTML en producción (014)
+
+Rama `fix/csp-html-produccion`. Spec, plan y tareas en `specs/014-csp-html-produccion/`.
+
+- **Una sola función (D-191):** `politicaSeguridad` y `validarOrigen` en
+  `packages/domain/src/seguridad/politica.ts`. La usan Hono, el build (meta), el service worker y
+  `vite preview`; `pnpm dev` sigue con `'unsafe-inline'` y `ws:` para React Refresh.
+- **Hono (D-194):** `conFallbackSpa` agrega la CSP completa, COOP, COEP, `Permissions-Policy`,
+  `Referrer-Policy` y `nosniff` a las rutas de la SPA y a `/obras/{cui}`. El origen del bucket sale de
+  `BUCKET_NAME`/`BUCKET_REGION` o de `OBRAVECINA_S3_ENDPOINT`. `/insertar/obras/{cui}` no cambia: la
+  instantánea de T001 compara sus cabeceras byte a byte (SC-003).
+- **Build (D-192):** el plugin `obravecina:csp-meta` pone la meta después de `<meta charset>`, sin
+  `frame-ancestors`. `OBRAVECINA_CSP_ORIGENES` vacía avisa y sigue; inválida, el build falla.
+  `pnpm csp:verificar` lo revisa en el CI (FR-013).
+- **Service worker (D-193, D-198):** las navegaciones servidas desde la caché salen con las mismas
+  cabeceras (llegan por `define`); `/insertar/` sigue en la `denylist` y además va a la red sin cambios.
+- **Despliegue (D-195, D-196 opción «a»):** `scripts/desplegar-preview.sh` (editado y probado, no
+  ejecutado) resuelve el origen del bucket con `var list --all` y se detiene si no puede. Para el
+  primer despliegue de un entorno nuevo, antes de que exista el bucket, hay que pedir seguir sin él con
+  `OBRAVECINA_CSP_SIN_FOTOS=1` (avisa). La guía documenta el parche del manifiesto en el que se apoya
+  la 014.
+- **E2E:** proyecto `produccion` en `playwright.config.ts` (`vite build` + `vite preview`, con el mapa
+  de demostración en modo real y `http://localhost:8333` como origen de fotos) para
+  `csp-produccion.spec.ts` y `csp-service-worker.spec.ts`. No corrieron en esta máquina (sin Chromium de
+  Playwright): corren en el CI.
+- **T009 pendiente:** `rendimiento-difuminado.spec.ts` importa `/src/difuminado/cliente.ts`, que solo
+  existe en el servidor de desarrollo, así que no corre tal cual contra el build. Sigue en el proyecto
+  de desarrollo; la captura con difuminado bajo la política de producción la cubre
+  `csp-produccion.spec.ts`.
+- **Humo del servidor:** no corre en esta máquina (macOS x64; `onnxruntime-node` 1.31.1 solo trae el
+  binario darwin/arm64); lo corre el CI en Linux.
+- **Pendiente manual (Marco, `preview`):** SC-004 / T022 y T023: `curl -sI` de `/mapa`,
+  `/panel/entrar`, `/insertar/obras/{cui}` y `/`, y anotar aquí si `/` trae la CSP como cabecera de
+  Hono o solo la meta.
+- **Sin cambios:** `migrations/` ni `server/src/contrato/openapi.v1.json` (FR-015).

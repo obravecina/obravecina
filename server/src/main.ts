@@ -1,5 +1,7 @@
 import { serve } from '@hono/node-server';
+import { politicaSeguridad } from '@obravecina/domain';
 import { conFallbackSpa, crearApp, leerIndiceSpa } from './app.js';
+import { origenesFotosDelEntorno } from './seguridad-html.js';
 import htmlInsertar from '../../apps/web/insertar.html';
 import plantillaCsv from './contrato/plantilla-obras.csv';
 import { opcionesDeArranque } from './arranque.js';
@@ -23,12 +25,16 @@ if (htmlSpa === undefined) {
   console.warn('Sin index.html de la SPA: solo se responde bajo /api.');
 }
 const paginaPublica = opciones.v1?.paginaPublica;
+// Política del HTML de la SPA con el origen del bucket de fotos (014 D-194).
+const fotos = origenesFotosDelEntorno(process.env);
+for (const aviso of fotos.avisos) console.warn(aviso);
 const app =
   htmlSpa === undefined
     ? api
     : conFallbackSpa(api, htmlSpa, {
         ...(paginaPublica && { paginaPublica }),
         htmlInsertar,
+        cabecerasHtml: politicaSeguridad({ origenesFotos: fotos.origenes }).cabeceras,
       });
 serve({ fetch: app.fetch, port: puerto, hostname: host });
 console.log(`API en http://${host}:${puerto}/api`);
