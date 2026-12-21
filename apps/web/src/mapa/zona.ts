@@ -78,7 +78,13 @@ export function leerConfigMapa(env: Readonly<Record<string, unknown>>): ConfigMa
 }
 
 export function configMapa(): ConfigMapa {
-  return leerConfigMapa(import.meta.env as unknown as Record<string, unknown>);
+  // Solo las variables del mapa: pasar `import.meta.env` entero haría que Vite lo incrustara
+  // completo en el build, con VITE_DIFUMINADO_FALSO incluida (la guarda T054 lo impide).
+  return leerConfigMapa({
+    VITE_MAPA_PMTILES_URL: import.meta.env.VITE_MAPA_PMTILES_URL,
+    VITE_MAPA_GLYPHS_URL: import.meta.env.VITE_MAPA_GLYPHS_URL,
+    VITE_MAPA_CENTRO: import.meta.env.VITE_MAPA_CENTRO,
+  });
 }
 
 /** Rectángulo de ±`delta` grados alrededor del centro (por defecto, unos 4 km de lado). */
