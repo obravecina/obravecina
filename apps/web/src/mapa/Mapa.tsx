@@ -33,8 +33,10 @@ type CargaMapa =
 
 /** `/mapa`: obras y puntos de la zona de demostración (historia 3, FR-001). */
 export function Mapa() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const lienzo = useRef<HTMLDivElement>(null);
+  const mapaRef = useRef<maplibregl.Map | null>(null);
+  const ajustado = useRef(false);
   const [carga, setCarga] = useState<CargaMapa>({ estado: 'cargando' });
   const { posicion } = useSensores(false, false);
 
@@ -67,6 +69,7 @@ export function Mapa() {
         zoom: 13,
         attributionControl: false,
       });
+      mapaRef.current = mapa;
       mapa.on('moveend', () => {
         const b = mapa?.getBounds();
         if (!b) return;
@@ -77,15 +80,53 @@ export function Mapa() {
     }
     return () => {
       vigente = false;
+      mapaRef.current = null;
       mapa?.remove();
     };
   }, []);
+
+  // Un marcador accesible (botón enfocable) por punto, y encuadre inicial alrededor de todos.
+  const puntos = carga.estado === 'ok' ? carga.puntos : undefined;
+  useEffect(() => {
+    const mapa = mapaRef.current;
+    if (!mapa || !puntos) return;
+    const marcadores = puntos.map((punto) => {
+      const boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'mapa-marcador';
+      boton.setAttribute('aria-label', t('mapa.marcador', { nombre: punto.nombrePublico }));
+      boton.addEventListener('click', () =>
+        navegar(`/p/${encodeURIComponent(punto.codigo)}/llegada`),
+      );
+      return new maplibregl.Marker({ element: boton })
+        .setLngLat([punto.lng, punto.lat])
+        .addTo(mapa);
+    });
+    if (!ajustado.current && puntos.length > 0) {
+      ajustado.current = true;
+      const limites = new maplibregl.LngLatBounds();
+      for (const punto of puntos) limites.extend([punto.lng, punto.lat]);
+      mapa.fitBounds(limites, { padding: 56, maxZoom: 16, duration: 0 });
+    }
+    return () => {
+      for (const m of marcadores) m.remove();
+    };
+  }, [puntos, t]);
+
+  const distanciaTexto = (metros: number, grados: number): string =>
+    metros >= 1000
+      ? t('mapa.distanciaKm', {
+          km: (metros / 1000).toLocaleString(i18n.language, { maximumFractionDigits: 1 }),
+          grados,
+        })
+      : t('mapa.distancia', { metros, grados });
 
   return (
     <main className="vista-mapa">
       <h1>{t('mapa.titulo')}</h1>
       <p>{t('mapa.indicacion')}</p>
       <div ref={lienzo} className="mapa-lienzo" role="img" aria-label={t('mapa.lienzo')} />
+      <p className="mapa-pie">{t('mapa.pie')}</p>
       {carga.estado === 'cargando' && <Aviso vivo>{t('mapa.cargando')}</Aviso>}
       {carga.estado === 'error' && (
         <Aviso tono={TONO_ERROR} vivo>
@@ -112,10 +153,10 @@ export function Mapa() {
               )}
               {posicion && (
                 <p>
-                  {t('mapa.distancia', {
-                    metros: Math.round(distanciaM(posicion, punto)),
-                    grados: Math.round(rumbo(posicion, punto)),
-                  })}
+                  {distanciaTexto(
+                    Math.round(distanciaM(posicion, punto)),
+                    Math.round(rumbo(posicion, punto)),
+                  )}
                 </p>
               )}
               <button

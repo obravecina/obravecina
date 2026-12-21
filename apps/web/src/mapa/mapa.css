@@ -1,8 +1,34 @@
 .mapa-lienzo {
   width: 100%;
-  height: 16rem;
+  height: 24rem;
   margin: 0.75rem 0;
   border: 1px solid var(--marino);
+}
+
+.mapa-pie {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.mapa-marcador {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 3px solid var(--blanco);
+  border-radius: 50%;
+  background: var(--marino);
+  box-shadow: var(--sombra-1);
+  cursor: pointer;
+}
+
+.mapa-marcador:focus-visible {
+  outline: 3px solid var(--marino);
+  outline-offset: 3px;
+}
+
+/* Misma anchura que el lienzo: sin el hueco a la derecha que dejaba el tope de 70ch. */
+.vecinos .mapa-lista li {
+  max-width: none;
 }
 
 .mapa-lista {
@@ -12,4 +38,15 @@
 
 .mapa-lista li {
   margin: 0.75rem 0;
+}
+
+@media (min-width: 48rem) {
+  .vecinos .mapa-lista {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+  .vecinos .mapa-lista li {
+    margin: 0;
+  }
 }

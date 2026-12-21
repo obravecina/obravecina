@@ -1397,6 +1397,9 @@ export const es = {
     obra: 'Obra: {{nombre}}',
     distancia: 'Estás a {{metros}} m. Camina hacia los {{grados}}° (0° es el norte).',
     ir: 'Ir al punto',
+    distanciaKm: 'Estás a {{km}} km. Camina hacia los {{grados}}° (0° es el norte).',
+    marcador: 'Ir al punto {{nombre}}',
+    pie: 'Mapa de demostración local: calles y parque inventados, sin teselas ni rastreadores de terceros.',
   },
   pendientes: {
     enlace: 'Pendientes',
