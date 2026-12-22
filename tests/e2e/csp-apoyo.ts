@@ -8,6 +8,8 @@ export interface Vigilancia {
   readonly violaciones: string[];
   /** Orígenes de terceros pedidos (ni el propio ni el de fotos). */
   readonly terceros: string[];
+  /** Workers que no cargaron y errores sin capturar de la página (D-199). */
+  readonly errores: string[];
 }
 
 /**
@@ -15,10 +17,14 @@ export interface Vigilancia {
  * llamarla antes de abrir la página.
  */
 export async function vigilar(page: Page, origenPropio: string): Promise<Vigilancia> {
-  const v: Vigilancia = { violaciones: [], terceros: [] };
+  const v: Vigilancia = { violaciones: [], terceros: [], errores: [] };
   page.on('console', (mensaje) => {
     if (/Content Security Policy/i.test(mensaje.text())) v.violaciones.push(mensaje.text());
+    if (/Worker failed to load|Cross-Origin-(Embedder|Resource)-Policy/i.test(mensaje.text())) {
+      v.errores.push(mensaje.text());
+    }
   });
+  page.on('pageerror', (error) => v.errores.push(error.message));
   page.on('request', (pedido) => {
     const url = pedido.url();
     if (url.startsWith('data:') || url.startsWith('blob:')) return;

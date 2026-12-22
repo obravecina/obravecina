@@ -42,14 +42,14 @@ Hechos verificados en el código y en el skill `aws-amplify` (`references/core-r
   el documento o la tiene que poner el propio service worker.
 - Q: Entonces, ¿cómo se aplica? → A: En tres capas que salen de una sola función:
   1. **Cabeceras desde Hono** (`conFallbackSpa`): la CSP completa (con `frame-ancestors 'none'`),
-     COOP, COEP, `Permissions-Policy` y `Referrer-Policy` en la primera visita a toda ruta de la
+     COOP, `Permissions-Policy` y `Referrer-Policy` (COEP solo en desarrollo, D-199) en la primera visita a toda ruta de la
      SPA que llega al servidor (Amplify con el manifiesto del script, local y Docker).
   2. **`<meta http-equiv="Content-Security-Policy">`** en `dist/index.html`, puesta en el build de
      producción. Llega con cada copia del HTML: el `index.html` estático de `/`, la caché del
      service worker y un despliegue que use solo `spa_fallback`. No admite `frame-ancestors`, COOP,
      COEP ni `Permissions-Policy`.
   3. **Cabeceras desde el service worker** en sus respuestas de navegación, con el mismo juego que
-     Hono, para que las visitas servidas desde la caché no pierdan COOP, COEP, `frame-ancestors` ni
+     Hono, para que las visitas servidas desde la caché no pierdan COOP, `frame-ancestors` ni
      `Permissions-Policy`.
 - Q: ¿Qué orígenes externos necesita la app? → A: Uno: el del bucket de fotos. Las siluetas son
   URL firmadas de S3 (`urlLectura`, que la captura lee con `fetch` y muestra con `<img>`) y la
@@ -112,23 +112,22 @@ meta con la política esperada y ningún script ni estilo en línea; con `vite p
 ### User Story 2 - Aislamiento y permisos desde el service worker (Priority: P1)
 
 En la segunda visita, el service worker entrega el HTML con la CSP completa, `frame-ancestors
-'none'`, COOP y COEP (aislamiento de origen, que deja usar hilos en el difuminado) y una
+'none'`, COOP (sin COEP en producción, D-199) y una
 `Permissions-Policy` que solo concede cámara, ubicación y sensores de movimiento al propio origen.
 
 **Why this priority**: Las visitas que responde el service worker desde su caché no pasan por el
-servidor: sin esta capa perderían COOP, COEP, `frame-ancestors` y `Permissions-Policy`, también sin
+servidor: sin esta capa perderían COOP, `frame-ancestors` y `Permissions-Policy`, también sin
 conexión.
 
 **Independent Test**: Tras instalar el service worker, una navegación a `/mapa` devuelve esas
 cabeceras (Playwright, `response.headers()` de la navegación servida por el SW), y
-`self.crossOriginIsolated` es `true` en Chromium.
+no trae COEP (`self.crossOriginIsolated` es `false`: los workers del CDN no llevan COEP, D-199).
 
 **Acceptance Scenarios**:
 
 1. **Given** el service worker activo, **When** se navega a una ruta de la app, **Then** la
    respuesta trae CSP con `frame-ancestors 'none'`, `Cross-Origin-Opener-Policy: same-origin`,
-   `Cross-Origin-Embedder-Policy: credentialless`, `Permissions-Policy` y
-   `Referrer-Policy: no-referrer`.
+   `Permissions-Policy` y `Referrer-Policy: no-referrer`, sin COEP (D-199).
 2. **Given** el service worker activo, **When** se navega a `/insertar/obras/{cui}`, **Then** el
    service worker no responde y el marco conserva sus cabeceras.
 3. **Given** una página que intenta usar el micrófono, **When** lo pide, **Then** la política lo
@@ -170,8 +169,13 @@ la SPA desplegadas, y mantiene una sola política en todos los despliegues (prin
 - Valor inválido en la variable (ruta, comodín, `http:` hacia un dominio público, esquema raro): el
   build falla con un mensaje claro.
 - Safari sin soporte de `credentialless`: ignora la cabecera; el difuminado usa un hilo, como hoy.
+- Workers servidos por el CDN sin COEP (MapLibre, difuminado): con COEP en el documento Chrome no
+  los carga y `/mapa` queda en blanco. Por eso producción no manda COEP (D-199) y el difuminado
+  usa un hilo en todos los navegadores.
+- Imágenes firmadas del bucket (`reducidas/…-silueta.webp`): el service worker no las intercepta
+  salvo para guardar en caché siluetas de los orígenes del bucket; nunca toca otros orígenes.
 - Primera visita a `/` (si sale del `index.html` estático y aún no hay service worker): rige solo la
-  meta CSP; COOP, COEP y `frame-ancestors` llegan en la siguiente navegación (riesgo aceptado y
+  meta CSP; COOP y `frame-ancestors` llegan en la siguiente navegación (riesgo aceptado y
   documentado, ver plan). Las demás rutas de la SPA reciben las cabeceras de Hono desde la primera
   visita.
 - Un despliegue que use `amplify.jsonc` sin el parche del manifiesto (build en la nube): las rutas
@@ -196,9 +200,10 @@ la SPA desplegadas, y mantiene una sola política en todos los despliegues (prin
 - **FR-004**: El build de producción debe insertar la CSP (sin las directivas que la meta no admite)
   en `dist/index.html`, y `dist/index.html` no debe tener scripts ni estilos en línea.
 - **FR-005**: El service worker debe agregar a sus respuestas de navegación la CSP completa,
-  `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: credentialless`,
-  `Permissions-Policy`, `Referrer-Policy: no-referrer` y `X-Content-Type-Options: nosniff`, sin
-  tocar `/insertar/*`.
+  `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`, `Referrer-Policy: no-referrer`
+  y `X-Content-Type-Options: nosniff`, sin tocar `/insertar/*`. En producción no lleva
+  `Cross-Origin-Embedder-Policy` (D-199), y no intercepta pedidos de otros orígenes salvo las
+  siluetas de los orígenes del bucket.
 - **FR-006**: El build debe leer los orígenes de fotos de una variable de entorno de build explícita
   (`OBRAVECINA_CSP_ORIGENES`, no `VITE_`) y validar cada uno como origen sin ruta ni comodín:
   `https://host[:puerto]`, o `http://` solo hacia `localhost`, `127.0.0.1`, `[::1]` o un nombre de

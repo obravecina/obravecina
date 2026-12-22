@@ -122,7 +122,14 @@ describe('FR-008: el HTML de la SPA sale con la política desde Hono', () => {
     const t = prepararPublica();
     const r = await conFallbackSpa(t.app, HTML_SPA).request('/mapa');
     expect(r.headers.get('content-security-policy')).toBe(politicaSeguridad().cspCabecera);
-    expect(r.headers.get('cross-origin-embedder-policy')).toBe('credentialless');
+    expect(r.headers.get('cross-origin-opener-policy')).toBe('same-origin');
+  });
+
+  it('D-199: el HTML de la SPA no lleva COEP (los workers del CDN no la traen)', async () => {
+    const { servidor } = await montar();
+    expect(
+      (await servidor.request('/mapa')).headers.get('cross-origin-embedder-policy'),
+    ).toBeNull();
   });
 
   it('FR-008: la API y los archivos faltantes no reciben las cabeceras del HTML', async () => {

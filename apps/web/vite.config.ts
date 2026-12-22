@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { pluginCspMeta, politicasDelBuild } from './vite.csp.js';
+import { pluginCabecerasPreview, pluginCspMeta, politicasDelBuild } from './vite.csp.js';
 import { configInsertar } from './vite.insertar.config.js';
 
 // En desarrollo, /api va al servidor Hono local (server, script dev). `local run` de Amplify
@@ -145,6 +145,7 @@ export default defineConfig({
   // Las cabeceras que el service worker agrega a sus navegaciones (014 D-193, FR-005).
   define: {
     __OBRAVECINA_CABECERAS_HTML__: JSON.stringify(politicas.produccion.cabeceras),
+    __OBRAVECINA_ORIGENES_FOTOS__: JSON.stringify(politicas.origenesFotos),
   },
   server: {
     port: puertoWeb,
@@ -154,12 +155,13 @@ export default defineConfig({
       '/api': `http://127.0.0.1:${puertoApi}`,
     },
   },
-  // `vite preview` sirve la política de producción para probarla en local (FR-012).
-  preview: {
-    headers: politicas.produccion.cabeceras,
-  },
+  // Vacío a propósito: sin esto, `vite preview` usa `server.headers` (las de desarrollo) en todos los
+  // archivos. La política de producción la pone `pluginCabecerasPreview`, solo en el HTML (D-199).
+  preview: { headers: {} },
   plugins: [
     pluginCspMeta(politicas),
+    // `vite preview` sirve la política de producción solo en el HTML, como Amplify (FR-012, D-199).
+    pluginCabecerasPreview(politicas),
     marcoInsertable(),
     react(),
     VitePWA({

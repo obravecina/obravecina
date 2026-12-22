@@ -17,6 +17,8 @@ export interface PoliticasDelBuild {
   readonly desarrollo: PoliticaSeguridad;
   /** Avisos para el registro del build. Nunca repiten el valor de la variable. */
   readonly avisos: readonly string[];
+  /** Orígenes del bucket ya validados: el service worker solo cachea siluetas de ellos (D-199). */
+  readonly origenesFotos: readonly string[];
 }
 
 /**
@@ -36,6 +38,40 @@ export function politicasDelBuild(entorno: Entorno): PoliticasDelBuild {
     produccion: politicaSeguridad({ origenesFotos, modo: 'produccion' }),
     desarrollo: politicaSeguridad({ origenesFotos, modo: 'desarrollo' }),
     avisos,
+    origenesFotos,
+  };
+}
+
+/**
+ * ¿Es una navegación al HTML de la app? Rutas sin extensión o `index.html`, fuera de `/api` y del
+ * marco insertable (`/insertar/…`, que tiene sus propias cabeceras).
+ */
+export function esPedidoHtml(url: string | undefined): boolean {
+  const ruta = (url ?? '/').split(/[?#]/)[0] ?? '/';
+  if (ruta === '/api' || ruta.startsWith('/api/') || ruta.startsWith('/insertar/')) return false;
+  const ultimo = ruta.slice(ruta.lastIndexOf('/') + 1);
+  return !ultimo.includes('.') || ultimo === 'index.html';
+}
+
+/**
+ * `vite preview` como Amplify (D-199, FR-012): la política de producción solo en el HTML (lo que
+ * ponen Hono y el service worker); los archivos estáticos (scripts de los workers incluidos) salen
+ * sin ella, como del CDN. Con `preview.headers`, Vite las ponía en todo y escondía el fallo de los
+ * workers con COEP.
+ */
+export function pluginCabecerasPreview(politicas: PoliticasDelBuild): Plugin {
+  return {
+    name: 'obravecina:cabeceras-preview',
+    configurePreviewServer(servidor) {
+      servidor.middlewares.use((req, res, siguiente) => {
+        if (esPedidoHtml(req.url)) {
+          for (const [nombre, valor] of Object.entries(politicas.produccion.cabeceras)) {
+            res.setHeader(nombre, valor);
+          }
+        }
+        siguiente();
+      });
+    },
   };
 }
 

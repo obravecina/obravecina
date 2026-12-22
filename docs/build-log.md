@@ -77,6 +77,7 @@ AWS no conectaba.
 | 2026-12-20 | 010 T038: `listar` de la página pública en `adapters-aws`           | `backend-auth-data-api.md`, `backend-auth-grants-rls.md`                                               | El Data API devuelve como máximo 1 000 filas y filtra con sintaxis PostgREST, así que `listar` pagina con `order=cui.asc` + cursor `cui=gt.<último>` + `limit`, con el mismo cliente `service_role` que `leer` y el filtro `obras!inner(estado)` en `activa`/`terminada`. No pide `sucia` ni `sucia_desde` y no hace falta ninguna migración, grant, política ni `SECURITY DEFINER`                              |
 | 2026-12-21 | 014: cabeceras del HTML de la SPA (D-194, D-196)                    | `core-routes.md`                                                                                       | Un sitio estático sin Next.js, Nuxt, Astro ni SvelteKit no puede fijar cabeceras y `amplify.jsonc` no tiene opción para ellas. La política va en tres capas: cabeceras de Hono en `conFallbackSpa` (rutas de la SPA que llegan al cómputo por el parche del manifiesto), meta CSP en `dist/index.html` y cabeceras del service worker                                                                            |
 | 2026-12-21 | 014: origen del bucket para la CSP en el despliegue (D-195)         | `integration-overview.md`, `integration-aws.md`, `core-var.md`, `cli-json-output.md`                   | `BUCKET_NAME` y `BUCKET_REGION` son solo del servidor, así que el build recibe `OBRAVECINA_CSP_ORIGENES`. `var list --all` lista las variables que aporta la integración como líneas `KEY=VALUE`; la forma JSON de `integration get` no está documentada, así que `scripts/desplegar-preview.sh` lee `var list --all -e preview` y se detiene si no hay bucket                                                   |
+| 2026-12-21 | 014: sin COEP en producción (D-199)                                 | `core-routes.md`                                                                                       | Como `amplify.jsonc` no fija cabeceras, los scripts de los workers salen del CDN sin COEP; con COEP en el documento Chrome no los carga. Producción deja COEP fuera y el service worker deja de interceptar otros orígenes                                                                                                                                                                                       |
 
 ### Diferencias entre el skill y el CLI
 
@@ -2065,3 +2066,32 @@ Rama `fix/csp-html-produccion`. Spec, plan y tareas en `specs/014-csp-html-produ
   `/panel/entrar`, `/insertar/obras/{cui}` y `/`, y anotar aquí si `/` trae la CSP como cabecera de
   Hono o solo la meta.
 - **Sin cambios:** `migrations/` ni `server/src/contrato/openapi.v1.json` (FR-015).
+
+## 2026-12-21 — Corrección tras la primera prueba de la 014 en `preview` (D-199)
+
+En `preview`, `/mapa` quedó en blanco con dos «Worker failed to load» (sin violación CSP) y una
+silueta firmada de S3 (`reducidas/…-silueta.webp`) falló con `ERR_FAILED` y el aviso de que
+`Cross-Origin-Resource-Policy` impidió servir la respuesta del service worker. Las dos causas se
+reprodujeron en Chrome con el build de producción y un servidor que, como Amplify, solo pone las
+cabeceras en el HTML.
+
+- **Causa 1 (mapa):** el documento llevaba `Cross-Origin-Embedder-Policy: credentialless`. Chrome
+  exige COEP también en el script de un worker cargado por URL, y Amplify sirve
+  `maplibre-gl-worker-*.mjs` como estático sin cabeceras. El CI no lo vio porque `vite preview`
+  ponía las cabeceras en todos los archivos.
+- **Causa 2 (silueta):** la ruta de siluetas del service worker (`-silueta.webp`) no miraba el
+  origen y tomaba las URL firmadas del bucket. Bajo COEP, su respuesta opaca sin CORP se bloqueaba.
+- **Decisión:** COEP solo en desarrollo. El difuminado ya usa un hilo sin `crossOriginIsolated`
+  (002 D-35), y Safari no admite `credentialless`. Se mantienen la CSP completa
+  (`frame-ancestors 'none'` en Hono, meta sin él, `connect-src 'self'` más el bucket), COOP y la
+  `Permissions-Policy`. La instantánea de T001 no cambia.
+- **Service worker:** `esSiluetaCacheable` solo deja guardar siluetas del propio origen o de
+  `OBRAVECINA_CSP_ORIGENES`; ningún otro pedido de otro origen pasa por él.
+- **`vite preview`:** el plugin `obravecina:cabeceras-preview` pone las cabeceras solo en respuestas
+  HTML (`preview.headers` queda en `{}`, porque si no Vite usa las de `server.headers`).
+- **Pruebas nuevas:** `/mapa` carga el worker de MapLibre sin errores de worker y dibuja teselas y
+  marcadores; con el service worker activo, las imágenes firmadas del bucket cargan y las reducidas
+  no pasan por él; unitarias de `esSiluetaCacheable`, del middleware de la vista previa y de que la
+  política de producción no trae COEP. Con COEP devuelto a mano, las dos e2e nuevas fallan.
+  Corrieron en esta máquina con Google Chrome (`channel: 'chrome'`): 11 de 11 en el proyecto
+  `produccion`.

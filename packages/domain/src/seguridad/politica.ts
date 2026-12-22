@@ -138,7 +138,10 @@ export function politicaSeguridad(opciones: OpcionesPolitica = {}): PoliticaSegu
     cabeceras: {
       'Content-Security-Policy': cspCabecera,
       'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': 'credentialless',
+      // COEP solo en desarrollo (D-199). En producción los workers (MapLibre, difuminado) salen del
+      // CDN sin COEP, y con COEP en el documento Chrome no los carga; el difuminado ya usa un hilo
+      // cuando no hay aislamiento (002 D-35). El servidor de Vite sí pone COEP en cada archivo.
+      ...(desarrollo && { 'Cross-Origin-Embedder-Policy': 'credentialless' }),
       'Permissions-Policy': PERMISOS,
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff',

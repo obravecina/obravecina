@@ -1,7 +1,13 @@
 import type { IndexHtmlTransformContext, ResolvedConfig } from 'vite';
 import { describe, expect, it, vi } from 'vitest';
 import configuracion from './vite.config.js';
-import { etiquetaMetaCsp, pluginCspMeta, politicasDelBuild } from './vite.csp.js';
+import {
+  esPedidoHtml,
+  etiquetaMetaCsp,
+  pluginCabecerasPreview,
+  pluginCspMeta,
+  politicasDelBuild,
+} from './vite.csp.js';
 
 const HTML =
   '<!doctype html>\n<html lang="es-PE">\n  <head>\n    <meta charset="UTF-8" />\n' +
@@ -107,30 +113,77 @@ describe('FR-006, FR-017: OBRAVECINA_CSP_ORIGENES en el build', () => {
   });
 });
 
-describe('FR-012: cabeceras de pnpm dev y de vite preview', () => {
+describe('FR-012, D-199: cabeceras de pnpm dev y de vite preview', () => {
   const config = configuracion as {
     server?: { headers?: Record<string, string> };
     preview?: { headers?: Record<string, string> };
     define?: Record<string, string>;
   };
+  const produccion = politicasDelBuild(process.env).produccion.cabeceras;
 
-  it('FR-012: vite preview sirve la política de producción (con frame-ancestors)', () => {
-    const cabeceras = config.preview?.headers ?? {};
-    expect(cabeceras['Content-Security-Policy']).not.toMatch(/unsafe-inline|ws:/);
-    expect(cabeceras['Content-Security-Policy']).toContain("frame-ancestors 'none'");
-    expect(cabeceras['Cross-Origin-Embedder-Policy']).toBe('credentialless');
-    expect(cabeceras['Permissions-Policy']).toContain('microphone=()');
+  type Middleware = (
+    req: { url?: string },
+    res: { setHeader: (n: string, v: string) => void },
+    siguiente: () => void,
+  ) => void;
+
+  function pedir(url: string): Record<string, string> {
+    let middleware: Middleware | undefined;
+    const plugin = pluginCabecerasPreview(politicasDelBuild({}));
+    (plugin.configurePreviewServer as (s: unknown) => void)({
+      middlewares: { use: (m: Middleware) => (middleware = m) },
+    });
+    const puestas: Record<string, string> = {};
+    let siguio = false;
+    middleware?.({ url }, { setHeader: (n, v) => (puestas[n] = v) }, () => (siguio = true));
+    expect(siguio).toBe(true);
+    return puestas;
+  }
+
+  it('FR-012: vite preview pone la política de producción en el HTML (con frame-ancestors)', () => {
+    for (const ruta of ['/', '/mapa?lang=es', '/panel/entrar', '/index.html']) {
+      const cabeceras = pedir(ruta);
+      expect(cabeceras['Content-Security-Policy']).toContain("frame-ancestors 'none'");
+      expect(cabeceras['Content-Security-Policy']).not.toMatch(/'unsafe-inline'|ws:/);
+      expect(cabeceras['Permissions-Policy']).toContain('microphone=()');
+    }
   });
 
-  it('pnpm dev conserva unsafe-inline y ws: para React Refresh', () => {
+  it('D-199: los archivos estáticos (workers incluidos), /api y el marco salen sin la política, como en Amplify', () => {
+    for (const ruta of [
+      '/assets/maplibre-gl-worker-abc.mjs',
+      '/assets/difuminado.worker-abc.js',
+      '/mapas/demostracion.pmtiles',
+      '/sw.js',
+      '/insertar.html',
+      '/insertar/obras/DEMO-0001',
+      '/api/v1/mapa/puntos',
+    ]) {
+      expect(pedir(ruta), ruta).toEqual({});
+    }
+    expect(esPedidoHtml('/mapa')).toBe(true);
+    // Vite no pone cabeceras de la app en todos los archivos (ni cae en las de desarrollo).
+    expect(config.preview?.headers).toEqual({});
+  });
+
+  it('D-199: la política de producción no lleva COEP; COOP sí', () => {
+    expect(produccion['Cross-Origin-Embedder-Policy']).toBeUndefined();
+    expect(produccion['Cross-Origin-Opener-Policy']).toBe('same-origin');
+  });
+
+  it('pnpm dev conserva unsafe-inline, ws: y COEP', () => {
     const csp = config.server?.headers?.['Content-Security-Policy'] ?? '';
     expect(csp).toContain("'unsafe-inline'");
     expect(csp).toContain('ws:');
+    expect(config.server?.headers?.['Cross-Origin-Embedder-Policy']).toBe('credentialless');
   });
 
-  it('FR-005: el service worker recibe las cabeceras de producción por define', () => {
-    const definido = config.define?.['__OBRAVECINA_CABECERAS_HTML__'];
-    expect(definido).toBeDefined();
-    expect(JSON.parse(definido ?? '{}')).toEqual(config.preview?.headers);
+  it('FR-005, D-199: el service worker recibe las cabeceras y los orígenes de fotos por define', () => {
+    expect(JSON.parse(config.define?.['__OBRAVECINA_CABECERAS_HTML__'] ?? '{}')).toEqual(
+      produccion,
+    );
+    expect(JSON.parse(config.define?.['__OBRAVECINA_ORIGENES_FOTOS__'] ?? 'null')).toEqual(
+      politicasDelBuild(process.env).origenesFotos,
+    );
   });
 });

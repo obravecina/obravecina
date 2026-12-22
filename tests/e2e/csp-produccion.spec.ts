@@ -62,8 +62,38 @@ test('FR-010 SC-001 SC-002: /mapa con el mapa real y su copia sin conexión, sin
   await expect(page.getByText('Disponible sin conexión')).toBeVisible({ timeout: 30_000 });
 
   await page.waitForLoadState('networkidle');
+  expect(v.errores).toEqual([]);
   expect(v.violaciones).toEqual([]);
   expect(v.terceros).toEqual([]);
+});
+
+test('D-199 FR-010: /mapa carga el worker de MapLibre del CDN (sin COEP) y dibuja teselas y marcadores', async ({
+  page,
+  baseURL,
+}) => {
+  const v = await vigilar(page, new URL(baseURL ?? '').origin);
+  await prepararApi(page);
+  await page.route('**/api/v1/mapa/puntos*', (r) => r.fulfill({ json: [ficha] }));
+
+  const worker = page.waitForResponse((r) => /maplibre-gl-worker.*\.mjs$/.test(r.url()));
+  const teselas = page.waitForResponse((resp) => resp.url().includes('.pmtiles') && resp.ok());
+  const r = await page.goto('/mapa?lang=es');
+  const respuestaWorker = await worker;
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver el punto Esquina del parque' })).toBeVisible();
+  await teselas;
+  await page.waitForLoadState('networkidle');
+  // Lo que se vio en preview: «Worker failed to load» sin ninguna violación de CSP.
+  expect(v.errores).toEqual([]);
+  expect(v.violaciones).toEqual([]);
+
+  // Como en Amplify: el HTML lleva la política sin COEP y el script del worker sale sin cabeceras.
+  expect(r?.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(r?.headers()['cross-origin-embedder-policy']).toBeUndefined();
+  expect(respuestaWorker.status()).toBe(200);
+  expect(respuestaWorker.headers()['cross-origin-embedder-policy']).toBeUndefined();
+  expect(respuestaWorker.headers()['content-security-policy']).toBeUndefined();
+  expect(await page.evaluate(() => self.crossOriginIsolated)).toBe(false);
 });
 
 test('FR-010 SC-001: la llegada al punto no produce violaciones', async ({ page, baseURL }) => {

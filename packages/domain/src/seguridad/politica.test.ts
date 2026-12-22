@@ -57,12 +57,11 @@ describe('FR-001, FR-002: politicaSeguridad en producción', () => {
     expect(cspCabecera).not.toMatch(/(^|\s)(ws|wss):/);
   });
 
-  it('FR-005, FR-007: cabeceras de aislamiento, permisos y referrer', () => {
+  it('FR-005, FR-007, D-199: cabeceras de COOP, permisos y referrer, sin COEP en producción', () => {
     const { cabeceras, cspCabecera } = politicaSeguridad();
     expect(cabeceras).toEqual({
       'Content-Security-Policy': cspCabecera,
       'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': 'credentialless',
       'Permissions-Policy':
         'camera=(self), geolocation=(self), accelerometer=(self), gyroscope=(self), ' +
         'magnetometer=(self), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), ' +
@@ -91,6 +90,12 @@ describe('FR-001: politicaSeguridad en desarrollo', () => {
     expect(d.get('style-src')).toBe("'self' 'unsafe-inline'");
     expect(d.get('connect-src')).toBe("'self' ws: wss:");
     expect(d.get('frame-ancestors')).toBe("'none'");
+  });
+
+  it('D-199: desarrollo conserva COEP credentialless (Vite la pone en cada archivo)', () => {
+    expect(politicaSeguridad({ modo: 'desarrollo' }).cabeceras).toMatchObject({
+      'Cross-Origin-Embedder-Policy': 'credentialless',
+    });
   });
 });
 

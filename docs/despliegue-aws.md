@@ -213,19 +213,26 @@ Al final muestra los dos `integration get`.
 
 ## Política de seguridad del HTML
 
-La app manda una CSP estricta, aislamiento de origen (COOP y COEP) y una `Permissions-Policy` con
+La app manda una CSP estricta, COOP y una `Permissions-Policy` con
 el HTML (spec 014). `amplify.jsonc` no tiene opción de cabeceras, y un sitio estático sin Next.js,
 Nuxt, Astro ni SvelteKit no puede fijarlas. Por eso la política sale de una sola función
 (`politicaSeguridad`, en `packages/domain`) y llega por tres caminos:
 
 | Capa                                          | Dónde                                   | Qué cubre                                                                                                                                                        |
 | --------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cabeceras de Hono                             | `conFallbackSpa` en `server/src/app.ts` | Primera visita a toda ruta de la SPA que llega al servidor: CSP completa con `frame-ancestors 'none'`, COOP, COEP, `Permissions-Policy`, `Referrer-Policy`       |
+| Cabeceras de Hono                             | `conFallbackSpa` en `server/src/app.ts` | Primera visita a toda ruta de la SPA que llega al servidor: CSP completa con `frame-ancestors 'none'`, COOP, `Permissions-Policy`, `Referrer-Policy`             |
 | `<meta http-equiv="Content-Security-Policy">` | `dist/index.html`, la pone el build     | Toda copia del HTML: el `index.html` estático de `/` y la caché del service worker. Una meta **no admite** `frame-ancestors`, COOP, COEP ni `Permissions-Policy` |
 | Cabeceras del service worker                  | `apps/web/src/sw.ts`                    | Las visitas servidas desde la caché, también sin conexión: las mismas cabeceras que Hono                                                                         |
 
 `/insertar/obras/{cui}` (el marco para otras webs) conserva sus propias cabeceras
 (`frame-ancestors *`): Hono la registra antes que la SPA y el service worker no la toca.
+
+**Sin COEP en producción (D-199).** Amplify sirve los scripts de los workers (MapLibre y
+difuminado) como estáticos, sin cabeceras propias. Con `Cross-Origin-Embedder-Policy` en el
+documento, Chrome no carga un worker cuyo script no trae COEP («Worker failed to load» en la
+consola, sin violación CSP) y `/mapa` queda en blanco. Por eso COEP solo va en desarrollo; el
+difuminado usa un hilo. El service worker tampoco intercepta pedidos a otros orígenes: solo guarda
+en caché siluetas (`-silueta.webp`) del propio origen o de `OBRAVECINA_CSP_ORIGENES`.
 
 **El parche del manifiesto (D-196).** Con `amplify.jsonc` tal cual, solo `/api` llega a Hono y las
 rutas de la SPA reciben el `index.html` estático (`spa_fallback`). `scripts/desplegar-preview.sh`
@@ -237,7 +244,7 @@ para ese caso queda anotada la opción de agregar `--route /panel --route /opera
 /insertar` a `deploy.build`.
 
 **Riesgo aceptado.** Si `/` sale del `index.html` estático, su primera visita (sin service worker)
-solo tiene la meta: sin `frame-ancestors`, COOP, COEP ni `Permissions-Policy`. `/` no usa cámara
+solo tiene la meta: sin `frame-ancestors`, COOP ni `Permissions-Policy`. `/` no usa cámara
 ni ubicación y no tiene acciones sensibles; desde la siguiente navegación rigen las cabeceras del
 service worker.
 
@@ -265,6 +272,7 @@ que el origen del bucket va en `img-src` y `connect-src`, y ningún otro:
 curl -sI <Url>/mapa | grep -iE 'content-security|cross-origin|permissions-policy|referrer'
 curl -sI <Url>/panel/entrar | grep -iE 'content-security|cross-origin|permissions-policy'
 curl -sI <Url>/insertar/obras/<cui> | grep -iE 'content-security|cross-origin'  # frame-ancestors *, sin COOP ni COEP
+curl -sI <Url>/mapa | grep -i embedder   # vacío: producción no manda COEP
 curl -sI <Url>/ | grep -i content-security   # ¿cabecera de Hono, o solo la meta?
 curl -s <Url>/ | grep -o '<meta http-equiv="Content-Security-Policy"[^>]*>'
 ```
