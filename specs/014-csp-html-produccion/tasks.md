@@ -93,8 +93,8 @@ Marco en `preview`.
 - [x] T020 [P] Verificar FR-015: el diff no toca `migrations/` ni el contrato
   `server/src/contrato/openapi.v1.json`
 - [x] T021 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` y los pasos del CI en verde
-- [ ] T022 Para Marco: verificar SC-004 en `preview` y anotarlo en el build-log
-- [ ] T023 Para Marco, en `preview` (D-196): comprobar con `curl -sI <url>/` si `/` recibe la CSP
+- [x] T022 Para Marco: verificar SC-004 en `preview` y anotarlo en el build-log
+- [x] T023 Para Marco, en `preview` (D-196): comprobar con `curl -sI <url>/` si `/` recibe la CSP
   como cabecera HTTP desde Hono (pasa por el cómputo) o si sale del `index.html` estático y depende
   solo de la meta y del service worker; anotar el resultado en el build-log y, si es lo segundo,
   confirmar que el «Riesgo aceptado» del plan sigue valiendo

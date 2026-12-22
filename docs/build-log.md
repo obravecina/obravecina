@@ -2062,9 +2062,8 @@ Rama `fix/csp-html-produccion`. Spec, plan y tareas en `specs/014-csp-html-produ
   `csp-produccion.spec.ts`.
 - **Humo del servidor:** no corre en esta máquina (macOS x64; `onnxruntime-node` 1.31.1 solo trae el
   binario darwin/arm64); lo corre el CI en Linux.
-- **Pendiente manual (Marco, `preview`):** SC-004 / T022 y T023: `curl -sI` de `/mapa`,
-  `/panel/entrar`, `/insertar/obras/{cui}` y `/`, y anotar aquí si `/` trae la CSP como cabecera de
-  Hono o solo la meta.
+- **Verificación manual (Marco, `preview`):** SC-004 / T022 y T023, hecha el 2026-12-22 (ver la
+  entrada de ese día): `/` trae solo la meta.
 - **Sin cambios:** `migrations/` ni `server/src/contrato/openapi.v1.json` (FR-015).
 
 ## 2026-12-21 — Corrección tras la primera prueba de la 014 en `preview` (D-199)
@@ -2095,3 +2094,21 @@ cabeceras en el HTML.
   política de producción no trae COEP. Con COEP devuelto a mano, las dos e2e nuevas fallan.
   Corrieron en esta máquina con Google Chrome (`channel: 'chrome'`): 11 de 11 en el proyecto
   `produccion`.
+
+## 2026-12-22 — Verificación de la 014 en `preview` (SC-004, T022, T023)
+
+Hecha por Marco sobre el commit `767abea` de `fix/csp-html-produccion`. El origen del bucket se
+anota como `<fotos-bucket>.s3.us-east-2.amazonaws.com`.
+
+- **`/mapa` y `/panel/entrar` (de Hono):** HTTP 200, CSP completa con `frame-ancestors 'none'` y
+  `<fotos-bucket>.s3.us-east-2.amazonaws.com` en `img-src` y `connect-src`,
+  `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy` y **sin COEP** (D-199). En
+  `/mapa` se confirmó también `Referrer-Policy: no-referrer`.
+- **`/insertar/obras/DEMO-0001` (marco):** las cabeceras de siempre: `default-src 'none'`,
+  `frame-ancestors *`, `Cross-Origin-Resource-Policy: cross-origin`, sin COOP ni COEP (FR-009).
+- **`/` (estático):** sale del `index.html` estático con la meta CSP del build, sin cabecera CSP
+  HTTP ni `frame-ancestors`: es el riesgo aceptado de la 014. En las visitas siguientes rigen las
+  cabeceras del service worker. Esto responde T023.
+- **Navegador (incógnito):** con `/mapa` cargado dos veces se vieron teselas, etiquetas y
+  marcadores, con cabeceras marcadas `(ServiceWorker)`, los `.pbf` en 200 y ningún error de worker
+  ni de CSP. Las imágenes firmadas de S3 cargaron sin errores de CORP ni `ERR_FAILED`.
