@@ -12,6 +12,12 @@ import { StaleWhileRevalidate } from 'workbox-strategies';
 import { anotarCaptura, enviarEnSegundoPlano, ETIQUETA_SYNC } from './cola/cola.js';
 import { enviarEntrada } from './cola/envio.js';
 import { tokenDispositivo } from './dispositivo/token.js';
+import { esSiluetaCacheable, navegacionConCabeceras } from './sw-navegacion.js';
+
+/** Cabeceras de la política del HTML, armadas en el build (vite.config.ts, 014 D-193). */
+declare const __OBRAVECINA_CABECERAS_HTML__: Readonly<Record<string, string>>;
+/** Orígenes del bucket de fotos (`OBRAVECINA_CSP_ORIGENES`), armados en el build (014 D-199). */
+declare const __OBRAVECINA_ORIGENES_FOTOS__: readonly string[];
 
 /**
  * Service worker de la PWA. Sin conexión (research.md D-24): Workbox precarga el armazón, y las
@@ -31,10 +37,12 @@ clientsClaim();
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 // `/insertar/*` es el marco para otras webs (007 US5): nunca recibe el `index.html` de la app.
+// Las navegaciones salen con las cabeceras de la política (014 FR-005); el marco no (FR-009).
 registerRoute(
-  new NavigationRoute(createHandlerBoundToURL('/index.html'), {
-    denylist: [/^\/api\//, /^\/insertar\//],
-  }),
+  new NavigationRoute(
+    navegacionConCabeceras(createHandlerBoundToURL('/index.html'), __OBRAVECINA_CABECERAS_HTML__),
+    { denylist: [/^\/api\//, /^\/insertar\//] },
+  ),
 );
 
 // Solo la ficha GET /api/v1/puntos/{codigo}; la disponibilidad y las capturas nunca.
@@ -68,9 +76,9 @@ registerRoute(
 );
 
 // La silueta llega con una URL firmada que cambia en cada ficha: se busca sin la consulta, para
-// que la firma nueva no deje la copia guardada sin usar.
+// que la firma nueva no deje la copia guardada sin usar. Solo del propio origen o del bucket.
 registerRoute(
-  ({ url }) => url.pathname.endsWith('-silueta.webp'),
+  ({ url }) => esSiluetaCacheable(url, self.location.origin, __OBRAVECINA_ORIGENES_FOTOS__),
   new StaleWhileRevalidate({
     cacheName: 'siluetas',
     matchOptions: { ignoreSearch: true },

@@ -30,5 +30,5 @@
 - [x] CHK013 ¿Está decidido qué hacer con la diferencia entre `spa_fallback` de `amplify.jsonc` y el parche del manifiesto del script? [D-196: opción «a», Marco, 2026-12-21]
 - [x] CHK016 ¿Está definido que el despliegue falla de forma explícita sin el origen de S3 y que los builds de CI, local y Docker no? [Spec §FR-016, §FR-017]
 - [x] CHK017 ¿Está explícito que la meta no lleva `frame-ancestors` y que el service worker no pisa `cabecerasMarco`? [Spec §FR-009, §FR-018]
-- [ ] CHK015 ¿Está confirmado en `preview` qué rutas salen del estático y cuáles de Hono? [Gap → SC-004, verificación de Marco]
+- [x] CHK015 ¿Está confirmado en `preview` qué rutas salen del estático y cuáles de Hono? [Gap → SC-004, verificación de Marco]
 - [x] CHK014 ¿Está definido qué pasa con un origen inválido o ausente en el build? [Edge Case, §FR-006]

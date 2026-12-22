@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { pluginCabecerasPreview, pluginCspMeta, politicasDelBuild } from './vite.csp.js';
 import { configInsertar } from './vite.insertar.config.js';
 
 // En desarrollo, /api va al servidor Hono local (server, script dev). `local run` de Amplify
@@ -12,25 +13,12 @@ import { configInsertar } from './vite.insertar.config.js';
 const puertoApi = process.env.OBRAVECINA_API_PORT ?? '8787';
 const puertoWeb = process.env.PORT ? Number(process.env.PORT) : 5173;
 
-/** Aislamiento de origen y CSP sin orígenes externos para modelos y WASM (D-35, D-36). */
-const cabecerasApp = {
-  'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cross-Origin-Embedder-Policy': 'credentialless',
-  'Content-Security-Policy': [
-    "default-src 'self'",
-    // 'unsafe-inline': el preámbulo de React Refresh en desarrollo. Sin orígenes externos.
-    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
-    "style-src 'self' 'unsafe-inline'",
-    // ws/wss: el cliente de Vite en desarrollo; los modelos y el WASM siguen en 'self'.
-    "connect-src 'self' ws: wss:",
-    "img-src 'self' data: blob:",
-    "media-src 'self' blob:",
-    "worker-src 'self' blob:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "frame-ancestors 'none'",
-  ].join('; '),
-};
+/**
+ * Política del HTML (014, D-192): una sola función para `pnpm dev` (con `'unsafe-inline'` y `ws:`
+ * para React Refresh), `vite preview` y el build (meta y service worker). El origen del bucket sale
+ * de `OBRAVECINA_CSP_ORIGENES`, leída aquí en Node: nunca llega al cliente como variable.
+ */
+const politicas = politicasDelBuild(process.env);
 
 /**
  * CSP del marco insertable (007 US5; contracts/insertar.md): solo archivos propios, sin estilos ni
@@ -154,18 +142,26 @@ function marcoInsertable(): Plugin {
 export default defineConfig({
   // `dist/.vite/manifest.json` lo lee tools/web/fragmentos.ts (010, FR-014): qué entra al bundle inicial.
   build: { manifest: true },
+  // Las cabeceras que el service worker agrega a sus navegaciones (014 D-193, FR-005).
+  define: {
+    __OBRAVECINA_CABECERAS_HTML__: JSON.stringify(politicas.produccion.cabeceras),
+    __OBRAVECINA_ORIGENES_FOTOS__: JSON.stringify(politicas.origenesFotos),
+  },
   server: {
     port: puertoWeb,
     strictPort: true,
-    headers: cabecerasApp,
+    headers: politicas.desarrollo.cabeceras,
     proxy: {
       '/api': `http://127.0.0.1:${puertoApi}`,
     },
   },
-  preview: {
-    headers: cabecerasApp,
-  },
+  // Vacío a propósito: sin esto, `vite preview` usa `server.headers` (las de desarrollo) en todos los
+  // archivos. La política de producción la pone `pluginCabecerasPreview`, solo en el HTML (D-199).
+  preview: { headers: {} },
   plugins: [
+    pluginCspMeta(politicas),
+    // `vite preview` sirve la política de producción solo en el HTML, como Amplify (FR-012, D-199).
+    pluginCabecerasPreview(politicas),
     marcoInsertable(),
     react(),
     VitePWA({

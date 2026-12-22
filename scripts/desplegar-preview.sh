@@ -43,6 +43,41 @@ if [ -z "$AMPLIFY_BACKEND_URL" ] || [ -z "$AMPLIFY_BACKEND_PUBLISHABLE_KEY" ]; t
 fi
 export AMPLIFY_BACKEND_URL AMPLIFY_BACKEND_PUBLISHABLE_KEY
 
+# >>> 014: origen del bucket de fotos para la CSP del HTML (FR-016, D-195). Sin él, la política
+# bloquearía las siluetas firmadas y la subida firmada: el script se detiene antes de compilar,
+# nunca sigue en silencio. BUCKET_NAME y BUCKET_REGION los aporta la integración s3 del entorno.
+if ! variables_entorno="$(aws amplifygen3 var list --all -e "$ENTORNO" --profile "$PERFIL")"; then
+  echo "No se pudieron leer las variables de $ENTORNO para armar OBRAVECINA_CSP_ORIGENES." >&2
+  exit 1
+fi
+OBRAVECINA_CSP_ORIGENES="$(node -e '
+  const variables = {};
+  for (const linea of process.argv[1].split("\n")) {
+    const m = /^([A-Z_][A-Z0-9_]*)=(\S*)/.exec(linea.trim());
+    if (m) variables[m[1]] = m[2];
+  }
+  const bucket = variables.BUCKET_NAME ?? "";
+  const region = variables.BUCKET_REGION ?? "";
+  // Host virtual con TLS, el que usa el SDK al firmar: nombre compatible con DNS y sin puntos.
+  if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)) process.exit(1);
+  if (!/^[a-z]{2}(-[a-z]+)+-[0-9]+$/.test(region)) process.exit(1);
+  process.stdout.write(`https://${bucket}.s3.${region}.amazonaws.com`);
+' "$variables_entorno")" || OBRAVECINA_CSP_ORIGENES=""
+# Solo para el primer despliegue de un entorno nuevo, antes de crear el bucket (su CORS necesita la
+# URL del entorno): se pide de forma explícita y se avisa. Sin esa variable, el script se detiene.
+if [ -z "$OBRAVECINA_CSP_ORIGENES" ] && [ "${OBRAVECINA_CSP_SIN_FOTOS:-}" = "1" ]; then
+  echo "AVISO: OBRAVECINA_CSP_SIN_FOTOS=1: la CSP queda solo con 'self' y las fotos no cargarán." >&2
+  echo "Conecta la integración s3 y vuelve a desplegar sin esa variable." >&2
+elif [ -z "$OBRAVECINA_CSP_ORIGENES" ]; then
+  echo "No se pudo resolver el origen del bucket de fotos para OBRAVECINA_CSP_ORIGENES:" >&2
+  echo "falta la integración s3 de $ENTORNO (BUCKET_NAME y BUCKET_REGION) o sus valores no son válidos." >&2
+  echo "Revisa: aws amplifygen3 var list --all -e $ENTORNO --profile $PERFIL" >&2
+  exit 1
+fi
+export OBRAVECINA_CSP_ORIGENES
+echo "CSP: origen del bucket de fotos resuelto desde la integración s3 de $ENTORNO."
+# <<< 014
+
 # Igual que deploy.build. El adaptador corre "pnpm build" por su cuenta y después empaqueta en
 # .amplify/.
 pnpm exec adapter-nodejs build --entrypoint server/dist/main.js --route /api --static-dir apps/web/dist

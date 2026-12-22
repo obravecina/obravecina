@@ -93,8 +93,18 @@ El script:
 
 1. se niega a seguir si hay cambios sin commit o si Node no es la v24;
 2. corre `pnpm install --frozen-lockfile`;
-3. compila con el adaptador (el mismo `deploy.build` de `amplify.jsonc`);
-4. corre `aws amplifygen3 deploy -e preview --prebuilt --profile obravecina`.
+3. resuelve el origen del bucket de fotos para la CSP (`OBRAVECINA_CSP_ORIGENES`, ver
+   [Política de seguridad del HTML](#política-de-seguridad-del-html)) y se detiene si no puede;
+4. compila con el adaptador (el mismo `deploy.build` de `amplify.jsonc`);
+5. corre `aws amplifygen3 deploy -e preview --prebuilt --profile obravecina`.
+
+En el **primer** despliegue de un entorno nuevo todavía no hay bucket (su CORS necesita la URL del
+entorno, paso 5). Solo esa vez, pide seguir sin él de forma explícita y vuelve a desplegar después
+de conectar las integraciones:
+
+```bash
+OBRAVECINA_CSP_SIN_FOTOS=1 scripts/desplegar-preview.sh
+```
 
 `--prebuilt` sube `.amplify/`, `amplify.jsonc` (con `backend.auth`) y `migrations/`.
 
@@ -201,6 +211,79 @@ Al final muestra los dos `integration get`.
   (`INTEGRACION_FOTOS__obravecina__preview=fotos`, `INTEGRACION_IA__obravecina__preview=ia`).
   Así el script las reutiliza en lugar de crear otras.
 
+## Política de seguridad del HTML
+
+La app manda una CSP estricta, COOP y una `Permissions-Policy` con
+el HTML (spec 014). `amplify.jsonc` no tiene opción de cabeceras, y un sitio estático sin Next.js,
+Nuxt, Astro ni SvelteKit no puede fijarlas. Por eso la política sale de una sola función
+(`politicaSeguridad`, en `packages/domain`) y llega por tres caminos:
+
+| Capa                                          | Dónde                                   | Qué cubre                                                                                                                                                        |
+| --------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cabeceras de Hono                             | `conFallbackSpa` en `server/src/app.ts` | Primera visita a toda ruta de la SPA que llega al servidor: CSP completa con `frame-ancestors 'none'`, COOP, `Permissions-Policy`, `Referrer-Policy`             |
+| `<meta http-equiv="Content-Security-Policy">` | `dist/index.html`, la pone el build     | Toda copia del HTML: el `index.html` estático de `/` y la caché del service worker. Una meta **no admite** `frame-ancestors`, COOP, COEP ni `Permissions-Policy` |
+| Cabeceras del service worker                  | `apps/web/src/sw.ts`                    | Las visitas servidas desde la caché, también sin conexión: las mismas cabeceras que Hono                                                                         |
+
+`/insertar/obras/{cui}` (el marco para otras webs) conserva sus propias cabeceras
+(`frame-ancestors *`): Hono la registra antes que la SPA y el service worker no la toca.
+
+**Sin COEP en producción (D-199).** Amplify sirve los scripts de los workers (MapLibre y
+difuminado) como estáticos, sin cabeceras propias. Con `Cross-Origin-Embedder-Policy` en el
+documento, Chrome no carga un worker cuyo script no trae COEP («Worker failed to load» en la
+consola, sin violación CSP) y `/mapa` queda en blanco. Por eso COEP solo va en desarrollo; el
+difuminado usa un hilo. El service worker tampoco intercepta pedidos a otros orígenes: solo guarda
+en caché siluetas (`-silueta.webp`) del propio origen o de `OBRAVECINA_CSP_ORIGENES`.
+
+**El parche del manifiesto (D-196).** Con `amplify.jsonc` tal cual, solo `/api` llega a Hono y las
+rutas de la SPA reciben el `index.html` estático (`spa_fallback`). `scripts/desplegar-preview.sh`
+copia `index.html` dentro del cómputo (paso «d») y cambia `routes[1].fallback` del manifiesto al
+cómputo (paso «e»): así `/mapa`, `/panel/…` e `/insertar/obras/{cui}` pasan por Hono y reciben las
+cabeceras desde la primera visita. La 014 se apoya en ese parche. Si algún día vuelve el build en la
+nube sin él, las rutas de la SPA quedarían solo con la meta hasta que se instale el service worker;
+para ese caso queda anotada la opción de agregar `--route /panel --route /operacion --route
+/insertar` a `deploy.build`.
+
+**Riesgo aceptado.** Si `/` sale del `index.html` estático, su primera visita (sin service worker)
+solo tiene la meta: sin `frame-ancestors`, COOP ni `Permissions-Policy`. `/` no usa cámara
+ni ubicación y no tiene acciones sensibles; desde la siguiente navegación rigen las cabeceras del
+service worker.
+
+**El origen del bucket.** Las siluetas son URL firmadas de S3 y la subida es un POST firmado, así
+que el origen del bucket va en `img-src` y `connect-src`, y ningún otro:
+
+- **Servidor (Hono):** lo arma en el arranque con `BUCKET_NAME` y `BUCKET_REGION`
+  (`https://<bucket>.s3.<región>.amazonaws.com`) o con el origen de `OBRAVECINA_S3_ENDPOINT` en
+  Docker.
+- **Build (meta y service worker):** las variables de la integración son solo del servidor, así
+  que el build lee `OBRAVECINA_CSP_ORIGENES` (orígenes separados por comas, sin `VITE_`).
+  `https://host[:puerto]`, o `http://` solo hacia `localhost`, `127.0.0.1`, `[::1]` o un servicio
+  sin puntos; con otro valor el build falla.
+
+| Dónde        | `OBRAVECINA_CSP_ORIGENES`                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `preview`    | La exporta `scripts/desplegar-preview.sh` a partir de `aws amplifygen3 var list --all` (variables de la integración s3). Si no la resuelve, se detiene antes de compilar |
+| `production` | Se exporta a mano antes del build (paso 7.3), con los mismos valores de `var list --all -e production`                                                                   |
+| CI y local   | Vacía: política solo con `'self'` y un aviso en el build                                                                                                                 |
+| Docker       | Vacía, o el origen del almacenamiento compatible con S3 (`http://localhost:8333` para SeaweedFS)                                                                         |
+
+**Verificar en `preview`** (con la URL que da `env get`):
+
+```bash
+curl -sI <Url>/mapa | grep -iE 'content-security|cross-origin|permissions-policy|referrer'
+curl -sI <Url>/panel/entrar | grep -iE 'content-security|cross-origin|permissions-policy'
+curl -sI <Url>/insertar/obras/<cui> | grep -iE 'content-security|cross-origin'  # frame-ancestors *, sin COOP ni COEP
+curl -sI <Url>/mapa | grep -i embedder   # vacío: producción no manda COEP
+curl -sI <Url>/ | grep -i content-security   # ¿cabecera de Hono, o solo la meta?
+curl -s <Url>/ | grep -o '<meta http-equiv="Content-Security-Policy"[^>]*>'
+```
+
+En `/mapa` y `/panel/entrar`, la CSP debe terminar en `frame-ancestors 'none'` e incluir el origen
+del bucket en `img-src` y `connect-src`. Anota en el build-log si `/` trae la CSP como cabecera
+(pasa por Hono) o solo la meta (sale del estático).
+
+En local: `pnpm --filter @obravecina/web build && pnpm --filter @obravecina/web preview` sirve la
+política de producción, y `pnpm csp:verificar` revisa la meta de `dist/index.html`.
+
 ## 7. `production`
 
 Solo después de comprobar `preview`. Las migraciones van a `production` solo después de un
@@ -212,6 +295,8 @@ Solo después de comprobar `preview`. Las migraciones van a `production` solo de
 3. Compila y despliega a mano, porque el script de despliegue solo va a `preview`:
    ```bash
    pnpm install --frozen-lockfile
+   # BUCKET_NAME y BUCKET_REGION de: aws amplifygen3 var list --all -e production --profile obravecina
+   export OBRAVECINA_CSP_ORIGENES="https://<BUCKET_NAME>.s3.<BUCKET_REGION>.amazonaws.com"
    pnpm exec adapter-nodejs build --entrypoint server/dist/main.js --route /api --static-dir apps/web/dist
    aws amplifygen3 deploy -e production --prebuilt --profile obravecina
    ```

@@ -97,11 +97,26 @@ sin migraciones; `pnpm dev` y sus e2e no cambian de política.
   el HTML (Vite emite `<link>`). Los estilos que MapLibre y React ponen por JavaScript
   (`element.style`) no los bloquea `style-src 'self'`. Si apareciera un estilo en línea inevitable,
   se usa su hash, nunca `'unsafe-inline'`.
+- **D-199 · Sin COEP en producción; el service worker no intercepta otros orígenes** (corrección
+  tras la primera prueba en `preview`). Con `Cross-Origin-Embedder-Policy: credentialless` en el
+  documento, Chrome exige COEP también en el script de cada worker cargado por URL. Amplify sirve
+  `maplibre-gl-worker-*.mjs` y `difuminado.worker-*.js` como estáticos del CDN, sin cabeceras
+  propias, así que el worker del mapa no arrancaba («Worker failed to load», un _Issue_ de
+  DevTools, no una violación CSP) y `/mapa` quedaba en blanco. Además, la ruta de siluetas del
+  service worker (`-silueta.webp`) no miraba el origen: tomaba las imágenes firmadas de S3
+  (`reducidas/{uuid}-silueta.webp`), y bajo COEP su respuesta opaca sin
+  `Cross-Origin-Resource-Policy` se bloqueaba (`ERR_FAILED`). Decisión: COEP solo en desarrollo
+  (el servidor de Vite sí lo pone en cada archivo). `crossOriginIsolated` deja de valer `true` en
+  producción y el difuminado usa un hilo (ya previsto en 002 D-35); Safari no admite
+  `credentialless`, así que allí ya era así. Se mantienen COOP, la CSP completa y la
+  `Permissions-Policy`. El service worker solo guarda en caché siluetas del propio origen o de
+  `OBRAVECINA_CSP_ORIGENES` (`esSiluetaCacheable`); `vite preview` pone las cabeceras solo en las
+  respuestas HTML, como Amplify, para que las e2e de `produccion` vean lo mismo que el CDN.
 
 ## Riesgo aceptado
 
 Si `/` sale del `index.html` estático, su primera visita (sin service worker) tiene solo la meta
-CSP: sin `frame-ancestors`, COOP, COEP ni `Permissions-Policy`. El navegador aplica la
+CSP: sin `frame-ancestors`, COOP ni `Permissions-Policy`. El navegador aplica la
 `Permissions-Policy` por defecto (cámara y ubicación piden permiso igual). `/` no usa cámara ni
 ubicación y no tiene acciones sensibles, así que el riesgo de clickjacking es bajo. El panel, la
 captura y el mapa reciben las cabeceras de Hono desde la primera visita. SC-004 lo comprueba en
