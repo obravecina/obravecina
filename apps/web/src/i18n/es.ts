@@ -915,14 +915,24 @@ export const es = {
     irAlPunto: 'Ir al punto',
   },
   llegada: {
-    distancia: 'Estás a {{metros}} m del punto. Camina hacia los {{grados}}° (0° es el norte).',
     buscando: 'Buscando tu ubicación…',
-    sinUbicacion:
-      'Sin tu ubicación no podemos comprobar que estás en el punto. Actívala para seguir.',
-    fuera: 'Acércate al punto para tomar la foto.',
-    esperandoGps: 'Esperando una ubicación más precisa. Si puedes, ve a un lugar despejado.',
+    avisoLejos: 'Estás lejos de este punto, así que no mostramos la distancia.',
+    avisoSinUbicacion:
+      'No tenemos tu ubicación. Actívala cuando estés en el punto para abrir la cámara.',
     imprecisa: 'Ubicación imprecisa',
     abrirCamara: 'Abrir la cámara',
+    verEnMapa: 'Ver en el mapa',
+    respaldoSinMapa: 'Vista de mapa no disponible en este dispositivo.',
+    minimapa: {
+      soloPunto: 'Mapa del punto {{nombre}}',
+      conDistancia: 'Mapa del punto {{nombre}} y tu ubicación. {{distancia}}',
+    },
+    estado: {
+      lejos: 'Lejos del punto',
+      acercandose: 'Acercándote',
+      esperandoGps: 'Esperando una ubicación más precisa. Si puedes, ve a un lugar despejado.',
+      listo: 'Listo para capturar',
+    },
   },
   permisos: {
     titulo: 'Para qué pedimos permisos',

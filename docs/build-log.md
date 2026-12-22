@@ -2112,3 +2112,50 @@ anota como `<fotos-bucket>.s3.us-east-2.amazonaws.com`.
 - **Navegador (incógnito):** con `/mapa` cargado dos veces se vieron teselas, etiquetas y
   marcadores, con cabeceras marcadas `(ServiceWorker)`, los `.pbf` en 200 y ningún error de worker
   ni de CSP. Las imágenes firmadas de S3 cargaron sin errores de CORP ni `ERR_FAILED`.
+
+## 2026-12-22 — Llegada al punto con minimapa (`011-llegada-minimapa`, T001 a T025)
+
+Rama `feat/llegada-minimapa` desde `main` (con el PR #52 de la 014 incluido). Pruebas primero en la
+función de estado, el hook de fuente, el minimapa, la pantalla de llegada, `/mapa?punto=` y
+`/proponer`. Sin despliegues ni cambios en `server/`, `packages/` o `migrations/` (FR-015).
+
+- **Contratos compartidos (`015` y `016-A`):**
+  - `useFuenteMapa(cfg: ConfigMapa)` extraído a `apps/web/src/mapa/useFuenteMapa.ts` (D-164; firma
+    lista para la 015 D-206): restaura la copia sin conexión en `protocoloPmtiles()` antes de marcar
+    `listo`, lee el centro del archivo y expone `guardarCopia` / `borrarCopia`.
+  - Tokens y constructores de capas superpuestas en `apps/web/src/mapa/estilo.ts` (`COLOR_AREA_OBRA`,
+    `OPACIDAD_AREA_OBRA`, `COLOR_BORDE_AREA_OBRA`, `capasAreaObra`, `COLOR_RADIO_PUNTO`,
+    `OPACIDAD_RADIO_PUNTO`, `COLOR_BORDE_RADIO_PUNTO`, `capasRadioPunto` y `capaRumboMinimapa`;
+    compartidos con la 016-A D-213). Contraste del borde `#0b2a5b` ≥ 7,8:1 sobre los fondos real y
+    demo (CHK012).
+- **Estado de llegada y minimapa (D-161 a D-165):**
+  - `--minimapa-alto: 15rem` (240 px) en `tokens.css` y `FACTOR_ACERCANDOSE = 4` en `zona.ts` (nota
+    del principio XIII).
+  - `estadoLlegada` en `apps/web/src/punto/llegada.ts` concentra los estados (`sin_ubicacion`,
+    `buscando`, `lejos_umbral`, `lejos`, `acercandose`, `esperando_gps`, `listo`) y decide
+    `habilitado` en una sola función pura (`habilitado ⇔ estado === 'listo'`, SC-003).
+  - `MinimapaPMTiles` (`apps/web/src/mapa/MinimapaPMTiles.tsx`) reutiliza `configMapa()`,
+    `estiloReal()` / `estiloDemo()`, `protocoloPmtiles()` (un único `addProtocol`) y `useFuenteMapa`,
+    dibuja el círculo de 64 lados con `desplazar()`, respeta `prefers-reduced-motion`, expone
+    `role="img"` sin recibir foco cuando no es interactivo y cae al respaldo en texto si falla WebGL.
+- **Llegada, enlace profundo y propuesta (US1, US2 y US3):**
+  - `/p/:codigo/llegada` muestra el minimapa, la distancia legible (m / km) con rumbo cardinal en
+    palabras (`textoDistancia`, sin grados), el indicador con forma e icono propios por estado
+    (`role="status"` que solo muta al cambiar de estado) y el enlace «Ver en el mapa»
+    (`/mapa?punto=<codigo>`, que centra `/mapa` en el punto y abre su tarjeta).
+  - Más allá de `UMBRAL_LEJOS_M` (50 km), sin permiso o mientras busca GPS: no muestra cifras de
+    distancia ni rumbo, muestra el aviso discreto correspondiente y centra el minimapa en el punto
+    con la cámara deshabilitada. Todos los textos nuevos están en `es.ts` y `en.ts`; `llegada.distancia`
+    se eliminó.
+  - US3 incluida: `/obras/:cui/proponer` (`Proponer.tsx`) monta `MinimapaPMTiles` con `area`,
+    `posicion`, `rumbo` y `alTocar` (redondeo idéntico a `MapaPropuesta`) y cae automáticamente al
+    SVG `MapaPropuesta` si falla WebGL.
+- **Verificación:** `pnpm lint`, `pnpm typecheck`, `pnpm vitest run apps/web packages/domain tools
+tests/parametros tests/despliegue` (todos en verde; en `server` pasan 75/78 y fallan los 3
+  archivos conocidos de `onnxruntime-node` en macOS x64), build con `VITE_DIFUMINADO_FALSO=1` +
+  `tests/despliegue/sin-difuminado-falso.sh`, `pnpm build`, `pnpm fragmentos:verificar`,
+  `pnpm csp:verificar`, y 34 de 34 pruebas e2e de Playwright con Google Chrome (`llegada-minimapa`,
+  `a11y-llegada`, `radio-y-gps`, `mapa`, `a11y-captura`, `propuesta-vecina`, `propuesta-a11y`,
+  `propuesta-privacidad`, `sin-conexion` con copia local y red cortada, `csp-produccion` verificando
+  el worker de MapLibre en la llegada bajo cabeceras de producción sin errores ni violaciones CSP, y
+  `csp-service-worker`).

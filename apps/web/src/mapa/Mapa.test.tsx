@@ -345,3 +345,74 @@ describe('modo de demostración y mapa real', () => {
     ).toBeTruthy();
   });
 });
+
+describe('FR-008: enlace /mapa?punto=<codigo>', () => {
+  it('FR-008: lee ?punto=, pide el punto, centra el mapa en él y abre su tarjeta', async () => {
+    const objetivo = punto({
+      codigo: 'DESTINO1',
+      nombrePublico: 'Puente peatonal',
+      lat: -12.05,
+      lng: -77.04,
+      cui: '7654321',
+    });
+    puntos = [punto({ cui: '1234567' }), objetivo];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const ruta = String(url);
+        if (ruta.includes('/api/v1/puntos/DESTINO1')) {
+          return Promise.resolve(
+            new Response(JSON.stringify(objetivo), {
+              headers: { 'content-type': 'application/json' },
+            }),
+          );
+        }
+        if (ruta.includes('/api/v1/mapa/puntos')) {
+          return Promise.resolve(
+            new Response(JSON.stringify(puntos), {
+              headers: { 'content-type': 'application/json' },
+            }),
+          );
+        }
+        return Promise.resolve(new Response(null, { status: 404 }));
+      }),
+    );
+    window.history.replaceState(null, '', '/mapa?punto=DESTINO1');
+
+    ver(DEMO);
+    const tarjeta = await screen.findByRole('region', { name: 'Puente peatonal' });
+    expect(within(tarjeta).getByRole('link', { name: 'Ir al punto' }).getAttribute('href')).toBe(
+      '/p/DESTINO1/llegada',
+    );
+    const botonMarcador = await screen.findByRole('button', {
+      name: 'Ver el punto Puente peatonal',
+    });
+    expect(botonMarcador.getAttribute('aria-pressed')).toBe('true');
+    expect(botonMarcador.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('FR-008: ignora un código ?punto= inexistente y carga la zona normal', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const ruta = String(url);
+        if (ruta.includes('/api/v1/puntos/INVALIDO')) {
+          return Promise.resolve(new Response(null, { status: 404 }));
+        }
+        if (ruta.includes('/api/v1/mapa/puntos')) {
+          return Promise.resolve(
+            new Response(JSON.stringify(puntos), {
+              headers: { 'content-type': 'application/json' },
+            }),
+          );
+        }
+        return Promise.resolve(new Response(null, { status: 404 }));
+      }),
+    );
+    window.history.replaceState(null, '', '/mapa?punto=INVALIDO');
+
+    ver(DEMO);
+    expect(await marcador()).toBeTruthy();
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+});

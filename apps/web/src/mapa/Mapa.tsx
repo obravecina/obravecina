@@ -7,12 +7,11 @@ import type { PuntoPublico } from '../punto/punto.js';
 import { useSensores } from '../sensores/sensores.js';
 import { ControlSinConexion } from './ControlSinConexion.js';
 import { estiloDemo, estiloReal } from './estilo.js';
-import { centroDelArchivo, protocoloPmtiles } from './protocolo.js';
-import { crearAlmacen, type AlmacenMapa, type MetadatosMapa } from './sin-conexion/almacen.js';
-import { quitarCopiaLocal, usarCopiaLocal } from './sin-conexion/copia.js';
+import { protocoloPmtiles } from './protocolo.js';
 import { TarjetaPunto } from './TarjetaPunto.js';
 import { textoDistancia } from './textos.js';
 import { distanciaAlPunto, estadoUbicacion, mismosPuntos } from './ubicacion.js';
+import { useFuenteMapa } from './useFuenteMapa.js';
 import {
   bboxAlrededor,
   bboxDeZona,
@@ -51,34 +50,18 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
 
   const [carga, setCarga] = useState<CargaMapa>({ estado: 'cargando' });
   const [seleccion, setSeleccion] = useState<string>();
+  const [puntoEnlace, setPuntoEnlace] = useState<PuntoPublico>();
   const { posicion, ubicacionDenegada } = useSensores(false, false);
 
-  // Mapa real: almacén de la copia sin conexión, copia restaurada y centro inicial.
-  const [inicioListo, setInicioListo] = useState(!real);
-  const [almacen, setAlmacen] = useState<AlmacenMapa>();
-  const [guardado, setGuardado] = useState<MetadatosMapa>();
-  const [versionMapa, setVersionMapa] = useState(0);
-  const [centroReal, setCentroReal] = useState<CentroMapa>();
-
-  useEffect(() => {
-    if (cfg.modo !== 'real') return;
-    let activo = true;
-    void (async () => {
-      const a = await crearAlmacen().catch(() => undefined);
-      const copia = await a?.leer();
-      // La copia local entra al `Protocol` antes de crear el mapa.
-      if (copia) usarCopiaLocal(protocoloPmtiles(), cfg.pmtilesUrl, copia.blob);
-      const centro = cfg.centro ?? (await centroDelArchivo(cfg.pmtilesUrl));
-      if (!activo) return;
-      setAlmacen(a);
-      setGuardado(copia?.meta);
-      if (centro) setCentroReal(centro);
-      setInicioListo(true);
-    })();
-    return () => {
-      activo = false;
-    };
-  }, [cfg]);
+  // Mapa real: almacén de la copia sin conexión, copia restaurada y centro inicial (D-164).
+  const fuente = useFuenteMapa(cfg);
+  const {
+    listo: inicioListo,
+    almacen,
+    guardado,
+    centro: centroReal,
+    version: versionMapa,
+  } = fuente;
 
   const pedir = useCallback((bbox: string) => {
     // Con puntos ya cargados no se vuelve a «cargando»: la lista y la tarjeta no parpadean.
@@ -108,11 +91,35 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
     };
   }, []);
 
-  // Primera consulta: la zona de demostración, o el entorno del centro del mapa real.
+  // Primera consulta: `?punto=<codigo>` (D-166), la zona de demostración o el centro del mapa real.
   useEffect(() => {
     if (!inicioListo) return;
     const centro = real ? (centroReal ?? undefined) : undefined;
-    pedir(centro ? bboxAlrededor(centro) : bboxDeZona());
+    const pedirDefecto = () => pedir(centro ? bboxAlrededor(centro) : bboxDeZona());
+    const codigo = new URLSearchParams(window.location.search).get('punto')?.trim();
+    if (!codigo) {
+      pedirDefecto();
+      return;
+    }
+    let activo = true;
+    fetch(`/api/v1/puntos/${encodeURIComponent(codigo)}`)
+      .then(async (r) => (r.ok ? ((await r.json()) as PuntoPublico) : undefined))
+      .catch(() => undefined)
+      .then((objetivo) => {
+        if (!activo || !vigente.current) return;
+        if (!objetivo) {
+          pedirDefecto();
+          return;
+        }
+        vista.current = { lng: objetivo.lng, lat: objetivo.lat, zoom: 16 };
+        ajustado.current = true;
+        setPuntoEnlace(objetivo);
+        setSeleccion(objetivo.codigo);
+        pedir(bboxAlrededor(objetivo));
+      });
+    return () => {
+      activo = false;
+    };
   }, [inicioListo, real, centroReal, pedir]);
 
   // El mapa de MapLibre. Se vuelve a crear al guardar o borrar la copia sin conexión.
@@ -187,7 +194,9 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
     };
   }, [mapa, puntos, t]);
 
-  const seleccionado = puntos?.find((p) => p.codigo === seleccion);
+  const seleccionado =
+    puntos?.find((p) => p.codigo === seleccion) ??
+    (puntoEnlace?.codigo === seleccion ? puntoEnlace : undefined);
 
   // El marcador elegido se resalta y el mapa lo centra (venga el clic del mapa o de la lista).
   useEffect(() => {
@@ -202,11 +211,12 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
       const sinMovimiento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       mapa.easeTo({
         center: [seleccionado.lng, seleccionado.lat],
+        ...(puntoEnlace?.codigo === seleccionado.codigo ? { zoom: 16 } : {}),
         duration: sinMovimiento ? 0 : 300,
       });
     }
     // El centrado solo depende de qué punto se eligió, no de cada refresco de la lista.
-  }, [mapa, seleccionado?.codigo, puntos]);
+  }, [mapa, seleccionado?.codigo, puntos, puntoEnlace?.codigo]);
 
   const cerrarTarjeta = () => {
     const codigo = seleccion;
@@ -218,20 +228,6 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
   const ubicacion = estadoUbicacion(posicion, sinGps, puntos ?? []);
   const distanciaDe = (punto: PuntoPublico) =>
     posicion && ubicacion === 'ok' ? distanciaAlPunto(posicion, punto) : undefined;
-
-  const alGuardarCopia = (blob: Blob, meta: MetadatosMapa) => {
-    if (cfg.modo !== 'real') return;
-    usarCopiaLocal(protocoloPmtiles(), cfg.pmtilesUrl, blob);
-    setGuardado(meta);
-    setVersionMapa((v) => v + 1);
-  };
-  const alBorrarCopia = () => {
-    if (cfg.modo !== 'real') return;
-    // Primero la lectura remota de vuelta en el `Protocol`; después se recarga el mapa.
-    quitarCopiaLocal(protocoloPmtiles(), cfg.pmtilesUrl);
-    setGuardado(undefined);
-    setVersionMapa((v) => v + 1);
-  };
 
   return (
     <main className="vista-mapa">
@@ -249,8 +245,8 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
           url={cfg.pmtilesUrl}
           almacen={almacen}
           guardado={guardado}
-          alGuardar={alGuardarCopia}
-          alBorrar={alBorrarCopia}
+          alGuardar={fuente.guardarCopia}
+          alBorrar={fuente.borrarCopia}
         />
       )}
       {carga.estado === 'cargando' && <Aviso vivo>{t('mapa.cargando')}</Aviso>}

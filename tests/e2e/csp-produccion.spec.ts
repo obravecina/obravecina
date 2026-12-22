@@ -96,11 +96,22 @@ test('D-199 FR-010: /mapa carga el worker de MapLibre del CDN (sin COEP) y dibuj
   expect(await page.evaluate(() => self.crossOriginIsolated)).toBe(false);
 });
 
-test('FR-010 SC-001: la llegada al punto no produce violaciones', async ({ page, baseURL }) => {
+test('FR-010 SC-001: la llegada al punto carga el worker de MapLibre y el minimapa sin errores ni violaciones', async ({
+  page,
+  baseURL,
+}) => {
   const v = await vigilar(page, new URL(baseURL ?? '').origin);
   await prepararApi(page);
+  const worker = page.waitForResponse((r) => /maplibre-gl-worker.*\.mjs$/.test(r.url()));
+  const teselas = page.waitForResponse((resp) => resp.url().includes('.pmtiles') && resp.ok());
   await page.goto(`/p/${CODIGO}/llegada?lang=es`);
+  const respuestaWorker = await worker;
+  await expect(page.locator('.minimapa .maplibregl-canvas')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abrir la cámara' })).toBeVisible();
+  await teselas;
+  await page.waitForLoadState('networkidle');
+  expect(respuestaWorker.status()).toBe(200);
+  expect(v.errores).toEqual([]);
   expect(v.violaciones).toEqual([]);
   expect(v.terceros).toEqual([]);
 });
