@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { estiloDemo, estiloReal } from './estilo.js';
+import {
+  capasAreaObra,
+  capasRadioPunto,
+  COLOR_BORDE_AREA_OBRA,
+  COLOR_BORDE_RADIO_PUNTO,
+  estiloDemo,
+  estiloReal,
+} from './estilo.js';
+
+function luminancia(hex: string): number {
+  const canal = (i: number) => {
+    const c = parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * canal(0) + 0.7152 * canal(1) + 0.0722 * canal(2);
+}
+
+function razon(a: string, b: string): number {
+  const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p) as [number, number];
+  return (x + 0.05) / (y + 0.05);
+}
 
 const ATRIBUCION = '© OpenStreetMap contributors';
 const GLYPHS = '/mapas/fuentes/{fontstack}/{range}.pbf';
@@ -48,5 +68,18 @@ describe('estilos del mapa', () => {
 
   it('ninguna fuente ni plantilla apunta a otro origen', () => {
     expect(JSON.stringify(real(GLYPHS))).not.toMatch(/https?:\/\//);
+  });
+
+  it('FR-007 CHK012: los bordes de minimapa-radio y minimapa-area cumplen contraste ≥ 3:1 sobre el mapa', () => {
+    const fondos = ['#eef0e8', '#c5d7c8', '#a9cba6', '#a8cfe6'];
+    for (const fondo of fondos) {
+      expect(razon(COLOR_BORDE_RADIO_PUNTO, fondo)).toBeGreaterThanOrEqual(3);
+      expect(razon(COLOR_BORDE_AREA_OBRA, fondo)).toBeGreaterThanOrEqual(3);
+    }
+    expect(capasRadioPunto().map((c) => c.id)).toEqual(['minimapa-radio', 'minimapa-radio-borde']);
+    expect(capasAreaObra('minimapa-area').map((c) => c.id)).toEqual([
+      'minimapa-area',
+      'minimapa-area-borde',
+    ]);
   });
 });

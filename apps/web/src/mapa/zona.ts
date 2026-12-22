@@ -17,6 +17,12 @@ export function bboxDeZona(zona: typeof ZONA_DEMO = ZONA_DEMO): string {
 /** Más allá de esta distancia al punto más cercano no se muestran distancias (a 6194 km no sirven). */
 export const UMBRAL_LEJOS_M = 50_000;
 
+/**
+ * Constante de presentación (011 D-163, nota del principio XIII): fuera del radio y hasta
+ * `FACTOR_ACERCANDOSE × punto.radioM` el indicador dice «Acercándote». No habilita ni valida nada.
+ */
+export const FACTOR_ACERCANDOSE = 4;
+
 /** Último nivel de zoom del extracto que se documenta en docs/mapas.md (`--maxzoom=15`). */
 export const ZOOM_MAX_EXTRACTO = 15;
 

@@ -258,3 +258,69 @@ export function estiloReal({
     layers: capas,
   };
 }
+
+/**
+ * Tokens de color de las capas GeoJSON superpuestas (011 D-165, CHK012; contrato compartido con
+ * 016-A D-213). Equivale a `--real`, `--marino` y `--noche` de `tokens.css`; contraste ≥ 3:1
+ * (WCAG 1.4.11) sobre `tierra` real y de demostración.
+ */
+export const COLOR_AREA_OBRA = '#123a7a';
+export const OPACIDAD_AREA_OBRA = 0.16;
+export const COLOR_BORDE_AREA_OBRA = '#0b2a5b';
+
+export const COLOR_RADIO_PUNTO = '#123a7a';
+export const OPACIDAD_RADIO_PUNTO = 0.14;
+export const COLOR_BORDE_RADIO_PUNTO = '#0b2a5b';
+
+export const COLOR_RUMBO_MINIMAPA = '#0b1f45';
+
+/** Relleno y borde del polígono de una obra (`minimapa-area` en 011; compartido con 016-A). */
+export function capasAreaObra(fuente: string, prefijo = 'minimapa-area'): [Capa, Capa] {
+  return [
+    {
+      id: prefijo,
+      type: 'fill',
+      source: fuente,
+      paint: { 'fill-color': COLOR_AREA_OBRA, 'fill-opacity': OPACIDAD_AREA_OBRA },
+    },
+    {
+      id: `${prefijo}-borde`,
+      type: 'line',
+      source: fuente,
+      paint: { 'line-color': COLOR_BORDE_AREA_OBRA, 'line-width': 2 },
+    },
+  ];
+}
+
+/** Círculo del radio de validación alrededor del punto fijo (`minimapa-radio`, FR-007). */
+export function capasRadioPunto(fuente = 'minimapa-radio'): [Capa, Capa] {
+  return [
+    {
+      id: 'minimapa-radio',
+      type: 'fill',
+      source: fuente,
+      paint: { 'fill-color': COLOR_RADIO_PUNTO, 'fill-opacity': OPACIDAD_RADIO_PUNTO },
+    },
+    {
+      id: 'minimapa-radio-borde',
+      type: 'line',
+      source: fuente,
+      paint: {
+        'line-color': COLOR_BORDE_RADIO_PUNTO,
+        'line-width': 2,
+        'line-dasharray': [3, 2],
+      },
+    },
+  ];
+}
+
+/** Línea de rumbo desde la ubicación de la vecina (`minimapa-rumbo`, FR-014). */
+export function capaRumboMinimapa(fuente = 'minimapa-rumbo'): Capa {
+  return {
+    id: 'minimapa-rumbo',
+    type: 'line',
+    source: fuente,
+    layout: { 'line-cap': 'round' },
+    paint: { 'line-color': COLOR_RUMBO_MINIMAPA, 'line-width': 3 },
+  };
+}

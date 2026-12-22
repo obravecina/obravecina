@@ -7,7 +7,7 @@ export type EstadoUbicacion = 'ok' | 'esperando' | 'sin_ubicacion' | 'lejos';
 
 export function distanciaAlMasCercanoM(
   posicion: Coordenada,
-  puntos: readonly PuntoPublico[],
+  puntos: readonly Coordenada[],
 ): number | undefined {
   let minima: number | undefined;
   for (const p of puntos) {
@@ -24,7 +24,7 @@ export function distanciaAlMasCercanoM(
 export function estadoUbicacion(
   posicion: Coordenada | undefined,
   ubicacionNoDisponible: boolean,
-  puntos: readonly PuntoPublico[],
+  puntos: readonly Coordenada[],
 ): EstadoUbicacion {
   if (!posicion) return ubicacionNoDisponible ? 'sin_ubicacion' : 'esperando';
   const minima = distanciaAlMasCercanoM(posicion, puntos);
@@ -36,7 +36,7 @@ export interface DistanciaPunto {
   readonly cardinal: Cardinal;
 }
 
-export function distanciaAlPunto(posicion: Coordenada, punto: PuntoPublico): DistanciaPunto {
+export function distanciaAlPunto(posicion: Coordenada, punto: Coordenada): DistanciaPunto {
   return {
     metros: Math.round(distanciaM(posicion, punto)),
     cardinal: cardinal(rumbo(posicion, punto)),

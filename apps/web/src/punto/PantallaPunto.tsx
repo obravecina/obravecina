@@ -1,10 +1,12 @@
-import { dentroDelRadio, distanciaM, rumbo } from '@obravecina/domain';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Captura } from '../captura/Captura.js';
 import { Enlace, navegar } from '../componentes/Enlace.js';
 import { ExplicacionPermisos } from '../componentes/ExplicacionPermisos.js';
+import { MinimapaPMTiles } from '../mapa/MinimapaPMTiles.js';
+import { textoDistancia } from '../mapa/textos.js';
 import { useSensores } from '../sensores/sensores.js';
+import { estadoLlegada, type EstadoLlegada } from './llegada.js';
 import { usePunto, type PuntoPublico } from './punto.js';
 
 /** `/p/:codigo`, `/p/:codigo/llegada` y `/p/:codigo/captura` (contracts/pantallas.md). */
@@ -62,47 +64,122 @@ function Ficha({ punto }: { punto: PuntoPublico }) {
   );
 }
 
-/** FR-003: habilita la cámara dentro del radio; con GPS impreciso espera `esperaGpsS`. */
+type EstadoIndicador = Extract<EstadoLlegada, 'lejos' | 'acercandose' | 'esperando_gps' | 'listo'>;
+
+function esEstadoIndicador(estado: EstadoLlegada): estado is EstadoIndicador {
+  return (
+    estado === 'lejos' ||
+    estado === 'acercandose' ||
+    estado === 'esperando_gps' ||
+    estado === 'listo'
+  );
+}
+
+const TRAZO_ESPERA = 'M8 4.5v3.5l2.2 1.4';
+const TRAZO_LISTO = 'M5.2 8.2l2 2 3.8-4';
+
+function IconoIndicador({ estado }: { estado: EstadoIndicador }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden data-icono={estado}>
+      <circle
+        cx="8"
+        cy="8"
+        r="6"
+        strokeDasharray={estado === 'esperando_gps' ? '3 2' : undefined}
+      />
+      {estado === 'acercandose' && (
+        <circle cx="8" cy="8" r="2.5" className="llegada-indicador-punto" />
+      )}
+      {estado === 'esperando_gps' && <path d={TRAZO_ESPERA} />}
+      {estado === 'listo' && <path d={TRAZO_LISTO} />}
+    </svg>
+  );
+}
+
+/** 011 US1/US2 (FR-004 a FR-013): llegada con minimapa, indicador de tres estados y avisos. */
 function Llegada({ punto }: { punto: PuntoPublico }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { posicion, ubicacionDenegada } = useSensores(false);
+  const [sinMapa, setSinMapa] = useState(false);
   const [desde] = useState(() => Date.now());
   const [ahora, setAhora] = useState(desde);
+
   useEffect(() => {
     const id = window.setInterval(() => setAhora(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  if (ubicacionDenegada) return <p role="alert">{t('llegada.sinUbicacion')}</p>;
-  if (!posicion) return <p role="status">{t('llegada.buscando')}</p>;
+  const sinGps = ubicacionDenegada || !('geolocation' in navigator);
+  const resultado = estadoLlegada({ posicion, sinGps, punto, desde, ahora });
+  const fraseDistancia = resultado.distancia
+    ? textoDistancia(t, i18n.language, resultado.distancia)
+    : undefined;
+  const etiquetaMinimapa = fraseDistancia
+    ? t('llegada.minimapa.conDistancia', {
+        nombre: punto.nombrePublico,
+        distancia: fraseDistancia,
+      })
+    : t('llegada.minimapa.soloPunto', { nombre: punto.nombrePublico });
 
-  const radio = dentroDelRadio(posicion, punto, punto.radioM);
-  const esperando = radio === 'impreciso' && ahora - desde < punto.parametros.esperaGpsS * 1000;
-  const habilitado = radio === 'dentro' || (radio === 'impreciso' && !esperando);
+  const claveIndicador =
+    resultado.estado === 'lejos'
+      ? 'llegada.estado.lejos'
+      : resultado.estado === 'acercandose'
+        ? 'llegada.estado.acercandose'
+        : resultado.estado === 'esperando_gps'
+          ? 'llegada.estado.esperandoGps'
+          : 'llegada.estado.listo';
+
   return (
     <>
-      <p>
-        {t('llegada.distancia', {
-          metros: Math.round(distanciaM(posicion, punto)),
-          grados: Math.round(rumbo(posicion, punto)),
-        })}
-      </p>
-      <p role="status">
-        {esperando
-          ? t('llegada.esperandoGps')
-          : radio === 'fuera'
-            ? t('llegada.fuera')
-            : radio === 'impreciso'
-              ? t('llegada.imprecisa')
-              : null}
-      </p>
-      <button
-        type="button"
-        disabled={!habilitado}
-        onClick={() => navegar(`/p/${encodeURIComponent(punto.codigo)}/captura`)}
-      >
-        {t('llegada.abrirCamara')}
-      </button>
+      {!sinMapa ? (
+        <MinimapaPMTiles
+          centro={{ lng: punto.lng, lat: punto.lat }}
+          zoom={resultado.distancia ? undefined : 15}
+          punto={{ lng: punto.lng, lat: punto.lat, radioM: punto.radioM }}
+          posicion={
+            resultado.distancia && posicion ? { lng: posicion.lng, lat: posicion.lat } : undefined
+          }
+          etiqueta={etiquetaMinimapa}
+          alFallar={() => setSinMapa(true)}
+        />
+      ) : (
+        <p className="mapa-aviso-discreto">{t('llegada.respaldoSinMapa')}</p>
+      )}
+      {fraseDistancia && <p>{fraseDistancia}</p>}
+      {esEstadoIndicador(resultado.estado) ? (
+        <p role="status" className={`llegada-indicador llegada-indicador-${resultado.estado}`}>
+          <IconoIndicador estado={resultado.estado} />
+          <span>{t(claveIndicador)}</span>
+        </p>
+      ) : (
+        <p role="status" className="mapa-aviso-discreto">
+          {resultado.estado === 'buscando'
+            ? t('llegada.buscando')
+            : resultado.estado === 'sin_ubicacion'
+              ? t('llegada.avisoSinUbicacion')
+              : t('llegada.avisoLejos')}
+        </p>
+      )}
+      {resultado.ubicacionImprecisa && (
+        <p className="mapa-aviso-discreto">{t('llegada.imprecisa')}</p>
+      )}
+      <div className="llegada-acciones">
+        <button
+          type="button"
+          className="boton boton-primario"
+          disabled={!resultado.habilitado}
+          onClick={() => navegar(`/p/${encodeURIComponent(punto.codigo)}/captura`)}
+        >
+          {t('llegada.abrirCamara')}
+        </button>
+        <Enlace
+          href={`/mapa?punto=${encodeURIComponent(punto.codigo)}`}
+          className="boton boton-secundario"
+        >
+          {t('llegada.verEnMapa')}
+        </Enlace>
+      </div>
     </>
   );
 }

@@ -1,4 +1,9 @@
-import { evaluarLugar, numeroVigente, type AreaGeoJson } from '@obravecina/domain';
+import {
+  evaluarLugar,
+  numeroVigente,
+  rumbo as rumboHacia,
+  type AreaGeoJson,
+} from '@obravecina/domain';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { encolarPropuesta, pedirEnvioEnSegundoPlano } from '../cola/cola.js';
@@ -7,6 +12,7 @@ import { Enlace } from '../componentes/Enlace.js';
 import { placasBajoMetaPublicado } from '../difuminado/detectores.js';
 import { Revision, type FotoProtegida } from '../difuminado/Revision.js';
 import { tokenDispositivo } from '../dispositivo/token.js';
+import { MinimapaPMTiles } from '../mapa/MinimapaPMTiles.js';
 import { AvisoPrivacidad } from '../privacidad/AvisoPrivacidad.js';
 import { aceptarAviso, avisoAceptado } from '../privacidad/privacidad.js';
 import { pedirPermisoOrientacion, useSensores } from '../sensores/sensores.js';
@@ -87,6 +93,7 @@ function Flujo({ cui, datos, area }: { cui: string; datos: Disponibilidad; area:
   const [brujulaPermitida, setBrujulaPermitida] = useState(true);
   const sensores = useSensores(false, brujulaPermitida);
   const [rumboMapa, setRumboMapa] = useState<number>();
+  const [sinMapaWebgl, setSinMapaWebgl] = useState(false);
   const [original, setOriginal] = useState<Blob>();
   const [protegida, setProtegida] = useState<FotoProtegida>();
   const [capturadaEn, setCapturadaEn] = useState<Date>();
@@ -235,7 +242,23 @@ function Flujo({ cui, datos, area }: { cui: string; datos: Disponibilidad; area:
           ) : (
             <p>{t('propuesta.rumbo.brujula')}</p>
           )}
-          <MapaPropuesta area={area} posicion={posicion} rumbo={rumbo} onRumbo={setRumboMapa} />
+          {sinMapaWebgl ? (
+            <MapaPropuesta area={area} posicion={posicion} rumbo={rumbo} onRumbo={setRumboMapa} />
+          ) : (
+            <MinimapaPMTiles
+              centro={{ lng: posicion.lng, lat: posicion.lat }}
+              posicion={{ lng: posicion.lng, lat: posicion.lat }}
+              area={area as unknown as AreaGeoJson}
+              rumbo={rumbo}
+              alTocar={(destino) => {
+                if (destino.lat === posicion.lat && destino.lng === posicion.lng) return;
+                setRumboMapa(Math.round(rumboHacia(posicion, destino)) % 360);
+              }}
+              etiqueta={t('propuesta.mapa')}
+              alFallar={() => setSinMapaWebgl(true)}
+              data-testid="mapa-propuesta"
+            />
+          )}
           {rumbo !== undefined && (
             <p role="status">{t('propuesta.rumbo.actual', { grados: rumbo })}</p>
           )}

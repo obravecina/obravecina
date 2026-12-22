@@ -5,6 +5,93 @@
   border: 1px solid var(--marino);
 }
 
+.minimapa {
+  width: 100%;
+  height: var(--minimapa-alto);
+  margin: var(--esp-4) 0;
+  border: 1px solid var(--marino);
+  border-radius: var(--radio-m);
+  overflow: hidden;
+}
+
+.minimapa-marcador-punto {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid var(--blanco);
+  border-radius: 50%;
+  background: var(--marino);
+  box-shadow: var(--sombra-1);
+  pointer-events: none;
+}
+
+.minimapa-marcador-ubicacion {
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid var(--noche);
+  border-radius: 50%;
+  background: var(--dorado);
+  box-shadow: var(--sombra-1);
+  pointer-events: none;
+}
+
+.llegada-indicador {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: var(--esp-3) 0;
+  padding: var(--esp-2) var(--esp-4);
+  border-radius: var(--radio-pildora);
+  font-size: var(--tam-s);
+  font-weight: 600;
+}
+
+.llegada-indicador svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.llegada-indicador-punto {
+  fill: currentColor;
+  stroke: none;
+}
+
+.llegada-indicador-lejos {
+  border: 1px solid var(--azgris);
+  background: var(--s2);
+  color: var(--noche);
+}
+
+.llegada-indicador-acercandose,
+.llegada-indicador-esperando_gps {
+  border: 1px solid var(--tinta);
+  background: var(--s1);
+  color: var(--tinta);
+}
+
+.llegada-indicador-listo {
+  border: 2px solid var(--real);
+  background: var(--s2);
+  color: var(--real);
+}
+
+.llegada-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: var(--esp-4) 0;
+}
+
+.llegada-acciones .boton {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .mapa-pie {
   margin: 0 0 0.75rem;
   font-size: 0.875rem;

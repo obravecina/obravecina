@@ -908,14 +908,24 @@ export const en: Catalogo = {
     irAlPunto: 'Go to the point',
   },
   llegada: {
-    distancia: 'You are {{metros}} m from the point. Walk towards {{grados}}° (0° is north).',
     buscando: 'Finding your location…',
-    sinUbicacion:
-      'Without your location we cannot check that you are at the point. Turn it on to continue.',
-    fuera: 'Get closer to the point to take the photo.',
-    esperandoGps: 'Waiting for a more precise location. If you can, move to an open spot.',
+    avisoLejos: 'You are far from this point, so we do not show the distance.',
+    avisoSinUbicacion:
+      'We do not have your location. Turn it on when you are at the point to open the camera.',
     imprecisa: 'Imprecise location',
     abrirCamara: 'Open the camera',
+    verEnMapa: 'Show on the map',
+    respaldoSinMapa: 'Map view is not available on this device.',
+    minimapa: {
+      soloPunto: 'Map of point {{nombre}}',
+      conDistancia: 'Map of point {{nombre}} and your location. {{distancia}}',
+    },
+    estado: {
+      lejos: 'Far from the point',
+      acercandose: 'Getting closer',
+      esperandoGps: 'Waiting for a more precise location. If you can, move to an open spot.',
+      listo: 'Ready to capture',
+    },
   },
   permisos: {
     titulo: 'Why we ask for permissions',

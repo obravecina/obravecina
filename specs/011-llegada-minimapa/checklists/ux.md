@@ -23,7 +23,7 @@
 - [x] CHK009 ¿Los cambios de estado se anuncian sin repetir cada segundo (4.1.3)? [Spec §FR-006]
 - [x] CHK010 ¿El minimapa tiene nombre accesible y no atrapa el foco ni el desplazamiento (2.1.2)? [Spec §FR-011, §FR-012]
 - [x] CHK011 ¿Se respeta «reducir movimiento» (2.3.3)? [Spec §FR-011]
-- [ ] CHK012 ¿Está definido el contraste mínimo del círculo del radio sobre el fondo del mapa (1.4.11, 3:1)? [Gap → se fija en tokens durante T010]
+- [x] CHK012 ¿Está definido el contraste mínimo del círculo del radio sobre el fondo del mapa (1.4.11, 3:1)? [Fijado en `estilo.ts` (`COLOR_BORDE_RADIO_PUNTO = '#0b2a5b'`, `--marino`, contraste > 7,8:1) y verificado en `estilo.test.ts` y `Llegada.test.tsx`]
 
 ## Idiomas (principio IX)
 
