@@ -75,7 +75,7 @@ pedidos; con el endpoint caído, los marcadores se ven igual.
   FR-007, C-3): contraste del borde ≥ 3:1 sobre el fondo real y el demo; fuente `obras-areas` y capas
   `obras-area` y `obras-area-borde` antes de los marcadores; ningún manejador de clic en ellas;
   vuelven a agregarse si el mapa se recrea. Debe fallar
-- [ ] T014 [US1] `capasAreaObra` y colores en `apps/web/src/mapa/estilo.ts` (D-213) y uso en
+- [x] T014 [US1] `capasAreaObra` y colores en `apps/web/src/mapa/estilo.ts` (D-213) y uso en
   `Mapa.tsx` (D-212) hasta pasar T013; si la 011 ya está unida, `minimapa-area` pasa a usar
   `capasAreaObra`
 - [ ] T015 [US1] E2E `tests/e2e/mapa-areas.spec.ts` (FR-005, FR-008, FR-009, SC-001, SC-002): diez

@@ -385,6 +385,7 @@ describe('modo de demostración y mapa real', () => {
       meta: { url: '/mapas/zona.pmtiles', tam: 4, guardadoEn: 1 },
     };
     ver(REAL);
+    await waitFor(() => expect(historial).toContain('marcador'));
     fireEvent.click(await screen.findByRole('button', { name: 'Borrar el mapa guardado' }));
     await waitFor(() => expect(historial.filter((h) => h === 'mapa:crear')).toHaveLength(2));
 
