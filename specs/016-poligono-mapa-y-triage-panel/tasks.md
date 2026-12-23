@@ -101,7 +101,7 @@ día» y «Vencida hace 4 días»; la marca de vencida coincide con el mini-KPI 
   FR-019, C-2): celda «fecha» con antigüedad y vencimiento, en es y en; vencida con ícono y texto;
   seis celdas como en la 013; nombre accesible de la fila con el triage. Debe fallar
 - [x] T021 [US2] Celda «fecha» en `apps/web/src/panel/Preguntas.tsx` (D-219) hasta pasar T020
-- [ ] T022 [US2] E2E `tests/e2e/panel-triage.spec.ts` (FR-014, SC-003, SC-006): casos de
+- [x] T022 [US2] E2E `tests/e2e/panel-triage.spec.ts` (FR-014, SC-003, SC-006): casos de
   demostración de 1, 4 y 9 días; filas vencidas igual al mini-KPI «vencidos»; el caso que vence
   primero se identifica sin abrir ninguno
 
