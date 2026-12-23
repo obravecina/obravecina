@@ -32,7 +32,7 @@ agrega un `.pmtiles` a Git.
 
 ## Phase 2: Foundational (bloquea US1 a US3)
 
-- [ ] T003 Prueba `tests/db/municipalidades_mapa.test.sql` (FR-001, FR-002, FR-003, SC-003):
+- [x] T003 Prueba `tests/db/municipalidades_mapa.test.sql` (FR-001, FR-002, FR-003, SC-003):
   columnas nulas y `mapa_version = 0` por defecto; tabla de rutas inválidas (`https://…`, `//h/…`,
   `/mapas/../x.pmtiles`, `/mapas/A.pmtiles`, `/otra/x.pmtiles`, `/mapas/x.pmtiles?v=1`) rechazadas;
   `bbox` con 3 valores, fuera de rango, invertido o `NaN` rechazado; «todo o nada»; `anon` y
