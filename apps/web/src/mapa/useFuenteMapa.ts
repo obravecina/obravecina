@@ -1,3 +1,4 @@
+import { claveZona } from './zonas.js';
 import { useCallback, useEffect, useState } from 'react';
 import { centroDelArchivo, protocoloPmtiles } from './protocolo.js';
 import { crearAlmacen, type AlmacenMapa, type MetadatosMapa } from './sin-conexion/almacen.js';
@@ -52,10 +53,29 @@ function useFuenteEfectiva(
     const objetivoActual = claveObjetivo(cfg);
     void (async () => {
       const almacen = await crearAlmacen().catch(() => undefined);
-      const copia = await almacen?.leer(cfg.copia?.clave).catch(() => undefined);
+      const destino = cfg.copia;
+      let copia = await almacen?.leer(destino?.clave).catch(() => undefined);
+      if (!copia && destino && almacen) {
+        const anteriores = await almacen.listar().catch(() => []);
+        const version = Math.max(
+          0,
+          ...anteriores.map((m) =>
+            m.municipalidadId === destino.municipalidadId &&
+            m.version &&
+            m.version < destino.version
+              ? m.version
+              : 0,
+          ),
+        );
+        if (version)
+          copia = await almacen
+            .leer(claveZona(destino.municipalidadId, version))
+            .catch(() => undefined);
+      }
       // La copia local entra al `Protocol` antes de marcar el hook como `listo`.
       if (!activo) return;
       if (copia) usarCopiaLocal(protocoloPmtiles(), cfg.pmtilesUrl, copia.blob);
+      else if (destino) quitarCopiaLocal(protocoloPmtiles(), cfg.pmtilesUrl);
       const centro = cfg.centro ?? (await centroDelArchivo(cfg.pmtilesUrl));
       if (!activo) return;
       if (cfg.copia && !centro) {

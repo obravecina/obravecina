@@ -1,7 +1,16 @@
+import { crearAlmacen } from './sin-conexion/almacen.js';
 import { elegirZona, type Coordenada } from '@obravecina/domain';
 import { useEffect, useMemo, useState } from 'react';
 import { configMapa, type ConfigMapa } from './zona.js';
 import { claveZona, leerZonas, type ZonaMapa } from './zonas.js';
+
+async function zonasLocales() {
+  const almacen = await crearAlmacen();
+  const lista = (await almacen?.listar()) ?? [];
+  return leerZonas(lista.map((m) => ({ ...m, pmtilesUrl: m.url, bytes: m.tam }))).sort(
+    (a, b) => b.version - a.version,
+  );
+}
 
 interface Solicitud {
   municipalidadId?: string | undefined;
@@ -18,8 +27,16 @@ export function useZonaMapa({
   useEffect(() => {
     if (config) return;
     const control = new AbortController();
-    void fetch('/api/v1/mapa/zonas', { signal: control.signal, redirect: 'error' })
-      .then(async (r) => (r.ok ? leerZonas(await r.json()) : []))
+    const consultar = async () => {
+      if (navigator.onLine === false) return zonasLocales();
+      const r = await fetch('/api/v1/mapa/zonas', {
+        signal: control.signal,
+        redirect: 'error',
+      }).catch(() => undefined);
+      if (!r) return control.signal.aborted ? [] : zonasLocales();
+      return r.ok ? leerZonas(await r.json()) : [];
+    };
+    void consultar()
       .catch(() => [])
       .then((lista) => {
         if (!control.signal.aborted) setZonas(lista);

@@ -316,6 +316,11 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
       <div className="mapa-listado">
         {cfg.modo === 'real' && almacen && (
           <ControlSinConexion
+            key={cfg.copia?.clave ?? cfg.pmtilesUrl}
+            copia={cfg.copia}
+            versionNueva={
+              !!cfg.copia && guardado?.version !== undefined && cfg.copia.version > guardado.version
+            }
             url={cfg.pmtilesUrl}
             almacen={almacen}
             guardado={guardado}

@@ -1,3 +1,5 @@
+import { claveZona } from './zonas.js';
+import type { CopiaZona } from './zona.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Aviso } from '../componentes/ui/index.js';
@@ -41,12 +43,16 @@ function motivoDe(error: unknown): MotivoDescarga | 'otro' {
  */
 export function ControlSinConexion({
   url,
+  copia,
+  versionNueva = false,
   almacen,
   guardado,
   alGuardar,
   alBorrar,
 }: {
   url: string;
+  copia?: CopiaZona | undefined;
+  versionNueva?: boolean;
   almacen: AlmacenMapa;
   guardado: MetadatosMapa | undefined;
   alGuardar: (blob: Blob, meta: MetadatosMapa) => void;
@@ -54,7 +60,7 @@ export function ControlSinConexion({
 }) {
   const { t, i18n } = useTranslation();
   const [estado, setEstado] = useState<Fase>({ fase: 'reposo' });
-  const [tamano, setTamano] = useState<number>();
+  const [tamano, setTamano] = useState<number>(copia?.bytes);
   const [hayNueva, setHayNueva] = useState(false);
   const [borrado, setBorrado] = useState(false);
   const control = useRef<AbortController | null>(null);
@@ -62,22 +68,22 @@ export function ControlSinConexion({
 
   // Tamaño aproximado antes de que la persona decida (si el servidor lo dice).
   useEffect(() => {
-    if (guardado) return;
+    if (guardado || copia) return;
     const c = new AbortController();
     void sondearRemoto(url, fetch, c.signal).then((r) => setTamano(r.tam));
     return () => c.abort();
-  }, [url, guardado]);
+  }, [url, guardado, copia]);
 
   // ¿Cambió el archivo remoto desde que se guardó? Solo se pregunta con red.
   useEffect(() => {
     setHayNueva(false);
-    if (!guardado || navigator.onLine === false) return;
+    if (copia || !guardado || navigator.onLine === false) return;
     let vigente = true;
     void remotoCambio(guardado).then((cambio) => vigente && setHayNueva(cambio === true));
     return () => {
       vigente = false;
     };
-  }, [guardado]);
+  }, [guardado, copia]);
 
   useEffect(() => () => control.current?.abort(), []);
 
@@ -92,12 +98,14 @@ export function ControlSinConexion({
       const meta = await descargarMapa({
         url,
         almacen,
+        copia,
         signal: c.signal,
         onProgreso: (progreso) => setEstado({ fase: 'descargando', progreso }),
       });
-      const copia = await almacen.leer();
+      const leida = await almacen.leer(copia?.clave);
+      if (c.signal.aborted) return;
       setEstado({ fase: 'reposo' });
-      if (copia) alGuardar(copia.blob, meta);
+      if (leida) alGuardar(leida.blob, meta);
       else setEstado({ fase: 'error', motivo: 'otro' });
     } catch (error) {
       const motivo = motivoDe(error);
@@ -106,13 +114,17 @@ export function ControlSinConexion({
   };
 
   const borrar = async (conAviso = true) => {
-    await almacen.borrar();
+    await almacen.borrar(
+      guardado?.municipalidadId && guardado.version
+        ? claveZona(guardado.municipalidadId, guardado.version)
+        : copia?.clave,
+    );
     setBorrado(conAviso);
     alBorrar();
   };
 
   const actualizar = async () => {
-    await borrar(false);
+    if (!copia) await borrar(false);
     await guardar();
   };
 
@@ -158,9 +170,11 @@ export function ControlSinConexion({
       {estado.fase !== 'descargando' && guardado && (
         <div>
           <p role="status">{t('mapa.sinConexion.disponible')}</p>
-          {hayNueva && (
+          {(versionNueva || hayNueva) && (
             <p>
-              {t('mapa.sinConexion.nuevaVersion')}{' '}
+              {versionNueva
+                ? t('mapa.sinConexion.versionNueva')
+                : t('mapa.sinConexion.nuevaVersion')}{' '}
               <button
                 type="button"
                 className="boton boton-secundario"
