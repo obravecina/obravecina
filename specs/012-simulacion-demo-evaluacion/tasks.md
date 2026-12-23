@@ -65,7 +65,7 @@ cero envíos y cero escrituras.
 
 **Independent Test**: punto real → sin botón; ruta directa → aviso de no disponible.
 
-- [ ] T015 [US2] Prueba `apps/web/src/punto/PantallaPunto.simulacion.test.tsx` (FR-001, FR-002,
+- [x] T015 [US2] Prueba `apps/web/src/punto/PantallaPunto.simulacion.test.tsx` (FR-001, FR-002,
   FR-003, FR-010): sin marca no hay botón; la ruta directa no pide la cámara; la llegada real sigue
   exigiendo el radio
 - [ ] T016 [US2] Aviso de no disponible en `Simulacion.tsx` (FR-003)
