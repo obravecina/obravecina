@@ -68,7 +68,7 @@ verificación con su ID.
 
 ## Phase 6: User Story 2 - Mapa en dos columnas (P2)
 
-- [ ] T021 [US2] Prueba `apps/web/src/mapa/ControlSinConexion.test.tsx` (FR-006): cuatro estados
+- [x] T021 [US2] Prueba `apps/web/src/mapa/ControlSinConexion.test.tsx` (FR-006): cuatro estados
   dentro de la barra
 - [ ] T022 [US2] Barra de una línea en `ControlSinConexion.tsx` (D-184)
 - [ ] T023 [US2] `AtribucionMapa.tsx` (D-186) y prueba de su nombre accesible (FR-008)
