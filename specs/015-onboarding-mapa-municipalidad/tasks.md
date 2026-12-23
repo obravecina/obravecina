@@ -57,7 +57,7 @@ agrega un `.pmtiles` a Git.
 **Independent Test**: municipalidad con dos obras con área y un `.pmtiles` de prueba → `bbox`
 sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
 
-- [ ] T009 [US1] Prueba `server/src/rutas/v1/operacion.mapa.test.ts` (FR-006, FR-007): sin sesión
+- [x] T009 [US1] Prueba `server/src/rutas/v1/operacion.mapa.test.ts` (FR-006, FR-007): sin sesión
   401; con sesión de panel municipal 403/404 como el resto de operación; `GET` con sugerido; `PUT`
   válido 200 con versión; 422 con puntero `/pmtilesUrl`, `/bbox` y `/bytes`; campo extra 422; `DELETE`
   204; 404 con id inválido; dos auditorías por acción. **Primero** (permisos). Debe fallar
