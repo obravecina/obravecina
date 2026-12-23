@@ -20,6 +20,7 @@ import {
   ordenarUrgentes,
   type FiltroCola,
 } from './cola-casos.js';
+const TONO_ALERTA = 'alerta';
 const TONO_IA = 'ia';
 
 const MOTIVOS = ['abusiva', 'spam', 'fuera_de_tema', 'otro'] as const;
@@ -407,16 +408,22 @@ function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: str
                 </div>
                 <div>
                   <span className="solo-lectores">{t('panel.casos.celda.estado')}</span>
-                  {t(`panel.casos.estado.${c.estado}` as 'panel.casos.estado.abierto', {
-                    defaultValue: t('panel.casos.estado.otro'),
-                  })}
-                  {c.vencido && <strong> {t('panel.casos.insignia.vencido')}</strong>}
+                  {c.estado === 'atencion_personal' ? (
+                    <Insignia>{t('panel.casos.insignia.atencionPersonal')}</Insignia>
+                  ) : (
+                    t(`panel.casos.estado.${c.estado}` as 'panel.casos.estado.abierto', {
+                      defaultValue: t('panel.casos.estado.otro'),
+                    })
+                  )}
+                  {c.vencido && (
+                    <Insignia tono={TONO_ALERTA}>{t('panel.casos.insignia.vencido')}</Insignia>
+                  )}
                   {c.requierePersona && c.estado !== 'atencion_personal' && (
-                    <small> {t('panel.casos.insignia.atencionPersonal')}</small>
+                    <Insignia>{t('panel.casos.insignia.atencionPersonal')}</Insignia>
                   )}
                 </div>
                 <div>
-                  {idioma !== i18n.language && (
+                  {(c.idiomaNoSoportado || idioma !== i18n.language) && (
                     <abbr
                       aria-label={
                         idioma === 'es' || idioma === 'en'
@@ -508,6 +515,7 @@ export function Preguntas({ obraId, rol }: { readonly obraId: string; readonly r
               </div>
             ))}
           </dl>
+          <p>{t('panel.casos.derivados', { ...totales.derivadosPorBarrera })}</p>
           {!veCola && <p>{t('panel.casos.soloTotales')}</p>}
           {veCola && cola && <Cola casos={cola} abrir={setAbierto} />}
           {abierto && (

@@ -186,7 +186,8 @@ export const es = {
       },
       celda: { categoria: 'Categoría', pregunta: 'Pregunta', estado: 'Estado', fecha: 'Fecha' },
       titulo: 'Preguntas de vecinos',
-      derivados: 'Derivados a una persona: {{boton}} por botón, {{lista}} por lista.',
+      derivados:
+        'Derivados a una persona: {{boton}} por botón, {{lista}} por lista y {{indeterminado}} sin clasificar.',
       franja: 'Casos por atender: {{abiertos}}. Vencidos: {{vencidos}}.',
       soloTotales: 'Tu rol solo ve los totales: el texto de los casos no se muestra.',
       vacia: 'No hay preguntas por atender en esta obra.',

@@ -222,6 +222,10 @@
 }
 @media (min-width: 48rem) {
   .casos-lista li {
-    grid-template-columns: 7rem minmax(0, 1fr) 7rem 3rem 5rem auto;
+    grid-template-columns: 7rem minmax(0, 1fr) 8rem 4rem 5rem auto;
   }
+}
+.casos-lista .insignia-ui {
+  max-width: 100%;
+  padding-inline: var(--esp-2);
 }

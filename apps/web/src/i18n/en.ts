@@ -184,7 +184,8 @@ export const en: Catalogo = {
       },
       celda: { categoria: 'Category', pregunta: 'Question', estado: 'Status', fecha: 'Date' },
       titulo: 'Questions from neighbors',
-      derivados: 'Passed to a person: {{boton}} by button, {{lista}} by list.',
+      derivados:
+        'Passed to a person: {{boton}} by button, {{lista}} by list and {{indeterminado}} unclassified.',
       franja: 'Cases to handle: {{abiertos}}. Overdue: {{vencidos}}.',
       soloTotales: 'Your role only sees the totals: the text of the cases is not shown.',
       vacia: 'There are no questions to handle for this work.',
