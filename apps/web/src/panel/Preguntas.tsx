@@ -398,11 +398,18 @@ function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: str
                 : plazo.tipo === 'vencida' && !plazo.dias
                   ? t('panel.casos.triage.vencidaHoy')
                   : t(`panel.casos.triage.${plazo.tipo}`, { count: plazo.dias });
+            const conFicha = c.borrador === 'ficha_disponible';
+            const chip = conFicha
+              ? t('panel.casos.borrador.fichaDisponible')
+              : c.borrador === 'listo'
+                ? t('panel.casos.borrador.listo')
+                : t('panel.casos.borrador.sin');
+            const ayuda = conFicha ? t('panel.casos.borrador.fichaDisponibleAyuda') : undefined;
             const idioma = c.idioma.toLowerCase();
             return (
               <li
                 key={c.id}
-                aria-label={[nombre, recibida, aviso].filter(Boolean).join(', ')}
+                aria-label={[nombre, recibida, aviso, chip, ayuda].filter(Boolean).join(', ')}
                 className={esUrgente(c) ? 'caso-urgente' : undefined}
               >
                 <div>
@@ -426,6 +433,11 @@ function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: str
                       defaultValue: t('panel.casos.estado.otro'),
                     })
                   )}
+                  <div>
+                    <Insignia tono={c.borrador === 'listo' ? TONO_IA : 'neutra'} ayuda={ayuda}>
+                      {chip}
+                    </Insignia>
+                  </div>
                   {c.vencido && (
                     <Insignia tono={TONO_ALERTA}>{t('panel.casos.insignia.vencido')}</Insignia>
                   )}

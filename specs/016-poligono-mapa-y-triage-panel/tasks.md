@@ -114,7 +114,7 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
   disponible» con la ayuda y el nombre accesible «La obra tiene ficha oficial; aún sin borrador de
   IA», y ningún chip con «Ficha oficial» ni «respondido»; los tres
   chips con texto en es y en, dentro de la celda «estado», en el nombre accesible. Debe fallar
-- [ ] T024 [US3] Chip `Insignia` en la celda «estado» de `Preguntas.tsx` (D-219) hasta pasar T023
+- [x] T024 [US3] Chip `Insignia` en la celda «estado» de `Preguntas.tsx` (D-219) hasta pasar T023
 - [ ] T025 [US3] Ampliar `tests/e2e/panel-triage.spec.ts` (FR-016, SC-005, SC-006): tres chips; el
   cuerpo de la respuesta de la cola no contiene el texto del borrador de semilla
 
