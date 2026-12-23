@@ -50,7 +50,7 @@ separados; no comparten archivos salvo `es.ts`, `en.ts`, `packages/ports` y los 
   con el mismo nombre y orden; `security_invoker` activo; `anon` no lee la vista; ninguna función
   `SECURITY DEFINER` nueva. Debe fallar
 - [x] T006 Migración `migrations/20261221001600_casos_triage.sql` (D-215) hasta pasar T005
-- [ ] T007 Ampliar los contratos de casos en `packages/adapters-local` y `packages/adapters-aws`
+- [x] T007 Ampliar los contratos de casos en `packages/adapters-local` y `packages/adapters-aws`
   (FR-011, FR-020): `venceEn` y `tieneFicha` mapeados; `CasoPanel` en `packages/ports/src/index.ts`,
   `COLUMNAS_CASO_PANEL` y `aCasoPanel` en `backend.ts` y la consulta de `postgrest.ts` (D-216)
 

@@ -1467,6 +1467,8 @@ export interface CasoPanel {
   readonly ultimaActualizacionEn: Date;
   readonly ultimaRespuestaEn: Date | null;
   readonly vencido: boolean;
+  readonly venceEn: Date | null;
+  readonly tieneFicha: boolean;
   /** 1 emergencia, 2 denuncia o sensible, 3 peligro, 4 vencido, 5 el resto (D-83). */
   readonly prioridad: 1 | 2 | 3 | 4 | 5;
   readonly ultimoBorrador: string | null;

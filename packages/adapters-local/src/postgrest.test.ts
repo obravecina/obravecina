@@ -612,6 +612,22 @@ describe('Casos (006) con PostgREST', () => {
     expect(pedidos[1]?.url.searchParams.get('estado')).toBe('eq.respondido');
   });
 
+  it('FR-011 FR-020 SC-003 la cola mapea plazo y ficha', async () => {
+    const fecha = '2026-12-23T00:00:00Z';
+    const { opciones, pedidos } = transporteFalso(() => ({
+      estado: 200,
+      cuerpo: [
+        { vence_en: fecha, tiene_ficha: true },
+        { vence_en: null, tiene_ficha: false },
+      ],
+    }));
+    const filas = await new RepositorioCasosPanelPostgrest(opciones).cola('m1', 'o1', true);
+    expect(pedidos[0]?.url.searchParams.get('select')).toContain('vence_en,tiene_ficha');
+    expect(filas).toMatchObject([
+      { venceEn: new Date(fecha), tieneFicha: true },
+      { venceEn: null, tieneFicha: false },
+    ]);
+  });
   it('FR-028: la cola sin permiso para sensibles filtra vía y marca en la consulta', async () => {
     const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [] }));
     const repo = new RepositorioCasosPanelPostgrest(opciones);
