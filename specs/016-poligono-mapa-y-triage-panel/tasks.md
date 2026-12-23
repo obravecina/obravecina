@@ -97,7 +97,7 @@ día» y «Vencida hace 4 días»; la marca de vencida coincide con el mini-KPI 
   antigüedad en horas y días; faltan (hacia arriba), hoy, vencida (hacia abajo); `null` fuera de los
   estados por atender; con `vencido: true` siempre `vencida`. Debe fallar
 - [x] T019 [US2] `apps/web/src/panel/triage.ts` (D-218) hasta pasar T018
-- [ ] T020 [US2] Ampliar `apps/web/src/panel/Preguntas.test.tsx` (FR-013, FR-014, FR-017, FR-018,
+- [x] T020 [US2] Ampliar `apps/web/src/panel/Preguntas.test.tsx` (FR-013, FR-014, FR-017, FR-018,
   FR-019, C-2): celda «fecha» con antigüedad y vencimiento, en es y en; vencida con ícono y texto;
   seis celdas como en la 013; nombre accesible de la fila con el triage. Debe fallar
 - [ ] T021 [US2] Celda «fecha» en `apps/web/src/panel/Preguntas.tsx` (D-219) hasta pasar T020

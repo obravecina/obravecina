@@ -66,3 +66,54 @@ it('FR-013 FR-014 lectura solo consulta los tres totales', async () => {
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('button')).toBeNull();
 });
+
+function abrirTriage(lang: 'es' | 'en') {
+  const fecha = (dias: number) => new Date(Date.now() - dias * 86400000).toISOString();
+  const cola = ['listo', 'ficha_disponible', 'sin'].map((borrador, i) => ({
+    id: String(i),
+    via: 'consulta',
+    marca: null,
+    idioma: lang,
+    pregunta: 'Demo',
+    estado: i === 2 ? 'respondido' : 'abierto',
+    creadoEn: fecha(9),
+    venceEn: i === 2 ? null : fecha(4),
+    vencido: i !== 2,
+    borrador,
+  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      Response.json(
+        url.endsWith('totales')
+          ? {
+              porEstado: { abierto: 2 },
+              derivadosPorBarrera: { boton: 0, lista: 0, indeterminado: 0 },
+              vencidos: 2,
+            }
+          : cola,
+      ),
+    ),
+  );
+  render(
+    <I18nextProvider i18n={crearI18n(lang)}>
+      <Preguntas obraId="demo" rol="administracion" />
+    </I18nextProvider>,
+  );
+}
+it.each(['es', 'en'] as const)(
+  'FR-013 FR-014 FR-017 FR-018 FR-019 SC-003 seis celdas con fecha accesible en %s',
+  async (lang) => {
+    abrirTriage(lang);
+    const filas = await screen.findAllByRole('listitem');
+    const nombre =
+      lang === 'es'
+        ? /Recibida hace 9 días.*Vencida hace 4 días/
+        : /Received 9 days ago.*Overdue by 4 days/;
+    expect(screen.getAllByRole('listitem', { name: nombre })).toHaveLength(2);
+    expect(filas[0]?.children).toHaveLength(6);
+    expect(filas[0]?.children[4]?.textContent).toMatch(nombre);
+    expect(filas[0]?.children[4]?.querySelector('svg')).toBeTruthy();
+    expect(filas[2]?.children[4]?.querySelector('svg')).toBeNull();
+  },
+);
