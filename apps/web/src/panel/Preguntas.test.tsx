@@ -53,7 +53,7 @@ it('FR-013 FR-014 FR-015 FR-016 FR-017 FR-018 SC-004 filtra y destaca urgentes e
   expect(screen.getByLabelText('Pregunta en inglés').textContent).toBe('EN');
   const denuncia = screen.getByRole('listitem', { name: /Denuncia.*Sensible/ });
   expect(within(denuncia).getByText('Denuncia')).toBeTruthy();
-  expect(denuncia.querySelectorAll('.insignia-ui')).toHaveLength(1);
+  expect(denuncia.children[0]?.querySelectorAll('.insignia-ui')).toHaveLength(1);
   for (const name of [/Atención personal.*1/, /Por atender.*1/, /Todos.*2/]) {
     fireEvent.click(screen.getByRole('button', { name }));
     expect(screen.getAllByRole('listitem')).toHaveLength(name.source.startsWith('Todos') ? 2 : 1);
@@ -115,5 +115,32 @@ it.each(['es', 'en'] as const)(
     expect(filas[0]?.children[4]?.textContent).toMatch(nombre);
     expect(filas[0]?.children[4]?.querySelector('svg')).toBeTruthy();
     expect(filas[2]?.children[4]?.querySelector('svg')).toBeNull();
+  },
+);
+it.each(['es', 'en'] as const)(
+  'FR-016 FR-018 FR-019 SC-006 T023 distingue disponibilidad y respuesta en %s',
+  async (lang) => {
+    abrirTriage(lang);
+    const filas = await screen.findAllByRole('listitem');
+    const etiquetas =
+      lang === 'es'
+        ? ['Borrador IA listo', 'Ficha disponible', 'Sin borrador']
+        : ['AI draft ready', 'Fact sheet available', 'No draft'];
+    const ayuda =
+      lang === 'es'
+        ? 'La obra tiene ficha oficial; aún sin borrador de IA'
+        : 'The project has an official fact sheet; no AI draft yet';
+    etiquetas.forEach((texto, i) => {
+      const chip = filas[i]?.children[2]?.querySelector('.insignia-ui');
+      expect(chip?.textContent).toBe(texto);
+      expect(chip?.textContent).not.toMatch(
+        /Ficha oficial|respondido|official fact sheet|answered/i,
+      );
+      expect(filas[i]?.getAttribute('aria-label')).toContain(texto);
+      if (i === 1) {
+        expect(chip?.getAttribute('aria-label')).toBe(ayuda);
+        expect(chip?.getAttribute('title')).toBe(ayuda);
+      }
+    });
   },
 );

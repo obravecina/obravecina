@@ -110,7 +110,7 @@ día» y «Vencida hace 4 días»; la marca de vencida coincide con el mini-KPI 
 **Independent Test**: un caso con borrador, otro que admite borrador en obra con ficha y otro
 sensible → tres chips distintos; la respuesta no trae texto de borrador.
 
-- [ ] T023 [US3] Ampliar `apps/web/src/panel/Preguntas.test.tsx` (FR-016, FR-018, FR-019): «Ficha
+- [x] T023 [US3] Ampliar `apps/web/src/panel/Preguntas.test.tsx` (FR-016, FR-018, FR-019): «Ficha
   disponible» con la ayuda y el nombre accesible «La obra tiene ficha oficial; aún sin borrador de
   IA», y ningún chip con «Ficha oficial» ni «respondido»; los tres
   chips con texto en es y en, dentro de la celda «estado», en el nombre accesible. Debe fallar
