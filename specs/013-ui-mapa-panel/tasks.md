@@ -39,7 +39,7 @@ verificación con su ID.
 
 ## Phase 3: User Story 1 - Por obra o Cercanos (P1) 🎯 MVP
 
-- [ ] T009 [US1] Claves `mapa.vista.*`, `mapa.obraCabecera.*`, `mapa.cercanosNoDisponible` en es y
+- [x] T009 [US1] Claves `mapa.vista.*`, `mapa.obraCabecera.*`, `mapa.cercanosNoDisponible` en es y
   en (FR-020)
 - [ ] T010 [US1] Pruebas en `Mapa.test.tsx` (FR-001, FR-002, FR-005): por defecto según estado,
   elección que no se pisa, fila elegida sin duplicar la tarjeta; ajustar C-3

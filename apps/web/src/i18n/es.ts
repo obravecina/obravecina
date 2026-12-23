@@ -1397,6 +1397,16 @@ export const es = {
     },
   },
   mapa: {
+    vista: {
+      grupo: 'Vista de puntos',
+      por_obra: 'Por obra',
+      cercanos: 'Cercanos',
+      ver: 'Ver',
+      metros: '{{valor}} m',
+      km: '{{valor}} km',
+    },
+    obraCabecera: { ver: 'Ver la obra', proponer: 'Proponer un punto' },
+    cercanosNoDisponible: 'Necesitas una ubicación a {{km}} km o menos de un punto.',
     enlace: 'Mapa',
     titulo: 'Mapa de obras y puntos',
     lienzo: 'Mapa de la zona de demostración',

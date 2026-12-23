@@ -1394,6 +1394,16 @@ export const en: Catalogo = {
     },
   },
   mapa: {
+    vista: {
+      grupo: 'Point view',
+      por_obra: 'By project',
+      cercanos: 'Nearby',
+      ver: 'View',
+      metros: '{{valor}} m',
+      km: '{{valor}} km',
+    },
+    obraCabecera: { ver: 'View project', proponer: 'Suggest a point' },
+    cercanosNoDisponible: 'You need a location within {{km}} km of a point.',
     enlace: 'Map',
     titulo: 'Map of works and points',
     lienzo: 'Map of the demonstration area',
