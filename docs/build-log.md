@@ -2197,3 +2197,22 @@ en `server/`, `packages/` y `migrations/`.
   El script y el flujo de CI siguen intactos. El resultado remoto se consulta en el PR.
 - Quedan pendientes la medición manual de SC-005 en preview y las suites completas en CI.
   No se ejecutó la suite completa de Vitest en este equipo ni se hizo un despliegue.
+
+## 2026-12-23 — Triage de preguntas del panel (016, parte B)
+
+| Fecha      | Ejecutor | Cambio                                                                                                                                            |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-23 | Codex    | PR #56. Vista aditiva, plazos y estado del borrador sin su texto en la cola. Seis celdas con antigüedad, vencimiento y ayuda en español e inglés. |
+
+Pasaron `pnpm lint`, `pnpm typecheck`, 165 pruebas enfocadas de Vitest, `pnpm build`,
+`pnpm fragmentos:verificar`, `pnpm csp:verificar` y el control de difuminado falso con
+`VITE_DIFUMINADO_FALSO=1` en el build y en la comprobación.
+
+Pasaron 1238 pruebas pgTAP en Docker con una copia temporal del ejecutor de `test:db`
+que usó un proyecto aislado y omitió el borrado recursivo del directorio de pruebas.
+Pasaron dos pruebas de Playwright con Chrome instalado y el perfil móvil, incluida la revisión
+con axe. El navegador empaquetado no estaba instalado. Playwright usó una cola simulada y
+Vitest comprobó la privacidad de la respuesta de la ruta con un borrador guardado.
+
+Las suites completas de Vitest y Playwright quedan para CI. Falta verificar en vista previa
+que se distingue el próximo vencimiento en menos de diez segundos (SC-006).

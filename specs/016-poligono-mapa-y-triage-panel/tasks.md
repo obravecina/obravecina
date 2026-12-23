@@ -132,7 +132,7 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
   violaciones serias ni críticas con áreas y triage
 - [x] T029 [P] Verificar FR-009: `apps/web/src/sin-servicios-externos.test.ts` en verde y, si la 014
   ya está unida, `pnpm csp:verificar` sin orígenes nuevos
-- [ ] T030 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
+- [x] T030 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
   skill aws-amplify»
 - [ ] T031 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db` y `pnpm test:e2e` en verde
 
@@ -143,3 +143,9 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
 - Las partes A y B no dependen entre sí. La B necesita la 013 unida; la US4 necesita la 011 unida.
 - T010, T011 y T018 pueden escribirse en paralelo con las tareas de su fase.
 - MVP: US1 (parte A) y US2 (parte B).
+
+## Notas de relevo
+
+El PR #56 cubre la parte B. T028 tiene cobertura de axe para el panel y queda abierta por
+las áreas del mapa. T031 queda para la ejecución completa en CI. En vista previa, comprobar
+SC-006 sin abrir casos, los tres chips en ambos idiomas y el total de vencidas.
