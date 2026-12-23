@@ -16,6 +16,7 @@ import {
   RepositorioConfiguracionAmplify,
   RepositorioConservacionAmplify,
   RepositorioOperacionAmplify,
+  RepositorioPuntosAmplify,
   opcionesBackendDesdeEntorno,
 } from './backend.js';
 
@@ -70,6 +71,10 @@ async function nuevaCuenta(): Promise<CuentaDePrueba> {
 }
 
 const siembra: SiembraOperacion = {
+  async obraConArea(id, estado, area) {
+    await sql(`insert into public.obras (municipalidad_id,cui,nombre,estado,area)
+ values ('${id}','MAP-${alAzar(8)}','Área de prueba','${estado}','${JSON.stringify(area).replaceAll("'", "''")}')`);
+  },
   async activarAdministradora(id) {
     await sql(`update public.funcionarios set estado = 'activo' where id = '${id}'`);
   },
@@ -121,6 +126,7 @@ probarRepositorioOperacion(
   'Amplify (stack local)',
   async () => ({
     operacion: new RepositorioOperacionAmplify(opcionesBackendDesdeEntorno()),
+    puntos: new RepositorioPuntosAmplify(opcionesBackendDesdeEntorno()),
     siembra,
     nuevaCuenta,
   }),

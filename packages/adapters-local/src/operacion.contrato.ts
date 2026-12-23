@@ -15,7 +15,9 @@ import type {
   AlmacenFotos,
   RepositorioConfiguracion,
   RepositorioConservacion,
+  RepositorioPuntos,
   RepositorioOperacion,
+  EstadoObra,
   RepositorioReducidas,
 } from '@obravecina/ports';
 
@@ -26,6 +28,7 @@ export interface OpcionesBateriaOperacion {
 
 /** Lo que la batería necesita sembrar y que ningún puerto de 009 ofrece (cada adaptador lo da). */
 export interface SiembraOperacion {
+  obraConArea(id: string, estado: EstadoObra, area: unknown): Promise<void>;
   /** `invitado → activo` de una funcionaria (lo hace el flujo de 004, no este puerto). */
   activarAdministradora(funcionarioId: string): Promise<void>;
 }
@@ -126,12 +129,56 @@ async function municipalidadDePrueba(
 
 export function probarRepositorioOperacion(
   nombre: string,
-  preparar: () => Promise<ContextoOperacion>,
+  preparar: () => Promise<ContextoOperacion & { puntos: Pick<RepositorioPuntos, 'zonasMapa'> }>,
   opciones: OpcionesBateriaOperacion = {},
 ): void {
   const t = opcionesDe(opciones);
 
   describe.skipIf(opciones.saltar)(`RepositorioOperacion: ${nombre}`, () => {
+    it(
+      'FR-004 FR-006 SC-003 versiona el mapa y separa las áreas por municipalidad y estado',
+      t,
+      async () => {
+        const ctx = await preparar();
+        const { operacion, siembra, puntos } = ctx;
+        const operador = await operadorActivo(ctx);
+        const { id, nombre } = await municipalidadDePrueba(operacion, operador);
+        const otra = await municipalidadDePrueba(operacion, operador);
+        const area = {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [0, 0],
+              [1, 0],
+              [1, 1],
+              [0, 0],
+            ],
+          ],
+        };
+        for (const estado of ['activa', 'terminada', 'inactiva'] as const)
+          await siembra.obraConArea(id, estado, area);
+        await siembra.obraConArea(otra.id, 'activa', area);
+        expect(await operacion.areasDeObras(id)).toEqual([area, area]);
+        const datos = {
+          pmtilesUrl: '/mapas/prueba.pmtiles',
+          bbox: [0, 0, 1, 1],
+          bytes: 100,
+        } as const;
+        const zonas = async () =>
+          (await puntos.zonasMapa()).filter((z) => [id, otra.id].includes(z.municipalidadId));
+        expect(await zonas()).toEqual([]);
+        expect(await operacion.vincularMapa(id, datos)).toEqual({ ...datos, version: 1 });
+        const cambio = { ...datos, bytes: 200 };
+        expect(await operacion.vincularMapa(id, cambio)).toEqual({ ...cambio, version: 2 });
+        expect(await zonas()).toEqual([{ municipalidadId: id, nombre, ...cambio, version: 2 }]);
+        expect(await operacion.quitarMapa(id)).toBe(true);
+        expect(await operacion.mapaMunicipalidad(id)).toEqual({ mapa: null, version: 3 });
+        expect(await zonas()).toEqual([]);
+        await Promise.all([operacion.vincularMapa(id, datos), operacion.vincularMapa(id, cambio)]);
+        expect((await operacion.mapaMunicipalidad(id))?.version).toBe(5);
+      },
+    );
+
     it('FR-002: crea un operador, lo lee y rechaza el correo o el id repetidos', t, async () => {
       const ctx = await preparar();
       const { operacion } = ctx;

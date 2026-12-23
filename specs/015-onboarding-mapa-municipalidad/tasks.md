@@ -44,7 +44,7 @@ agrega un `.pmtiles` a Git.
   menor) y sin zona. Debe fallar
 - [x] T006 `packages/domain/src/mapa-zona.ts` (D-202) hasta pasar T005; exportarlo en el índice del
   dominio
-- [ ] T007 Ampliar las pruebas de contrato `packages/adapters-local/src/operacion.contrato.ts` y
+- [x] T007 Ampliar las pruebas de contrato `packages/adapters-local/src/operacion.contrato.ts` y
   `packages/adapters-aws/src/operacion.contrato.test.ts` (FR-006): vincular sube la versión, cambiar
   la sube otra vez, quitar deja ruta, `bbox` y bytes nulos y sube la versión; `zonasMapa()` lista
   solo las vinculadas; `areasDeObras` solo `activa` y `terminada`
