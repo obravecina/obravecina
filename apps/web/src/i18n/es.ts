@@ -1483,6 +1483,8 @@ export const es = {
       cerrar: 'Cerrar',
     },
     sinConexion: {
+      barra: 'Disponible sin conexión · {{tamano}} MB',
+      accion: 'Guardar',
       titulo: 'Mapa sin conexión',
       guardar: 'Guardar mapa para usar sin conexión',
       tamano: 'Ocupa unos {{mb}} MB. Conviene hacerlo con Wi-Fi.',

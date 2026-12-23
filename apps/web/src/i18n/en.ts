@@ -1480,6 +1480,8 @@ export const en: Catalogo = {
       cerrar: 'Close',
     },
     sinConexion: {
+      barra: 'Available offline · {{tamano}} MB',
+      accion: 'Save',
       titulo: 'Offline map',
       guardar: 'Save the map to use offline',
       tamano: 'It takes about {{mb}} MB. Better on Wi-Fi.',

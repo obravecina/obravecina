@@ -226,27 +226,27 @@
   cursor: pointer;
 }
 
-.mapa-sin-conexion {
-  margin: 0.75rem 0;
-  padding: var(--esp-4) var(--esp-5);
-  border: 1px solid var(--azgris);
-  border-radius: var(--radio-m);
+.mapa-sin-conexion-barra {
+  margin: var(--esp-2) 0;
   background: var(--s2);
+  border-radius: var(--radio-m);
+  font-size: var(--tam-s);
+  padding: var(--esp-2);
 }
-
-.mapa-sin-conexion h2 {
-  margin: 0 0 var(--esp-3);
-  font-size: var(--tam-l);
+.mapa-sin-conexion-barra > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
 }
-
-.mapa-sin-conexion progress {
-  display: block;
-  width: 100%;
-  max-width: 24rem;
+.mapa-sin-conexion-barra p {
+  margin: 0;
+}
+.mapa-sin-conexion-barra progress {
+  max-width: 100%;
   height: 0.75rem;
   accent-color: var(--marino);
 }
-
 @media (prefers-reduced-motion: reduce) {
   .mapa-marcador {
     transition: none;

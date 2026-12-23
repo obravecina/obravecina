@@ -119,8 +119,10 @@ export function ControlSinConexion({
   const mb = (n: number) => (n / MB).toLocaleString(i18n.language, { maximumFractionDigits: 1 });
 
   return (
-    <section className="mapa-sin-conexion" aria-labelledby={titulo}>
-      <h2 id={titulo}>{t('mapa.sinConexion.titulo')}</h2>
+    <section className="mapa-sin-conexion-barra" aria-labelledby={titulo}>
+      <h2 className="solo-lectores" id={titulo}>
+        {t('mapa.sinConexion.titulo')}
+      </h2>
 
       {estado.fase === 'descargando' && (
         <div>
@@ -178,11 +180,16 @@ export function ControlSinConexion({
         <div>
           <p>
             {tamano === undefined
-              ? t('mapa.sinConexion.tamanoDesconocido')
-              : t('mapa.sinConexion.tamano', { mb: mb(tamano) })}
+              ? t('mapa.sinConexion.disponible')
+              : t('mapa.sinConexion.barra', { tamano: mb(tamano) })}
           </p>
-          <button type="button" className="boton boton-primario" onClick={() => void guardar()}>
-            {t('mapa.sinConexion.guardar')}
+          <button
+            type="button"
+            aria-label={t('mapa.sinConexion.guardar')}
+            className="boton boton-primario"
+            onClick={() => void guardar()}
+          >
+            {t('mapa.sinConexion.accion')}
           </button>
           {borrado && <p role="status">{t('mapa.sinConexion.borrado')}</p>}
         </div>
