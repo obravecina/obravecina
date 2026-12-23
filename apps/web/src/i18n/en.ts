@@ -7,6 +7,21 @@ export const en: Catalogo = {
     titulo: 'ObraVecina: have your say on public works in your neighborhood',
   },
   panel: {
+    seccion: {
+      obras: 'Projects',
+      csv: 'Upload projects (CSV)',
+      funcionarios: 'Staff',
+      configuracion: 'Settings',
+    },
+    configuracion: {
+      sub: {
+        general: 'General',
+        canales: 'Channels and keywords',
+        claves: 'API',
+        envios: 'Webhooks',
+        auditoria: 'Audit log',
+      },
+    },
     titulo: 'Municipal dashboard',
     entrar: 'Sign in',
     continuar: 'Continue',

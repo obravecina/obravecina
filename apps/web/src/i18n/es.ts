@@ -8,6 +8,21 @@ export const es = {
     titulo: 'ObraVecina: opina sobre las obras de tu barrio',
   },
   panel: {
+    seccion: {
+      obras: 'Obras',
+      csv: 'Cargar obras (CSV)',
+      funcionarios: 'Funcionarios',
+      configuracion: 'Configuración',
+    },
+    configuracion: {
+      sub: {
+        general: 'General',
+        canales: 'Canales y palabras clave',
+        claves: 'API',
+        envios: 'Webhooks',
+        auditoria: 'Auditoría',
+      },
+    },
     titulo: 'Panel municipal',
     entrar: 'Entrar',
     continuar: 'Continuar',
