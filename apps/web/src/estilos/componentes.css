@@ -146,6 +146,11 @@
   border-color: var(--real);
   color: var(--real);
 }
+.aviso-demo {
+  background: var(--ambar-fondo);
+  border-color: var(--ambar-borde);
+  color: var(--noche);
+}
 
 .vacio {
   padding: var(--esp-6);

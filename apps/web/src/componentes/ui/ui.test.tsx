@@ -114,11 +114,13 @@ describe('componentes base (FR-006, FR-009)', () => {
           ok
         </Aviso>
         <Aviso tono="info">silencioso</Aviso>
+        <Aviso tono="demo">demostración</Aviso>
       </>,
     );
     expect(screen.getByRole('alert').textContent).toBe('e');
     expect(screen.getByRole('status').textContent).toBe('ok');
     expect(screen.queryAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByText('demostración').className).toContain('aviso-demo');
   });
 
   it('FR-009: Vacio tiene encabezado, texto y acción', () => {
