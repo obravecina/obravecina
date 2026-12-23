@@ -130,7 +130,7 @@ se borra solo cuando la 2 quedó completa.
 
 - [x] T029 [P] `tools/mapas/sin-pmtiles.test.ts` (SC-006, FR-013): el único `.pmtiles` versionado es
   `apps/web/public/mapas/demostracion.pmtiles` (D-210)
-- [ ] T030 [P] `docs/mapas.md`: zonas por municipalidad, sección de `/operacion`, uso del script,
+- [x] T030 [P] `docs/mapas.md`: zonas por municipalidad, sección de `/operacion`, uso del script,
   que correrlo contra la fuente remota de Protomaps es un paso manual del operador (P-2) y Fase 2
   (worker remoto, bucket o CDN aparte)
 - [ ] T031 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
