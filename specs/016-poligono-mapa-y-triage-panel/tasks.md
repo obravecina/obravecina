@@ -128,7 +128,7 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
 
 ## Phase 7: Polish
 
-- [ ] T028 [P] Ampliar `tests/e2e/panel-a11y.spec.ts` y `tests/e2e/mapa.spec.ts` (SC-004): axe sin
+- [x] T028 [P] Ampliar `tests/e2e/panel-a11y.spec.ts` y `tests/e2e/mapa.spec.ts` (SC-004): axe sin
   violaciones serias ni críticas con áreas y triage
 - [x] T029 [P] Verificar FR-009: `apps/web/src/sin-servicios-externos.test.ts` en verde y, si la 014
   ya está unida, `pnpm csp:verificar` sin orígenes nuevos
@@ -146,6 +146,7 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
 
 ## Notas de relevo
 
-El PR #56 cubre la parte B. T028 tiene cobertura de axe para el panel y queda abierta por
-las áreas del mapa. T031 queda para la ejecución completa en CI. En vista previa, comprobar
+El PR #56 cubre la parte B. T028 incluye axe para el panel y el mapa con áreas. T031 queda
+para la ejecución completa en CI. En vista previa, comprobar el borde, el relleno, la selección
+de marcadores y el minimapa con y sin área. Para la parte B, comprobar
 SC-006 sin abrir casos, los tres chips en ambos idiomas y el total de vencidas.
