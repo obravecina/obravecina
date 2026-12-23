@@ -7,12 +7,12 @@ for (const estado of [200, 500]) {
     page,
     baseURL,
   }) => {
+    const origen = new URL(baseURL ?? 'http://localhost:5173').origin;
     const externos: string[] = [];
     const pedidos: string[] = [];
     page.on('request', (r) => {
       const url = new URL(r.url());
-      if (/^https?:$/.test(url.protocol) && url.origin !== new URL(baseURL!).origin)
-        externos.push(url.origin);
+      if (/^https?:$/.test(url.protocol) && url.origin !== origen) externos.push(url.origin);
       if (url.pathname.endsWith('/area')) pedidos.push(url.pathname + url.search);
     });
     await prepararApi(page);
