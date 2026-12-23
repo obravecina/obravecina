@@ -4,7 +4,7 @@ import { ESLint } from 'eslint';
 import { it, expect } from 'vitest';
 
 it('FR-007 FR-008 FR-011 SC-001 SC-003 sin persistencia, envío ni difuminado de desarrollo', () => {
-  const archivos = readdirSync(import.meta.dirname, { recursive: true }).filter(
+  const archivos = readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' }).filter(
     (a) => /\.tsx?$/.test(a) && !a.includes('.test.'),
   );
   expect(archivos.length).toBeGreaterThan(0);
