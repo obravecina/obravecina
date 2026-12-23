@@ -72,7 +72,7 @@ verificación con su ID.
   dentro de la barra
 - [x] T022 [US2] Barra de una línea en `ControlSinConexion.tsx` (D-184)
 - [x] T023 [US2] `AtribucionMapa.tsx` (D-186) y prueba de su nombre accesible (FR-008)
-- [ ] T024 [US2] Dos columnas y lienzo fijo en `mapa.css` (D-185, FR-007)
+- [x] T024 [US2] Dos columnas y lienzo fijo en `mapa.css` (D-185, FR-007)
 - [ ] T025 [US2] Ampliar `tests/e2e/mapa-vistas.spec.ts` a 1280 y 360 px (FR-007, SC-002)
 
 ## Phase 7: Polish
