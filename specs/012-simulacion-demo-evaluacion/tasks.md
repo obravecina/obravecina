@@ -75,7 +75,7 @@ cero envíos y cero escrituras.
 
 - [x] T018 [P] Verificar FR-011 y SC-003: `git diff main -- tests/despliegue/sin-difuminado-falso.sh
   .github/workflows/ci.yml` vacío en lo que toca a ese paso; el paso del CI pasa
-- [ ] T019 [P] Verificar FR-016: el diff no toca `server/`, `packages/` ni `migrations/`
+- [x] T019 [P] Verificar FR-016: el diff no toca `server/`, `packages/` ni `migrations/`
 - [ ] T020 [P] Medir SC-005 con una persona y anotarlo en `docs/build-log.md`
 - [ ] T021 `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm test:e2e` en verde
 
@@ -85,3 +85,11 @@ cero envíos y cero escrituras.
 - T003 antes de T008–T010 (la regla vigila desde el primer archivo).
 - MVP: Phases 1–4 (US1 y US2 son P1 y van juntas: no se entrega la simulación sin la barrera de
   obras reales).
+
+## Notas de relevo
+
+- T018 se verificó localmente con el paso de CI sin cambios. Consultar el resultado remoto en el PR.
+- T020 queda para la revisión en preview. Cronometrar el primer recorrido de una persona nueva
+  desde la ficha hasta el final y anotar el tiempo en el registro de compilación (SC-005, menos
+  de dos minutos). Revisar también la silueta, el cambio ES/EN y los avisos de cámara en escritorio.
+- T021 queda pendiente de las suites completas. En esta sesión se usaron pruebas locales dirigidas.
