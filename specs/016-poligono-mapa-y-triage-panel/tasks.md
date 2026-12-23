@@ -93,7 +93,7 @@ día» y «Vencida hace 4 días»; la marca de vencida coincide con el mini-KPI 
   ampliar `panel.casos.test.ts` con la forma nueva (C-1). **Primero**. Debe fallar
 - [x] T017 [US2] `venceEn` y `borrador` en `vistaCola` (`server/src/rutas/v1/panel.casos.ts`) y en
   `CasoColaWeb` (`apps/web/src/panel/tipos.ts`) (D-217) hasta pasar T016
-- [ ] T018 [P] [US2] Prueba `apps/web/src/panel/triage.test.ts` (FR-013, FR-014, FR-015, SC-003):
+- [x] T018 [P] [US2] Prueba `apps/web/src/panel/triage.test.ts` (FR-013, FR-014, FR-015, SC-003):
   antigüedad en horas y días; faltan (hacia arriba), hoy, vencida (hacia abajo); `null` fuera de los
   estados por atender; con `vencido: true` siempre `vencida`. Debe fallar
 - [ ] T019 [US2] `apps/web/src/panel/triage.ts` (D-218) hasta pasar T018
