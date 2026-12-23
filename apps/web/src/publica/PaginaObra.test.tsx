@@ -203,7 +203,7 @@ describe('FR-001, FR-006: la obra con su ficha y sus puntos', () => {
     const { ejecutar, pedidos } = api({ '/publica/obras/': { status: 200, cuerpo: vista() } });
     montar(ejecutar);
     await screen.findByRole('heading', { name: 'Parque de demostración' });
-    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    fireEvent.click(screen.getByRole('button', { name: 'EN · English' }));
     expect(await screen.findByText('Official sheet of the work')).toBeTruthy();
     expect(pedidos.at(-1)).toContain('?lang=en');
   });

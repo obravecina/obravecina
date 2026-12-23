@@ -1,3 +1,4 @@
+import { prepararApi } from './apoyo.js';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -231,6 +232,7 @@ test('FR-020: el panel y las acciones de moderación se recorren con teclado sin
 });
 
 test('FR-020 SC-005 axe en mapa y preguntas de vecinos', async ({ page }) => {
+  await prepararApi(page);
   await prepararPanelMock(page);
   await page.route('**/api/v1/mapa/puntos*', (r) =>
     r.fulfill({

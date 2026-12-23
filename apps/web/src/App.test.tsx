@@ -33,19 +33,19 @@ describe('App bilingüe (principio IX)', () => {
     montar('es');
     expect(screen.getByText('No necesitas crear una cuenta.')).toBeTruthy();
     expect(document.documentElement.lang).toBe('es-PE');
-    expect(screen.getByRole('button', { name: 'Español' }).getAttribute('aria-pressed')).toBe(
+    expect(screen.getByRole('button', { name: 'ES · Español' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
   });
 
   it('el selector visible cambia todo a inglés, lo recuerda y actualiza ?lang=', async () => {
     const { guardado, cambios } = montar('es');
-    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    fireEvent.click(screen.getByRole('button', { name: 'EN · English' }));
     expect(await screen.findByText('You don’t need to create an account.')).toBeTruthy();
     expect(screen.queryByText('No necesitas crear una cuenta.')).toBeNull();
     expect(document.documentElement.lang).toBe('en');
     expect(document.title).toContain('public works');
-    expect(screen.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe(
+    expect(screen.getByRole('button', { name: 'EN · English' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
     expect(screen.getByRole('group', { name: 'Language' })).toBeTruthy();
