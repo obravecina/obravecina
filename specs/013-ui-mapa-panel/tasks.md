@@ -78,7 +78,7 @@ verificación con su ID.
 ## Phase 7: Polish
 
 - [x] T026 [P] axe en `/mapa` y «Preguntas de vecinos» (SC-005) en `panel-a11y.spec.ts`
-- [ ] T027 [P] Verificar FR-021 y SC-006 con el diff contra `main`
+- [x] T027 [P] Verificar FR-021 y SC-006 con el diff contra `main`
 - [ ] T028 [P] Fila en `docs/build-log.md`
 - [ ] T029 `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm test:e2e` en verde
 
