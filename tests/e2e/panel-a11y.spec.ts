@@ -229,3 +229,52 @@ test('FR-020: el panel y las acciones de moderación se recorren con teclado sin
   await page.keyboard.press('Tab');
   await expect(page.getByLabel(/Citar comentario/i)).toBeFocused();
 });
+
+test('FR-020 SC-005 axe en mapa y preguntas de vecinos', async ({ page }) => {
+  await prepararPanelMock(page);
+  await page.route('**/api/v1/mapa/puntos*', (r) =>
+    r.fulfill({
+      json: [
+        {
+          codigo: 'A',
+          lat: -12.0464,
+          lng: -77.0428,
+          nombrePublico: 'Entrada',
+          obra: { nombre: 'Obra demo', cui: '1234567' },
+        },
+      ],
+    }),
+  );
+  await page.route('**/casos/totales', (r) =>
+    r.fulfill({
+      json: {
+        porEstado: { abierto: 1 },
+        derivadosPorBarrera: { boton: 1, lista: 0, indeterminado: 0 },
+        vencidos: 0,
+      },
+    }),
+  );
+  await page.route('**/casos', (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: 'demo',
+          via: 'emergencia',
+          idioma: 'en',
+          pregunta: 'Where?',
+          estado: 'abierto',
+          creadoEn: '2026-12-21T10:00:00Z',
+        },
+      ],
+    }),
+  );
+  for (const [ruta, selector] of [
+    ['/mapa', '.mapa-selector'],
+    [`/panel/obras/${OBRA_ID}/preguntas`, '.casos-lista'],
+  ] as const) {
+    await page.goto(ruta + '?lang=es');
+    await expect(page.locator(selector)).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  }
+});
