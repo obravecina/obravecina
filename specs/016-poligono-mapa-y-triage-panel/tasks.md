@@ -25,7 +25,7 @@ separados; no comparten archivos salvo `es.ts`, `en.ts`, `packages/ports` y los 
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`: `panel.casos.triage.*`
+- [x] T001 [P] Claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`: `panel.casos.triage.*`
   (recibida en horas y en días, vence en días, vence hoy, vencida hoy, vencida en días) y
   `panel.casos.borrador.listo`, `.fichaDisponible` («Ficha disponible» / «Fact sheet available»),
   `.fichaDisponibleAyuda` («La obra tiene ficha oficial; aún sin borrador de IA» / «The project has
