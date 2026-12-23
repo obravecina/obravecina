@@ -81,7 +81,10 @@ function Volver({ codigo }: { codigo: string }) {
   const { t } = useTranslation();
   return (
     <p>
-      <Enlace className="boton boton-secundario" href={`/p/${encodeURIComponent(codigo)}`}>
+      <Enlace
+        className="boton boton-secundario enlace-simulacion"
+        href={`/p/${encodeURIComponent(codigo)}`}
+      >
         {t('simulacion.volver')}
       </Enlace>
     </p>

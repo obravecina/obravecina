@@ -371,3 +371,9 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+.enlace-simulacion {
+  display: inline-flex;
+  align-items: center;
+  padding-block: var(--esp-2);
+}

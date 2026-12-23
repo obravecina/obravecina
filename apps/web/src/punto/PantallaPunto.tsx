@@ -18,7 +18,7 @@ function EnlaceSimulacion({ punto }: { punto: PuntoPublico }) {
   return (
     <p>
       <Enlace
-        className="boton boton-secundario"
+        className="boton boton-secundario enlace-simulacion"
         href={'/p/' + encodeURIComponent(punto.codigo) + '/simulacion'}
       >
         {t('simulacion.boton')}

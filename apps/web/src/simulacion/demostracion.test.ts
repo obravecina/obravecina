@@ -17,7 +17,7 @@ it.each([
 ] as const)(
   'FR-001 FR-002 FR-016 SC-002 marca %s con estado %i',
   async (marca, status, visible) => {
-    const pedir = vi.fn(async () => {
+    const pedir = vi.fn<typeof fetch>(async () => {
       if (!status) throw Error();
       return Response.json({ obra: { demostracion: marca } }, { status });
     });
@@ -30,6 +30,6 @@ it.each([
     rerender('');
     expect(result.current).toBe(false);
     expect(pedir).toHaveBeenCalledTimes(1);
-    expect(pedir.mock.calls[0]?.[0 as number]).toBe('/api/v1/publica/obras/1234567');
+    expect(pedir.mock.calls[0]?.[0]).toBe('/api/v1/publica/obras/1234567');
   },
 );

@@ -17,8 +17,13 @@ test('FR-002 FR-003 SC-002 sin marca en ficha, llegada y ruta directa', async ({
   for (const ruta of ['', '/llegada', '/simulacion']) {
     const respuesta = page.waitForResponse((r) => r.url().includes('/publica/obras/'));
     await page.goto('/p/' + CODIGO + ruta + '?lang=es');
-    await respuesta;
-    await page.waitForLoadState('networkidle');
+    await (await respuesta).finished();
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
     await expect(page.getByText(es.simulacion.boton)).toHaveCount(0);
   }
   await expect(page.getByText(es.simulacion.noDisponible)).toBeVisible();

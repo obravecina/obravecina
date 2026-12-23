@@ -52,6 +52,7 @@ vi.mock('../sensores/sensores.js', () => ({ useSensores: () => sensores.estado }
 const cargaPunto = vi.hoisted(() => ({
   valor: { estado: 'cargando' } as { estado: 'cargando' } | { estado: 'ok'; punto: PuntoPublico },
 }));
+vi.mock('../simulacion/demostracion.js', () => ({ useEsDemostracion: () => false }));
 vi.mock('./punto.js', () => ({ usePunto: () => cargaPunto.valor }));
 
 const minimapaMock = vi.hoisted(() => ({
