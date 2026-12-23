@@ -32,6 +32,11 @@ vi.mock('../difuminado/Revision.js', () => ({
 }));
 beforeEach(() => {
   vi.clearAllMocks();
+  Object.defineProperty(HTMLVideoElement.prototype, 'srcObject', {
+    configurable: true,
+    writable: true,
+    value: null,
+  });
   abrir.mockResolvedValue({ getTracks: () => [{ stop: detener }] });
   pedir.mockImplementation(async () => Response.json({ obra: { demostracion: true } }));
   vi.stubGlobal('fetch', pedir);

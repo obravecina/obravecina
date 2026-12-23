@@ -50,7 +50,7 @@ cero envíos y cero escrituras.
   `navigator.geolocation`; `Revision` simulado; etiqueta visible en cada paso. Debe fallar
 - [x] T008 [P] [US1] `EtiquetaSimulacion.tsx` y `simulacion.css` (D-176)
 - [x] T009 [US1] `CamaraSimulada.tsx` (D-173)
-- [ ] T010 [US1] `Simulacion.tsx` con los pasos cámara → revisión → final (D-174) hasta pasar T007;
+- [x] T010 [US1] `Simulacion.tsx` con los pasos cámara → revisión → final (D-174) hasta pasar T007;
   incluye el caso FR-006 (difuminado real con `Revision`; si falla, error y foto descartada)
 - [ ] T011 [US1] Botón en la ficha y en la llegada y paso `simulacion` con `React.lazy` en
   `apps/web/src/punto/PantallaPunto.tsx` (D-175)

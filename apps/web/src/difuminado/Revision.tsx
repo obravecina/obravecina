@@ -33,11 +33,13 @@ const PASO_TECLADO = 12;
  * Las zonas automáticas no se pueden quitar. El original no sale de esta pantalla.
  */
 export function Revision({
+  simulacion = false,
   original,
   placasBajoMeta,
   onLista,
   onError,
 }: {
+  simulacion?: boolean;
   original: Blob;
   placasBajoMeta: boolean;
   onLista: (foto: FotoProtegida) => void;
@@ -205,6 +207,7 @@ export function Revision({
       {procesando && (
         <div
           role="progressbar"
+          aria-label={t('difuminado.progreso')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={valor}
@@ -215,7 +218,7 @@ export function Revision({
       )}
       {lista && url && (
         <>
-          <p role="status">{t('difuminado.revision')}</p>
+          <p role="status">{t(simulacion ? 'difuminado.fotoProtegida' : 'difuminado.revision')}</p>
           <p>{t('difuminado.zonasAyuda')}</p>
           <div
             role="application"
@@ -235,7 +238,7 @@ export function Revision({
             {t('difuminado.deshacer')}
           </button>
           <button type="button" onClick={() => onLista(lista)} disabled={procesando}>
-            {t('difuminado.enviar')}
+            {t(simulacion ? 'simulacion.confirmar' : 'difuminado.enviar')}
           </button>
         </>
       )}
