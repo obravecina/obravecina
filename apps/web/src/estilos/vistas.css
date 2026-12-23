@@ -405,14 +405,14 @@
 .guia-listo,
 .guia-hud span {
   background: var(--noche);
-  color: white;
+  color: var(--blanco);
   border-radius: 0.4rem;
   padding: 0.25rem 0.5rem;
   display: inline-block;
 }
 .guia-listo,
 .guia-hud .correcto {
-  background: #12613e;
+  background: var(--guia-listo);
 }
 .vecinos .visor-captura video {
   max-height: 42svh;
@@ -432,5 +432,5 @@
 .guia-acciones :focus-visible {
   outline: 3px solid var(--noche);
   outline-offset: 2px;
-  box-shadow: 0 0 0 3px white;
+  box-shadow: 0 0 0 3px var(--blanco);
 }

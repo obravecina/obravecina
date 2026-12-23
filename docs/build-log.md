@@ -2277,3 +2277,7 @@ incluida la revisión con axe de la guía. Se revisaron capturas de pantalla mó
 con datos simulados. Pasaron la compilación con `VITE_DIFUMINADO_FALSO=1`, la guardia de
 difuminado y las verificaciones de fragmentos y CSP. Quedan para CI las suites completas.
 No se desplegó una vista previa ni se probaron sensores físicos.
+
+La primera ejecución de CI detectó un color literal en la guía (010 FR-001). Codex reprodujo
+el fallo, trasladó el verde a `tokens.css` y reutilizó `--blanco`. Pasaron las 82 pruebas de
+estilos sin cambiar los colores ni las reglas de verificación.
