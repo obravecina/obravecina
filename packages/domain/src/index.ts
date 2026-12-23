@@ -51,3 +51,4 @@ export * from './webhooks/cifrado.js';
 export * from './claves-api.js';
 export * from './problema.js';
 export * from './seguridad/politica.js';
+export * from './mapa-zona.js';

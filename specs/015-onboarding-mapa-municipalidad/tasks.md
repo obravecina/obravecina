@@ -42,7 +42,7 @@ agrega un `.pmtiles` a Git.
   SC-003, SC-004): misma tabla de rutas que T003; `validarBbox`; `bboxSugerido` con una y varias
   áreas, `MultiPolygon` y margen de 1000 m; `elegirZona` por id, por centro, superposición (gana la
   menor) y sin zona. Debe fallar
-- [ ] T006 `packages/domain/src/mapa-zona.ts` (D-202) hasta pasar T005; exportarlo en el índice del
+- [x] T006 `packages/domain/src/mapa-zona.ts` (D-202) hasta pasar T005; exportarlo en el índice del
   dominio
 - [ ] T007 Ampliar las pruebas de contrato `packages/adapters-local/src/operacion.contrato.ts` y
   `packages/adapters-aws/src/operacion.contrato.test.ts` (FR-006): vincular sube la versión, cambiar
