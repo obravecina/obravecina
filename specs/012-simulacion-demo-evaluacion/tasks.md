@@ -45,7 +45,7 @@ tiene al menos una prueba o verificación con su ID; SC-005 se mide a mano.
 **Independent Test**: punto de demostración, ubicación lejana, cámara falsa → foto difuminada,
 cero envíos y cero escrituras.
 
-- [ ] T007 [US1] Prueba `apps/web/src/simulacion/Simulacion.test.tsx` (FR-004 a FR-009, FR-012 a
+- [x] T007 [US1] Prueba `apps/web/src/simulacion/Simulacion.test.tsx` (FR-004 a FR-009, FR-012 a
   FR-014): espías en `fetch` (solo `GET`), `indexedDB.open`, `navigator.storage.getDirectory` y
   `navigator.geolocation`; `Revision` simulado; etiqueta visible en cada paso. Debe fallar
 - [ ] T008 [P] [US1] `EtiquetaSimulacion.tsx` y `simulacion.css` (D-176)
