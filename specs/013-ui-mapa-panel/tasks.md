@@ -50,7 +50,7 @@ verificación con su ID.
 
 ## Phase 4: User Story 4 - Preguntas de vecinos (P1)
 
-- [ ] T014 [US4] Claves `panel.casos.kpi.*`, `.filtro.*`, `.idioma.*`, `.vaciaFiltro` en es y en
+- [x] T014 [US4] Claves `panel.casos.kpi.*`, `.filtro.*`, `.idioma.*`, `.vaciaFiltro` en es y en
   (FR-020)
 - [ ] T015 [US4] Prueba `apps/web/src/panel/Preguntas.test.tsx` (FR-013 a FR-018): KPI, filtros con
   conteo, urgentes primero, un chip, etiqueta de idioma, rol de solo totales
