@@ -31,7 +31,7 @@ verificación con su ID.
   fallar
 - [x] T004 [P] Prueba `apps/web/src/panel/navegacion.test.ts` (FR-010, FR-011, FR-012) con cada
   rol. Debe fallar
-- [ ] T005 [P] Prueba `apps/web/src/panel/cola-casos.test.ts` (FR-013, FR-014, FR-015, FR-017,
+- [x] T005 [P] Prueba `apps/web/src/panel/cola-casos.test.ts` (FR-013, FR-014, FR-015, FR-017,
   SC-004). Debe fallar
 - [ ] T006 [P] `apps/web/src/mapa/lista.ts` (D-181) hasta pasar T003
 - [ ] T007 [P] `apps/web/src/panel/navegacion.ts` (D-187) hasta pasar T004
