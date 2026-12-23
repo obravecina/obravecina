@@ -63,7 +63,7 @@ pedidos; con el endpoint caído, los marcadores se ven igual.
   área; `200` con `area: null`; `404 obra_no_encontrada` con `inactiva` e inexistente; `Cache-Control:
   public, max-age=300`; `ETag` estable; `304` sin cuerpo con `If-None-Match`; la ruta no lee
   cabeceras ni consultas del vecino. Debe fallar
-- [ ] T009 [US1] `crearRutaAreaObra` en `server/src/rutas/v1/fichas.ts` y montaje en
+- [x] T009 [US1] `crearRutaAreaObra` en `server/src/rutas/v1/fichas.ts` y montaje en
   `server/src/app.ts` junto a `crearRutaFicha` (D-211) hasta pasar T008
 - [ ] T010 [P] [US1] Ampliar `server/src/rutas/v1/puntos.test.ts` (FR-004): instantánea de los campos
   de `/mapa/puntos`, sin `area`
