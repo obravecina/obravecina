@@ -87,7 +87,7 @@ pedidos; con el endpoint caído, los marcadores se ven igual.
 **Independent Test**: casos de 1, 4 y 9 días con objetivo de 5 → «vence en 4 días», «vence en 1
 día» y «Vencida hace 4 días»; la marca de vencida coincide con el mini-KPI de la 013.
 
-- [ ] T016 [US2] Prueba `server/src/rutas/v1/panel.casos.triage.test.ts` (FR-012, SC-005): `venceEn`
+- [x] T016 [US2] Prueba `server/src/rutas/v1/panel.casos.triage.test.ts` (FR-012, SC-005): `venceEn`
   en ISO o `null`; `borrador` `listo`, `ficha_disponible` y `sin` (regla de P-1); ningún campo ni valor de la
   cola contiene el texto de un borrador guardado; `vencido`, `prioridad` y el orden sin cambios;
   ampliar `panel.casos.test.ts` con la forma nueva (C-1). **Primero**. Debe fallar
