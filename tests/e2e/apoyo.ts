@@ -26,10 +26,11 @@ export interface Api {
 export async function prepararApi(
   page: Page,
   {
+    cui,
     disponible = true,
     parametros = {},
     siluetaUrl = null,
-  }: { disponible?: boolean; parametros?: object; siluetaUrl?: string | null } = {},
+  }: { cui?: string; disponible?: boolean; parametros?: object; siluetaUrl?: string | null } = {},
 ): Promise<Api> {
   const api: Api = { capturas: [], sinRed: false };
   // FR-011: la captura no depende de WebXR.
@@ -69,7 +70,7 @@ export async function prepararApi(
         inclinacionRef: 0,
         estado: 'activo',
         siluetaUrl,
-        obra: { nombre: 'Obra de demostración', estado: 'activa' },
+        obra: { cui, nombre: 'Obra de demostración', estado: 'activa' },
         municipalidadId: 'd0000000-0000-4000-8000-000000000001',
         parametros: {
           esperaGpsS: 30,

@@ -54,7 +54,7 @@ cero envíos y cero escrituras.
   incluye el caso FR-006 (difuminado real con `Revision`; si falla, error y foto descartada)
 - [x] T011 [US1] Botón en la ficha y en la llegada y paso `simulacion` con `React.lazy` en
   `apps/web/src/punto/PantallaPunto.tsx` (D-175)
-- [ ] T012 [US1] E2E `tests/e2e/simulacion-demo.spec.ts` (FR-001, FR-004 a FR-008, SC-001)
+- [x] T012 [US1] E2E `tests/e2e/simulacion-demo.spec.ts` (FR-001, FR-004 a FR-008, SC-001)
 - [ ] T013 [US1] Casos FR-014 en `Simulacion.test.tsx` (`getUserMedia` rechaza con
   `NotFoundError`, `NotAllowedError` y `NotReadableError`: mensaje propio, «Volver al punto», sin
   `Revision`, sin pedidos distintos de `GET` ni escrituras) y en la e2e un contexto sin el permiso
