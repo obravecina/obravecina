@@ -133,7 +133,7 @@ se borra solo cuando la 2 quedó completa.
 - [x] T030 [P] `docs/mapas.md`: zonas por municipalidad, sección de `/operacion`, uso del script,
   que correrlo contra la fuente remota de Protomaps es un paso manual del operador (P-2) y Fase 2
   (worker remoto, bucket o CDN aparte)
-- [ ] T031 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
+- [x] T031 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
   skill aws-amplify»
 - [x] T032 Verificar FR-019: ninguna URL absoluta nueva en `apps/web/src`
   (`sin-servicios-externos.test.ts` en verde) y, si la 014 ya está unida, `pnpm csp:verificar` sin
@@ -147,3 +147,14 @@ se borra solo cuando la 2 quedó completa.
   unida (marcado de `ControlSinConexion`).
 - T011, T013, T018, T020 y T026 pueden escribirse en paralelo con las tareas de su fase.
 - MVP: Phases 1–4 (vincular y ver). US3 puede ir en un PR aparte.
+
+## Notas de relevo
+
+- 015-a completó las claves de operación de T002. Queda `mapa.sinConexion.versionNueva`
+  para 015-b, junto con T020 a T028. El dominio ya incluye la selección pura de T005 y T006.
+- T033 sigue abierta para las suites completas en CI. En local se ejecutaron las pruebas
+  focalizadas y pgTAP. El detalle está en `docs/build-log.md`.
+- [ ] En `preview`, confirmar la migración `20261221001700_municipalidades_mapa.sql` después de
+  016-B, comprobar el archivo de mismo origen y probar la ficha con un operador con doble factor.
+  Verificar sugerencia, versión, las dos auditorías y la lista pública al vincular, cambiar y quitar.
+  La extracción remota es manual.
