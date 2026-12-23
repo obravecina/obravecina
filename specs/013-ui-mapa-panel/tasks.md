@@ -35,7 +35,7 @@ verificación con su ID.
   SC-004). Debe fallar
 - [x] T006 [P] `apps/web/src/mapa/lista.ts` (D-181) hasta pasar T003
 - [x] T007 [P] `apps/web/src/panel/navegacion.ts` (D-187) hasta pasar T004
-- [ ] T008 [P] `apps/web/src/panel/cola-casos.ts` (D-188) hasta pasar T005
+- [x] T008 [P] `apps/web/src/panel/cola-casos.ts` (D-188) hasta pasar T005
 
 ## Phase 3: User Story 1 - Por obra o Cercanos (P1) 🎯 MVP
 
