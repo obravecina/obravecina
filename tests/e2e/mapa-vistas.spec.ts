@@ -23,3 +23,21 @@ test('FR-001 FR-002 FR-003 FR-004 FR-005 SC-001 vistas y selección', async ({ p
   await expect(page.locator('.mapa-lista [aria-current=true]')).toHaveCount(1);
   await expect(page.getByRole('region', { name: 'A', exact: true })).toHaveCount(1);
 });
+
+for (const width of [360, 1280]) {
+  test(`FR-007 SC-002 disposición a ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await abrir(page);
+    const mapa = await page.locator('.mapa-lienzo').boundingBox();
+    const lista = await page.locator('.mapa-listado').boundingBox();
+    if (!mapa || !lista) throw new Error('Falta el mapa o la lista');
+    if (width === 360) expect(lista.y).toBeGreaterThanOrEqual(mapa.y + mapa.height);
+    else {
+      expect(lista.x).toBeGreaterThanOrEqual(mapa.x + mapa.width);
+      expect(mapa.width / lista.width).toBeCloseTo(1.5, 1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  });
+}
