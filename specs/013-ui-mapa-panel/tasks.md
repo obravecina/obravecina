@@ -43,7 +43,7 @@ verificación con su ID.
   en (FR-020)
 - [x] T010 [US1] Pruebas en `Mapa.test.tsx` (FR-001, FR-002, FR-005): por defecto según estado,
   elección que no se pisa, fila elegida sin duplicar la tarjeta; ajustar C-3
-- [ ] T011 [US1] `useVistaLista.ts` y `SelectorVista.tsx` (D-182, D-183)
+- [x] T011 [US1] `useVistaLista.ts` y `SelectorVista.tsx` (D-182, D-183)
 - [ ] T012 [US1] Lista agrupada y lista por cercanía en `Mapa.tsx`
 - [ ] T013 [US1] Ajustar `tests/e2e/mapa.spec.ts` (C-1) y crear `tests/e2e/mapa-vistas.spec.ts`
   (FR-001 a FR-005)
