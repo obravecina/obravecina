@@ -37,7 +37,7 @@ agrega un `.pmtiles` a Git.
   `/mapas/../x.pmtiles`, `/mapas/A.pmtiles`, `/otra/x.pmtiles`, `/mapas/x.pmtiles?v=1`) rechazadas;
   `bbox` con 3 valores, fuera de rango, invertido o `NaN` rechazado; «todo o nada»; `anon` y
   `authenticated` no escriben; ninguna función `SECURITY DEFINER` nueva. Debe fallar
-- [ ] T004 Migración `migrations/20261221001500_municipalidades_mapa.sql` (D-201) hasta pasar T003
+- [x] T004 Migración `migrations/20261221001500_municipalidades_mapa.sql` (D-201) hasta pasar T003
 - [ ] T005 [P] Prueba `packages/domain/src/mapa-zona.test.ts` (FR-002, FR-007, FR-009, FR-014,
   SC-003, SC-004): misma tabla de rutas que T003; `validarBbox`; `bboxSugerido` con una y varias
   áreas, `MultiPolygon` y margen de 1000 m; `elegirZona` por id, por centro, superposición (gana la
