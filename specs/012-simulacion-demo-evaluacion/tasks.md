@@ -59,7 +59,7 @@ cero envíos y cero escrituras.
   `NotFoundError`, `NotAllowedError` y `NotReadableError`: mensaje propio, «Volver al punto», sin
   `Revision`, sin pedidos distintos de `GET` ni escrituras) y en la e2e un contexto sin el permiso
   `camera` (escritorio sin cámara)
-- [ ] T014 [US1] E2E `tests/e2e/a11y-simulacion.spec.ts` (FR-015, SC-004)
+- [x] T014 [US1] E2E `tests/e2e/a11y-simulacion.spec.ts` (FR-015, SC-004)
 
 ## Phase 4: User Story 2 - Nunca en una obra real (P1)
 
