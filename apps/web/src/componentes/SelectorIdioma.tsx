@@ -16,7 +16,7 @@ export function SelectorIdioma() {
             key={codigo}
             type="button"
             lang={codigo}
-            aria-label={nombre}
+            aria-label={`${corto} · ${nombre}`}
             aria-pressed={activo}
             onClick={() => void i18n.changeLanguage(codigo)}
           >

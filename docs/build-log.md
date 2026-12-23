@@ -2159,3 +2159,19 @@ tests/parametros tests/despliegue` (todos en verde; en `server` pasan 75/78 y fa
   `propuesta-privacidad`, `sin-conexion` con copia local y red cortada, `csp-produccion` verificando
   el worker de MapLibre en la llegada bajo cabeceras de producción sin errores ni violaciones CSP, y
   `csp-service-worker`).
+
+## 2026-12-22 — Mapa y panel municipal (013)
+
+| Ejecutor | Trabajo                                                                                                                                                                                                                     | Verificación local                                                                                                                                                                             |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex    | Retomó la base y las pruebas existentes y completó la sesión de implementación de la 013. Incorporó vistas por obra y cercanía, mapa en dos columnas, barra sin conexión, créditos, navegación por rol y cola de preguntas. | Pasaron lint, typecheck, 205 pruebas de Vitest en 25 archivos, build con `VITE_DIFUMINADO_FALSO=1`, fragmentos, CSP y el control de difuminado falso. FR-021 y SC-006 verificados contra main. |
+
+Playwright usó Chrome local y una configuración temporal con la API simulada. Pasaron las
+pruebas seleccionadas de mapa, minimapa, navegación y reflujo a 360 y 1280 px. Axe detectó que
+faltaban ES y EN en los nombres accesibles del selector de idioma. Tras corregirlo pasó SC-005
+en mapa y preguntas. La ejecución web que coincidió con el cambio falló en dos archivos que
+pasaron al repetirlos en la selección final con dos procesos y un límite de 20 s por prueba.
+
+T029 sigue abierta. Se interrumpió la suite general por saturación local tras fallos en revisión
+de fotos, evaluación y tiempos de ejecución. Playwright se ejecutó solo para las rutas indicadas.
+Queda pendiente la revisión manual en preview.

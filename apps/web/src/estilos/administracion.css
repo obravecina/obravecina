@@ -172,3 +172,60 @@
 .zona-admin .alta-totp .qr {
   max-width: 14rem;
 }
+
+.zona-admin .casos-kpi,
+.zona-admin .casos-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+.casos-kpi div {
+  flex: 1;
+  min-width: 6rem;
+  background: var(--s2);
+  border-radius: var(--radio-m);
+  padding: var(--esp-3);
+}
+.casos-kpi dd {
+  margin: 0;
+  color: var(--marino);
+  font-size: var(--tam-xl);
+  font-weight: 700;
+}
+.casos-lista {
+  padding: 0;
+  list-style: none;
+}
+.casos-lista li {
+  display: grid;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  border-bottom: 1px solid var(--azgris);
+  border-left: 4px solid transparent;
+  font-size: var(--tam-s);
+  overflow-wrap: anywhere;
+}
+.casos-lista li.caso-urgente {
+  border-left-color: var(--urgente-borde);
+}
+.casos-lista abbr {
+  display: inline-block;
+  background: var(--s2);
+  color: var(--noche);
+  font-weight: 700;
+  padding: var(--esp-1);
+  border-radius: var(--radio-s);
+}
+.casos-lista button {
+  justify-self: end;
+}
+@media (min-width: 48rem) {
+  .casos-lista li {
+    grid-template-columns: 7rem minmax(0, 1fr) 8rem 4rem 5rem auto;
+  }
+}
+.casos-lista .insignia-ui {
+  max-width: 100%;
+  padding-inline: var(--esp-2);
+}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type TonoAviso = 'info' | 'error' | 'exito';
+export type TonoAviso = 'info' | 'error' | 'exito' | 'demo';
 
 /** `vivo` lo anuncia a los lectores de pantalla: `alert` para errores, `status` para el resto. */
 export function Aviso({

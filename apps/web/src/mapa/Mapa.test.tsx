@@ -209,7 +209,31 @@ describe('FR-001: elegir y luego ir', () => {
     expect(boton.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('el botón «Ver en el mapa» de la lista selecciona y marca la fila con aria-current', async () => {
+  it('FR-001 FR-002 SC-001 mantiene Por obra al llegar el GPS', async () => {
+    const v = ver();
+    const por = await screen.findByRole('button', { name: 'Por obra', pressed: true });
+    expect(screen.getByRole('button', { name: 'Cercanos' }).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
+    fireEvent.click(por);
+    sensores.estado = {
+      posicion: { lat: -12.1, lng: -77.03, precisionM: 5 },
+      ubicacionDenegada: false,
+    };
+    v.rerender(
+      <I18nextProvider i18n={crearI18n('es')}>
+        <Mapa config={DEMO} />
+      </I18nextProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Cercanos' }).getAttribute('aria-disabled')).toBe(
+        'false',
+      ),
+    );
+    expect(por.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByRole('link', { name: 'Proponer un punto' })).toHaveLength(1);
+  });
+  it('FR-005 el botón «Ver en el mapa» de la lista selecciona y marca la fila con aria-current', async () => {
     ver();
     fireEvent.click(await screen.findByRole('button', { name: 'Ver en el mapa' }));
     const fila = screen.getByRole('link', { name: 'Esquina del parque' }).closest('li');
@@ -221,7 +245,8 @@ describe('FR-001: elegir y luego ir', () => {
     ver();
     const enlace = await screen.findByRole('link', { name: 'Esquina del parque' });
     const fila = enlace.closest('li') as HTMLElement;
-    fireEvent.click(fila.querySelector('p:nth-of-type(2)') as HTMLElement);
+    fireEvent.click(fila);
+    expect(screen.getAllByRole('region', { name: 'Esquina del parque' })).toHaveLength(1);
     expect(fila.getAttribute('aria-current')).toBe('true');
 
     cleanup();
@@ -258,13 +283,14 @@ describe('avisos de ubicación y distancia', () => {
     return screen.findByRole('region', { name: 'Esquina del parque' });
   };
 
-  it('con la persona cerca: metros y punto cardinal, nunca grados crudos', async () => {
+  it('FR-002 con la persona cerca: metros y punto cardinal, nunca grados crudos', async () => {
     sensores.estado = {
       posicion: { lat: -12.1, lng: -77.0305, precisionM: 5 },
       ubicacionDenegada: false,
     };
     ver();
     const tarjeta = await abrir();
+    expect(screen.getByRole('button', { name: 'Cercanos', pressed: true })).toBeTruthy();
     expect(tarjeta.textContent).toMatch(/Estás a \d+ m\. Camina hacia el este\./);
     expect(tarjeta.textContent).not.toMatch(/°/);
   });
@@ -300,17 +326,17 @@ describe('modo de demostración y mapa real', () => {
     expect(screen.queryByText('Guardar mapa para usar sin conexión')).toBeNull();
   });
 
-  it('mapa real: solo la fuente OSM, glyphs locales, atribución © OpenStreetMap contributors', async () => {
+  it('FR-008 mapa real: solo la fuente OSM, glyphs locales, atribución © OpenStreetMap contributors', async () => {
     ver(REAL);
     await screen.findByRole('button', { name: 'Guardar mapa para usar sin conexión' });
     await waitFor(() => expect(estilos).toHaveLength(1));
     const estilo = estilos[0] as { sources: Record<string, unknown>; glyphs?: string };
     expect(Object.keys(estilo.sources)).toEqual(['osm']);
     expect(estilo.glyphs).toBe('/mapas/fuentes/{fontstack}/{range}.pbf');
-    expect(opcionesMapa[0]?.attributionControl).toMatchObject({
-      compact: true,
-      customAttribution: '© OpenStreetMap contributors',
-    });
+    expect(opcionesMapa[0]?.attributionControl).toBe(false);
+    expect(screen.getByText('© OpenStreetMap')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Créditos del mapa', expanded: false }));
+    expect(screen.getByRole('link', { name: 'Licencia ODbL' })).toBeTruthy();
   });
 
   it('con copia guardada: se usa antes de crear el mapa y se ofrece borrarla', async () => {

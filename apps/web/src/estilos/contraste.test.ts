@@ -30,10 +30,13 @@ const PARES: readonly [string, readonly string[], number][] = [
   ['--cielo', ['--profundo'], 4.5],
   ['--niebla', ['--profundo'], 4.5],
   ['--coral', ['--s1', '--fondo'], 4.5],
+  ['--noche', ['--ambar-fondo'], 4.5],
   // Bordes de controles y foco (3:1).
   ['--azgris', ['--fondo', '--s1', '--s2'], 3],
   ['--real', ['--fondo', '--s1'], 3],
   ['--dorado', ['--profundo', '--marino'], 3],
+  ['--ambar-borde', ['--ambar-fondo', '--s1', '--fondo'], 3],
+  ['--coral', ['--s1', '--fondo'], 3],
 ];
 
 const color = (n: string): string => {
@@ -45,7 +48,7 @@ const color = (n: string): string => {
 describe('contraste de los pares permitidos (FR-002, SC-002)', () => {
   for (const [texto, fondos, minimo] of PARES) {
     for (const fondo of fondos) {
-      it(`FR-002: ${texto} sobre ${fondo} ≥ ${minimo}`, () => {
+      it(`FR-002, FR-019: ${texto} sobre ${fondo} ≥ ${minimo}`, () => {
         expect(razon(color(texto), color(fondo))).toBeGreaterThanOrEqual(minimo);
       });
     }
