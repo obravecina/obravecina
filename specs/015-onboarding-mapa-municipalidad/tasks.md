@@ -88,7 +88,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
 **Independent Test**: dos municipalidades, una con mapa y otra sin él → cada punto pide su
 `.pmtiles` o el del respaldo; ningún otro origen.
 
-- [ ] T018 [P] [US2] Prueba `server/src/rutas/v1/mapa.zonas.test.ts` (FR-004, FR-005): solo
+- [x] T018 [P] [US2] Prueba `server/src/rutas/v1/mapa.zonas.test.ts` (FR-004, FR-005): solo
   municipalidades con mapa; exactamente `municipalidadId`, `nombre`, `pmtilesUrl`, `bbox`, `bytes`,
   `version`; `Cache-Control: public, max-age=300`. Debe fallar
 - [ ] T019 [US2] `.get('/zonas')` en `crearRutasMapa` de `server/src/rutas/v1/puntos.ts` (D-204)
