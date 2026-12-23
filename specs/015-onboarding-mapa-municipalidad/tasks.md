@@ -128,7 +128,7 @@ se borra solo cuando la 2 quedó completa.
 
 ## Phase 6: Polish
 
-- [ ] T029 [P] `tools/mapas/sin-pmtiles.test.ts` (SC-006, FR-013): el único `.pmtiles` versionado es
+- [x] T029 [P] `tools/mapas/sin-pmtiles.test.ts` (SC-006, FR-013): el único `.pmtiles` versionado es
   `apps/web/public/mapas/demostracion.pmtiles` (D-210)
 - [ ] T030 [P] `docs/mapas.md`: zonas por municipalidad, sección de `/operacion`, uso del script,
   que correrlo contra la fuente remota de Protomaps es un paso manual del operador (P-2) y Fase 2
