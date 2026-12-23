@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { en } from '../../apps/web/src/i18n/en.js';
 import { es } from '../../apps/web/src/i18n/es.js';
 import { CODIGO } from './apoyo.js';
 import { bases, prepararSimulacion, vigilar } from './simulacion-apoyo.js';
@@ -47,4 +48,14 @@ test('FR-001 FR-004 FR-005 FR-006 FR-007 FR-008 FR-009 FR-012 SC-001 foto local 
   await expect(page.locator('html')).not.toHaveAttribute('data-acceso-local', '1');
   expect(await bases(page)).toEqual(antes);
   expect(fallos).toEqual([]);
+});
+
+test('FR-001 FR-016 SC-001 consulta la marca con el idioma inglés de la ficha', async ({
+  page,
+}) => {
+  await prepararSimulacion(page, true);
+  const consulta = page.waitForRequest((r) => r.url().includes('/publica/obras/'));
+  await page.goto('/p/' + CODIGO + '?lang=en');
+  expect(new URL((await consulta).url()).searchParams.get('lang')).toBe('en');
+  await expect(page.getByRole('link', { name: en.simulacion.boton })).toBeVisible();
 });

@@ -2,8 +2,13 @@ import type { Page } from '@playwright/test';
 import { prepararApi, SILUETA_URL } from './apoyo.js';
 export async function prepararSimulacion(page: Page, demostracion: boolean) {
   await prepararApi(page, { cui: '1234567', siluetaUrl: SILUETA_URL });
-  await page.route('**/api/v1/publica/obras/1234567', (r) =>
-    r.fulfill({ json: { obra: { demostracion } } }),
+  await page.route(
+    (url) => url.pathname === '/api/v1/publica/obras/1234567',
+    (r) => {
+      const lang = new URL(r.request().url()).searchParams.get('lang');
+      if (lang !== 'es' && lang !== 'en') return r.fulfill({ status: 400 });
+      return r.fulfill({ json: { obra: { demostracion } } });
+    },
   );
 }
 export async function bases(page: Page) {

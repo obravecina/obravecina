@@ -61,7 +61,7 @@ afterEach(() => {
   expect(prohibido).not.toHaveBeenCalled();
   for (const [url, init] of pedir.mock.calls) {
     expect(init?.method ?? 'GET').toBe('GET');
-    expect(String(url)).toMatch(/^\/api\/v1\/(publica\/obras\/1234567|detectores)$/);
+    expect(String(url)).toMatch(/^\/api\/v1\/(publica\/obras\/1234567\?lang=es|detectores)$/);
   }
 });
 function montar() {
