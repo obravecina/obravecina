@@ -31,7 +31,7 @@ export function useZonaMapa({
   return useMemo(() => {
     if (config) return config;
     const base = configMapa();
-    if (!zonas) return { ...base, pendiente: true };
+    if (!zonas) return { modo: 'demo' as const, pendiente: true };
     const zona = elegirZona(zonas, {
       ...(municipalidadId ? { municipalidadId } : {}),
       ...(lng !== undefined && lat !== undefined ? { centro: { lng, lat } } : {}),

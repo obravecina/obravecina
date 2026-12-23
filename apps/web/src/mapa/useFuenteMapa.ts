@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { centroDelArchivo, protocoloPmtiles } from './protocolo.js';
 import { crearAlmacen, type AlmacenMapa, type MetadatosMapa } from './sin-conexion/almacen.js';
 import { quitarCopiaLocal, usarCopiaLocal } from './sin-conexion/copia.js';
-import type { CentroMapa, ConfigMapa } from './zona.js';
+import { configMapa, type CentroMapa, type ConfigMapa } from './zona.js';
 
 export interface FuenteMapa {
+  readonly config: ConfigMapa;
   readonly listo: boolean;
   readonly almacen: AlmacenMapa | undefined;
   readonly guardado: MetadatosMapa | undefined;
@@ -33,6 +34,14 @@ function claveObjetivo(cfg: ConfigMapa): string {
  * único y lee el centro del archivo cuando aplica.
  */
 export function useFuenteMapa(cfg: ConfigMapa): FuenteMapa {
+  const [fallo, setFallo] = useState<{ zona: ConfigMapa; respaldo: ConfigMapa }>();
+  const efectiva = fallo?.zona === cfg ? fallo.respaldo : cfg;
+  return useFuenteEfectiva(efectiva, setFallo);
+}
+function useFuenteEfectiva(
+  cfg: ConfigMapa,
+  setFallo: (error: { zona: ConfigMapa; respaldo: ConfigMapa }) => void,
+): FuenteMapa {
   const objetivo = claveObjetivo(cfg);
   const [resuelto, setResuelto] = useState<EstadoResuelto>();
   const [version, setVersion] = useState(0);
@@ -49,6 +58,10 @@ export function useFuenteMapa(cfg: ConfigMapa): FuenteMapa {
       if (copia) usarCopiaLocal(protocoloPmtiles(), cfg.pmtilesUrl, copia.blob);
       const centro = cfg.centro ?? (await centroDelArchivo(cfg.pmtilesUrl));
       if (!activo) return;
+      if (cfg.copia && !centro) {
+        setFallo({ zona: cfg, respaldo: configMapa() });
+        return;
+      }
       setResuelto({
         objetivo: objetivoActual,
         almacen,
@@ -59,7 +72,7 @@ export function useFuenteMapa(cfg: ConfigMapa): FuenteMapa {
     return () => {
       activo = false;
     };
-  }, [cfg]);
+  }, [cfg, setFallo]);
 
   const guardarCopia = useCallback(
     (blob: Blob, meta: MetadatosMapa) => {
@@ -81,6 +94,7 @@ export function useFuenteMapa(cfg: ConfigMapa): FuenteMapa {
 
   const coincide = cfg.modo === 'real' && resuelto?.objetivo === objetivo;
   return {
+    config: cfg,
     listo: cfg.modo !== 'real' || coincide,
     almacen: coincide ? resuelto.almacen : undefined,
     guardado: coincide ? resuelto.guardado : undefined,

@@ -1,3 +1,4 @@
+import { useZonaMapa } from './useZonaMapa.js';
 import * as maplibregl from 'maplibre-gl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,8 +44,7 @@ const centroDemo: CentroMapa = { lng: ZONA_DEMO.lng, lat: ZONA_DEMO.lat, zoom: Z
  */
 export function Mapa({ config }: { config?: ConfigMapa } = {}) {
   const { t, i18n } = useTranslation();
-  const cfg = useMemo(() => config ?? configMapa(), [config]);
-  const real = cfg.modo === 'real';
+
   const [sinMapa, setSinMapa] = useState(false);
   const lienzo = useRef<HTMLDivElement>(null);
   const [mapa, setMapa] = useState<maplibregl.Map>();
@@ -59,14 +59,19 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
   const { posicion, ubicacionDenegada } = useSensores(false, false);
 
   // Mapa real: almacén de la copia sin conexión, copia restaurada y centro inicial (D-164).
-  const fuente = useFuenteMapa(cfg);
-  const {
-    listo: inicioListo,
-    almacen,
-    guardado,
-    centro: centroReal,
-    version: versionMapa,
-  } = fuente;
+  const base = configMapa();
+  const codigo = new URLSearchParams(window.location.search).get('punto')?.trim();
+  const [resuelto, setResuelto] = useState(!codigo);
+  const zona = useZonaMapa({
+    config,
+    municipalidadId: puntoEnlace?.municipalidadId,
+    centro: puntoEnlace ?? (base.modo === 'real' ? base.centro : undefined) ?? centroDemo,
+  });
+  const fuente = useFuenteMapa(resuelto ? zona : { modo: 'demo' });
+  const cfg = fuente.config;
+  const real = cfg.modo === 'real';
+  const inicioListo = resuelto && !zona.pendiente && fuente.listo;
+  const { almacen, guardado, centro: centroReal, version: versionMapa } = fuente;
 
   const pedir = useCallback((bbox: string) => {
     // Con puntos ya cargados no se vuelve a «cargando»: la lista y la tarjeta no parpadean.
@@ -98,34 +103,29 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
 
   // Primera consulta: `?punto=<codigo>` (D-166), la zona de demostración o el centro del mapa real.
   useEffect(() => {
-    if (!inicioListo) return;
-    const centro = real ? (centroReal ?? undefined) : undefined;
-    const pedirDefecto = () => pedir(centro ? bboxAlrededor(centro) : bboxDeZona());
-    const codigo = new URLSearchParams(window.location.search).get('punto')?.trim();
-    if (!codigo) {
-      pedirDefecto();
-      return;
-    }
+    if (!codigo) return;
     let activo = true;
     fetch(`/api/v1/puntos/${encodeURIComponent(codigo)}`)
       .then(async (r) => (r.ok ? ((await r.json()) as PuntoPublico) : undefined))
       .catch(() => undefined)
       .then((objetivo) => {
         if (!activo || !vigente.current) return;
-        if (!objetivo) {
-          pedirDefecto();
-          return;
-        }
+        setResuelto(true);
+        if (!objetivo) return;
         vista.current = { lng: objetivo.lng, lat: objetivo.lat, zoom: 16 };
         ajustado.current = true;
         setPuntoEnlace(objetivo);
         setSeleccion(objetivo.codigo);
-        pedir(bboxAlrededor(objetivo));
       });
     return () => {
       activo = false;
     };
-  }, [inicioListo, real, centroReal, pedir]);
+  }, [codigo]);
+  useEffect(() => {
+    if (!inicioListo) return;
+    const centro = puntoEnlace ?? centroReal;
+    pedir(centro ? bboxAlrededor(centro) : bboxDeZona());
+  }, [inicioListo, puntoEnlace, centroReal, pedir]);
 
   // El mapa de MapLibre. Se vuelve a crear al guardar o borrar la copia sin conexión.
   useEffect(() => {

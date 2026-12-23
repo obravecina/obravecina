@@ -6,7 +6,7 @@ import {
 } from '@obravecina/domain';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSourceSpecification, StyleSpecification } from 'maplibre-gl';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   capaRumboMinimapa,
@@ -17,7 +17,8 @@ import {
 } from './estilo.js';
 import { protocoloPmtiles } from './protocolo.js';
 import { useFuenteMapa } from './useFuenteMapa.js';
-import { configMapa, type ConfigMapa } from './zona.js';
+import { useZonaMapa } from './useZonaMapa.js';
+import type { ConfigMapa } from './zona.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './mapa.css';
 
@@ -102,6 +103,7 @@ export interface PropsMinimapa {
   readonly alTocar?: ((lngLat: { lng: number; lat: number }) => void) | undefined;
   readonly etiqueta: string;
   readonly alFallar?: (() => void) | undefined;
+  readonly municipalidadId?: string | undefined;
   readonly config?: ConfigMapa | undefined;
   readonly 'data-testid'?: string | undefined;
 }
@@ -120,12 +122,14 @@ export function MinimapaPMTiles({
   alTocar,
   etiqueta,
   alFallar,
+  municipalidadId,
   config,
   'data-testid': testId,
 }: PropsMinimapa) {
   const { t } = useTranslation();
-  const cfg = useMemo(() => config ?? configMapa(), [config]);
-  const fuente = useFuenteMapa(cfg);
+  const zona = useZonaMapa({ centro, municipalidadId, config });
+  const fuente = useFuenteMapa(zona);
+  const cfg = fuente.config;
   const lienzo = useRef<HTMLDivElement>(null);
   const [mapa, setMapa] = useState<maplibregl.Map>();
 
@@ -142,7 +146,7 @@ export function MinimapaPMTiles({
   // Crea una sola instancia de MapLibre cuando la fuente está lista (no al cambiar el idioma).
   useEffect(() => {
     const nodo = lienzo.current;
-    if (!nodo || !fuente.listo) return;
+    if (!nodo || zona.pendiente || !fuente.listo) return;
     let creado: maplibregl.Map | undefined;
     try {
       protocoloPmtiles();
@@ -202,7 +206,7 @@ export function MinimapaPMTiles({
       creado?.remove();
     };
     // `t` no va en las dependencias: cambiar de idioma actualiza `aria-label` sin recrear el mapa.
-  }, [cfg, fuente.listo, fuente.version, interactivo]);
+  }, [cfg, zona.pendiente, fuente.listo, fuente.version, interactivo]);
 
   // Actualiza las fuentes GeoJSON sin recrear el mapa cuando cambian las props.
   useEffect(() => {

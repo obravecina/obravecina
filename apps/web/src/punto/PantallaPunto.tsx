@@ -162,6 +162,7 @@ function Llegada({ punto }: { punto: PuntoPublico }) {
     <>
       {!sinMapa ? (
         <MinimapaPMTiles
+          municipalidadId={punto.municipalidadId}
           area={cui ? (areas.get(cui) ?? undefined) : undefined}
           centro={{ lng: punto.lng, lat: punto.lat }}
           zoom={resultado.distancia ? undefined : 15}
