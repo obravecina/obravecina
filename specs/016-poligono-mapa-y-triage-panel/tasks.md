@@ -130,7 +130,7 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
 
 - [ ] T028 [P] Ampliar `tests/e2e/panel-a11y.spec.ts` y `tests/e2e/mapa.spec.ts` (SC-004): axe sin
   violaciones serias ni críticas con áreas y triage
-- [ ] T029 [P] Verificar FR-009: `apps/web/src/sin-servicios-externos.test.ts` en verde y, si la 014
+- [x] T029 [P] Verificar FR-009: `apps/web/src/sin-servicios-externos.test.ts` en verde y, si la 014
   ya está unida, `pnpm csp:verificar` sin orígenes nuevos
 - [ ] T030 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
   skill aws-amplify»
