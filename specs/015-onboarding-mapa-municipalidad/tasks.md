@@ -113,7 +113,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
 **Independent Test**: copia de la zona A versión 1, sube a 2 → aviso; sin red se dibuja la 1; la 1
 se borra solo cuando la 2 quedó completa.
 
-- [ ] T024 [US3] Ampliar `apps/web/src/mapa/sin-conexion/almacen.test.ts` y `descarga.test.ts`
+- [x] T024 [US3] Ampliar `apps/web/src/mapa/sin-conexion/almacen.test.ts` y `descarga.test.ts`
   (FR-017, FR-018, SC-005), con OPFS e IndexedDB dobles: clave por zona; sin clave usa `actual`;
   `listar()` devuelve los metadatos con `bbox`; la versión vieja se borra solo después del cierre
   correcto de la nueva; una descarga cortada no la toca (C-3). Debe fallar
