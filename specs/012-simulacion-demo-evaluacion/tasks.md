@@ -73,7 +73,7 @@ cero envíos y cero escrituras.
 
 ## Phase 5: Polish
 
-- [ ] T018 [P] Verificar FR-011 y SC-003: `git diff main -- tests/despliegue/sin-difuminado-falso.sh
+- [x] T018 [P] Verificar FR-011 y SC-003: `git diff main -- tests/despliegue/sin-difuminado-falso.sh
   .github/workflows/ci.yml` vacío en lo que toca a ese paso; el paso del CI pasa
 - [ ] T019 [P] Verificar FR-016: el diff no toca `server/`, `packages/` ni `migrations/`
 - [ ] T020 [P] Medir SC-005 con una persona y anotarlo en `docs/build-log.md`
