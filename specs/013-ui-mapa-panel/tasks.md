@@ -33,7 +33,7 @@ verificación con su ID.
   rol. Debe fallar
 - [x] T005 [P] Prueba `apps/web/src/panel/cola-casos.test.ts` (FR-013, FR-014, FR-015, FR-017,
   SC-004). Debe fallar
-- [ ] T006 [P] `apps/web/src/mapa/lista.ts` (D-181) hasta pasar T003
+- [x] T006 [P] `apps/web/src/mapa/lista.ts` (D-181) hasta pasar T003
 - [ ] T007 [P] `apps/web/src/panel/navegacion.ts` (D-187) hasta pasar T004
 - [ ] T008 [P] `apps/web/src/panel/cola-casos.ts` (D-188) hasta pasar T005
 
