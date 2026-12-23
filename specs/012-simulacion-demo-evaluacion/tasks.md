@@ -38,7 +38,7 @@ tiene al menos una prueba o verificación con su ID; SC-005 se mide a mano.
   `VITE_DIFUMINADO_FALSO`. Debe fallar hasta que exista la carpeta con un archivo
 - [x] T005 [P] Prueba `apps/web/src/simulacion/demostracion.test.ts` (FR-001, FR-002): tabla
   `true`/`false`/ausente/404/500/rechazo/sin CUI. Debe fallar
-- [ ] T006 `useEsDemostracion` en `apps/web/src/simulacion/demostracion.ts` (D-171) hasta pasar T005
+- [x] T006 `useEsDemostracion` en `apps/web/src/simulacion/demostracion.ts` (D-171) hasta pasar T005
 
 ## Phase 3: User Story 1 - Probar la captura sin estar en el punto (P1) 🎯 MVP
 
