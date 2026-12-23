@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Captura } from '../captura/Captura.js';
 import { Enlace, navegar } from '../componentes/Enlace.js';
@@ -6,8 +6,26 @@ import { ExplicacionPermisos } from '../componentes/ExplicacionPermisos.js';
 import { MinimapaPMTiles } from '../mapa/MinimapaPMTiles.js';
 import { textoDistancia } from '../mapa/textos.js';
 import { useSensores } from '../sensores/sensores.js';
+import { useEsDemostracion } from '../simulacion/demostracion.js';
 import { estadoLlegada, type EstadoLlegada } from './llegada.js';
 import { usePunto, type PuntoPublico } from './punto.js';
+
+const Simulacion = lazy(() => import('../simulacion/Simulacion.js'));
+
+function EnlaceSimulacion({ punto }: { punto: PuntoPublico }) {
+  const { t } = useTranslation();
+  if (!useEsDemostracion(punto.obra.cui)) return null;
+  return (
+    <p>
+      <Enlace
+        className="boton boton-secundario"
+        href={'/p/' + encodeURIComponent(punto.codigo) + '/simulacion'}
+      >
+        {t('simulacion.boton')}
+      </Enlace>
+    </p>
+  );
+}
 
 /** `/p/:codigo`, `/p/:codigo/llegada` y `/p/:codigo/captura` (contracts/pantallas.md). */
 export function PantallaPunto({ codigo, paso }: { codigo: string; paso: string | undefined }) {
@@ -29,12 +47,19 @@ export function PantallaPunto({ codigo, paso }: { codigo: string; paso: string |
       <p>{t('punto.obra', { nombre: punto.obra.nombre })}</p>
       {punto.estado === 'inactivo' ? (
         <p>{t('punto.inactivo')}</p>
+      ) : paso === 'simulacion' ? (
+        <Suspense fallback={<p role="status">{t('punto.cargando')}</p>}>
+          <Simulacion punto={punto} />
+        </Suspense>
       ) : paso === 'llegada' ? (
         <Llegada punto={punto} />
       ) : paso === 'captura' ? (
         <Captura punto={punto} />
       ) : (
         <Ficha punto={punto} />
+      )}
+      {punto.estado === 'activo' && (!paso || paso === 'llegada') && (
+        <EnlaceSimulacion punto={punto} />
       )}
     </main>
   );

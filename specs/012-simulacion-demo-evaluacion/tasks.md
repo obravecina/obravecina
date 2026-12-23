@@ -52,7 +52,7 @@ cero envíos y cero escrituras.
 - [x] T009 [US1] `CamaraSimulada.tsx` (D-173)
 - [x] T010 [US1] `Simulacion.tsx` con los pasos cámara → revisión → final (D-174) hasta pasar T007;
   incluye el caso FR-006 (difuminado real con `Revision`; si falla, error y foto descartada)
-- [ ] T011 [US1] Botón en la ficha y en la llegada y paso `simulacion` con `React.lazy` en
+- [x] T011 [US1] Botón en la ficha y en la llegada y paso `simulacion` con `React.lazy` en
   `apps/web/src/punto/PantallaPunto.tsx` (D-175)
 - [ ] T012 [US1] E2E `tests/e2e/simulacion-demo.spec.ts` (FR-001, FR-004 a FR-008, SC-001)
 - [ ] T013 [US1] Casos FR-014 en `Simulacion.test.tsx` (`getUserMedia` rechaza con

@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
-import { clientsClaim, type WorkboxPlugin } from 'workbox-core';
+import { type RouteHandlerCallback, clientsClaim, type WorkboxPlugin } from 'workbox-core';
 import { ExpirationPlugin } from 'workbox-expiration';
 import {
   cleanupOutdatedCaches,
@@ -45,16 +45,29 @@ registerRoute(
   ),
 );
 
+// 012: ExpirationPlugin registra accesos en IndexedDB. En simulación solo se lee la red.
+function fueraDeSimulacion(estrategia: StaleWhileRevalidate): RouteHandlerCallback {
+  return async (opciones) => {
+    const id = (opciones.event as FetchEvent).clientId;
+    const cliente = id ? await self.clients.get(id) : undefined;
+    if (cliente && /^\/p\/[^/]+\/simulacion\/?$/.test(new URL(cliente.url).pathname))
+      return fetch(opciones.request);
+    return estrategia.handle(opciones);
+  };
+}
+
 // Solo la ficha GET /api/v1/puntos/{codigo}; la disponibilidad y las capturas nunca.
 registerRoute(
   ({ url, sameOrigin }) => sameOrigin && /^\/api\/v1\/puntos\/[^/]+$/.test(url.pathname),
-  new StaleWhileRevalidate({
-    cacheName: 'puntos',
-    plugins: plugins(
-      new ExpirationPlugin({ maxEntries: 100 }),
-      new CacheableResponsePlugin({ statuses: [200] }),
-    ),
-  }),
+  fueraDeSimulacion(
+    new StaleWhileRevalidate({
+      cacheName: 'puntos',
+      plugins: plugins(
+        new ExpirationPlugin({ maxEntries: 100 }),
+        new CacheableResponsePlugin({ statuses: [200] }),
+      ),
+    }),
+  ),
   'GET',
 );
 
@@ -79,14 +92,16 @@ registerRoute(
 // que la firma nueva no deje la copia guardada sin usar. Solo del propio origen o del bucket.
 registerRoute(
   ({ url }) => esSiluetaCacheable(url, self.location.origin, __OBRAVECINA_ORIGENES_FOTOS__),
-  new StaleWhileRevalidate({
-    cacheName: 'siluetas',
-    matchOptions: { ignoreSearch: true },
-    plugins: plugins(
-      new ExpirationPlugin({ maxEntries: 60 }),
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
-    ),
-  }),
+  fueraDeSimulacion(
+    new StaleWhileRevalidate({
+      cacheName: 'siluetas',
+      matchOptions: { ignoreSearch: true },
+      plugins: plugins(
+        new ExpirationPlugin({ maxEntries: 60 }),
+        new CacheableResponsePlugin({ statuses: [0, 200] }),
+      ),
+    }),
+  ),
   'GET',
 );
 
