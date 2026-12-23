@@ -24,6 +24,9 @@ const historial: string[] = [];
 const estilos: unknown[] = [];
 const opcionesMapa: Record<string, unknown>[] = [];
 const marcadores: HTMLButtonElement[] = [];
+const fitBoundsMock = vi.fn();
+const zoomInMock = vi.fn();
+const zoomOutMock = vi.fn();
 
 vi.mock('maplibre-gl', () => {
   class Map {
@@ -58,7 +61,9 @@ vi.mock('maplibre-gl', () => {
     getZoom() {
       return 13;
     }
-    fitBounds() {}
+    fitBounds = fitBoundsMock;
+    zoomIn = zoomInMock;
+    zoomOut = zoomOutMock;
     easeTo = vi.fn();
   }
   class Marker {
@@ -170,6 +175,9 @@ beforeEach(() => {
   estilos.length = 0;
   opcionesMapa.length = 0;
   marcadores.length = 0;
+  fitBoundsMock.mockClear();
+  zoomInMock.mockClear();
+  zoomOutMock.mockClear();
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) =>
@@ -484,5 +492,136 @@ describe('FR-008: enlace /mapa?punto=<codigo>', () => {
     ver(DEMO);
     expect(await marcador()).toBeTruthy();
     expect(screen.queryByRole('region')).toBeNull();
+  });
+});
+
+describe('FR-003 FR-004 FR-006 FR-007 FR-008 FR-009 FR-014: controles flotantes, búsqueda y zonas', () => {
+  it('FR-003 FR-004 FR-006 FR-007 FR-008 FR-009: encuadre con margen, zoom, leyenda, pines y búsqueda sin tildes', async () => {
+    puntos = [
+      punto({
+        codigo: 'A1',
+        nombrePublico: 'Álamo norte',
+        siluetaUrl: '/s/a1.svg',
+        cui: '1234567',
+      }),
+      punto({ codigo: 'B2', nombrePublico: 'Portal sur', cui: '7654321' }),
+    ];
+    ver(REAL);
+    const pinConSilueta = await screen.findByRole('button', { name: 'Ver el punto Álamo norte' });
+    const pinPrimera = await screen.findByRole('button', { name: 'Ver el punto Portal sur' });
+    expect(pinConSilueta.classList.contains('mapa-referencia')).toBe(true);
+    expect(pinConSilueta.getAttribute('aria-description')).toBe('Con silueta');
+    expect(pinPrimera.classList.contains('mapa-referencia')).toBe(false);
+    expect(pinPrimera.getAttribute('aria-description')).toBe('Primera foto');
+    expect(fitBoundsMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        padding: { top: 80, right: 84, bottom: 76, left: 64 },
+        maxZoom: 16,
+        duration: 0,
+      }),
+    );
+
+    const guardar = await screen.findByRole('button', {
+      name: 'Guardar mapa para usar sin conexión',
+    });
+    expect(guardar.textContent).toContain('↓');
+    expect(screen.getByText('· Datos públicos')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Acercar mapa' }));
+    expect(zoomInMock).toHaveBeenCalledWith({ duration: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Alejar mapa' }));
+    expect(zoomOutMock).toHaveBeenCalledWith({ duration: 0 });
+
+    const buscador = screen.getByRole('searchbox', {
+      name: 'Buscar municipalidad, CUI, obra o punto',
+    });
+    fireEvent.change(buscador, { target: { value: 'alamo 1234567' } });
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Ver el punto Portal sur' })).toBeNull(),
+    );
+    expect(screen.getByRole('button', { name: 'Ver el punto Álamo norte' })).toBeTruthy();
+
+    fireEvent.change(buscador, { target: { value: 'inexistente' } });
+    expect(
+      await screen.findByText('Sin coincidencias. Prueba con otro nombre o código.'),
+    ).toBeTruthy();
+  });
+
+  it('FR-003 FR-009 FR-014: selector de municipalidad con 2 zonas y botón Usar mi ubicación', async () => {
+    const zonas = [
+      {
+        municipalidadId: 'muni-a',
+        nombre: 'Río Alto',
+        pmtilesUrl: '/mapas/rio-alto.pmtiles',
+        bbox: [-77.1, -12.2, -77.0, -12.0],
+        bytes: 2_000_000,
+        version: 1,
+      },
+      {
+        municipalidadId: 'muni-b',
+        nombre: 'Valle Sur',
+        pmtilesUrl: '/mapas/valle-sur.pmtiles',
+        bbox: [-76.9, -12.3, -76.8, -12.1],
+        bytes: 3_000_000,
+        version: 1,
+      },
+    ];
+    puntos = [
+      punto({
+        codigo: 'PA',
+        nombrePublico: 'Mirador norte',
+        municipalidadId: 'muni-a',
+        lat: -12.1,
+        lng: -77.03,
+      }),
+      punto({
+        codigo: 'PB',
+        nombrePublico: 'Plaza central',
+        municipalidadId: 'muni-b',
+        lat: -12.2,
+        lng: -76.85,
+      }),
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const ruta = String(url);
+        if (ruta.includes('/api/v1/mapa/zonas')) return Promise.resolve(Response.json(zonas));
+        if (ruta.includes('/api/v1/mapa/puntos')) return Promise.resolve(Response.json(puntos));
+        return Promise.resolve(new Response(null, { status: 404 }));
+      }),
+    );
+    vi.stubGlobal('navigator', {
+      ...window.navigator,
+      onLine: true,
+      geolocation: {
+        getCurrentPosition: (
+          ok: (pos: { coords: { latitude: number; longitude: number } }) => void,
+        ) => ok({ coords: { latitude: -12.1002, longitude: -77.03 } }),
+      },
+    });
+
+    render(
+      <I18nextProvider i18n={crearI18n('es')}>
+        <Mapa />
+      </I18nextProvider>,
+    );
+
+    const selector = await screen.findByRole('combobox', { name: /Elige tu municipalidad/ });
+    expect(within(selector).getAllByRole('option')).toHaveLength(3);
+    await screen.findByRole('button', { name: 'Ver el punto Mirador norte' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Usar mi ubicación' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Cercanos', pressed: true })).toBeTruthy(),
+    );
+    expect(await screen.findByRole('region', { name: 'Mirador norte' })).toBeTruthy();
+
+    fireEvent.change(selector, { target: { value: 'muni-b' } });
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Ver el punto Mirador norte' })).toBeNull(),
+    );
+    expect(await screen.findByRole('button', { name: 'Ver el punto Plaza central' })).toBeTruthy();
   });
 });

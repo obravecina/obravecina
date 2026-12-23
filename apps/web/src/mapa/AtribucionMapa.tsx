@@ -8,7 +8,9 @@ export function AtribucionMapa({ real }: { real: boolean }) {
     <>
       <div className="mapa-pie">
         {t(real ? 'mapa.atribucionCorta' : 'mapa.demoCorta')}
+        {real && <span>{t('mapa.datos')}</span>}
         <button
+          className="boton boton-secundario"
           type="button"
           aria-label={t('mapa.creditos')}
           aria-expanded={abierto}

@@ -3,7 +3,7 @@ import { distanciaM } from '@obravecina/domain';
 import { describe, expect, it } from 'vitest';
 import type { PuntoPublico } from '../punto/punto.js';
 import { UMBRAL_LEJOS_M } from './zona.js';
-import { agruparPorObra, cercanos } from './lista.js';
+import { agruparPorObra, cercanos, filtrarPuntos } from './lista.js';
 
 function punto(
   codigo: string,
@@ -67,4 +67,19 @@ describe('lista del mapa (FR-003, FR-004, FR-009, SC-001)', () => {
     const lejano = punto('L1', 'Muy lejos', -13.5, -71.97, 'Lejana');
     expect(cercanos([lejano], posicion)).toEqual([]);
   });
+});
+
+it('FR-003 FR-004 FR-009 combina municipio, obra, CUI y punto sin alterar el orden', () => {
+  const nombres = new Map([['a', 'Zona Ámbar']]);
+  const primero = {
+    ...punto('P1', 'Pórtico', 0, 0, 'Jardín de prueba', 'DEMO-42'),
+    municipalidadId: 'a',
+  };
+  const segundo = punto('P2', 'Puerta', 0, 0, 'Jardín de prueba');
+  const puntos = [primero, segundo];
+  expect(filtrarPuntos(puntos, '  ', nombres)).toBe(puntos);
+  expect(filtrarPuntos(puntos, 'jardin', nombres)).toEqual(puntos);
+  expect(filtrarPuntos(puntos, '  AMBAR   portico demo-42  ', nombres)).toEqual([primero]);
+  expect(filtrarPuntos(puntos, 'p2', nombres)).toEqual([segundo]);
+  expect(filtrarPuntos(puntos, 'ambar puerta', nombres)).toEqual([]);
 });

@@ -2281,3 +2281,19 @@ No se desplegó una vista previa ni se probaron sensores físicos.
 La primera ejecución de CI detectó un color literal en la guía (010 FR-001). Codex reprodujo
 el fallo, trasladó el verde a `tokens.css` y reutilizó `--blanco`. Pasaron las 82 pruebas de
 estilos sin cambiar los colores ni las reglas de verificación.
+
+## 2026-12-23 — Controles flotantes, búsqueda local y selector de municipalidad en `/mapa`
+
+| Fecha      | Ejecutor                    | Avance                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-23 | Codex                       | Dejó implementados en el árbol local los controles flotantes de `/mapa` (buscador + botón «Usar mi ubicación», descarga sin conexión `↓` integrada con `ControlSinConexion`, zoom `+`/`−`, margen de `fitBounds`), búsqueda local sin tildes, pines con forma/color y leyenda, selector cuando hay 2 o más zonas, atribución compacta de una línea, textos ES/EN y casos en `lista.test.ts` y `mapa-zonas.spec.ts` antes de pausarse por límite de cuota. |
+| 2026-12-23 | Antigravity (Gemini Carbon) | Revisó el diff y las guardas (omitiendo enlaces externos de caminata por privacidad y cero orígenes terceros), sumó pruebas unitarias con `FR-###` en `Mapa.test.tsx` y validación `axe` sobre la vista con dos zonas y controles flotantes en `mapa-zonas.spec.ts`, y ejecutó la verificación completa antes de abrir el PR en borrador.                                                                                                                 |
+
+Pasaron `pnpm lint`, `pnpm typecheck`, 264 pruebas Vitest focalizadas en 22 archivos (`mapa`,
+`estilos`, `i18n` y `sin-servicios-externos.test.ts`) y 15 pruebas de Playwright con un trabajador y
+Google Chrome instalado (macOS 12 carece del Chromium empaquetado de Playwright), cubriendo
+controles flotantes y visibilidad de `fitBounds` a 360 px y 1280 px, búsqueda sin tildes, cambio de
+municipalidad con dos zonas simuladas, descarga y recarga sin conexión, actualización de versión y
+`axe`. Pasaron `VITE_DIFUMINADO_FALSO=1 pnpm build` (incluido `@obravecina/server`),
+`pnpm fragmentos:verificar`, `pnpm csp:verificar` y `tests/despliegue/sin-difuminado-falso.sh`.
+Quedan para CI las suites completas y la revisión visual en `preview`.

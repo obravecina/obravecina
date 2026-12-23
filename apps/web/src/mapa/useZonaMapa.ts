@@ -22,7 +22,7 @@ export function useZonaMapa({
   municipalidadId,
   centro,
   config,
-}: Solicitud): ConfigMapa & { pendiente?: boolean } {
+}: Solicitud): ConfigMapa & { pendiente?: boolean; zonas?: readonly ZonaMapa[] } {
   const [zonas, setZonas] = useState<ZonaMapa[]>();
   useEffect(() => {
     if (config) return;
@@ -53,11 +53,12 @@ export function useZonaMapa({
       ...(municipalidadId ? { municipalidadId } : {}),
       ...(lng !== undefined && lat !== undefined ? { centro: { lng, lat } } : {}),
     });
-    if (!zona) return base;
+    if (!zona) return zonas.length ? { ...base, zonas } : base;
     const { pmtilesUrl, ...datos } = zona;
     return {
       ...(base.modo === 'real' && base.glyphsUrl ? { glyphsUrl: base.glyphsUrl } : {}),
       modo: 'real' as const,
+      zonas,
       pmtilesUrl,
       copia: { ...datos, clave: claveZona(zona.municipalidadId, zona.version) },
     };

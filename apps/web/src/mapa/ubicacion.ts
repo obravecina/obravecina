@@ -55,6 +55,8 @@ export function mismosPuntos(a: readonly PuntoPublico[], b: readonly PuntoPublic
         p.lng === q.lng &&
         p.nombrePublico === q.nombrePublico &&
         p.siluetaUrl === q.siluetaUrl &&
+        p.municipalidadId === q.municipalidadId &&
+        p.obra.nombre === q.obra.nombre &&
         p.obra.cui === q.obra.cui
       );
     })
