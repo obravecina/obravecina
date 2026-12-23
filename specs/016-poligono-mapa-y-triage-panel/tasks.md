@@ -120,7 +120,7 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
 
 ## Phase 6: User Story 4 - El área en la llegada (P3, opcional) · parte A
 
-- [ ] T026 [US4] Ampliar `apps/web/src/punto/Llegada.test.tsx` (FR-010): con `obra.cui` pasa `area`
+- [x] T026 [US4] Ampliar `apps/web/src/punto/Llegada.test.tsx` (FR-010): con `obra.cui` pasa `area`
   a `MinimapaPMTiles`; sin CUI, sin área o con error, el minimapa se monta como en la 011. Debe
   fallar
 - [ ] T027 [US4] `useAreasObra` en `Llegada` (`apps/web/src/punto/PantallaPunto.tsx`) (D-214) hasta

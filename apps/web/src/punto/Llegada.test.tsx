@@ -92,6 +92,7 @@ function ver(idioma: 'es' | 'en' = 'es') {
 }
 
 beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
   cargaPunto.valor = { estado: 'ok', punto: PUNTO };
   minimapaMock.fallarAlMontar = false;
   minimapaMock.ultimasProps = undefined;
@@ -100,6 +101,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe('Llegada con minimapa — US1 (FR-004, FR-005, FR-006, FR-008, FR-013)', () => {
@@ -267,3 +269,39 @@ describe('Llegada lejos, sin GPS o sin WebGL — US2 (FR-009, FR-010, FR-013, SC
     expect(screen.queryByTestId('minimapa-simulado')).toBeNull();
   });
 });
+
+it.each(['polígono', 'sin CUI', 'sin área', 'error'])(
+  'FR-010 SC-002 llegada con %s',
+  async (caso) => {
+    const area = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0],
+        ],
+      ],
+    };
+    if (caso === 'sin CUI')
+      cargaPunto.valor = {
+        estado: 'ok',
+        punto: { ...PUNTO, obra: { nombre: PUNTO.obra.nombre, estado: 'activa' } },
+      };
+    const pedir = vi
+      .fn()
+      .mockResolvedValue(
+        caso === 'error'
+          ? new Response(null, { status: 500 })
+          : Response.json({ cui: '1234567', area: caso === 'sin área' ? null : area }),
+      );
+    vi.stubGlobal('fetch', pedir);
+    await act(async () => {
+      ver();
+    });
+    expect(screen.getByTestId('minimapa-simulado')).toBeTruthy();
+    expect(pedir).toHaveBeenCalledTimes(caso === 'sin CUI' ? 0 : 1);
+    expect(minimapaMock.ultimasProps?.area).toEqual(caso === 'polígono' ? area : undefined);
+  },
+);
