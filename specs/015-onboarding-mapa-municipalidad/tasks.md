@@ -48,7 +48,7 @@ agrega un `.pmtiles` a Git.
   `packages/adapters-aws/src/operacion.contrato.test.ts` (FR-006): vincular sube la versión, cambiar
   la sube otra vez, quitar deja ruta, `bbox` y bytes nulos y sube la versión; `zonasMapa()` lista
   solo las vinculadas; `areasDeObras` solo `activa` y `terminada`
-- [ ] T008 Tipos y métodos en `packages/ports/src/index.ts` e implementaciones en
+- [x] T008 Tipos y métodos en `packages/ports/src/index.ts` e implementaciones en
   `packages/adapters-local/src/postgrest.ts` y `packages/adapters-aws/src/backend.ts` (D-203) hasta
   pasar T007
 

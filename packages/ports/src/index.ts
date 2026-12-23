@@ -5,6 +5,7 @@
  * los límites llegan como argumentos, leídos del catálogo de parámetros.
  */
 
+import type { BboxZona } from '../../domain/src/mapa-zona.js';
 import type { EntradaInstantanea, InstantaneaPublica } from '../../domain/src/pagina-publica.js';
 
 export type { EntradaInstantanea, InstantaneaPublica };
@@ -67,7 +68,24 @@ export interface AreaObra {
   readonly area: unknown;
 }
 
+export interface DatosMapa {
+  readonly pmtilesUrl: string;
+  readonly bbox: BboxZona;
+  readonly bytes: number;
+}
+export interface MapaVinculado extends DatosMapa {
+  readonly version: number;
+}
+export interface ZonaMapa extends MapaVinculado {
+  readonly municipalidadId: string;
+  readonly nombre: string;
+}
+export interface EstadoMapa {
+  readonly mapa: DatosMapa | null;
+  readonly version: number;
+}
 export interface RepositorioPuntos {
+  zonasMapa(): Promise<readonly ZonaMapa[]>;
   areaDeObra(cui: string): Promise<AreaObra | undefined>;
   /** El punto con ese código, activo o no; `undefined` si no existe. */
   porCodigo(codigo: string): Promise<PuntoFoto | undefined>;
@@ -2223,6 +2241,8 @@ export type AccionAuditoriaInstalacion =
   | 'operador.baja_rechazada'
   | 'operador.factor_reiniciado'
   | 'municipalidad.creada'
+  | 'municipalidad.mapa_vinculado'
+  | 'municipalidad.mapa_desvinculado'
   | 'municipalidad.marca_rechazada'
   | 'administradora.invitada'
   | 'administradora.factor_reiniciado'
@@ -2302,6 +2322,11 @@ export interface RepositorioOperacion {
     ahora: Date,
     actor?: ActorOperacion,
   ): Promise<boolean>;
+
+  mapaMunicipalidad(id: string): Promise<EstadoMapa | undefined>;
+  vincularMapa(id: string, datos: DatosMapa): Promise<MapaVinculado | undefined>;
+  quitarMapa(id: string): Promise<boolean>;
+  areasDeObras(id: string): Promise<readonly unknown[]>;
 
   // Municipalidades y administradoras (D-136, D-137)
   crearMunicipalidad(

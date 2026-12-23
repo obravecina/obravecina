@@ -30,8 +30,39 @@ export function validarBbox(valor: unknown): valor is BboxZona {
   );
 }
 
+// Las áreas históricas son JSON. Solo usamos los anillos exteriores de geometrías reconocidas.
+function esArea(valor: unknown): valor is AreaGeoJson {
+  if (!valor || typeof valor !== 'object' || !('type' in valor) || !('coordinates' in valor))
+    return false;
+  const poligonos: unknown =
+    valor.type === 'Polygon'
+      ? [valor.coordinates]
+      : valor.type === 'MultiPolygon'
+        ? valor.coordinates
+        : null;
+  return (
+    Array.isArray(poligonos) &&
+    poligonos.every(
+      (p) =>
+        Array.isArray(p) &&
+        p.every(
+          (a) =>
+            Array.isArray(a) &&
+            a.every(
+              (c) =>
+                Array.isArray(c) &&
+                Number.isFinite(c[0]) &&
+                Number.isFinite(c[1]) &&
+                Math.abs(c[0]) <= 180 &&
+                Math.abs(c[1]) <= 90,
+            ),
+        ),
+    )
+  );
+}
+
 export function bboxSugerido(
-  areas: readonly AreaGeoJson[],
+  areas: readonly unknown[],
   margenM = MARGEN_BBOX_SUGERIDO_M,
 ): BboxZona | null {
   let oeste = Infinity,
@@ -39,6 +70,7 @@ export function bboxSugerido(
     este = -Infinity,
     norte = -Infinity;
   for (const area of areas) {
+    if (!esArea(area)) continue;
     const poligonos = area.type === 'Polygon' ? [area.coordinates] : area.coordinates;
     for (const poligono of poligonos) {
       for (const [lng, lat] of poligono[0] ?? []) {

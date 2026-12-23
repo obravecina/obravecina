@@ -15,6 +15,9 @@ import {
   type ValoresPorNivel,
 } from '@obravecina/domain';
 import type {
+  DatosMapa,
+  EstadoMapa,
+  EstadoObra,
   ActorOperacion,
   AfectadaPorEstrechamiento,
   AlmacenFotos,
@@ -118,6 +121,8 @@ export class MemoriaOperacion
 {
   readonly #operadores = new Map<string, FilaOperador>();
   readonly #avisos: (AvisoOperador & { id: string })[] = [];
+  readonly #mapas = new Map<string, EstadoMapa>();
+  readonly #areas: { id: string; estado: EstadoObra; area: unknown }[] = [];
   readonly #municipalidades = new Map<string, MunicipalidadOperacion>();
   readonly #administradoras = new Map<string, FilaAdministradora>();
   readonly #auditoriaInstalacion: EntradaAuditoriaInstalacion[] = [];
@@ -293,6 +298,39 @@ export class MemoriaOperacion
     const fecha = new Date(desde);
     fecha.setUTCFullYear(fecha.getUTCFullYear() + anios);
     return fecha;
+  }
+
+  async mapaMunicipalidad(id: string) {
+    if (!this.#municipalidades.has(id)) return undefined;
+    return this.#mapas.get(id) ?? { mapa: null, version: 0 };
+  }
+
+  async vincularMapa(id: string, datos: DatosMapa) {
+    if (!this.#municipalidades.has(id)) return undefined;
+    const version = (this.#mapas.get(id)?.version ?? 0) + 1;
+    this.#mapas.set(id, { mapa: datos, version });
+    return { ...datos, version };
+  }
+
+  async quitarMapa(id: string) {
+    if (!this.#municipalidades.has(id)) return false;
+    this.#mapas.set(id, { mapa: null, version: (this.#mapas.get(id)?.version ?? 0) + 1 });
+    return true;
+  }
+
+  async zonasMapa() {
+    return [...this.#municipalidades.values()].flatMap(({ id, nombre }) => {
+      const actual = this.#mapas.get(id);
+      return actual?.mapa
+        ? [{ municipalidadId: id, nombre, ...actual.mapa, version: actual.version }]
+        : [];
+    });
+  }
+
+  async areasDeObras(id: string) {
+    return this.#areas
+      .filter((o) => o.id === id && o.estado !== 'inactiva' && o.area != null)
+      .map((o) => o.area);
   }
 
   async listarMunicipalidades(): Promise<readonly MunicipalidadOperacion[]> {
@@ -675,6 +713,9 @@ export class MemoriaOperacion
   // --- Siembra para las pruebas ---
 
   readonly siembra: SiembraOperacion = {
+    obraConArea: async (id, estado, area) => {
+      this.#areas.push({ id, estado, area });
+    },
     activarAdministradora: async (id) => {
       const a = this.#administradoras.get(id);
       if (a) a.estado = 'activo';
