@@ -27,7 +27,7 @@ verificación con su ID.
 
 ## Phase 2: Foundational (funciones puras)
 
-- [ ] T003 [P] Prueba `apps/web/src/mapa/lista.test.ts` (FR-003, FR-004, FR-009, SC-001). Debe
+- [x] T003 [P] Prueba `apps/web/src/mapa/lista.test.ts` (FR-003, FR-004, FR-009, SC-001). Debe
   fallar
 - [ ] T004 [P] Prueba `apps/web/src/panel/navegacion.test.ts` (FR-010, FR-011, FR-012) con cada
   rol. Debe fallar
