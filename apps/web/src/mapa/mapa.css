@@ -1,7 +1,7 @@
 .mapa-lienzo {
   width: 100%;
   height: 24rem;
-  margin: 0.75rem 0;
+
   border: 1px solid var(--marino);
 }
 
@@ -128,11 +128,19 @@
 }
 
 .mapa-marcador {
-  transition: transform 120ms;
+  transition: background-color 120ms;
 }
 
+.mapa-referencia {
+  background: var(--guia-listo);
+  border-radius: var(--radio-s);
+}
+
+.mapa-elegido,
 .mapa-marcador-activo {
-  transform: scale(1.35);
+  z-index: 1;
+  outline: 3px double var(--noche);
+  outline-offset: 2px;
   background: var(--dorado);
   border-color: var(--noche);
 }
@@ -295,6 +303,10 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
+.mapa-base,
+.mapa-marco {
+  position: relative;
+}
 @media (min-width: 64rem) {
   .vista-mapa {
     display: grid;
@@ -305,7 +317,12 @@
   }
   .vista-mapa > h1,
   .vista-mapa > p,
-  .vista-mapa > [hidden] + .mapa-listado {
+  .mapa-herramientas,
+  .mapa-zonas {
+    grid-column: 1/-1;
+  }
+  .mapa-base:has(.mapa-marco[hidden]),
+  .mapa-base:has(.mapa-marco[hidden]) + .mapa-listado {
     grid-column: 1/-1;
   }
   .mapa-base {
@@ -313,7 +330,7 @@
     top: var(--esp-2);
   }
   .mapa-lienzo {
-    height: min(70vh, 40rem);
+    height: clamp(20rem, 70vh, 40rem);
   }
 }
 .minimapa-marco {
@@ -346,4 +363,103 @@
   background: var(--marino);
   opacity: 0.55;
   clip-path: polygon(50% 82%, 0 0, 100% 0);
+}
+
+.mapa-herramientas {
+  display: flex;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+}
+.vecinos .vista-mapa .mapa-herramientas input[type='search'] {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+.mapa-herramientas .boton {
+  margin: 0;
+  max-width: 52%;
+  padding: 0 var(--esp-3);
+  font-size: var(--tam-s);
+}
+.mapa-zonas {
+  margin-bottom: var(--esp-4);
+  min-width: 0;
+}
+.mapa-zoom,
+.mapa-base:has(.mapa-marco:not([hidden])) .mapa-descarga {
+  position: absolute;
+  z-index: 2;
+  right: var(--esp-3);
+}
+.mapa-zoom {
+  bottom: var(--esp-3);
+  display: grid;
+  gap: var(--esp-1);
+}
+.vecinos .mapa-base .mapa-descarga,
+.vecinos .mapa-zoom .boton {
+  top: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  width: var(--alto-tactil);
+  height: var(--alto-tactil);
+  font-size: var(--tam-xl);
+  box-shadow: var(--sombra-1);
+}
+.mapa-marco .mapa-pie {
+  position: absolute;
+  z-index: 2;
+  bottom: var(--esp-3);
+  left: var(--esp-3);
+  margin: 0;
+  background: var(--s1);
+  padding-left: var(--esp-2);
+  border-radius: var(--radio-s);
+  font-size: clamp(0.625rem, 3vw, var(--tam-xs));
+  gap: var(--esp-1);
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.vecinos .mapa-marco .mapa-pie button.boton {
+  margin: 0;
+  padding: 0;
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  font-size: var(--tam-m);
+}
+.mapa-marco > p {
+  position: absolute;
+  z-index: 2;
+  bottom: var(--esp-8);
+  left: var(--esp-3);
+  right: 4rem;
+  padding: var(--esp-3);
+  background: var(--s1);
+}
+.mapa-leyenda,
+.mapa-leyenda span {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.mapa-leyenda {
+  flex-wrap: wrap;
+  gap: var(--esp-4);
+  margin: var(--esp-4) 0;
+  font-size: var(--tam-xs);
+}
+.mapa-leyenda i {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.mapa-leyenda i:not(.mapa-referencia) {
+  border-radius: 50%;
+}
+.mapa-leyenda i:first-child:not([class]) {
+  background: var(--marino);
+}
+.mapa-leyenda .mapa-referencia {
+  border-radius: 2px;
 }

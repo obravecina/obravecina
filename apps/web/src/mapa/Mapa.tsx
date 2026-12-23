@@ -12,7 +12,7 @@ import { useAreasObra } from './areas.js';
 import { capasAreaObra, estiloDemo, estiloReal } from './estilo.js';
 import { protocoloPmtiles } from './protocolo.js';
 import { TarjetaPunto } from './TarjetaPunto.js';
-import { agruparPorObra, cercanos } from './lista.js';
+import { agruparPorObra, cercanos, filtrarPuntos } from './lista.js';
 import { useVistaLista } from './useVistaLista.js';
 import { SelectorVista } from './SelectorVista.js';
 import { distanciaAlPunto, estadoUbicacion, mismosPuntos } from './ubicacion.js';
@@ -56,7 +56,12 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
   const [carga, setCarga] = useState<CargaMapa>({ estado: 'cargando' });
   const [seleccion, setSeleccion] = useState<string>();
   const [puntoEnlace, setPuntoEnlace] = useState<PuntoPublico>();
-  const { posicion, ubicacionDenegada } = useSensores(false, false);
+  const sensores = useSensores(false, false);
+  const [gps, setGps] = useState<'esperando' | 'error' | { lat: number; lng: number }>();
+  const posicion = sensores.posicion ?? (typeof gps === 'object' ? gps : undefined);
+  const [consulta, buscar] = useState('');
+  const [municipio, elegirMunicipio] = useState<string>();
+  const solicitud = useRef(0);
 
   // Mapa real: almacén de la copia sin conexión, copia restaurada y centro inicial (D-164).
   const base = configMapa();
@@ -64,7 +69,7 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
   const [resuelto, setResuelto] = useState(!codigo);
   const zona = useZonaMapa({
     config,
-    municipalidadId: puntoEnlace?.municipalidadId,
+    municipalidadId: municipio ?? puntoEnlace?.municipalidadId,
     centro: puntoEnlace ?? (base.modo === 'real' ? base.centro : undefined) ?? centroDemo,
   });
   const fuente = useFuenteMapa(resuelto ? zona : { modo: 'demo' });
@@ -74,6 +79,7 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
   const { almacen, guardado, centro: centroReal, version: versionMapa } = fuente;
 
   const pedir = useCallback((bbox: string) => {
+    const turno = ++solicitud.current;
     // Con puntos ya cargados no se vuelve a «cargando»: la lista y la tarjeta no parpadean.
     setCarga((previa) => (previa.estado === 'ok' ? previa : { estado: 'cargando' }));
     fetch(`/api/v1/mapa/puntos?bbox=${encodeURIComponent(bbox)}`)
@@ -83,7 +89,7 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
       })
       .catch(() => ({ estado: 'error' }) as const)
       .then((siguiente) => {
-        if (!vigente.current) return;
+        if (!vigente.current || turno !== solicitud.current) return;
         setCarga((previa) =>
           previa.estado === 'ok' &&
           siguiente.estado === 'ok' &&
@@ -124,8 +130,9 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
   useEffect(() => {
     if (!inicioListo) return;
     const centro = puntoEnlace ?? centroReal;
-    pedir(centro ? bboxAlrededor(centro) : bboxDeZona());
-  }, [inicioListo, puntoEnlace, centroReal, pedir]);
+    const limites = municipio && zona.zonas?.find((z) => z.municipalidadId === municipio)?.bbox;
+    pedir(limites ? limites.join(',') : centro ? bboxAlrededor(centro) : bboxDeZona());
+  }, [inicioListo, puntoEnlace, centroReal, pedir, municipio, zona.zonas]);
 
   // El mapa de MapLibre. Se vuelve a crear al guardar o borrar la copia sin conexión.
   useEffect(() => {
@@ -178,7 +185,34 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
     // `t` cambia con el idioma: la atribución se lee al crear el mapa, no lo recrea.
   }, [cfg, inicioListo, versionMapa, centroReal, real, pedir]);
 
-  const puntos = carga.estado === 'ok' ? carga.puntos : undefined;
+  const nombres = useMemo(
+    () => new Map(zona.zonas?.map((z) => [z.municipalidadId, z.nombre])),
+    [zona.zonas],
+  );
+  const cargados = carga.estado === 'ok' ? carga.puntos : undefined;
+  const puntos = useMemo(() => {
+    if (!cargados) return undefined;
+    const locales = municipio
+      ? cargados.filter((p) => !p.municipalidadId || p.municipalidadId === municipio)
+      : cargados;
+    return filtrarPuntos(locales, consulta, nombres);
+  }, [cargados, municipio, consulta, nombres]);
+
+  function cambiarZona(id: string) {
+    solicitud.current++;
+    vista.current = undefined;
+    ajustado.current = false;
+    setCarga({ estado: 'cargando' });
+    setPuntoEnlace(undefined);
+    setSeleccion(undefined);
+    buscar('');
+    elegirMunicipio(id);
+    if (codigo) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('punto');
+      window.history.replaceState(window.history.state, '', url);
+    }
+  }
 
   const cuis = useMemo(
     () => Array.from(new Set(puntos?.flatMap((p) => (p.obra.cui ? [p.obra.cui] : [])))),
@@ -210,7 +244,11 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
     const creados = puntos.map((punto) => {
       const boton = document.createElement('button');
       boton.type = 'button';
-      boton.className = 'mapa-marcador';
+      boton.className = punto.siluetaUrl ? 'mapa-marcador mapa-referencia' : 'mapa-marcador';
+      boton.setAttribute(
+        'aria-description',
+        t(punto.siluetaUrl ? 'mapa.conSilueta' : 'mapa.primera'),
+      );
       boton.setAttribute('aria-label', t('mapa.marcador', { nombre: punto.nombrePublico }));
       boton.setAttribute('aria-pressed', 'false');
       boton.addEventListener('click', () => setSeleccion(punto.codigo));
@@ -223,7 +261,11 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
       ajustado.current = true;
       const limites = new maplibregl.LngLatBounds();
       for (const punto of puntos) limites.extend([punto.lng, punto.lat]);
-      mapa.fitBounds(limites, { padding: 56, maxZoom: 16, duration: 0 });
+      mapa.fitBounds(limites, {
+        padding: { top: 80, right: 84, bottom: 76, left: 64 },
+        maxZoom: 16,
+        duration: 0,
+      });
     }
     return () => {
       for (const m of creados) m.remove();
@@ -244,6 +286,9 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
       if (activo) boton.setAttribute('aria-current', 'true');
       else boton.removeAttribute('aria-current');
     }
+  }, [mapa, seleccionado?.codigo, puntos, t]);
+
+  useEffect(() => {
     if (mapa && seleccionado) {
       const sinMovimiento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       mapa.easeTo({
@@ -253,7 +298,7 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
       });
     }
     // El centrado solo depende de qué punto se eligió, no de cada refresco de la lista.
-  }, [mapa, seleccionado?.codigo, puntos, puntoEnlace?.codigo]);
+  }, [mapa, seleccionado?.codigo, puntoEnlace?.codigo]);
 
   const cerrarTarjeta = () => {
     const codigo = seleccion;
@@ -261,12 +306,27 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
     if (codigo) marcadores.current.get(codigo)?.focus();
   };
 
-  const sinGps = ubicacionDenegada || !('geolocation' in navigator);
+  const sinGps = gps === 'error' || sensores.ubicacionDenegada || !('geolocation' in navigator);
   const ubicacion = estadoUbicacion(posicion, sinGps, puntos ?? []);
   const distanciaDe = (punto: PuntoPublico) =>
     posicion && ubicacion === 'ok' ? distanciaAlPunto(posicion, punto) : undefined;
 
   const lista = useVistaLista(ubicacion);
+  // Solo centramos el mapa en un punto público, nunca en las coordenadas del teléfono.
+  function usarUbicacion() {
+    const mostrar = (ubicacion: { lat: number; lng: number }) => {
+      setGps(ubicacion);
+      lista.elegir('cercanos');
+      setSeleccion(cercanos(puntos ?? [], ubicacion)[0]?.punto.codigo);
+    };
+    if (posicion) return mostrar(posicion);
+    if (!navigator.geolocation) return setGps('error');
+    setGps('esperando');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => mostrar({ lat: coords.latitude, lng: coords.longitude }),
+      () => setGps('error'),
+    );
+  }
   const fila = (punto: PuntoPublico, distancia = distanciaDe(punto)) => (
     <li
       key={punto.codigo}
@@ -304,16 +364,95 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
     <main className="vista-mapa">
       <h1>{t('mapa.titulo')}</h1>
       <p>{t('mapa.indicacion')}</p>
-      <div className="mapa-base" hidden={sinMapa}>
-        <div
-          ref={lienzo}
-          className="mapa-lienzo"
-          role="group"
-          aria-label={t(real ? 'mapa.lienzoReal' : 'mapa.lienzo')}
+      <div className="mapa-herramientas">
+        <input
+          type="search"
+          aria-label={t('mapa.buscar')}
+          placeholder={t('mapa.consulta')}
+          value={consulta}
+          onChange={(e) => {
+            buscar(e.target.value);
+            setSeleccion(undefined);
+          }}
         />
-        <AtribucionMapa real={real} />
+        <button
+          type="button"
+          className="boton boton-primario"
+          disabled={gps === 'esperando'}
+          onClick={usarUbicacion}
+        >
+          {t(gps === 'esperando' ? 'mapa.localizando' : 'mapa.gps')}
+        </button>
       </div>
-      <div className="mapa-listado">
+      {resuelto && nombres.size > 1 && (
+        <label className="mapa-zonas">
+          {t('mapa.elegirZona')}
+          <select
+            value={
+              municipio ?? (zona.modo === 'real' ? zona.copia?.municipalidadId : undefined) ?? ''
+            }
+            onChange={(e) => cambiarZona(e.target.value)}
+          >
+            <option disabled value="">
+              {t('mapa.elegirZona')}
+            </option>
+            {Array.from(nombres, ([id, nombre]) => (
+              <option key={id} value={id}>
+                {t('mapa.opcionZona', {
+                  nombre,
+                  count: cargados?.filter((p) => p.municipalidadId === id).length ?? 0,
+                })}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="mapa-base">
+        <div className="mapa-marco" hidden={sinMapa}>
+          <div
+            ref={lienzo}
+            className="mapa-lienzo"
+            role="group"
+            aria-label={t(real ? 'mapa.lienzoReal' : 'mapa.lienzo')}
+          />
+          <AtribucionMapa real={real} />
+          {mapa && (
+            <div className="mapa-zoom">
+              <button
+                type="button"
+                className="boton boton-secundario"
+                aria-label={t('captura.guia.mas')}
+                onClick={() => mapa.zoomIn({ duration: 0 })}
+              >
+                {t('mapa.mas')}
+              </button>
+              <button
+                type="button"
+                className="boton boton-secundario"
+                aria-label={t('captura.guia.menos')}
+                onClick={() => mapa.zoomOut({ duration: 0 })}
+              >
+                {t('mapa.menos')}
+              </button>
+            </div>
+          )}
+        </div>
+        {!sinMapa && (
+          <div className="mapa-leyenda">
+            <span>
+              <i aria-hidden={true} />
+              {t('mapa.primera')}
+            </span>
+            <span>
+              <i aria-hidden={true} className="mapa-referencia" />
+              {t('mapa.conSilueta')}
+            </span>
+            <span>
+              <i aria-hidden={true} className="mapa-elegido" />
+              {t('mapa.seleccionado')}
+            </span>
+          </div>
+        )}
         {cfg.modo === 'real' && almacen && (
           <ControlSinConexion
             key={cfg.copia?.clave ?? cfg.pmtilesUrl}
@@ -328,6 +467,8 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
             alBorrar={fuente.borrarCopia}
           />
         )}
+      </div>
+      <div className="mapa-listado">
         {carga.estado === 'cargando' && <Aviso vivo>{t('mapa.cargando')}</Aviso>}
         {carga.estado === 'error' && (
           <Aviso tono={TONO_ERROR} vivo>
@@ -346,18 +487,18 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
             alCerrar={cerrarTarjeta}
           />
         )}
-        {carga.estado === 'ok' && carga.puntos.length === 0 && <Vacio titulo={t('mapa.vacio')} />}
-        {carga.estado === 'ok' && carga.puntos.length > 0 && (
+        {puntos?.length === 0 && (
+          <Vacio titulo={t(consulta.trim() ? 'mapa.sinResultados' : 'mapa.vacio')} />
+        )}
+        {puntos && puntos.length > 0 && (
           <>
             <SelectorVista {...lista} disponible={ubicacion === 'ok'} />
             {lista.vista === 'cercanos' && posicion ? (
               <ul className="mapa-lista">
-                {cercanos(carga.puntos, posicion).map(({ punto, distancia }) =>
-                  fila(punto, distancia),
-                )}
+                {cercanos(puntos, posicion).map(({ punto, distancia }) => fila(punto, distancia))}
               </ul>
             ) : (
-              agruparPorObra(carga.puntos).map(({ obra, clave, puntos: grupo }) => (
+              agruparPorObra(puntos).map(({ obra, clave, puntos: grupo }) => (
                 <section key={clave} className="mapa-obra">
                   <h2>{obra.nombre}</h2>
                   {obra.cui && (

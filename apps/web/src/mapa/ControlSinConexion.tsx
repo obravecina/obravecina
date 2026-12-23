@@ -128,7 +128,11 @@ export function ControlSinConexion({
     await guardar();
   };
 
-  const mb = (n: number) => (n / MB).toLocaleString(i18n.language, { maximumFractionDigits: 1 });
+  const mb = (n: number) =>
+    (n / MB).toLocaleString(
+      i18n.language,
+      n < MB / 10 ? { maximumSignificantDigits: 1 } : { maximumFractionDigits: 1 },
+    );
 
   return (
     <section className="mapa-sin-conexion-barra" aria-labelledby={titulo}>
@@ -200,10 +204,12 @@ export function ControlSinConexion({
           <button
             type="button"
             aria-label={t('mapa.sinConexion.guardar')}
-            className="boton boton-primario"
+            title={t('mapa.sinConexion.guardar')}
+            className="boton boton-primario mapa-descarga"
             onClick={() => void guardar()}
           >
-            {t('mapa.sinConexion.accion')}
+            <span className="solo-lectores">{t('mapa.sinConexion.accion')}</span>
+            {t('mapa.flecha')}
           </button>
           {borrado && <p role="status">{t('mapa.sinConexion.borrado')}</p>}
         </div>

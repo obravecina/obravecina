@@ -51,3 +51,29 @@ export function cercanos(
     .sort((a, b) => a.metros - b.metros)
     .map(({ punto }) => ({ punto, distancia: distanciaAlPunto(posicion, punto) }));
 }
+
+function normalizar(texto: string) {
+  return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+export function filtrarPuntos(
+  puntos: readonly PuntoPublico[],
+  consulta: string,
+  nombres: ReadonlyMap<string, string>,
+) {
+  const texto = normalizar(consulta.trim());
+  if (!texto) return puntos;
+  const palabras = texto.split(/\s+/);
+  return puntos.filter((p) => {
+    const ficha = normalizar(
+      [
+        nombres.get(p.municipalidadId ?? ''),
+        p.obra.cui,
+        p.obra.nombre,
+        p.nombrePublico,
+        p.codigo,
+      ].join(' '),
+    );
+    return palabras.every((palabra) => ficha.includes(palabra));
+  });
+}
