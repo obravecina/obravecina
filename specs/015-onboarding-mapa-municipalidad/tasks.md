@@ -69,7 +69,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
   muestra el error y no envía; `HEAD` 200 usa `Content-Length`; textos en es y en. Debe fallar
 - [x] T012 [US1] `apps/web/src/operacion/MapaZona.tsx` y montaje en `Ficha.tsx` (D-205) hasta pasar
   T011
-- [ ] T013 [P] [US1] Prueba `tools/mapas/validar-extracto.test.ts` (FR-012): metadatos completos
+- [x] T013 [P] [US1] Prueba `tools/mapas/validar-extracto.test.ts` (FR-012): metadatos completos
   pasan; sin cada una de las 6 capas o sin `kind` o `name` falla con un mensaje que nombra lo que
   falta. Debe fallar
 - [ ] T014 [US1] `tools/mapas/validar-extracto.ts` (D-209) hasta pasar T013
