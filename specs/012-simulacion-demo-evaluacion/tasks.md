@@ -49,7 +49,7 @@ cero envíos y cero escrituras.
   FR-014): espías en `fetch` (solo `GET`), `indexedDB.open`, `navigator.storage.getDirectory` y
   `navigator.geolocation`; `Revision` simulado; etiqueta visible en cada paso. Debe fallar
 - [x] T008 [P] [US1] `EtiquetaSimulacion.tsx` y `simulacion.css` (D-176)
-- [ ] T009 [US1] `CamaraSimulada.tsx` (D-173)
+- [x] T009 [US1] `CamaraSimulada.tsx` (D-173)
 - [ ] T010 [US1] `Simulacion.tsx` con los pasos cámara → revisión → final (D-174) hasta pasar T007;
   incluye el caso FR-006 (difuminado real con `Revision`; si falla, error y foto descartada)
 - [ ] T011 [US1] Botón en la ficha y en la llegada y paso `simulacion` con `React.lazy` en
