@@ -56,7 +56,7 @@ verificación con su ID.
   conteo, urgentes primero, un chip, etiqueta de idioma, rol de solo totales
 - [x] T016 [US4] KPI, filtros y filas en `Preguntas.tsx` (FR-016: rejilla con «Abrir» a la
   derecha, apilada en el teléfono); estilos en `administracion.css`
-- [ ] T017 [US4] Franja demo con `<Aviso tono="demo">` en `Panel.tsx` (FR-019)
+- [x] T017 [US4] Franja demo con `<Aviso tono="demo">` en `Panel.tsx` (FR-019)
 
 ## Phase 5: User Story 3 - Navegación del panel (P2)
 

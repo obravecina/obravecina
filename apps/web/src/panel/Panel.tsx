@@ -32,7 +32,7 @@ import '../estilos/administracion.css';
 import './entrar.css';
 
 const SECUNDARIO = 'secundario';
-const TONO_INFO = 'info';
+const TONO_DEMO = 'demo';
 
 const apiSesion = '/api/v1/panel/sesion';
 const apiObras = '/api/v1/panel/obras';
@@ -335,7 +335,7 @@ export function Panel({ ruta }: { readonly ruta: string }) {
         />
       )}
       {esDemo && (
-        <Aviso tono={TONO_INFO} vivo>
+        <Aviso tono={TONO_DEMO} vivo>
           {t('panel.demoBanner', { horas: numeroVigente('demo.reinicio_horas') })}
         </Aviso>
       )}
