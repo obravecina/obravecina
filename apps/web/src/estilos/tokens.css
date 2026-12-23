@@ -1,5 +1,7 @@
 /* Tokens de diseño (010; contracts/tokens.md). Único archivo con colores literales. */
 :root {
+  --silueta-simulacion-opacidad: 0.6;
+  --simulacion-fondo: var(--ambar-fondo);
   /* Colores */
   --marino: #0b2a5b;
   --noche: #0b1f45;
