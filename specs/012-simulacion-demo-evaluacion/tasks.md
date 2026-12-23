@@ -48,7 +48,7 @@ cero envíos y cero escrituras.
 - [x] T007 [US1] Prueba `apps/web/src/simulacion/Simulacion.test.tsx` (FR-004 a FR-009, FR-012 a
   FR-014): espías en `fetch` (solo `GET`), `indexedDB.open`, `navigator.storage.getDirectory` y
   `navigator.geolocation`; `Revision` simulado; etiqueta visible en cada paso. Debe fallar
-- [ ] T008 [P] [US1] `EtiquetaSimulacion.tsx` y `simulacion.css` (D-176)
+- [x] T008 [P] [US1] `EtiquetaSimulacion.tsx` y `simulacion.css` (D-176)
 - [ ] T009 [US1] `CamaraSimulada.tsx` (D-173)
 - [ ] T010 [US1] `Simulacion.tsx` con los pasos cámara → revisión → final (D-174) hasta pasar T007;
   incluye el caso FR-006 (difuminado real con `Revision`; si falla, error y foto descartada)
