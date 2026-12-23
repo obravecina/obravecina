@@ -43,7 +43,7 @@ separados; no comparten archivos salvo `es.ts`, `en.ts`, `packages/ports` y los 
 
 ## Phase 2B: Foundational · panel (bloquea US2 y US3)
 
-- [ ] T005 Prueba `tests/db/casos_triage.test.sql` (FR-011, FR-020, SC-003): `vence_en < now()`
+- [x] T005 Prueba `tests/db/casos_triage.test.sql` (FR-011, FR-020, SC-003): `vence_en < now()`
   equivale a `vencido` en `abierto`, `en_revision` y `atencion_personal`, antes, justo en y después
   del plazo, con el plazo por defecto y con un valor de municipalidad; `vence_en` nulo en
   `respondido`, `cerrado` y `archivado`; `tiene_ficha` verdadero y falso; las 23 primeras columnas
