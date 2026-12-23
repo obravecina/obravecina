@@ -63,7 +63,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
   204; 404 con id inválido; dos auditorías por acción. **Primero** (permisos). Debe fallar
 - [x] T010 [US1] Rutas `GET`, `PUT` y `DELETE /municipalidades/:municipalidadId/mapa` en
   `server/src/rutas/v1/operacion.ts` (D-204) hasta pasar T009
-- [ ] T011 [P] [US1] Prueba `apps/web/src/operacion/MapaZona.test.tsx` (FR-008, FR-009, FR-010,
+- [x] T011 [P] [US1] Prueba `apps/web/src/operacion/MapaZona.test.tsx` (FR-008, FR-009, FR-010,
   FR-020): sin mapa y con mapa; sugerido editable; sin sugerencia; comando con el `bbox`; `HEAD` 404
   muestra el error y no envía; `HEAD` 200 usa `Content-Length`; textos en es y en. Debe fallar
 - [ ] T012 [US1] `apps/web/src/operacion/MapaZona.tsx` y montaje en `Ficha.tsx` (D-205) hasta pasar
