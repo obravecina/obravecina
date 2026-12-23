@@ -9,7 +9,7 @@ export function Insignia({
   children,
 }: {
   tono?: TonoInsignia;
-  ayuda?: string;
+  ayuda?: string | undefined;
   children: ReactNode;
 }) {
   return (
