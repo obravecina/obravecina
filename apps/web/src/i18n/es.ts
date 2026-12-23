@@ -3,6 +3,26 @@
  * Constitución, principio IX: ningún texto fijo en el código.
  */
 export const es = {
+  simulacion: {
+    boton: 'Probar captura en modo demostración',
+    etiqueta: 'Simulación de demostración — no se publica en una obra real',
+    tituloPagina: 'Simulación de captura',
+    camara: 'Cámara de demostración',
+    tomar: 'Tomar foto',
+    revision: 'Revisa tu foto',
+    confirmar: 'Terminar simulación',
+    final: 'Así se protegería tu foto. Esta simulación no se envía ni se guarda.',
+    otra: 'Probar otra vez',
+    volver: 'Volver al punto',
+    noDisponible: 'La simulación solo está disponible en obras de demostración.',
+    explicacion: 'La foto no sale de tu teléfono y se difumina igual que en una captura real.',
+    sinCamara: 'No se encontró una cámara compatible. Conecta una cámara y vuelve a intentarlo.',
+    denegada:
+      'No hay permiso para usar la cámara. Permite el acceso en los ajustes del sitio de tu navegador y vuelve a intentarlo.',
+    ocupada:
+      'La cámara no está disponible. Cierra otras aplicaciones que la usen y vuelve a intentarlo.',
+    sinSilueta: 'Este punto no tiene silueta.',
+  },
   app: {
     nombre: 'ObraVecina',
     titulo: 'ObraVecina: opina sobre las obras de tu barrio',

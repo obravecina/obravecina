@@ -2,6 +2,26 @@ import type { Catalogo } from './es.js';
 
 /** English catalog. Must have exactly the same keys as the Spanish one. */
 export const en: Catalogo = {
+  simulacion: {
+    boton: 'Try a demo capture',
+    etiqueta: 'Demo simulation — nothing is published to a real project',
+    tituloPagina: 'Capture simulation',
+    camara: 'Demo camera',
+    tomar: 'Take photo',
+    revision: 'Review your photo',
+    confirmar: 'Finish simulation',
+    final:
+      'This is how your photo would be protected. Nothing is sent or saved in this simulation.',
+    otra: 'Try again',
+    volver: 'Back to the point',
+    noDisponible: 'Simulation is only available for demo projects.',
+    explicacion: 'Your photo stays on your device and uses the same blurring as a real capture.',
+    sinCamara: 'No compatible camera was found. Connect a camera and try again.',
+    denegada:
+      'Camera access was denied. Allow camera access in your browser’s site settings and try again.',
+    ocupada: 'Camera unavailable. Close other apps using it and try again.',
+    sinSilueta: 'This point has no outline.',
+  },
   app: {
     nombre: 'ObraVecina',
     titulo: 'ObraVecina: have your say on public works in your neighborhood',

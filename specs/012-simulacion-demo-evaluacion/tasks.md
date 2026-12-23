@@ -24,7 +24,7 @@ tiene al menos una prueba o verificación con su ID; SC-005 se mide a mano.
 
 - [x] T001 [P] Token `--silueta-simulacion-opacidad: 0.6` y tono ámbar de etiqueta en
   `apps/web/src/estilos/tokens.css` (FR-005)
-- [ ] T002 [P] Claves `simulacion.*` en `apps/web/src/i18n/es.ts` y `en.ts`: botón, etiqueta,
+- [x] T002 [P] Claves `simulacion.*` en `apps/web/src/i18n/es.ts` y `en.ts`: botón, etiqueta,
   título de página, tomar foto, final, probar otra vez, volver, no disponible, explicación, y los
   tres motivos de cámara: sin cámara, permiso negado (con cómo volver a darlo) y cámara ocupada
   (FR-004, FR-013, FR-014, FR-015)
