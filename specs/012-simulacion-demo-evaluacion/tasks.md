@@ -36,7 +36,7 @@ tiene al menos una prueba o verificación con su ID; SC-005 se mide a mano.
 - [x] T004 [P] Prueba `apps/web/src/simulacion/frontera.test.ts` (FR-007, FR-008, FR-011): ningún
   archivo de `simulacion/` importa `cola/`, `opinion/` ni `dispositivo/token`, ni menciona
   `VITE_DIFUMINADO_FALSO`. Debe fallar hasta que exista la carpeta con un archivo
-- [ ] T005 [P] Prueba `apps/web/src/simulacion/demostracion.test.ts` (FR-001, FR-002): tabla
+- [x] T005 [P] Prueba `apps/web/src/simulacion/demostracion.test.ts` (FR-001, FR-002): tabla
   `true`/`false`/ausente/404/500/rechazo/sin CUI. Debe fallar
 - [ ] T006 `useEsDemostracion` en `apps/web/src/simulacion/demostracion.ts` (D-171) hasta pasar T005
 
