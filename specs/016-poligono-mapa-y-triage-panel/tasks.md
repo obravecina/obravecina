@@ -33,7 +33,7 @@ separados; no comparten archivos salvo `es.ts`, `en.ts`, `packages/ports` y los 
 
 ## Phase 2A: Foundational · mapa (bloquea US1 y US4)
 
-- [ ] T002 Mover `coincideEtag` de `server/src/rutas/v1/api-publica.ts` a
+- [x] T002 Mover `coincideEtag` de `server/src/rutas/v1/api-publica.ts` a
   `server/src/rutas/v1/etag.ts` (D-211, C-4); `api-publica.test.ts` sigue en verde sin cambios
 - [ ] T003 Ampliar las pruebas de contrato de puntos en `packages/adapters-local` y
   `packages/adapters-aws` (FR-001): `areaDeObra` devuelve el área de una obra `activa` o

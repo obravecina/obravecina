@@ -1,3 +1,4 @@
+import { coincideEtag } from './etag.js';
 import { Hono } from 'hono';
 import type { Context, MiddlewareHandler } from 'hono';
 import {
@@ -26,13 +27,6 @@ import { conCabecerasPublicas } from './publica.js';
 const CUI_DEMO = new RegExp(CUI_PATRON_DEMO);
 const CUI_PE = new RegExp(CUI_PATRON_PE);
 const CODIGO_PUNTO = /^[A-Z0-9]{8}$/;
-
-/** `If-None-Match` de la petición contra un `ETag` entre comillas (acepta `W/` y listas). */
-function coincideEtag(cabecera: string | undefined, etag: string): boolean {
-  if (!cabecera) return false;
-  if (cabecera.trim() === '*') return true;
-  return cabecera.split(',').some((x) => x.trim().replace(/^W\//, '') === etag);
-}
 
 const cuiValido = (cui: string) => CUI_DEMO.test(cui) || CUI_PE.test(cui);
 
