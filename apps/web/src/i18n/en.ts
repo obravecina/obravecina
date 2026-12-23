@@ -1564,6 +1564,7 @@ export const en: Catalogo = {
       disponible: 'Available offline',
       borrar: 'Delete the saved map',
       borrado: 'We deleted the saved map.',
+      versionNueva: 'A new version of your local map is available.',
       nuevaVersion: 'There is a newer version of the map.',
       actualizar: 'Update the saved map',
       errorRed: 'The map could not be downloaded. Check your connection and try again.',

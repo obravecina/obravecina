@@ -185,3 +185,30 @@ describe('sondearRemoto', () => {
     expect(await sondearRemoto(URL_MAPA, servidor({ head: 'falla' }))).toEqual({});
   });
 });
+it.each(['opfs', 'idb'])(
+  'FR-017 FR-018 SC-005 %s conserva la versión hasta completar el reemplazo',
+  async (tipo) => {
+    const almacen =
+      tipo === 'opfs' ? almacenOpfs(opfsEnMemoria().dir) : almacenIndexedDb(new IDBFactory());
+    const guardar = (version: number, corte = false) =>
+      descargarMapa({
+        url: URL_MAPA,
+        almacen,
+        copia: {
+          nombre: 'A',
+          municipalidadId: 'a',
+          version,
+          clave: 'zona-a-v' + version,
+          bbox: [0, 0, 1, 1],
+          bytes: 5,
+        },
+        fetchFn: servidor(corte ? { trozos: [new Uint8Array([1])] } : {}),
+      });
+    const uno = await guardar(1);
+    await expect(guardar(2, true)).rejects.toMatchObject({ motivo: 'incompleto' });
+    expect(await almacen.listar()).toEqual([uno]);
+    const dos = await guardar(2);
+    expect(await almacen.listar()).toEqual([dos]);
+    expect(await almacen.leer('zona-a-v1')).toBeUndefined();
+  },
+);

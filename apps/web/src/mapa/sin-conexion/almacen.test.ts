@@ -22,6 +22,25 @@ describe.each([
   ['OPFS', () => almacenOpfs(opfsEnMemoria().dir)],
   ['IndexedDB', () => almacenIndexedDb(new IDBFactory())],
 ])('almacén %s', (_nombre, crear) => {
+  it('FR-017 SC-005 separa zonas, lista bbox y conserva actual', async () => {
+    const almacen = crear();
+    const base = await guardar(almacen, [bytes(1)]);
+    const escritor = await almacen.abrirEscritor('zona-a-v1');
+    await escritor.escribir(bytes(2));
+    const meta = await escritor.cerrar({
+      municipalidadId: 'a',
+      version: 1,
+      bbox: [0, 0, 1, 1],
+      nombre: 'A',
+      url: '/mapas/a.pmtiles',
+      guardadoEn: 2,
+    });
+    expect(await almacen.listar()).toEqual(expect.arrayContaining([base, meta]));
+    expect((await almacen.leer('actual'))?.meta).toEqual(base);
+    expect(await almacen.leer('zona-b-v1')).toBeUndefined();
+    await almacen.borrar('zona-a-v1');
+    expect(await almacen.listar()).toEqual([base]);
+  });
   it('guarda por trozos, lee el mismo contenido y conserva los metadatos', async () => {
     const almacen = crear();
     expect(await almacen.leer()).toBeUndefined();

@@ -98,6 +98,7 @@ vi.mock('./sin-conexion/copia.js', () => ({
 let guardadoInicial: { blob: Blob; meta: MetadatosMapa } | undefined;
 const almacenFalso = (): AlmacenMapa => ({
   tipo: 'indexeddb',
+  listar: async () => [],
   leer: () => Promise.resolve(guardadoInicial),
   abrirEscritor: () => Promise.reject(new Error('no se usa')),
   borrar: () => {

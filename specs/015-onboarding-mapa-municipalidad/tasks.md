@@ -26,7 +26,7 @@ agrega un `.pmtiles` a Git.
 
 - [x] T001 [P] Agregar `"mapas:validar": "tsx tools/mapas/validar-extracto.ts"` en `package.json`
   (D-209)
-- [ ] T002 [P] Claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`: `operacion.mapa.*` (título,
+- [x] T002 [P] Claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`: `operacion.mapa.*` (título,
   estado, sugerido, sin sugerencia, comando, copiar, ruta, vincular, quitar, aviso de cambio de
   archivo, errores `ruta`, `bbox`, `no_encontrado`) y `mapa.sinConexion.versionNueva` (FR-020)
 
@@ -93,18 +93,18 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
   `version`; `Cache-Control: public, max-age=300`. Debe fallar
 - [x] T019 [US2] `.get('/zonas')` en `crearRutasMapa` de `server/src/rutas/v1/puntos.ts` (D-204)
   hasta pasar T018
-- [ ] T020 [P] [US2] Pruebas `apps/web/src/mapa/zonas.test.ts` y `useZonaMapa.test.ts` (FR-014,
+- [x] T020 [P] [US2] Pruebas `apps/web/src/mapa/zonas.test.ts` y `useZonaMapa.test.ts` (FR-014,
   FR-015, FR-016): rutas inválidas de la respuesta descartadas; elección por `municipalidadId` y por
   centro; error de red o JSON inválido → `configMapa()`; la `ConfigMapa` devuelta lleva
   `copia.clave`. Debe fallar
-- [ ] T021 [US2] `apps/web/src/mapa/zonas.ts`, `useZonaMapa.ts` y el campo `copia` de `ConfigMapa`
+- [x] T021 [US2] `apps/web/src/mapa/zonas.ts`, `useZonaMapa.ts` y el campo `copia` de `ConfigMapa`
   en `zona.ts` (D-206) hasta pasar T020; `useFuenteMapa` lee `cfg.copia?.clave` sin cambiar su
   firma (C-1)
-- [ ] T022 [US2] Usar `useZonaMapa` en `apps/web/src/mapa/Mapa.tsx`, en `Llegada`
+- [x] T022 [US2] Usar `useZonaMapa` en `apps/web/src/mapa/Mapa.tsx`, en `Llegada`
   (`apps/web/src/punto/PantallaPunto.tsx`, con `municipalidadId` del punto) y en
   `apps/web/src/propuesta/Proponer.tsx` si ya monta `MinimapaPMTiles` (FR-015, FR-016): si la
   cabecera del `.pmtiles` de la zona no se puede leer, volver al respaldo
-- [ ] T023 [US2] E2E `tests/e2e/mapa-zonas.spec.ts` (FR-014, FR-015, FR-016, FR-019, SC-002,
+- [x] T023 [US2] E2E `tests/e2e/mapa-zonas.spec.ts` (FR-014, FR-015, FR-016, FR-019, SC-002,
   SC-004): rutas pedidas por cada punto, `/mapa/zonas` respondiendo 500, archivo de zona 404,
   `page.on('request')` falla con otro origen
 
@@ -113,17 +113,17 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
 **Independent Test**: copia de la zona A versión 1, sube a 2 → aviso; sin red se dibuja la 1; la 1
 se borra solo cuando la 2 quedó completa.
 
-- [ ] T024 [US3] Ampliar `apps/web/src/mapa/sin-conexion/almacen.test.ts` y `descarga.test.ts`
+- [x] T024 [US3] Ampliar `apps/web/src/mapa/sin-conexion/almacen.test.ts` y `descarga.test.ts`
   (FR-017, FR-018, SC-005), con OPFS e IndexedDB dobles: clave por zona; sin clave usa `actual`;
   `listar()` devuelve los metadatos con `bbox`; la versión vieja se borra solo después del cierre
   correcto de la nueva; una descarga cortada no la toca (C-3). Debe fallar
-- [ ] T025 [US3] `almacen.ts` y `descarga.ts` con claves (D-207) hasta pasar T024
-- [ ] T026 [P] [US3] Ampliar `apps/web/src/mapa/ControlSinConexion.test.tsx` (FR-018): con
+- [x] T025 [US3] `almacen.ts` y `descarga.ts` con claves (D-207) hasta pasar T024
+- [x] T026 [P] [US3] Ampliar `apps/web/src/mapa/ControlSinConexion.test.tsx` (FR-018): con
   `versionNueva` muestra el aviso y la acción de actualizar, en es y en. Debe fallar
-- [ ] T027 [US3] `versionNueva` en `ControlSinConexion.tsx` sobre el marcado de la 013 (D-208, C-2)
+- [x] T027 [US3] `versionNueva` en `ControlSinConexion.tsx` sobre el marcado de la 013 (D-208, C-2)
   y cálculo en `Mapa.tsx` (versión de `/mapa/zonas` mayor que la guardada); elección sin red con
   `listar()` en `useZonaMapa`
-- [ ] T028 [US3] Ampliar `tests/e2e/sin-conexion.spec.ts` (FR-017, FR-018, SC-005): copia de zona,
+- [x] T028 [US3] Ampliar `tests/e2e/sin-conexion.spec.ts` (FR-017, FR-018, SC-005): copia de zona,
   red cortada, mapa dibujado; versión nueva con aviso
 
 ## Phase 6: Polish
@@ -150,10 +150,10 @@ se borra solo cuando la 2 quedó completa.
 
 ## Notas de relevo
 
-- 015-a completó las claves de operación de T002. Queda `mapa.sinConexion.versionNueva`
-  para 015-b, junto con T020 a T028. El dominio ya incluye la selección pura de T005 y T006.
-- T033 sigue abierta para las suites completas en CI. En local se ejecutaron las pruebas
-  focalizadas y pgTAP. El detalle está en `docs/build-log.md`.
+- 015-b completó T002 y T020 a T028. Las verificaciones locales figuran en `docs/build-log.md`.
+- T033 queda abierta para las suites completas en CI.
+- [ ] En `preview`, revisar las zonas y el respaldo en el mapa, llegada y propuesta. Comprobar
+  la barra compacta en ambos idiomas, recargar sin red y actualizar una copia de versión anterior.
 - [ ] En `preview`, confirmar la migración `20261221001700_municipalidades_mapa.sql` después de
   016-B, comprobar el archivo de mismo origen y probar la ficha con un operador con doble factor.
   Verificar sugerencia, versión, las dos auditorías y la lista pública al vincular, cambiar y quitar.

@@ -11,20 +11,27 @@ vi.mock('./sin-conexion/descarga.js', () => ({
   descargarMapa: vi.fn(),
 }));
 afterEach(cleanup);
-function barra(copia = false) {
+function barra(copia = false, idioma: 'es' | 'en' = 'es', versionNueva = false) {
   const meta = { url: '/demo', tam: 2000000, guardadoEn: 0 };
   render(
-    <I18nextProvider i18n={crearI18n('es')}>
+    <I18nextProvider i18n={crearI18n(idioma)}>
       <ControlSinConexion
         url={meta.url}
-        almacen={{ tipo: 'indexeddb', leer: vi.fn(), abrirEscritor: vi.fn(), borrar: vi.fn() }}
+        versionNueva={versionNueva}
+        almacen={{
+          tipo: 'indexeddb',
+          listar: async () => [],
+          leer: vi.fn(),
+          abrirEscritor: vi.fn(),
+          borrar: vi.fn(),
+        }}
         guardado={copia ? meta : undefined}
         alGuardar={vi.fn()}
         alBorrar={vi.fn()}
       />
     </I18nextProvider>,
   );
-  const region = screen.getByRole('region', { name: 'Mapa sin conexión' });
+  const region = screen.getByRole('region');
   expect(region.classList.contains('mapa-sin-conexion-barra')).toBe(true);
   return within(region);
 }
@@ -50,3 +57,19 @@ it('FR-006 copia guardada con actualización y borrado', async () => {
   await b.findByText('Actualizar el mapa guardado');
   expect(b.getByText('Borrar el mapa guardado')).toBeTruthy();
 });
+it.each(['es', 'en'] as const)(
+  'FR-018 FR-020 SC-005 aviso y acción de actualización en %s',
+  (idioma) => {
+    const b = barra(true, idioma, true);
+    expect(
+      b.getByText(
+        idioma === 'es' ? /versión nueva del mapa de tu zona/ : /new version of your local map/,
+      ),
+    ).toBeTruthy();
+    expect(
+      b.getByRole('button', {
+        name: idioma === 'es' ? 'Actualizar el mapa guardado' : 'Update the saved map',
+      }),
+    ).toBeTruthy();
+  },
+);
