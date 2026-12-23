@@ -102,6 +102,36 @@ function filaCaptura(estado = 'reservada') {
 }
 
 describe('RepositorioPuntosAmplify', () => {
+  it.each(['activa', 'terminada', 'sin área', 'inactiva', 'ausente'])(
+    'FR-001 SC-001 área pública de obra %s',
+    async (caso) => {
+      const cui = '1234567';
+      const estado = caso === 'sin área' ? 'activa' : caso;
+      const area =
+        caso === 'sin área'
+          ? null
+          : {
+              type: 'Polygon',
+              coordinates: [
+                [
+                  [0, 0],
+                  [1, 0],
+                  [0, 1],
+                  [0, 0],
+                ],
+              ],
+            };
+      const fila = { cui, estado, area };
+      const { opciones, pedidos } = transporteFalso(() => ({
+        estado: 200,
+        cuerpo: caso === 'ausente' ? [] : [fila],
+      }));
+      const resultado = await new RepositorioPuntosAmplify(opciones).areaDeObra(cui);
+      expect(resultado).toEqual(['inactiva', 'ausente'].includes(caso) ? undefined : fila);
+      expect(pedidos[0]?.url.searchParams.get('cui')).toBe('eq.' + cui);
+    },
+  );
+
   it('lee el punto como service_role (SigV4, sin publishable key) y convierte los campos', async () => {
     const { opciones, pedidos } = transporteFalso(() => ({ estado: 200, cuerpo: [filaPunto] }));
     const punto = await new RepositorioPuntosAmplify(opciones).porCodigo('DEMO2345');

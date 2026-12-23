@@ -35,7 +35,7 @@ separados; no comparten archivos salvo `es.ts`, `en.ts`, `packages/ports` y los 
 
 - [x] T002 Mover `coincideEtag` de `server/src/rutas/v1/api-publica.ts` a
   `server/src/rutas/v1/etag.ts` (D-211, C-4); `api-publica.test.ts` sigue en verde sin cambios
-- [ ] T003 Ampliar las pruebas de contrato de puntos en `packages/adapters-local` y
+- [x] T003 Ampliar las pruebas de contrato de puntos en `packages/adapters-local` y
   `packages/adapters-aws` (FR-001): `areaDeObra` devuelve el área de una obra `activa` o
   `terminada`, `area: null` sin área y `undefined` con `inactiva` o CUI inexistente. Debe fallar
 - [ ] T004 `areaDeObra` en `packages/ports/src/index.ts` y en los dos adaptadores (D-211) hasta
