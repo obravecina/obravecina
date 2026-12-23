@@ -365,6 +365,10 @@ function Detalle({
   );
 }
 
+const TRAZO_ALERTA = 'M12 3 2 21h20L12 3Zm0 6v6m0 2v2';
+const TRAZO_RELOJ = 'M12 6v6l4 2';
+const ESTILO_ICONO = { fill: 'none', stroke: 'currentColor', strokeWidth: 2 };
+
 function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: string) => void }) {
   const { t, i18n } = useTranslation();
   const [filtro, elegir] = useState<FiltroCola>('todos');
@@ -471,20 +475,18 @@ function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: str
                       <br />
                       <time dateTime={c.venceEn}>
                         <svg
-                          aria-hidden="true"
+                          aria-hidden
                           width="16"
                           height="16"
                           viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
+                          style={ESTILO_ICONO}
                         >
                           {c.vencido ? (
-                            <path d="M12 3 2 21h20L12 3Zm0 6v6m0 2v2" />
+                            <path d={TRAZO_ALERTA} />
                           ) : (
                             <>
                               <circle cx="12" cy="12" r="10" />
-                              <path d="M12 6v6l4 2" />
+                              <path d={TRAZO_RELOJ} />
                             </>
                           )}
                         </svg>{' '}
