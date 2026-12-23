@@ -78,7 +78,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
   `apps/web/public/mapas/`; pasa `--maxzoom=15`; con validación fallida borra el archivo; con un
   archivo no ignorado por Git termina con error; no llama a `git add` ni `git commit`; imprime ruta,
   bytes y `bbox`. Debe fallar
-- [ ] T016 [US1] `scripts/generar-mapa-zona.sh` (D-209) hasta pasar T015. Solo editar y probar
+- [x] T016 [US1] `scripts/generar-mapa-zona.sh` (D-209) hasta pasar T015. Solo editar y probar
 - [ ] T017 [US1] E2E `tests/e2e/operacion-mapa.spec.ts` (FR-008, FR-010, SC-001, SC-002): vincular y
   quitar con un `.pmtiles` de prueba en `apps/web/public/mapas/` creado por la prueba y borrado al
   final; ningún pedido a otro origen; axe sin violaciones serias
