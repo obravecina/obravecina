@@ -1,4 +1,10 @@
+import { Enlace } from '../componentes/Enlace.js';
+import { MinimapaPMTiles } from '../mapa/MinimapaPMTiles.js';
+import { useAreasObra } from '../mapa/areas.js';
+import { estadoUbicacion, distanciaAlPunto } from '../mapa/ubicacion.js';
+import type { Ajuste } from '../workers/alineacion.worker.js';
 import {
+  cardinal,
   DisparadorEstable,
   alineado,
   dentroDelRadio,
@@ -84,7 +90,7 @@ interface Toma {
  * antes de la cámara (FR-017), explicación de permisos (FR-013) y aviso fijo de no ingresar a la
  * obra (FR-005). La foto pasa por el difuminado y, sin red, va a la cola (FR-012, FR-018).
  */
-export function Captura({ punto }: { punto: PuntoPublico }) {
+export function Captura({ punto, acciones }: { punto: PuntoPublico; acciones?: React.ReactNode }) {
   const { t } = useTranslation();
   const [paso, setPaso] = useState<Paso>({ tipo: 'cargando' });
   const [permisoOrientacion, setPermisoOrientacion] = useState<PermisoOrientacion>('no_requerido');
@@ -292,6 +298,7 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
       )}
       {paso.tipo === 'camara' && (
         <Camara
+          acciones={acciones}
           punto={punto}
           permisoOrientacion={permisoOrientacion}
           onTomada={(toma) => void tomada(toma)}
@@ -333,17 +340,26 @@ export function Captura({ punto }: { punto: PuntoPublico }) {
 
 /** Cámara guiada: estados de contracts/pantallas.md, disparo automático (FR-007) y manual (FR-009). */
 function Camara({
+  acciones,
   punto,
   permisoOrientacion,
   onTomada,
   onError,
 }: {
   punto: PuntoPublico;
+  acciones?: React.ReactNode;
   permisoOrientacion: PermisoOrientacion;
   onTomada: (toma: Toma) => void;
   onError: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [dispositivo, elegir] = useState<string>();
+  const [siguiente, cambiar] = useState<string>();
+  const ajuste = useRef<Ajuste | undefined>(undefined);
+  const ultimoCuadro = useRef(0);
+  const { cui } = punto.obra;
+  const areas = useAreasObra(cui ? [cui] : []);
+  const [sinMapa, falloMapa] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const coincidencia = useRef<number | undefined>(undefined);
   const disparador = useRef(new DisparadorEstable());
@@ -367,23 +383,45 @@ function Camara({
   useEffect(() => {
     let vigente = true;
     let flujo: MediaStream | undefined;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      onError();
+      return;
+    }
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .getUserMedia({
+        video: dispositivo
+          ? { deviceId: { exact: dispositivo } }
+          : { facingMode: { ideal: 'environment' } },
+        audio: false,
+      })
       .then(async (f) => {
         flujo = f;
         if (!vigente) return f.getTracks().forEach((p) => p.stop());
+        void navigator.mediaDevices
+          .enumerateDevices?.()
+          .then((lista) => {
+            if (!vigente) return;
+            const camaras = lista.filter((d) => d.kind === 'videoinput' && d.deviceId);
+            const actual = f.getVideoTracks?.()[0]?.getSettings?.().deviceId ?? dispositivo;
+            const indice = camaras.findIndex((d) => d.deviceId === actual);
+            if (camaras.length > 1)
+              cambiar(camaras[((indice < 0 ? 0 : indice) + 1) % camaras.length]?.deviceId);
+          })
+          .catch(() => undefined);
         setDesde(Date.now());
         if (video.current) {
           video.current.srcObject = f;
           await video.current.play().catch(() => undefined);
         }
       })
-      .catch(onError);
+      .catch(() => {
+        if (vigente) onError();
+      });
     return () => {
       vigente = false;
       flujo?.getTracks().forEach((p) => p.stop());
     };
-  }, []);
+  }, [dispositivo]);
 
   useEffect(() => {
     const url = punto.siluetaUrl;
@@ -391,7 +429,9 @@ function Camara({
       ? new Worker(new URL('../workers/alineacion.worker.ts', import.meta.url), { type: 'module' })
       : undefined;
     if (worker && url) {
-      worker.onmessage = (e: MessageEvent<{ coincidencia: number }>) => {
+      worker.onmessage = (e: MessageEvent<{ coincidencia: number; ajuste?: Ajuste }>) => {
+        ultimoCuadro.current = Date.now();
+        ajuste.current = e.data.ajuste;
         coincidencia.current = e.data.coincidencia;
       };
       // shortcut: si la silueta no se puede leer (sin CORS o sin red), solo queda el disparo manual.
@@ -415,10 +455,10 @@ function Camara({
       window.clearInterval(id);
       worker?.terminate();
     };
-  }, [punto.siluetaUrl]);
+  }, [punto.siluetaUrl, dispositivo]);
 
   const radio = posicion && dentroDelRadio(posicion, punto, punto.radioM);
-  const enElPunto = radio !== undefined && radio !== 'fuera';
+  const enElPunto = !sensores.ubicacionDenegada && radio !== undefined && radio !== 'fuera';
   // Sin referencia del punto no hay contra qué comparar el sensor.
   const lectura: LecturaGuia = {
     ...(punto.rumboRef !== undefined && sensores.rumbo !== undefined
@@ -443,6 +483,7 @@ function Camara({
     );
   const manual =
     enElPunto &&
+    desde !== undefined &&
     (sinAlineacionAutomatica ||
       manualDisponible(desde, ahora, punto.parametros.disparoManualTrasS));
   const estado = disparada
@@ -482,30 +523,159 @@ function Camara({
     if (estado === 'disparada') navigator.vibrate?.([100, 50, 100]);
   }, [estado]);
 
+  const ubicacion = estadoUbicacion(
+    sensores.ubicacionDenegada ? undefined : posicion,
+    sensores.ubicacionDenegada,
+    [punto],
+  );
+  const gps = ubicacion === 'ok' ? posicion : undefined;
+  const distancia = gps && distanciaAlPunto(gps, punto);
+  const delta =
+    lectura.rumbo === undefined || punto.rumboRef === undefined
+      ? undefined
+      : ((punto.rumboRef - lectura.rumbo + 540) % 360) - 180;
+  const pitch =
+    sensores.inclinacion === undefined
+      ? undefined
+      : (punto.inclinacionRef ?? 0) - sensores.inclinacion;
+  const indicador = (
+    nombre: string,
+    d: number | undefined,
+    tolerancia: number,
+    neg: string,
+    pos: string,
+  ) =>
+    d !== undefined && (
+      <span className={Math.abs(d) <= tolerancia ? 'correcto' : undefined}>
+        {nombre} {Math.abs(d) <= tolerancia ? '✓' : d < 0 ? neg : pos} {Math.round(Math.abs(d))}°
+      </span>
+    );
   return (
-    <>
+    <div className="guia-captura">
+      <div className="guia-barra">
+        <strong>
+          {enElPunto && <span className="guia-listo">{t('llegada.estado.listo')}</span>}{' '}
+          {distancia
+            ? distancia.metros === 0
+              ? t('captura.guia.aqui', { radio: punto.radioM })
+              : t('captura.guia.distancia', {
+                  distancia: new Intl.NumberFormat(i18n.language, {
+                    style: 'unit',
+                    unit: distancia.metros >= 1000 ? 'kilometer' : 'meter',
+                    maximumFractionDigits: 1,
+                  }).format(distancia.metros >= 1000 ? distancia.metros / 1000 : distancia.metros),
+                  direccion: t(`mapa.cardinal.${distancia.cardinal}`),
+                  radio: punto.radioM,
+                })
+            : ubicacion === 'lejos'
+              ? t('llegada.avisoLejos')
+              : t('captura.guia.sinGps')}
+        </strong>
+        <p role="status">
+          {t(`captura.guia.${estado}`)}
+          {radio === 'impreciso' && estado !== 'disparada'
+            ? ` ${t('captura.guia.ubicacion_imprecisa')}`
+            : ''}
+        </p>
+
+        <div className="guia-acciones">
+          <Enlace href={'/p/' + encodeURIComponent(punto.codigo) + '/llegada'}>
+            {t('captura.guia.llegada')}
+          </Enlace>
+          {acciones}
+          {siguiente && !disparada && (
+            <button
+              type="button"
+              onClick={() => {
+                cambiar(undefined);
+                setDesde(undefined);
+                coincidencia.current = undefined;
+                ajuste.current = undefined;
+                disparador.current = new DisparadorEstable();
+                elegir(siguiente);
+              }}
+            >
+              {t('captura.guia.cambiar')}
+            </button>
+          )}
+        </div>
+      </div>
+      {!enElPunto && (
+        <>
+          <p>{t('captura.guia.seguridad')}</p>
+          {sinMapa ? (
+            <p>{t('llegada.respaldoSinMapa')}</p>
+          ) : (
+            <MinimapaPMTiles
+              controles
+              centro={punto}
+              punto={punto}
+              posicion={gps}
+              orientacion={sensores.rumbo}
+              municipalidadId={punto.municipalidadId}
+              area={cui ? (areas.get(cui) ?? undefined) : undefined}
+              etiqueta={t('llegada.minimapa.soloPunto', { nombre: punto.nombrePublico })}
+              alFallar={() => falloMapa(true)}
+              data-testid="mapa-captura"
+            />
+          )}
+        </>
+      )}
       <div className="visor-captura" data-testid="modelos-difuminado" data-estado={modelos}>
         <video ref={video} playsInline muted autoPlay />
         {punto.siluetaUrl && (
           <img src={punto.siluetaUrl} alt={t('captura.silueta')} className="silueta-superpuesta" />
         )}
+        <div className="guia-hud">
+          {indicador(
+            t('captura.guia.rumbo'),
+            delta,
+            punto.parametros.toleranciaRumboGrados,
+            '←',
+            '→',
+          )}
+          {indicador(
+            t('captura.guia.inclinacion'),
+            pitch,
+            punto.parametros.toleranciaInclinacionGrados,
+            '↓',
+            '↑',
+          )}
+          {indicador(t('captura.guia.giro'), sensores.giro, 10, '↷', '↶')}
+        </div>
       </div>
+      {enElPunto &&
+        haySilueta &&
+        ajuste.current &&
+        ahora - ultimoCuadro.current < 750 &&
+        !estaAlineado && (
+          <p>
+            {t(`captura.guia.${ajuste.current}`)} {t('captura.guia.seguridad')}
+          </p>
+        )}
       {!brujulaPermitida && haySilueta && (
         <p role="status">{t('captura.guia.orientacionDenegada')}</p>
       )}
-      {!haySilueta && brujulaPermitida && <p role="status">{t('captura.guia.sinSilueta')}</p>}
-      {sinAlineacionAutomatica && <p role="status">{t('captura.guia.sinBrujulaNiSilueta')}</p>}
-      <p role="status">
-        {t(`captura.guia.${estado}`)}
-        {radio === 'impreciso' && estado !== 'disparada'
-          ? ` ${t('captura.guia.ubicacion_imprecisa')}`
-          : ''}
-      </p>
+      {sinAlineacionAutomatica && enElPunto && (
+        <p role="status">{t('captura.guia.sinBrujulaNiSilueta')}</p>
+      )}
+      {(!brujulaPermitida ||
+        sensores.rumbo === undefined ||
+        sensores.inclinacion === undefined) && <p>{t('captura.guia.sinSensores')}</p>}
+      {punto.rumboRef !== undefined && (
+        <p>
+          {t('captura.guia.destino', {
+            direccion: t(`mapa.cardinal.${cardinal(punto.rumboRef)}`),
+            grados: punto.rumboRef,
+          })}
+        </p>
+      )}
+      {!haySilueta && <p>{t('captura.guia.sinSilueta')}</p>}
       {manual && !disparada && (
         <button type="button" onClick={() => void disparar(true)}>
           {t('captura.disparar')}
         </button>
       )}
-    </>
+    </div>
   );
 }

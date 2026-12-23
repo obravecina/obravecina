@@ -45,12 +45,8 @@ export function bordes(rgba: Uint8ClampedArray, ancho: number, alto: number): Ui
  * Coincidencia de 0 a 1: la distancia media de cada borde de la silueta al borde más cercano del
  * cuadro (transformada de distancia de chaflán 3-4, en dos pasadas).
  */
-export function coincidencia(
-  cuadro: Uint8Array,
-  silueta: Uint8Array,
-  ancho: number,
-  alto: number,
-): number {
+export type Ajuste = 'izquierda' | 'derecha' | 'atras' | 'cerca';
+export function evaluar(cuadro: Uint8Array, silueta: Uint8Array, ancho: number, alto: number) {
   const INF = 1e9;
   const d = new Float32Array(ancho * alto);
   for (let i = 0; i < d.length; i++) d[i] = cuadro[i] ? 0 : INF;
@@ -86,7 +82,39 @@ export function coincidencia(
     suma += Math.min((d[i] ?? INF) / 3, DISTANCIA_MAX);
     n++;
   }
-  return n === 0 ? 0 : Math.max(0, 1 - suma / n / DISTANCIA_MAX);
+  const coincidencia = n === 0 ? 0 : Math.max(0, 1 - suma / n / DISTANCIA_MAX);
+  // Compara pequeñas transformaciones con la misma matriz de distancias.
+  // Solo sugerir una corrección cuando la mejora es clara y hay suficientes bordes.
+  let ajuste: Ajuste | undefined;
+  let mejor = Math.max(0.65, coincidencia + 0.12);
+  if (n >= 40 && mejor < 1) {
+    for (const [nombre, dx, escala] of [
+      ['izquierda', -6, 1],
+      ['derecha', 6, 1],
+      ['atras', 0, 1.12],
+      ['cerca', 0, 0.88],
+    ] as const) {
+      let error = 0;
+      for (let i = 0; i < silueta.length; i++) {
+        if (!silueta[i]) continue;
+        const x = Math.round(((i % ancho) - ancho / 2) * escala + ancho / 2 + dx);
+        const y = Math.round((Math.floor(i / ancho) - alto / 2) * escala + alto / 2);
+        error +=
+          x < 0 || x >= ancho
+            ? DISTANCIA_MAX
+            : Math.min((d[y * ancho + x] ?? INF) / 3, DISTANCIA_MAX);
+      }
+      const valor = 1 - error / n / DISTANCIA_MAX;
+      if (valor > mejor) {
+        mejor = valor;
+        ajuste = nombre;
+      }
+    }
+  }
+  return { coincidencia, ajuste };
+}
+export function coincidencia(...args: Parameters<typeof evaluar>): number {
+  return evaluar(...args).coincidencia;
 }
 
 // En el Worker: la silueta llega una vez y luego los cuadros, unas 8 veces por segundo.
@@ -117,8 +145,6 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') {
       for (let i = 0; i < b.length; i++) b[i] = (alfa[i * 4 + 3] ?? 0) > 0 ? 1 : 0;
       bordesSilueta = { ancho: ANCHO, alto, bordes: b };
     }
-    self.postMessage({
-      coincidencia: coincidencia(bordes(rgba, ANCHO, alto), bordesSilueta.bordes, ANCHO, alto),
-    });
+    self.postMessage(evaluar(bordes(rgba, ANCHO, alto), bordesSilueta.bordes, ANCHO, alto));
   };
 }

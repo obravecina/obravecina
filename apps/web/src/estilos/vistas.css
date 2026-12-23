@@ -377,3 +377,60 @@
   align-items: center;
   padding-block: var(--esp-2);
 }
+.vecinos .guia-captura {
+  --minimapa-alto: 220px;
+}
+.vecinos .guia-captura p {
+  margin: 0.35rem 0;
+}
+.guia-barra {
+  padding: 0.65rem;
+  background: var(--blanco);
+  color: var(--noche);
+  border: 1px solid var(--marino);
+  border-radius: var(--radio-m);
+}
+.guia-acciones,
+.guia-hud {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.guia-acciones a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+.guia-listo,
+.guia-hud span {
+  background: var(--noche);
+  color: white;
+  border-radius: 0.4rem;
+  padding: 0.25rem 0.5rem;
+  display: inline-block;
+}
+.guia-listo,
+.guia-hud .correcto {
+  background: #12613e;
+}
+.vecinos .visor-captura video {
+  max-height: 42svh;
+  object-fit: contain;
+  background: var(--noche);
+}
+.vecinos .silueta-superpuesta {
+  object-fit: contain;
+}
+.guia-hud {
+  position: absolute;
+  inset: 0.5rem 0.5rem auto;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.vecinos .minimapa-controles button:focus-visible,
+.guia-acciones :focus-visible {
+  outline: 3px solid var(--noche);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px white;
+}

@@ -2264,3 +2264,16 @@ con Chrome local y un solo trabajador. Cubrieron mapa, llegada, áreas de obra, 
 origen, errores 500 y 404, guardado, recarga sin red y actualización de versión con datos de
 demostración. Pasaron el build con `VITE_DIFUMINADO_FALSO=1`, la guardia de difuminado,
 fragmentos y CSP. Quedan las suites completas en CI y la revisión visual en `preview`.
+
+## 2026-12-23 — Guía visual de captura y minimapa compartido
+
+Codex implementó la barra de estado, la guía de encuadre bilingüe, la selección de cámara y
+el minimapa fuera del radio. Captura reutiliza el área pública. El minimapa compartido muestra
+el trayecto hasta 50 km, el rumbo disponible y controles de zoom y centrado. Las indicaciones
+de desplazamiento dependen de la comparación de bordes con una silueta.
+
+Pasaron lint, tipos, 135 pruebas Vitest enfocadas y seis de Playwright en Chrome local,
+incluida la revisión con axe de la guía. Se revisaron capturas de pantalla móvil y de portátil
+con datos simulados. Pasaron la compilación con `VITE_DIFUMINADO_FALSO=1`, la guardia de
+difuminado y las verificaciones de fragmentos y CSP. Quedan para CI las suites completas.
+No se desplegó una vista previa ni se probaron sensores físicos.

@@ -55,7 +55,7 @@ export function PantallaPunto({ codigo, paso }: { codigo: string; paso: string |
       ) : paso === 'llegada' ? (
         <Llegada punto={punto} />
       ) : paso === 'captura' ? (
-        <Captura punto={punto} />
+        <Captura punto={punto} acciones={<EnlaceSimulacion punto={punto} />} />
       ) : (
         <Ficha punto={punto} />
       )}
@@ -127,7 +127,7 @@ function Llegada({ punto }: { punto: PuntoPublico }) {
   const { cui } = punto.obra;
   const areas = useAreasObra(cui ? [cui] : []);
   const { t, i18n } = useTranslation();
-  const { posicion, ubicacionDenegada } = useSensores(false);
+  const { posicion, ubicacionDenegada, rumbo } = useSensores(false);
   const [sinMapa, setSinMapa] = useState(false);
   const [desde] = useState(() => Date.now());
   const [ahora, setAhora] = useState(desde);
@@ -162,6 +162,8 @@ function Llegada({ punto }: { punto: PuntoPublico }) {
     <>
       {!sinMapa ? (
         <MinimapaPMTiles
+          controles
+          orientacion={rumbo}
           municipalidadId={punto.municipalidadId}
           area={cui ? (areas.get(cui) ?? undefined) : undefined}
           centro={{ lng: punto.lng, lat: punto.lat }}

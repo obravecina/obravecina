@@ -1,6 +1,6 @@
 import { UMBRAL_COINCIDENCIA } from '@obravecina/domain';
 import { describe, expect, it } from 'vitest';
-import { bordes, coincidencia } from './alineacion.worker.js';
+import { bordes, coincidencia, evaluar } from './alineacion.worker.js';
 
 const ANCHO = 160;
 const ALTO = 120;
@@ -36,4 +36,10 @@ describe('FR-007: Worker de alineación', () => {
     const vacia = new Uint8Array(ANCHO * ALTO);
     expect(coincidencia(bordes(cuadro(0), ANCHO, ALTO), vacia, ANCHO, ALTO)).toBe(0);
   });
+});
+
+it('FR-006 FR-007: corrige un desplazamiento medido y omite pistas sin bordes', () => {
+  const ref = bordes(cuadro(0), ANCHO, ALTO);
+  expect(evaluar(bordes(cuadro(6), ANCHO, ALTO), ref, ANCHO, ALTO).ajuste).toBe('derecha');
+  expect(evaluar(ref, new Uint8Array(ref.length), ANCHO, ALTO).ajuste).toBeUndefined();
 });
