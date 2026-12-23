@@ -97,7 +97,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
   FR-015, FR-016): rutas inválidas de la respuesta descartadas; elección por `municipalidadId` y por
   centro; error de red o JSON inválido → `configMapa()`; la `ConfigMapa` devuelta lleva
   `copia.clave`. Debe fallar
-- [ ] T021 [US2] `apps/web/src/mapa/zonas.ts`, `useZonaMapa.ts` y el campo `copia` de `ConfigMapa`
+- [x] T021 [US2] `apps/web/src/mapa/zonas.ts`, `useZonaMapa.ts` y el campo `copia` de `ConfigMapa`
   en `zona.ts` (D-206) hasta pasar T020; `useFuenteMapa` lee `cfg.copia?.clave` sin cambiar su
   firma (C-1)
 - [ ] T022 [US2] Usar `useZonaMapa` en `apps/web/src/mapa/Mapa.tsx`, en `Llegada`

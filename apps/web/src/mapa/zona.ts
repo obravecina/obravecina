@@ -1,3 +1,5 @@
+import type { ZonaMapa } from './zonas.js';
+export type CopiaZona = Omit<ZonaMapa, 'pmtilesUrl'> & { clave: string };
 /** Rectángulo inicial del mapa de demostración. Cubre los puntos inventados de las semillas. */
 export const ZONA_DEMO = {
   oeste: -77.05,
@@ -36,6 +38,7 @@ export type ConfigMapa =
   | { readonly modo: 'demo' }
   | {
       readonly modo: 'real';
+      readonly copia?: CopiaZona;
       readonly pmtilesUrl: string;
       /** Plantilla `…/{fontstack}/{range}.pbf`; sin ella el mapa real no dibuja textos. */
       readonly glyphsUrl?: string;

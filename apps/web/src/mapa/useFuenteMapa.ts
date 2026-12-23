@@ -24,7 +24,7 @@ interface EstadoResuelto {
 function claveObjetivo(cfg: ConfigMapa): string {
   if (cfg.modo !== 'real') return 'demo';
   const c = cfg.centro ? `${cfg.centro.lng},${cfg.centro.lat},${cfg.centro.zoom}` : '';
-  return `${cfg.pmtilesUrl}|${c}`;
+  return `${cfg.pmtilesUrl}|${cfg.copia?.clave}|${c}`;
 }
 
 /**
@@ -43,8 +43,9 @@ export function useFuenteMapa(cfg: ConfigMapa): FuenteMapa {
     const objetivoActual = claveObjetivo(cfg);
     void (async () => {
       const almacen = await crearAlmacen().catch(() => undefined);
-      const copia = await almacen?.leer().catch(() => undefined);
+      const copia = await almacen?.leer(cfg.copia?.clave).catch(() => undefined);
       // La copia local entra al `Protocol` antes de marcar el hook como `listo`.
+      if (!activo) return;
       if (copia) usarCopiaLocal(protocoloPmtiles(), cfg.pmtilesUrl, copia.blob);
       const centro = cfg.centro ?? (await centroDelArchivo(cfg.pmtilesUrl));
       if (!activo) return;

@@ -29,7 +29,7 @@ export interface Escritor {
 
 export interface AlmacenMapa {
   readonly tipo: 'opfs' | 'indexeddb';
-  leer(): Promise<MapaGuardado | undefined>;
+  leer(clave?: string): Promise<MapaGuardado | undefined>;
   abrirEscritor(): Promise<Escritor>;
   borrar(): Promise<void>;
 }
