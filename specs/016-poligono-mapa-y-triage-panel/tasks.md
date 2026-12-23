@@ -65,7 +65,7 @@ pedidos; con el endpoint caído, los marcadores se ven igual.
   cabeceras ni consultas del vecino. Debe fallar
 - [x] T009 [US1] `crearRutaAreaObra` en `server/src/rutas/v1/fichas.ts` y montaje en
   `server/src/app.ts` junto a `crearRutaFicha` (D-211) hasta pasar T008
-- [ ] T010 [P] [US1] Ampliar `server/src/rutas/v1/puntos.test.ts` (FR-004): instantánea de los campos
+- [x] T010 [P] [US1] Ampliar `server/src/rutas/v1/puntos.test.ts` (FR-004): instantánea de los campos
   de `/mapa/puntos`, sin `area`
 - [ ] T011 [P] [US1] Prueba `apps/web/src/mapa/areas.test.ts` (FR-005, FR-008): un pedido por CUI
   aunque se pida tres veces; CUI nuevos se piden; un error deja la entrada vacía sin reintentar.

@@ -57,3 +57,27 @@ describe('GET /api/v1/puntos/{codigo}', () => {
     },
   );
 });
+
+it('FR-004 SC-001 puntos sin geometría de obra ni caché', async () => {
+  const r = await montar().app.request('/api/v1/mapa/puntos?bbox=-77.04,-12.11,-77.02,-12.09');
+  expect(r.headers.get('cache-control')).toBe('no-store');
+  const puntos = (await r.json()) as { obra: object }[];
+  expect(puntos.length).toBeGreaterThan(0);
+  for (const punto of puntos) {
+    expect(Object.keys(punto).sort()).toEqual([
+      'codigo',
+      'estado',
+      'inclinacionRef',
+      'lat',
+      'lng',
+      'municipalidadId',
+      'nombrePublico',
+      'obra',
+      'parametros',
+      'radioM',
+      'rumboRef',
+      'siluetaUrl',
+    ]);
+    expect(Object.keys(punto.obra).sort()).toEqual(['estado', 'nombre']);
+  }
+});
