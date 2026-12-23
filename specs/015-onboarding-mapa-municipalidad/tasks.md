@@ -91,7 +91,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
 - [x] T018 [P] [US2] Prueba `server/src/rutas/v1/mapa.zonas.test.ts` (FR-004, FR-005): solo
   municipalidades con mapa; exactamente `municipalidadId`, `nombre`, `pmtilesUrl`, `bbox`, `bytes`,
   `version`; `Cache-Control: public, max-age=300`. Debe fallar
-- [ ] T019 [US2] `.get('/zonas')` en `crearRutasMapa` de `server/src/rutas/v1/puntos.ts` (D-204)
+- [x] T019 [US2] `.get('/zonas')` en `crearRutasMapa` de `server/src/rutas/v1/puntos.ts` (D-204)
   hasta pasar T018
 - [ ] T020 [P] [US2] Pruebas `apps/web/src/mapa/zonas.test.ts` y `useZonaMapa.test.ts` (FR-014,
   FR-015, FR-016): rutas inválidas de la respuesta descartadas; elección por `municipalidadId` y por
