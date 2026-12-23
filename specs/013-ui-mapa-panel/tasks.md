@@ -29,7 +29,7 @@ verificación con su ID.
 
 - [x] T003 [P] Prueba `apps/web/src/mapa/lista.test.ts` (FR-003, FR-004, FR-009, SC-001). Debe
   fallar
-- [ ] T004 [P] Prueba `apps/web/src/panel/navegacion.test.ts` (FR-010, FR-011, FR-012) con cada
+- [x] T004 [P] Prueba `apps/web/src/panel/navegacion.test.ts` (FR-010, FR-011, FR-012) con cada
   rol. Debe fallar
 - [ ] T005 [P] Prueba `apps/web/src/panel/cola-casos.test.ts` (FR-013, FR-014, FR-015, FR-017,
   SC-004). Debe fallar
