@@ -111,3 +111,18 @@ it('FR-008 SC-001 detiene la cámara al salir', async () => {
   vista.unmount();
   await waitFor(() => expect(detener).toHaveBeenCalled());
 });
+it.each([
+  ['NotFoundError', s.sinCamara],
+  ['OverconstrainedError', s.sinCamara],
+  ['NotAllowedError', s.denegada],
+  ['SecurityError', s.denegada],
+  ['NotReadableError', s.ocupada],
+])('FR-014 FR-007 FR-008 SC-001 %s sin foto de reemplazo', async (nombre, mensaje) => {
+  abrir.mockRejectedValueOnce(new DOMException('', nombre));
+  montar();
+  await screen.findByText(mensaje);
+  screen.getByText(s.volver);
+  expect(screen.queryByText('OK')).toBeNull();
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(screen.queryByText(s.tomar)).toBeNull();
+});
