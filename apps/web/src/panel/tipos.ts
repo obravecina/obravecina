@@ -212,6 +212,8 @@ export interface CasoColaWeb {
   readonly idiomaNoSoportado: boolean;
   readonly requierePersona: boolean;
   readonly vencido: boolean;
+  readonly venceEn: string | null;
+  readonly borrador: 'listo' | 'ficha_disponible' | 'sin';
   readonly prioridad: number;
   readonly pregunta: string;
   readonly creadoEn: string;
@@ -228,7 +230,7 @@ export interface BorradorCasoWeb {
   readonly creadoEn?: string;
 }
 
-export interface DetalleCasoWeb extends CasoColaWeb {
+export interface DetalleCasoWeb extends Omit<CasoColaWeb, 'borrador'> {
   readonly borrador: BorradorCasoWeb | null;
   readonly respuestas: readonly { id: string; texto: string; aprobadaEn: string }[];
   readonly ficha: { readonly queSeConstruye: string; readonly datosAl: string } | null;

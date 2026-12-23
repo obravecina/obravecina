@@ -38,7 +38,7 @@ const ERRORES_CONOCIDOS = [
 
 const api = (obraId: string) => `/api/v1/panel/obras/${encodeURIComponent(obraId)}`;
 
-function Insignias({ caso }: { readonly caso: CasoColaWeb }) {
+function Insignias({ caso }: { readonly caso: DetalleCasoWeb }) {
   const { t } = useTranslation();
   const claves: string[] = [];
   if (caso.via === 'emergencia') claves.push('emergencia');

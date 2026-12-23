@@ -91,7 +91,7 @@ día» y «Vencida hace 4 días»; la marca de vencida coincide con el mini-KPI 
   en ISO o `null`; `borrador` `listo`, `ficha_disponible` y `sin` (regla de P-1); ningún campo ni valor de la
   cola contiene el texto de un borrador guardado; `vencido`, `prioridad` y el orden sin cambios;
   ampliar `panel.casos.test.ts` con la forma nueva (C-1). **Primero**. Debe fallar
-- [ ] T017 [US2] `venceEn` y `borrador` en `vistaCola` (`server/src/rutas/v1/panel.casos.ts`) y en
+- [x] T017 [US2] `venceEn` y `borrador` en `vistaCola` (`server/src/rutas/v1/panel.casos.ts`) y en
   `CasoColaWeb` (`apps/web/src/panel/tipos.ts`) (D-217) hasta pasar T016
 - [ ] T018 [P] [US2] Prueba `apps/web/src/panel/triage.test.ts` (FR-013, FR-014, FR-015, SC-003):
   antigüedad en horas y días; faltan (hacia arriba), hoy, vencida (hacia abajo); `null` fuera de los
