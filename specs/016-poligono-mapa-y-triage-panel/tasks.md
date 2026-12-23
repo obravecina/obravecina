@@ -67,7 +67,7 @@ pedidos; con el endpoint caído, los marcadores se ven igual.
   `server/src/app.ts` junto a `crearRutaFicha` (D-211) hasta pasar T008
 - [x] T010 [P] [US1] Ampliar `server/src/rutas/v1/puntos.test.ts` (FR-004): instantánea de los campos
   de `/mapa/puntos`, sin `area`
-- [ ] T011 [P] [US1] Prueba `apps/web/src/mapa/areas.test.ts` (FR-005, FR-008): un pedido por CUI
+- [x] T011 [P] [US1] Prueba `apps/web/src/mapa/areas.test.ts` (FR-005, FR-008): un pedido por CUI
   aunque se pida tres veces; CUI nuevos se piden; un error deja la entrada vacía sin reintentar.
   Debe fallar
 - [ ] T012 [US1] `apps/web/src/mapa/areas.ts` con `useAreasObra` (D-212) hasta pasar T011
