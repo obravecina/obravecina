@@ -246,6 +246,8 @@ function Flujo({ cui, datos, area }: { cui: string; datos: Disponibilidad; area:
             <MapaPropuesta area={area} posicion={posicion} rumbo={rumbo} onRumbo={setRumboMapa} />
           ) : (
             <MinimapaPMTiles
+              controles
+              orientacion={sensores.rumbo}
               centro={{ lng: posicion.lng, lat: posicion.lat }}
               posicion={{ lng: posicion.lng, lat: posicion.lat }}
               area={area as unknown as AreaGeoJson}

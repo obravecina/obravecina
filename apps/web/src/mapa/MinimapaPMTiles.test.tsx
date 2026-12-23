@@ -93,7 +93,7 @@ vi.mock('./sin-conexion/almacen.js', () => ({
     }),
 }));
 
-import { MinimapaPMTiles } from './MinimapaPMTiles.js';
+import { MinimapaPMTiles, trayecto } from './MinimapaPMTiles.js';
 
 const CENTRO = { lng: -77.03, lat: -12.1 };
 const REAL: ConfigMapa = {
@@ -245,5 +245,18 @@ describe('MinimapaPMTiles (FR-001, FR-002, FR-007, FR-011, FR-012, FR-014)', () 
     );
     estadoMock.clicks[0]?.({ lngLat: { lng: -77.028, lat: -12.1 } });
     expect(alTocar).toHaveBeenCalledWith({ lng: -77.028, lat: -12.1 });
+  });
+});
+
+it('FR-004 FR-009: el trayecto se omite sin GPS o a más de 50 km', () => {
+  const p = { lng: 0, lat: 0 };
+  expect(trayecto(undefined, p).type).toBe('FeatureCollection');
+  expect(trayecto({ lng: 1, lat: 0 }, p).type).toBe('FeatureCollection');
+  expect(trayecto({ lng: 0.001, lat: 0 }, p)).toEqual({
+    type: 'LineString',
+    coordinates: [
+      [0.001, 0],
+      [0, 0],
+    ],
   });
 });

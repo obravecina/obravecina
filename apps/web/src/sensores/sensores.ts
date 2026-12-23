@@ -30,13 +30,14 @@ export type PermisoOrientacion = 'concedido' | 'denegado' | 'no_requerido';
 
 /** iOS pide permiso para la orientación, y solo dentro de un gesto del vecino. */
 export async function pedirPermisoOrientacion(): Promise<PermisoOrientacion> {
+  if (typeof DeviceOrientationEvent === 'undefined') return 'no_requerido';
   const pedir = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })
     .requestPermission;
   if (typeof pedir !== 'function') return 'no_requerido';
   try {
     // Sin permiso, la guía sigue con lo que haya (FR-008).
     // Chromium puede responder `prompt` y aun así entregar la brújula: solo `denied` la apaga.
-    const r = await pedir();
+    const r = await pedir.call(DeviceOrientationEvent);
     if (r === 'granted') return 'concedido';
     if (r === 'denied') return 'denegado';
     return 'no_requerido';
@@ -50,6 +51,7 @@ export interface EstadoSensores {
   readonly ubicacionDenegada: boolean;
   readonly rumbo: number | undefined;
   readonly inclinacion: number | undefined;
+  readonly giro: number | undefined;
   readonly modo: ModoGuia;
 }
 
@@ -57,6 +59,7 @@ export interface EstadoSensores {
 export function useSensores(silueta: boolean, brujulaPermitida = true): EstadoSensores {
   const [posicion, setPosicion] = useState<PosicionMedida>();
   const [ubicacionDenegada, setDenegada] = useState(false);
+  const [giro, setGiro] = useState<number>();
   const [rumbo, setRumbo] = useState<number>();
   const [inclinacion, setInclinacion] = useState<number>();
 
@@ -80,6 +83,7 @@ export function useSensores(silueta: boolean, brujulaPermitida = true): EstadoSe
         const r = rumboDe(lectura);
         if (r !== undefined) setRumbo(r);
       }
+      if (typeof lectura.gamma === 'number') setGiro(lectura.gamma);
       const i = inclinacionDe(lectura);
       if (i !== undefined) setInclinacion(i);
     };
@@ -97,5 +101,5 @@ export function useSensores(silueta: boolean, brujulaPermitida = true): EstadoSe
     inclinacion: inclinacion !== undefined,
     silueta,
   });
-  return { posicion, ubicacionDenegada, rumbo, inclinacion, modo };
+  return { posicion, ubicacionDenegada, rumbo, inclinacion, giro, modo };
 }

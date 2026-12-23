@@ -316,3 +316,34 @@
     height: min(70vh, 40rem);
   }
 }
+.minimapa-marco {
+  position: relative;
+}
+.minimapa-controles {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  gap: 4px;
+}
+.vecinos .minimapa-controles button {
+  background: var(--blanco);
+  color: var(--noche);
+  padding: 0;
+  width: 40px;
+  min-height: 40px;
+  border: 1px solid currentColor;
+  font-size: 1.35rem;
+}
+.minimapa-cono {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  transform-origin: 50% 100%;
+  background: var(--marino);
+  opacity: 0.55;
+  clip-path: polygon(50% 82%, 0 0, 100% 0);
+}

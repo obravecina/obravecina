@@ -1,5 +1,6 @@
 import {
   desplazar,
+  distanciaM,
   type AreaGeoJson,
   type Coordenada,
   type PoligonoGeoJson,
@@ -10,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   capaRumboMinimapa,
+  COLOR_RUMBO_MINIMAPA,
   capasAreaObra,
   capasRadioPunto,
   estiloDemo,
@@ -18,7 +20,7 @@ import {
 import { protocoloPmtiles } from './protocolo.js';
 import { useFuenteMapa } from './useFuenteMapa.js';
 import { useZonaMapa } from './useZonaMapa.js';
-import type { ConfigMapa } from './zona.js';
+import { UMBRAL_LEJOS_M, type ConfigMapa } from './zona.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './mapa.css';
 
@@ -41,6 +43,19 @@ export function circuloGeoJson(centro: Coordenada, radioM: number): PoligonoGeoJ
   return { type: 'Polygon', coordinates: [anillo] };
 }
 
+export function trayecto(
+  pos: Coordenada | undefined,
+  destino: Coordenada | undefined,
+): DatosGeoJson {
+  if (!pos || !destino || distanciaM(pos, destino) > UMBRAL_LEJOS_M) return VACIO;
+  return {
+    type: 'LineString',
+    coordinates: [
+      [pos.lng, pos.lat],
+      [destino.lng, destino.lat],
+    ],
+  };
+}
 function datosRadio(punto: PropsMinimapa['punto']): DatosGeoJson {
   if (!punto || !punto.radioM || punto.radioM <= 0) return VACIO;
   return {
@@ -93,6 +108,8 @@ function movimientoReducido(): boolean {
 
 export interface PropsMinimapa {
   readonly centro: { readonly lng: number; readonly lat: number };
+  readonly controles?: boolean;
+  readonly orientacion?: number | undefined;
   readonly zoom?: number | undefined;
   readonly punto?:
     | { readonly lng: number; readonly lat: number; readonly radioM?: number | undefined }
@@ -115,6 +132,8 @@ export interface PropsMinimapa {
 export function MinimapaPMTiles({
   centro,
   zoom,
+  controles,
+  orientacion,
   punto,
   posicion,
   area,
@@ -130,6 +149,8 @@ export function MinimapaPMTiles({
   const zona = useZonaMapa({ centro, municipalidadId, config });
   const fuente = useFuenteMapa(zona);
   const cfg = fuente.config;
+  const [centrado, centrar] = useState(0);
+  const cono = useRef<HTMLDivElement | null>(null);
   const lienzo = useRef<HTMLDivElement>(null);
   const [mapa, setMapa] = useState<maplibregl.Map>();
 
@@ -164,6 +185,7 @@ export function MinimapaPMTiles({
         ...base,
         sources: {
           ...base.sources,
+          trayecto: { type: 'geojson', data: trayecto(ini.posicion, ini.punto) },
           'minimapa-area': { type: 'geojson', data: datosArea(ini.area) },
           'minimapa-radio': { type: 'geojson', data: datosRadio(ini.punto) },
           'minimapa-rumbo': { type: 'geojson', data: datosRumbo(ini.posicion, ini.rumbo) },
@@ -172,6 +194,17 @@ export function MinimapaPMTiles({
           ...base.layers,
           ...capasAreaObra('minimapa-area'),
           ...capasRadioPunto('minimapa-radio'),
+          {
+            id: 'trayecto',
+            source: 'trayecto',
+            type: 'line',
+            paint: {
+              'line-color': COLOR_RUMBO_MINIMAPA,
+              'line-dasharray': [3, 3],
+              'line-width': 2,
+              'line-opacity': 0.75,
+            },
+          },
           capaRumboMinimapa('minimapa-rumbo'),
         ],
       };
@@ -212,6 +245,7 @@ export function MinimapaPMTiles({
   useEffect(() => {
     if (!mapa) return;
     const actualizar = () => {
+      mapa.getSource<maplibregl.GeoJSONSource>('trayecto')?.setData?.(trayecto(posicion, punto));
       (
         mapa.getSource('minimapa-area') as { setData?: (d: DatosGeoJson) => void } | undefined
       )?.setData?.(datosArea(area));
@@ -240,6 +274,8 @@ export function MinimapaPMTiles({
     if (posicion) {
       const elPos = document.createElement('div');
       elPos.className = 'minimapa-marcador-ubicacion';
+      cono.current = document.createElement('div');
+      elPos.append(cono.current);
       elPos.setAttribute('aria-hidden', 'true');
       creados.push(
         new maplibregl.Marker({ element: elPos })
@@ -252,6 +288,11 @@ export function MinimapaPMTiles({
     };
   }, [mapa, punto?.lng, punto?.lat, posicion?.lng, posicion?.lat]);
 
+  useEffect(() => {
+    if (!cono.current) return;
+    cono.current.className = orientacion === undefined ? '' : 'minimapa-cono';
+    cono.current.style.transform = 'rotate(' + (orientacion ?? 0) + 'deg)';
+  }, [mapa, posicion?.lat, posicion?.lng, punto?.lat, punto?.lng, orientacion]);
   // Encuadra el punto/área y la ubicación respetando `prefers-reduced-motion` (FR-011).
   useEffect(() => {
     if (!mapa) return;
@@ -275,6 +316,7 @@ export function MinimapaPMTiles({
     }
   }, [
     mapa,
+    centrado,
     centro.lng,
     centro.lat,
     zoomEfectivo,
@@ -286,12 +328,39 @@ export function MinimapaPMTiles({
   ]);
 
   return (
-    <div
-      ref={lienzo}
-      className="minimapa"
-      role="img"
-      aria-label={etiqueta}
-      data-testid={mapa ? testId : undefined}
-    />
+    <div className="minimapa-marco">
+      <div
+        ref={lienzo}
+        className="minimapa"
+        role="img"
+        aria-label={etiqueta}
+        data-testid={mapa ? testId : undefined}
+      />
+      {controles && mapa && (
+        <div className="minimapa-controles">
+          <button
+            type="button"
+            aria-label={t('captura.guia.mas')}
+            onClick={() => mapa.zoomIn({ duration: 0 })}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            aria-label={t('captura.guia.menos')}
+            onClick={() => mapa.zoomOut({ duration: 0 })}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            aria-label={t('captura.guia.centrar')}
+            onClick={() => centrar((n) => n + 1)}
+          >
+            ◎
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

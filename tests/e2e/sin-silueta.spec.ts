@@ -1,3 +1,4 @@
+import { es } from '../../apps/web/src/i18n/es.js';
 import { expect, test } from '@playwright/test';
 import {
   RUMBO_REF,
@@ -14,11 +15,7 @@ test('FR-010: sin foto aprobada, la guía usa el rumbo y la inclinación de refe
   const api = await prepararApi(page);
   await abrirCamara(page);
 
-  await expect(
-    page.getByText(
-      'Este punto todavía no tiene foto de referencia. La guía usa la brújula y la inclinación.',
-    ),
-  ).toBeVisible();
+  await expect(page.getByText(es.captura.guia.sinSilueta)).toBeVisible();
 
   await orientar(page, 0, 0);
   await expect(page.getByText('Foto enviada')).toHaveCount(0);
