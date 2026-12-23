@@ -108,6 +108,7 @@ import type {
   RepositorioGrupos,
   RepositorioHuellas,
   RepositorioOpiniones,
+  AreaObra,
   RepositorioPuntos,
   RepositorioResultados,
   RepositorioTemas,
@@ -273,6 +274,18 @@ export class RepositorioPuntosAmplify implements RepositorioPuntos {
 
   constructor(opciones: OpcionesBackendAmplify) {
     this.#cliente = crearClienteServicio(opciones);
+  }
+
+  async areaDeObra(cui: string): Promise<AreaObra | undefined> {
+    const { data: obra, error } = await this.#cliente
+      .from('obras')
+      .select('cui,estado,area')
+      .eq('cui', cui)
+      .in('estado', ['activa', 'terminada'])
+      .maybeSingle<AreaObra>();
+    if (error) throw new ErrorDatos('el área de la obra', error.code);
+
+    return obra?.estado === 'activa' || obra?.estado === 'terminada' ? obra : undefined;
   }
 
   async porCodigo(codigo: string): Promise<PuntoFoto | undefined> {
