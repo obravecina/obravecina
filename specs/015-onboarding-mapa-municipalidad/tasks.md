@@ -104,7 +104,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
   (`apps/web/src/punto/PantallaPunto.tsx`, con `municipalidadId` del punto) y en
   `apps/web/src/propuesta/Proponer.tsx` si ya monta `MinimapaPMTiles` (FR-015, FR-016): si la
   cabecera del `.pmtiles` de la zona no se puede leer, volver al respaldo
-- [ ] T023 [US2] E2E `tests/e2e/mapa-zonas.spec.ts` (FR-014, FR-015, FR-016, FR-019, SC-002,
+- [x] T023 [US2] E2E `tests/e2e/mapa-zonas.spec.ts` (FR-014, FR-015, FR-016, FR-019, SC-002,
   SC-004): rutas pedidas por cada punto, `/mapa/zonas` respondiendo 500, archivo de zona 404,
   `page.on('request')` falla con otro origen
 
