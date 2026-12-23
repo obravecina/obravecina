@@ -123,7 +123,7 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
 - [x] T026 [US4] Ampliar `apps/web/src/punto/Llegada.test.tsx` (FR-010): con `obra.cui` pasa `area`
   a `MinimapaPMTiles`; sin CUI, sin área o con error, el minimapa se monta como en la 011. Debe
   fallar
-- [ ] T027 [US4] `useAreasObra` en `Llegada` (`apps/web/src/punto/PantallaPunto.tsx`) (D-214) hasta
+- [x] T027 [US4] `useAreasObra` en `Llegada` (`apps/web/src/punto/PantallaPunto.tsx`) (D-214) hasta
   pasar T026; ampliar `tests/e2e/llegada-minimapa.spec.ts` (FR-009, SC-002) sin otros orígenes
 
 ## Phase 7: Polish
