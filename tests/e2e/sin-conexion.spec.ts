@@ -128,3 +128,42 @@ test('FR-003 SC-005: con la copia sin conexión guardada y la red cortada, la ll
     await ctx.close();
   }
 });
+
+test('FR-017 FR-018 SC-005 guarda la zona, recarga sin red y actualiza la copia', async ({
+  page,
+  context,
+}) => {
+  const { archivo, origen, zona } = await import('./zonas-apoyo.js');
+  let version = 1;
+  let consultas = 0;
+  await context.route('**/api/v1/mapa/zonas', (r) => r.fulfill({ json: [{ ...zona, version }] }));
+  await context.route('**/api/v1/mapa/puntos*', (r) => r.fulfill({ json: [] }));
+  await context.route('**/mapas/a.pmtiles', (r) => {
+    consultas++;
+    return r.fulfill({ body: archivo });
+  });
+  await page.goto(origen + '/mapa?lang=es');
+  await page.getByRole('button', { name: 'Guardar mapa para usar sin conexión' }).click();
+  const borrar = page.getByRole('button', { name: 'Borrar el mapa guardado' });
+  await expect(borrar).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  consultas = 0;
+  await page.reload();
+  await expect(borrar).toBeVisible();
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+  expect(consultas).toBe(0);
+  version = 2;
+  await context.setOffline(false);
+  await page.reload();
+  const aviso = page.getByText(/versión nueva del mapa de tu zona/);
+  await expect(aviso).toBeVisible();
+  await page.getByRole('button', { name: 'Actualizar el mapa guardado' }).click();
+  await expect(borrar).toBeVisible();
+  await expect(aviso).toHaveCount(0);
+  await page.reload();
+  await expect(borrar).toBeVisible();
+  await expect(aviso).toHaveCount(0);
+});

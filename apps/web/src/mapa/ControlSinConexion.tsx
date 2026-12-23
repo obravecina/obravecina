@@ -60,7 +60,7 @@ export function ControlSinConexion({
 }) {
   const { t, i18n } = useTranslation();
   const [estado, setEstado] = useState<Fase>({ fase: 'reposo' });
-  const [tamano, setTamano] = useState<number>(copia?.bytes);
+  const [tamano, setTamano] = useState<number | undefined>(copia?.bytes);
   const [hayNueva, setHayNueva] = useState(false);
   const [borrado, setBorrado] = useState(false);
   const control = useRef<AbortController | null>(null);

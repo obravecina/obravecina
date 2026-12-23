@@ -2252,3 +2252,15 @@ axe. El generador se probó con un ejecutable simulado y datos locales. Pasaron 
 Quedan para CI las suites completas y para revisión manual la migración y el flujo real en
 `preview`. No se consultó la nube ni se desplegó. La selección de zona en el teléfono y las
 copias por versión quedan para 015-b.
+
+## 2026-12-23 — Mapas por municipalidad (015-b)
+
+| Fecha      | Ejecutor | Avance                                                                                                                                                                                                                                 |
+| ---------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-23 | Codex    | Implementó la selección de zona en la web, el respaldo ante fallos y las copias por municipalidad y versión en OPFS e IndexedDB. La barra compacta avisa en español e inglés y conserva la copia anterior hasta completar la descarga. |
+
+Pasaron lint, tipos y 221 pruebas Vitest focalizadas en 26 archivos. Playwright ejecutó 15 pruebas
+con Chrome local y un solo trabajador. Cubrieron mapa, llegada, áreas de obra, rutas de mismo
+origen, errores 500 y 404, guardado, recarga sin red y actualización de versión con datos de
+demostración. Pasaron el build con `VITE_DIFUMINADO_FALSO=1`, la guardia de difuminado,
+fragmentos y CSP. Quedan las suites completas en CI y la revisión visual en `preview`.

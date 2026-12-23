@@ -123,7 +123,7 @@ se borra solo cuando la 2 quedó completa.
 - [x] T027 [US3] `versionNueva` en `ControlSinConexion.tsx` sobre el marcado de la 013 (D-208, C-2)
   y cálculo en `Mapa.tsx` (versión de `/mapa/zonas` mayor que la guardada); elección sin red con
   `listar()` en `useZonaMapa`
-- [ ] T028 [US3] Ampliar `tests/e2e/sin-conexion.spec.ts` (FR-017, FR-018, SC-005): copia de zona,
+- [x] T028 [US3] Ampliar `tests/e2e/sin-conexion.spec.ts` (FR-017, FR-018, SC-005): copia de zona,
   red cortada, mapa dibujado; versión nueva con aviso
 
 ## Phase 6: Polish
@@ -150,10 +150,10 @@ se borra solo cuando la 2 quedó completa.
 
 ## Notas de relevo
 
-- 015-a completó las claves de operación de T002. Queda `mapa.sinConexion.versionNueva`
-  para 015-b, junto con T020 a T028. El dominio ya incluye la selección pura de T005 y T006.
-- T033 sigue abierta para las suites completas en CI. En local se ejecutaron las pruebas
-  focalizadas y pgTAP. El detalle está en `docs/build-log.md`.
+- 015-b completó T002 y T020 a T028. Las verificaciones locales figuran en `docs/build-log.md`.
+- T033 queda abierta para las suites completas en CI.
+- [ ] En `preview`, revisar las zonas y el respaldo en el mapa, llegada y propuesta. Comprobar
+  la barra compacta en ambos idiomas, recargar sin red y actualizar una copia de versión anterior.
 - [ ] En `preview`, confirmar la migración `20261221001700_municipalidades_mapa.sql` después de
   016-B, comprobar el archivo de mismo origen y probar la ficha con un operador con doble factor.
   Verificar sugerencia, versión, las dos auditorías y la lista pública al vincular, cambiar y quitar.
