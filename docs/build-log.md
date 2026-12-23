@@ -2175,3 +2175,25 @@ pasaron al repetirlos en la selección final con dos procesos y un límite de 20
 T029 sigue abierta. Se interrumpió la suite general por saturación local tras fallos en revisión
 de fotos, evaluación y tiempos de ejecución. Playwright se ejecutó solo para las rutas indicadas.
 Queda pendiente la revisión manual en preview.
+
+## 2026-12-23 — Simulación de captura en obras de demostración (012)
+
+Codex implementó esta sesión desde `main` en `a7299d7`. La ficha, la llegada y la ruta directa
+comprueban la marca pública de demostración. La simulación utiliza la cámara y la revisión con
+difuminado real en memoria. No requiere ubicación ni ofrece envío u opinión. La ruta suspende los
+reintentos de la aplicación y evita los registros de caducidad de Workbox para punto y silueta.
+ESLint bloquea las importaciones de cola, envío, opinión e identidad. El diff de FR-016 está vacío
+en `server/`, `packages/` y `migrations/`.
+
+- Pasaron `pnpm lint`, `pnpm typecheck`, 149 pruebas de Vitest en 12 archivos seleccionados,
+  `pnpm build`, `pnpm fragmentos:verificar` y `pnpm csp:verificar`.
+- Pasaron las cinco pruebas de Playwright con un trabajador, Vite local y Chrome instalado
+  mediante configuración temporal. Faltaba el ejecutable de Chromium de Playwright. La primera
+  carga de ONNX provocó una recarga de Vite. La repetición con las dependencias optimizadas
+  verificó el recorrido, la red y el almacenamiento, la ruta sin marca, los dos casos de
+  escritorio y axe en cámara, revisión y final (SC-001, SC-002 y SC-004).
+- FR-011 y SC-003 pasaron localmente con el mismo paso de CI, compilando la web con
+  `VITE_DIFUMINADO_FALSO=1` y ejecutando `tests/despliegue/sin-difuminado-falso.sh`.
+  El script y el flujo de CI siguen intactos. El resultado remoto se consulta en el PR.
+- Quedan pendientes la medición manual de SC-005 en preview y las suites completas en CI.
+  No se ejecutó la suite completa de Vitest en este equipo ni se hizo un despliegue.

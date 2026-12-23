@@ -53,6 +53,30 @@ export default tseslint.config(
     files: ['packages/adapters-*/**'],
     rules: { 'no-restricted-imports': 'off' },
   },
+  {
+    files: ['apps/web/src/simulacion/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...sdkDeNube.patterns,
+            {
+              group: [
+                '**/cola/**',
+                '**/opinion/**',
+                '**/dispositivo/token*',
+                '**/captura/Captura*',
+                '**/envio*',
+                '**/subida*',
+              ],
+              message: 'La simulación solo procesa fotos en memoria (012 D-172).',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Principio IX: ningún texto fijo en los componentes; todo pasa por el catálogo es/en.
   {
     files: ['apps/web/src/**/*.tsx'],

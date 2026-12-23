@@ -72,6 +72,8 @@ export function App() {
 }
 function Vecinos({ ruta }: { ruta: string }) {
   const { t } = useTranslation();
+  const punto = /^\/p\/([^/]+)(?:\/(llegada|captura|simulacion))?\/?$/.exec(ruta);
+  const simulando = punto?.[2] === 'simulacion';
   const [vencidas, setVencidas] = useState(0);
   const [vencidasDifuminado, setVencidasDifuminado] = useState(0);
   const [reintento, setReintento] = useState<FotoDifuminada>();
@@ -82,7 +84,7 @@ function Vecinos({ ruta }: { ruta: string }) {
 
   // FR-018: al abrir la app y al volver la conexión se envía lo pendiente; lo vencido se avisa.
   useEffect(() => {
-    if (typeof indexedDB === 'undefined') return;
+    if (simulando || typeof indexedDB === 'undefined') return;
     const correr = () =>
       void enviarPendientes(enviar, new Date())
         .then((r) => r.vencidas > 0 && setVencidas(r.vencidas))
@@ -90,12 +92,12 @@ function Vecinos({ ruta }: { ruta: string }) {
     correr();
     window.addEventListener('online', correr);
     return () => window.removeEventListener('online', correr);
-  }, []);
+  }, [simulando]);
 
   // FR-007: al abrir la app, al volver la conexión y cuando una foto queda pendiente,
   // se vencen las que pasaron el plazo y se reintenta el difuminado.
   useEffect(() => {
-    if (typeof indexedDB === 'undefined') return;
+    if (simulando || typeof indexedDB === 'undefined') return;
     void placasBajoMetaPublicado().then(setPlacasBajoMeta);
     const horas = numeroVigente('difuminado.pendiente_max_horas');
     let enCurso = false;
@@ -132,7 +134,7 @@ function Vecinos({ ruta }: { ruta: string }) {
       window.removeEventListener('online', correr);
       window.removeEventListener('pendientes-difuminar', correr);
     };
-  }, []);
+  }, [simulando]);
 
   async function enviarReintento(protegida: FotoProtegida) {
     if (!reintento?.ubicacion || !reintento.modoGuia) return;
@@ -165,7 +167,7 @@ function Vecinos({ ruta }: { ruta: string }) {
   const proponer = /^\/obras\/([^/]+)\/proponer\/?$/.exec(ruta);
   const preguntar = /^\/obras\/([^/]+)\/preguntar\/?$/.exec(ruta);
   const frecuentes = /^\/obras\/([^/]+)\/preguntas-frecuentes\/?$/.exec(ruta);
-  const punto = /^\/p\/([^/]+)(?:\/(llegada|captura))?\/?$/.exec(ruta);
+
   return (
     <div className="vecinos">
       <Cabecera>
@@ -186,7 +188,7 @@ function Vecinos({ ruta }: { ruta: string }) {
         <p role="alert">{t('difuminado.pendientesVencidas', { n: vencidasDifuminado })}</p>
       )}
       {avisoEnvio && <p role="status">{t(avisoEnvio)}</p>}
-      {reintento && (
+      {!simulando && reintento && (
         <Revision
           original={reintento.original}
           placasBajoMeta={placasBajoMeta}
@@ -195,7 +197,7 @@ function Vecinos({ ruta }: { ruta: string }) {
         />
       )}
       {punto?.[1] ? (
-        <PantallaPunto codigo={decodeURIComponent(punto[1])} paso={punto[2]} />
+        <PantallaPunto key={punto[1]} codigo={decodeURIComponent(punto[1])} paso={punto[2]} />
       ) : proponer?.[1] ? (
         <Proponer cui={decodeURIComponent(proponer[1])} />
       ) : preguntar?.[1] ? (
