@@ -1,3 +1,4 @@
+import { antiguedad, vencimiento } from './triage.js';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -368,7 +369,7 @@ function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: str
   const { t, i18n } = useTranslation();
   const [filtro, elegir] = useState<FiltroCola>('todos');
   const visibles = ordenarUrgentes(filtrar(casos, filtro));
-  const fecha = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short' });
+  const [ahora] = useState(Date.now);
   return (
     <>
       <div className="casos-filtros" role="group" aria-label={t('panel.casos.filtro.grupo')}>
@@ -387,11 +388,21 @@ function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: str
             const nombre = [...(principal ? [principal] : []), ...otras]
               .map((k) => t(`panel.casos.insignia.${k}`))
               .join(', ');
+            const edad = antiguedad(c.creadoEn, ahora);
+            const recibida = t(`panel.casos.triage.${edad.unidad}`, { count: edad.count });
+            const plazo = vencimiento(c, ahora);
+            const aviso = !plazo
+              ? null
+              : plazo.tipo === 'hoy'
+                ? t('panel.casos.triage.hoy')
+                : plazo.tipo === 'vencida' && !plazo.dias
+                  ? t('panel.casos.triage.vencidaHoy')
+                  : t(`panel.casos.triage.${plazo.tipo}`, { count: plazo.dias });
             const idioma = c.idioma.toLowerCase();
             return (
               <li
                 key={c.id}
-                aria-label={nombre || undefined}
+                aria-label={[nombre, recibida, aviso].filter(Boolean).join(', ')}
                 className={esUrgente(c) ? 'caso-urgente' : undefined}
               >
                 <div>
@@ -438,10 +449,38 @@ function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: str
                     <Insignia>{t('panel.casos.insignia.idiomaNoSoportado')}</Insignia>
                   )}
                 </div>
-                <time dateTime={c.creadoEn}>
-                  <span className="solo-lectores">{t('panel.casos.celda.fecha')}</span>
-                  {fecha.format(new Date(c.creadoEn))}
-                </time>
+                <div>
+                  <time dateTime={c.creadoEn}>
+                    <span className="solo-lectores">{t('panel.casos.celda.fecha')}</span>
+                    {recibida}
+                  </time>
+                  {aviso && c.venceEn && (
+                    <>
+                      <br />
+                      <time dateTime={c.venceEn}>
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          {c.vencido ? (
+                            <path d="M12 3 2 21h20L12 3Zm0 6v6m0 2v2" />
+                          ) : (
+                            <>
+                              <circle cx="12" cy="12" r="10" />
+                              <path d="M12 6v6l4 2" />
+                            </>
+                          )}
+                        </svg>{' '}
+                        {aviso}
+                      </time>
+                    </>
+                  )}
+                </div>
                 <button type="button" onClick={() => abrir(c.id)}>
                   {t('panel.casos.abrir')}
                 </button>
