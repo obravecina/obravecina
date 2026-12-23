@@ -5631,14 +5631,24 @@ export class RepositorioOperacionPostgrest implements Puertos009.RepositorioOper
 
   async areasDeObras(id: string) {
     if (!UUID.test(id)) return [];
-    const r = await this.#pedir('GET', 'obras', {
-      select: 'area',
-      municipalidad_id: 'eq.' + id,
-      estado: 'in.(activa,terminada)',
-      area: 'not.is.null',
-    });
-    if (!r.ok) throw new ErrorDatos('áreas de obras', codigoError(r.cuerpo));
-    return filas<{ area: unknown }>(r.cuerpo).map((f) => f.area);
+    const areas: unknown[] = [];
+    // Límite de filas por lectura de la API de datos.
+    const limite = 1000;
+    for (;;) {
+      const r = await this.#pedir('GET', 'obras', {
+        select: 'area',
+        municipalidad_id: 'eq.' + id,
+        estado: 'in.(activa,terminada)',
+        area: 'not.is.null',
+        order: 'id.asc',
+        limit: String(limite),
+        offset: String(areas.length),
+      });
+      if (!r.ok) throw new ErrorDatos('áreas de obras', codigoError(r.cuerpo));
+      const pagina = filas<{ area: unknown }>(r.cuerpo);
+      areas.push(...pagina.map((f) => f.area));
+      if (pagina.length < limite) return areas;
+    }
   }
 
   async mapaMunicipalidad(id: string) {
@@ -5662,9 +5672,13 @@ export class RepositorioOperacionPostgrest implements Puertos009.RepositorioOper
   // La condición de versión y el incremento se aplican en el mismo UPDATE.
   // Si otra escritura ganó, leemos la versión nueva antes de reintentar.
   async #actualizarMapa(id: string, datos: Puertos009.DatosMapa | null) {
+    let ultimaVersion: number | undefined;
     for (;;) {
       const anterior = await this.mapaMunicipalidad(id);
       if (!anterior) return undefined;
+      // Una escritura sin filas y sin cambio de versión no es una carrera.
+      if (anterior.version === ultimaVersion) throw new ErrorDatos('cambio de mapa', undefined);
+      ultimaVersion = anterior.version;
       const cambios = {
         mapa_pmtiles_url: datos?.pmtilesUrl ?? null,
         mapa_bbox: datos?.bbox ?? null,

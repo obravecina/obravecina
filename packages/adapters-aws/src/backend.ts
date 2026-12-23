@@ -4223,14 +4223,23 @@ export class RepositorioOperacionAmplify implements Puertos009.RepositorioOperac
 
   async areasDeObras(id: string) {
     if (!UUID.test(id)) return [];
-    const { data, error } = await this.#cliente
-      .from('obras')
-      .select('area')
-      .eq('municipalidad_id', id)
-      .in('estado', ['activa', 'terminada'])
-      .not('area', 'is', null);
-    if (error) throw new ErrorDatos('áreas de obras', error.code);
-    return ((data ?? []) as { area: unknown }[]).map((f) => f.area);
+    const areas: unknown[] = [];
+    // Límite de filas por lectura de la API de datos.
+    const limite = 1000;
+    for (;;) {
+      const { data, error } = await this.#cliente
+        .from('obras')
+        .select('area')
+        .eq('municipalidad_id', id)
+        .in('estado', ['activa', 'terminada'])
+        .not('area', 'is', null)
+        .order('id')
+        .range(areas.length, areas.length + limite - 1);
+      if (error) throw new ErrorDatos('áreas de obras', error.code);
+      const pagina = (data ?? []) as { area: unknown }[];
+      areas.push(...pagina.map((f) => f.area));
+      if (pagina.length < limite) return areas;
+    }
   }
 
   async mapaMunicipalidad(id: string) {
@@ -4252,9 +4261,13 @@ export class RepositorioOperacionAmplify implements Puertos009.RepositorioOperac
   // La condición de versión y el incremento se aplican en el mismo UPDATE.
   // Si otra escritura ganó, leemos la versión nueva antes de reintentar.
   async #actualizarMapa(id: string, datos: Puertos009.DatosMapa | null) {
+    let ultimaVersion: number | undefined;
     for (;;) {
       const anterior = await this.mapaMunicipalidad(id);
       if (!anterior) return undefined;
+      // Una escritura sin filas y sin cambio de versión no es una carrera.
+      if (anterior.version === ultimaVersion) throw new ErrorDatos('cambio de mapa', undefined);
+      ultimaVersion = anterior.version;
       const cambios = {
         mapa_pmtiles_url: datos?.pmtilesUrl ?? null,
         mapa_bbox: datos?.bbox ?? null,
