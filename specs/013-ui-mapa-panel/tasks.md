@@ -52,7 +52,7 @@ verificación con su ID.
 
 - [x] T014 [US4] Claves `panel.casos.kpi.*`, `.filtro.*`, `.idioma.*`, `.vaciaFiltro` en es y en
   (FR-020)
-- [ ] T015 [US4] Prueba `apps/web/src/panel/Preguntas.test.tsx` (FR-013 a FR-018): KPI, filtros con
+- [x] T015 [US4] Prueba `apps/web/src/panel/Preguntas.test.tsx` (FR-013 a FR-018): KPI, filtros con
   conteo, urgentes primero, un chip, etiqueta de idioma, rol de solo totales
 - [ ] T016 [US4] KPI, filtros y filas en `Preguntas.tsx` (FR-016: rejilla con «Abrir» a la
   derecha, apilada en el teléfono); estilos en `administracion.css`
