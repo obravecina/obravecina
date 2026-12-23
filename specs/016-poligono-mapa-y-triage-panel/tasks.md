@@ -78,7 +78,7 @@ pedidos; con el endpoint caído, los marcadores se ven igual.
 - [x] T014 [US1] `capasAreaObra` y colores en `apps/web/src/mapa/estilo.ts` (D-213) y uso en
   `Mapa.tsx` (D-212) hasta pasar T013; si la 011 ya está unida, `minimapa-area` pasa a usar
   `capasAreaObra`
-- [ ] T015 [US1] E2E `tests/e2e/mapa-areas.spec.ts` (FR-005, FR-008, FR-009, SC-001, SC-002): diez
+- [x] T015 [US1] E2E `tests/e2e/mapa-areas.spec.ts` (FR-005, FR-008, FR-009, SC-001, SC-002): diez
   movimientos con un pedido por área como mucho; con `/obras/*/area` respondiendo 500, marcadores y
   lista funcionan; `page.on('request')` falla con otro origen
 
