@@ -57,10 +57,7 @@ describe('cola de casos del panel (FR-013, FR-014, FR-015, FR-017, SC-004)', () 
     ];
     const ordenados = ordenarUrgentes(cola);
     expect(ordenados.map((c) => c.id)).toEqual(['p1', 'e1', 'c1', 'c2']);
-    expect(esUrgente(cola[1]!)).toBe(true);
-    expect(esUrgente(cola[3]!)).toBe(true);
-    expect(esUrgente(cola[0]!)).toBe(false);
-    expect(esUrgente(cola[2]!)).toBe(false);
+    expect(cola.map(esUrgente)).toEqual([false, true, false, true]);
   });
 
   it('FR-017, SC-004: consolida a un solo chip por gravedad (emergencia > peligro > denuncia > sensible)', () => {

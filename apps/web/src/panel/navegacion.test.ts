@@ -56,7 +56,7 @@ describe('navegación del panel por rol (FR-010, FR-011, FR-012)', () => {
 
   it('FR-011, FR-012: mantiene las rutas existentes y marca Configuración en todas sus subrutas', () => {
     const grupos = gruposPanel(sesion({ rol: 'administracion' }));
-    const config = grupos.find((g) => g.id === 'configuracion')!;
+    const config = grupos.find((g) => g.id === 'configuracion');
     const subrutas = [
       '/panel/configuracion',
       '/panel/configuracion/preguntas',
@@ -66,7 +66,7 @@ describe('navegación del panel por rol (FR-010, FR-011, FR-012)', () => {
     ];
     for (const r of subrutas) {
       expect(seccionDeRuta(r, grupos), r).toBe('configuracion');
-      expect(subpaginaDeRuta(r, config.subpaginas!), r).toBe(r);
+      expect(subpaginaDeRuta(r, config?.subpaginas ?? []), r).toBe(r);
     }
     expect(seccionDeRuta('/panel/integracion/csv', grupos)).toBe('csv');
     expect(seccionDeRuta('/panel/funcionarios', grupos)).toBe('funcionarios');

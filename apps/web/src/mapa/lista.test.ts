@@ -55,7 +55,10 @@ describe('lista del mapa (FR-003, FR-004, FR-009, SC-001)', () => {
     expect(cercanos([cerca], posicion, limite - 0.01)).toHaveLength(0);
     const resultado = cercanos([muyLejos, medio, cerca], posicion);
     expect(resultado.map((r) => r.punto.codigo)).toEqual(['CERCA', 'MED']);
-    expect(resultado[0]!.distancia.metros).toBeLessThan(resultado[1]!.distancia.metros);
+    expect(resultado.map((r) => r.distancia.metros)).toEqual([
+      Math.round(limite),
+      Math.round(distanciaM(posicion, medio)),
+    ]);
     expect(resultado.every((r) => r.distancia.metros <= UMBRAL_LEJOS_M)).toBe(true);
   });
 
