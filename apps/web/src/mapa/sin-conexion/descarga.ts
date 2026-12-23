@@ -1,3 +1,5 @@
+import type { CopiaZona } from '../zona.js';
+import { claveZona } from '../zonas.js';
 import type { AlmacenMapa, MetadatosMapa } from './almacen.js';
 
 export type MotivoDescarga = 'red' | 'respuesta' | 'incompleto' | 'sin_espacio' | 'cancelada';
@@ -28,6 +30,7 @@ export interface Cuota {
 
 export interface OpcionesDescarga {
   readonly url: string;
+  readonly copia?: CopiaZona | undefined;
   readonly almacen: AlmacenMapa;
   readonly onProgreso?: (p: Progreso) => void;
   readonly signal?: AbortSignal;
@@ -117,7 +120,7 @@ export async function descargarMapa(op: OpcionesDescarga): Promise<MetadatosMapa
   const emitir = (recibido: number) =>
     onProgreso?.({ recibido, ...(total === undefined ? {} : { total }) });
 
-  const escritor = await almacen.abrirEscritor();
+  const escritor = await almacen.abrirEscritor(op.copia?.clave);
   let recibido = 0;
   try {
     emitir(0);
@@ -137,16 +140,42 @@ export async function descargarMapa(op: OpcionesDescarga): Promise<MetadatosMapa
       recibido = todo.byteLength;
       emitir(recibido);
     }
-    if (total !== undefined && remoto.tam !== undefined && recibido !== total)
+    if (signal?.aborted) throw new ErrorDescarga('cancelada');
+    if (
+      (op.copia && recibido !== op.copia.bytes) ||
+      (total !== undefined && remoto.tam !== undefined && recibido !== total)
+    )
       throw new ErrorDescarga('incompleto');
     const etag = remoto.etag ?? previo.etag;
     const lastModified = remoto.lastModified ?? previo.lastModified;
-    return await escritor.cerrar({
+    const zona = op.copia;
+    const meta = await escritor.cerrar({
+      ...(zona
+        ? {
+            municipalidadId: zona.municipalidadId,
+            version: zona.version,
+            bbox: zona.bbox,
+            nombre: zona.nombre,
+          }
+        : {}),
       url,
       guardadoEn: Date.now(),
       ...(etag === undefined ? {} : { etag }),
       ...(lastModified === undefined ? {} : { lastModified }),
     });
+    if (zona) {
+      for (const anterior of await almacen.listar().catch(() => [])) {
+        if (
+          anterior.municipalidadId === zona.municipalidadId &&
+          anterior.version !== undefined &&
+          anterior.version < zona.version
+        )
+          await almacen
+            .borrar(claveZona(zona.municipalidadId, anterior.version))
+            .catch(() => undefined);
+      }
+    }
+    return meta;
   } catch (error) {
     await escritor.abortar().catch(() => undefined);
     if (error instanceof ErrorDescarga) throw error;

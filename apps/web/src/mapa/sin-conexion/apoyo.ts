@@ -7,6 +7,9 @@ export function opfsEnMemoria(opciones: { sinCrearEscribible?: boolean } = {}): 
 } {
   const archivos = new Map<string, Uint8Array>();
   const dir: DirectorioOpfs = {
+    async *keys() {
+      yield* archivos.keys();
+    },
     getFileHandle(nombre, op) {
       if (!archivos.has(nombre)) {
         if (!op?.create) return Promise.reject(new DOMException('no existe', 'NotFoundError'));

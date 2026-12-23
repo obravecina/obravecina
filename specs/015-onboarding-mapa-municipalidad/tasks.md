@@ -117,7 +117,7 @@ se borra solo cuando la 2 quedó completa.
   (FR-017, FR-018, SC-005), con OPFS e IndexedDB dobles: clave por zona; sin clave usa `actual`;
   `listar()` devuelve los metadatos con `bbox`; la versión vieja se borra solo después del cierre
   correcto de la nueva; una descarga cortada no la toca (C-3). Debe fallar
-- [ ] T025 [US3] `almacen.ts` y `descarga.ts` con claves (D-207) hasta pasar T024
+- [x] T025 [US3] `almacen.ts` y `descarga.ts` con claves (D-207) hasta pasar T024
 - [ ] T026 [P] [US3] Ampliar `apps/web/src/mapa/ControlSinConexion.test.tsx` (FR-018): con
   `versionNueva` muestra el aviso y la acción de actualizar, en es y en. Debe fallar
 - [ ] T027 [US3] `versionNueva` en `ControlSinConexion.tsx` sobre el marcado de la 013 (D-208, C-2)

@@ -1,3 +1,5 @@
+import type { BboxZona } from '@obravecina/domain';
+export const CLAVE_RESPALDO = 'actual';
 /**
  * Dónde se guarda el `.pmtiles` descargado a propósito (opt-in): OPFS si de verdad funciona
  * (se sondea al ejecutar: Safari puede tener `getDirectory` y no `createWritable`) y, si no,
@@ -6,6 +8,10 @@
  */
 
 export interface MetadatosMapa {
+  readonly municipalidadId?: string;
+  readonly version?: number;
+  readonly nombre?: string;
+  readonly bbox?: BboxZona;
   readonly url: string;
   /** Bytes realmente guardados. */
   readonly tam: number;
@@ -30,8 +36,9 @@ export interface Escritor {
 export interface AlmacenMapa {
   readonly tipo: 'opfs' | 'indexeddb';
   leer(clave?: string): Promise<MapaGuardado | undefined>;
-  abrirEscritor(): Promise<Escritor>;
-  borrar(): Promise<void>;
+  listar(): Promise<MetadatosMapa[]>;
+  abrirEscritor(clave?: string): Promise<Escritor>;
+  borrar(clave?: string): Promise<void>;
 }
 
 export type MotivoAlmacen = 'sin_soporte' | 'sin_espacio' | 'incompleto';
@@ -43,8 +50,10 @@ export class ErrorAlmacen extends Error {
   }
 }
 
-const ARCHIVO = 'mapa.pmtiles';
-const METADATOS = 'mapa.json';
+function archivos(clave: string) {
+  const base = clave === CLAVE_RESPALDO ? 'mapa' : clave;
+  return { archivo: base + '.pmtiles', metadatos: base + '.json' };
+}
 
 // --- OPFS ---------------------------------------------------------------------------------
 
@@ -59,6 +68,7 @@ export interface ArchivoOpfs {
   createWritable?: () => Promise<EscribibleOpfs>;
 }
 export interface DirectorioOpfs {
+  keys(): AsyncIterable<string>;
   getFileHandle(nombre: string, opciones?: { create?: boolean }): Promise<ArchivoOpfs>;
   removeEntry(nombre: string): Promise<void>;
 }
@@ -74,22 +84,33 @@ async function escribirTexto(dir: DirectorioOpfs, nombre: string, texto: string)
 }
 
 /** Solo borra el archivo de datos y el metadato: nunca recorre ni borra nada más del origen. */
-async function quitarArchivos(dir: DirectorioOpfs): Promise<void> {
-  await dir.removeEntry(METADATOS).catch(ignorar);
-  await dir.removeEntry(ARCHIVO).catch(ignorar);
+async function quitarArchivos(dir: DirectorioOpfs, clave: string): Promise<void> {
+  await dir.removeEntry(archivos(clave).metadatos).catch(ignorar);
+  await dir.removeEntry(archivos(clave).archivo).catch(ignorar);
 }
 
 export function almacenOpfs(dir: DirectorioOpfs): AlmacenMapa {
   return {
     tipo: 'opfs',
-    async leer() {
+    async listar() {
+      const lista: MetadatosMapa[] = [];
+      for await (const nombre of dir.keys()) {
+        if (!/^(mapa|zona-[\w-]+-v\d+)\.json$/.test(nombre)) continue;
+        const copia = await this.leer(
+          nombre === 'mapa.json' ? CLAVE_RESPALDO : nombre.slice(0, -5),
+        );
+        if (copia) lista.push(copia.meta);
+      }
+      return lista;
+    },
+    async leer(clave = CLAVE_RESPALDO) {
       try {
         const meta = JSON.parse(
-          await (await (await dir.getFileHandle(METADATOS)).getFile()).text(),
+          await (await (await dir.getFileHandle(archivos(clave).metadatos)).getFile()).text(),
         ) as MetadatosMapa;
-        const archivo = await (await dir.getFileHandle(ARCHIVO)).getFile();
+        const archivo = await (await dir.getFileHandle(archivos(clave).archivo)).getFile();
         if (archivo.size !== meta.tam || meta.tam <= 0) {
-          await quitarArchivos(dir);
+          await quitarArchivos(dir, clave);
           return undefined;
         }
         return { blob: archivo, meta };
@@ -97,10 +118,10 @@ export function almacenOpfs(dir: DirectorioOpfs): AlmacenMapa {
         return undefined;
       }
     },
-    async abrirEscritor() {
+    async abrirEscritor(clave = CLAVE_RESPALDO) {
       // Sin metadato no hay mapa guardado: una descarga cortada queda invisible.
-      await quitarArchivos(dir);
-      const h = await dir.getFileHandle(ARCHIVO, { create: true });
+      await quitarArchivos(dir, clave);
+      const h = await dir.getFileHandle(archivos(clave).archivo, { create: true });
       if (typeof h.createWritable !== 'function') throw new ErrorAlmacen('sin_soporte');
       const w = await h.createWritable();
       let escritos = 0;
@@ -114,20 +135,20 @@ export function almacenOpfs(dir: DirectorioOpfs): AlmacenMapa {
           // Sin `move()`: se comprueba el tamaño final y solo entonces se escribe el metadato.
           const tam = (await h.getFile()).size;
           if (tam !== escritos || tam === 0) {
-            await quitarArchivos(dir);
+            await quitarArchivos(dir, clave);
             throw new ErrorAlmacen('incompleto');
           }
           const meta: MetadatosMapa = { ...datos, tam };
-          await escribirTexto(dir, METADATOS, JSON.stringify(meta));
+          await escribirTexto(dir, archivos(clave).metadatos, JSON.stringify(meta));
           return meta;
         },
         async abortar() {
           await w.abort?.().catch(ignorar);
-          await quitarArchivos(dir);
+          await quitarArchivos(dir, clave);
         },
       };
     },
-    borrar: () => quitarArchivos(dir),
+    borrar: (clave = CLAVE_RESPALDO) => quitarArchivos(dir, clave),
   };
 }
 
@@ -154,7 +175,6 @@ export async function sondearOpfs(
 
 const BD = 'obravecina-mapa';
 const TIENDA = 'mapa';
-const CLAVE = 'actual';
 
 function abrirBd(fabrica: IDBFactory): Promise<IDBDatabase> {
   return new Promise((resolver, rechazar) => {
@@ -192,10 +212,16 @@ interface RegistroIdb {
 export function almacenIndexedDb(fabrica: IDBFactory): AlmacenMapa {
   return {
     tipo: 'indexeddb',
-    async leer() {
+    async listar() {
+      const registros = await transaccion<RegistroIdb[]>(fabrica, 'readonly', (t) => t.getAll());
+      return registros
+        .filter((r) => r.blob.size === r.meta.tam && r.meta.tam > 0)
+        .map((r) => r.meta);
+    },
+    async leer(clave = CLAVE_RESPALDO) {
       try {
         const r = await transaccion<RegistroIdb | undefined>(fabrica, 'readonly', (t) =>
-          t.get(CLAVE),
+          t.get(clave),
         );
         if (!r || r.blob.size !== r.meta.tam || r.meta.tam <= 0) return undefined;
         return { blob: r.blob, meta: r.meta };
@@ -203,7 +229,7 @@ export function almacenIndexedDb(fabrica: IDBFactory): AlmacenMapa {
         return undefined;
       }
     },
-    async abrirEscritor() {
+    async abrirEscritor(clave = CLAVE_RESPALDO) {
       // Los trozos se juntan en memoria y el `Blob` se arma al final, en una sola escritura.
       const trozos: Uint8Array[] = [];
       let escritos = 0;
@@ -219,7 +245,7 @@ export function almacenIndexedDb(fabrica: IDBFactory): AlmacenMapa {
           const blob = new Blob(trozos as BlobPart[], { type: 'application/octet-stream' });
           trozos.length = 0;
           try {
-            await transaccion(fabrica, 'readwrite', (t) => t.put({ blob, meta }, CLAVE));
+            await transaccion(fabrica, 'readwrite', (t) => t.put({ blob, meta }, clave));
           } catch (error) {
             if (error instanceof DOMException && error.name === 'QuotaExceededError')
               throw new ErrorAlmacen('sin_espacio');
@@ -233,8 +259,8 @@ export function almacenIndexedDb(fabrica: IDBFactory): AlmacenMapa {
         },
       };
     },
-    async borrar() {
-      await transaccion(fabrica, 'readwrite', (t) => t.delete(CLAVE)).catch(ignorar);
+    async borrar(clave = CLAVE_RESPALDO) {
+      await transaccion(fabrica, 'readwrite', (t) => t.delete(clave)).catch(ignorar);
     },
   };
 }

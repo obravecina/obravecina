@@ -17,7 +17,13 @@ function barra(copia = false) {
     <I18nextProvider i18n={crearI18n('es')}>
       <ControlSinConexion
         url={meta.url}
-        almacen={{ tipo: 'indexeddb', leer: vi.fn(), abrirEscritor: vi.fn(), borrar: vi.fn() }}
+        almacen={{
+          tipo: 'indexeddb',
+          listar: async () => [],
+          leer: vi.fn(),
+          abrirEscritor: vi.fn(),
+          borrar: vi.fn(),
+        }}
         guardado={copia ? meta : undefined}
         alGuardar={vi.fn()}
         alBorrar={vi.fn()}

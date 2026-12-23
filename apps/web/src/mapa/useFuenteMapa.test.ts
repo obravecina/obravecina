@@ -23,6 +23,7 @@ vi.mock('./sin-conexion/copia.js', () => ({
 let copiaGuardada: { blob: Blob; meta: MetadatosMapa } | undefined;
 const almacenFalso = (): AlmacenMapa => ({
   tipo: 'indexeddb',
+  listar: async () => [],
   leer: () => {
     orden.push('almacen:leer');
     return Promise.resolve(copiaGuardada);

@@ -86,6 +86,7 @@ vi.mock('./sin-conexion/almacen.js', () => ({
   crearAlmacen: () =>
     Promise.resolve({
       tipo: 'indexeddb',
+      listar: async () => [],
       leer: () => Promise.resolve(undefined),
       abrirEscritor: () => Promise.reject(new Error('no se usa')),
       borrar: () => Promise.resolve(),
