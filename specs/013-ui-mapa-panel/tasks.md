@@ -41,7 +41,7 @@ verificación con su ID.
 
 - [x] T009 [US1] Claves `mapa.vista.*`, `mapa.obraCabecera.*`, `mapa.cercanosNoDisponible` en es y
   en (FR-020)
-- [ ] T010 [US1] Pruebas en `Mapa.test.tsx` (FR-001, FR-002, FR-005): por defecto según estado,
+- [x] T010 [US1] Pruebas en `Mapa.test.tsx` (FR-001, FR-002, FR-005): por defecto según estado,
   elección que no se pisa, fila elegida sin duplicar la tarjeta; ajustar C-3
 - [ ] T011 [US1] `useVistaLista.ts` y `SelectorVista.tsx` (D-182, D-183)
 - [ ] T012 [US1] Lista agrupada y lista por cercanía en `Mapa.tsx`
