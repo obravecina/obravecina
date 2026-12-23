@@ -5,6 +5,7 @@ import { Enlace } from '../componentes/Enlace.js';
 import { Aviso, Vacio } from '../componentes/ui/index.js';
 import type { PuntoPublico } from '../punto/punto.js';
 import { useSensores } from '../sensores/sensores.js';
+import { AtribucionMapa } from './AtribucionMapa.js';
 import { ControlSinConexion } from './ControlSinConexion.js';
 import { estiloDemo, estiloReal } from './estilo.js';
 import { protocoloPmtiles } from './protocolo.js';
@@ -43,6 +44,7 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
   const { t, i18n } = useTranslation();
   const cfg = useMemo(() => config ?? configMapa(), [config]);
   const real = cfg.modo === 'real';
+  const [sinMapa, setSinMapa] = useState(false);
   const lienzo = useRef<HTMLDivElement>(null);
   const [mapa, setMapa] = useState<maplibregl.Map>();
   const vista = useRef<CentroMapa | undefined>(undefined);
@@ -145,7 +147,7 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
             : estiloDemo(),
         center: [centro.lng, centro.lat],
         zoom: centro.zoom,
-        attributionControl: real ? { compact: true, customAttribution: atribucion } : false,
+        attributionControl: false,
       });
       const alMover = () => {
         const b = creado?.getBounds();
@@ -155,9 +157,10 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
         pedir(`${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`);
       };
       creado.on('moveend', alMover);
+      setSinMapa(false);
       setMapa(creado);
     } catch {
-      // Sin WebGL la lista sigue sirviendo para elegir el punto.
+      setSinMapa(true); // Sin WebGL la lista sigue sirviendo para elegir el punto.
     }
     return () => {
       setMapa(undefined);
@@ -269,70 +272,74 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
     <main className="vista-mapa">
       <h1>{t('mapa.titulo')}</h1>
       <p>{t('mapa.indicacion')}</p>
-      <div
-        ref={lienzo}
-        className="mapa-lienzo"
-        role="img"
-        aria-label={t(real ? 'mapa.lienzoReal' : 'mapa.lienzo')}
-      />
-      <p className="mapa-pie">{t(real ? 'mapa.pieReal' : 'mapa.pie')}</p>
-      {cfg.modo === 'real' && almacen && (
-        <ControlSinConexion
-          url={cfg.pmtilesUrl}
-          almacen={almacen}
-          guardado={guardado}
-          alGuardar={fuente.guardarCopia}
-          alBorrar={fuente.borrarCopia}
+      <div className="mapa-base" hidden={sinMapa}>
+        <div
+          ref={lienzo}
+          className="mapa-lienzo"
+          role="group"
+          aria-label={t(real ? 'mapa.lienzoReal' : 'mapa.lienzo')}
         />
-      )}
-      {carga.estado === 'cargando' && <Aviso vivo>{t('mapa.cargando')}</Aviso>}
-      {carga.estado === 'error' && (
-        <Aviso tono={TONO_ERROR} vivo>
-          {t('mapa.error')}
-        </Aviso>
-      )}
-      {ubicacion === 'sin_ubicacion' && (
-        <p className="mapa-aviso-discreto">{t('mapa.avisoSinUbicacion')}</p>
-      )}
-      {ubicacion === 'lejos' && <p className="mapa-aviso-discreto">{t('mapa.avisoLejos')}</p>}
-      {seleccionado && (
-        <TarjetaPunto
-          key={seleccionado.codigo}
-          punto={seleccionado}
-          distancia={distanciaDe(seleccionado)}
-          alCerrar={cerrarTarjeta}
-        />
-      )}
-      {carga.estado === 'ok' && carga.puntos.length === 0 && <Vacio titulo={t('mapa.vacio')} />}
-      {carga.estado === 'ok' && carga.puntos.length > 0 && (
-        <>
-          <SelectorVista {...lista} disponible={ubicacion === 'ok'} />
-          {lista.vista === 'cercanos' && posicion ? (
-            <ul className="mapa-lista">
-              {cercanos(carga.puntos, posicion).map(({ punto, distancia }) =>
-                fila(punto, distancia),
-              )}
-            </ul>
-          ) : (
-            agruparPorObra(carga.puntos).map(({ obra, clave, puntos: grupo }) => (
-              <section key={clave} className="mapa-obra">
-                <h2>{obra.nombre}</h2>
-                {obra.cui && (
-                  <div className="mapa-acciones">
-                    <Enlace href={`/obras/${encodeURIComponent(obra.cui)}`}>
-                      {t('mapa.obraCabecera.ver')}
-                    </Enlace>
-                    <Enlace href={`/obras/${encodeURIComponent(obra.cui)}/proponer`}>
-                      {t('mapa.obraCabecera.proponer')}
-                    </Enlace>
-                  </div>
+        <AtribucionMapa real={real} />
+      </div>
+      <div className="mapa-listado">
+        {cfg.modo === 'real' && almacen && (
+          <ControlSinConexion
+            url={cfg.pmtilesUrl}
+            almacen={almacen}
+            guardado={guardado}
+            alGuardar={fuente.guardarCopia}
+            alBorrar={fuente.borrarCopia}
+          />
+        )}
+        {carga.estado === 'cargando' && <Aviso vivo>{t('mapa.cargando')}</Aviso>}
+        {carga.estado === 'error' && (
+          <Aviso tono={TONO_ERROR} vivo>
+            {t('mapa.error')}
+          </Aviso>
+        )}
+        {ubicacion === 'sin_ubicacion' && (
+          <p className="mapa-aviso-discreto">{t('mapa.avisoSinUbicacion')}</p>
+        )}
+        {ubicacion === 'lejos' && <p className="mapa-aviso-discreto">{t('mapa.avisoLejos')}</p>}
+        {seleccionado && (
+          <TarjetaPunto
+            key={seleccionado.codigo}
+            punto={seleccionado}
+            distancia={distanciaDe(seleccionado)}
+            alCerrar={cerrarTarjeta}
+          />
+        )}
+        {carga.estado === 'ok' && carga.puntos.length === 0 && <Vacio titulo={t('mapa.vacio')} />}
+        {carga.estado === 'ok' && carga.puntos.length > 0 && (
+          <>
+            <SelectorVista {...lista} disponible={ubicacion === 'ok'} />
+            {lista.vista === 'cercanos' && posicion ? (
+              <ul className="mapa-lista">
+                {cercanos(carga.puntos, posicion).map(({ punto, distancia }) =>
+                  fila(punto, distancia),
                 )}
-                <ul className="mapa-lista">{grupo.map((p) => fila(p))}</ul>
-              </section>
-            ))
-          )}
-        </>
-      )}
+              </ul>
+            ) : (
+              agruparPorObra(carga.puntos).map(({ obra, clave, puntos: grupo }) => (
+                <section key={clave} className="mapa-obra">
+                  <h2>{obra.nombre}</h2>
+                  {obra.cui && (
+                    <div className="mapa-acciones">
+                      <Enlace href={`/obras/${encodeURIComponent(obra.cui)}`}>
+                        {t('mapa.obraCabecera.ver')}
+                      </Enlace>
+                      <Enlace href={`/obras/${encodeURIComponent(obra.cui)}/proponer`}>
+                        {t('mapa.obraCabecera.proponer')}
+                      </Enlace>
+                    </div>
+                  )}
+                  <ul className="mapa-lista">{grupo.map((p) => fila(p))}</ul>
+                </section>
+              ))
+            )}
+          </>
+        )}
+      </div>
     </main>
   );
 }

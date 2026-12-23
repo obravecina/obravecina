@@ -1432,6 +1432,11 @@ export const en: Catalogo = {
     },
   },
   mapa: {
+    atribucionCorta: '© OpenStreetMap',
+    demoCorta: 'Demo map',
+    creditos: 'Map credits',
+    licencia: 'ODbL license',
+    info: 'ⓘ',
     vista: {
       grupo: 'Point view',
       por_obra: 'By project',

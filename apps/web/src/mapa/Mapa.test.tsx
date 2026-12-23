@@ -326,17 +326,17 @@ describe('modo de demostración y mapa real', () => {
     expect(screen.queryByText('Guardar mapa para usar sin conexión')).toBeNull();
   });
 
-  it('mapa real: solo la fuente OSM, glyphs locales, atribución © OpenStreetMap contributors', async () => {
+  it('FR-008 mapa real: solo la fuente OSM, glyphs locales, atribución © OpenStreetMap contributors', async () => {
     ver(REAL);
     await screen.findByRole('button', { name: 'Guardar mapa para usar sin conexión' });
     await waitFor(() => expect(estilos).toHaveLength(1));
     const estilo = estilos[0] as { sources: Record<string, unknown>; glyphs?: string };
     expect(Object.keys(estilo.sources)).toEqual(['osm']);
     expect(estilo.glyphs).toBe('/mapas/fuentes/{fontstack}/{range}.pbf');
-    expect(opcionesMapa[0]?.attributionControl).toMatchObject({
-      compact: true,
-      customAttribution: '© OpenStreetMap contributors',
-    });
+    expect(opcionesMapa[0]?.attributionControl).toBe(false);
+    expect(screen.getByText('© OpenStreetMap')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Créditos del mapa', expanded: false }));
+    expect(screen.getByRole('link', { name: 'Licencia ODbL' })).toBeTruthy();
   });
 
   it('con copia guardada: se usa antes de crear el mapa y se ofrece borrarla', async () => {

@@ -1435,6 +1435,11 @@ export const es = {
     },
   },
   mapa: {
+    atribucionCorta: '© OpenStreetMap',
+    demoCorta: 'Mapa de demostración',
+    creditos: 'Créditos del mapa',
+    licencia: 'Licencia ODbL',
+    info: 'ⓘ',
     vista: {
       grupo: 'Vista de puntos',
       por_obra: 'Por obra',
