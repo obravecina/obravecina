@@ -93,7 +93,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
   `version`; `Cache-Control: public, max-age=300`. Debe fallar
 - [x] T019 [US2] `.get('/zonas')` en `crearRutasMapa` de `server/src/rutas/v1/puntos.ts` (D-204)
   hasta pasar T018
-- [ ] T020 [P] [US2] Pruebas `apps/web/src/mapa/zonas.test.ts` y `useZonaMapa.test.ts` (FR-014,
+- [x] T020 [P] [US2] Pruebas `apps/web/src/mapa/zonas.test.ts` y `useZonaMapa.test.ts` (FR-014,
   FR-015, FR-016): rutas inválidas de la respuesta descartadas; elección por `municipalidadId` y por
   centro; error de red o JSON inválido → `configMapa()`; la `ConfigMapa` devuelta lleva
   `copia.clave`. Debe fallar
