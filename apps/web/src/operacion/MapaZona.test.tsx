@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { rutasInvalidas } from '../../../../tests/contrato/rutas-mapa.js';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -63,18 +64,7 @@ it('FR-009 FR-010 FR-019 SC-002 edita el comando y vincula con los bytes del HEA
 it('FR-007 FR-010 SC-003 rechaza rutas inválidas antes de consultar', async () => {
   const pedir = mostrar(vacio);
   const campo = await screen.findByLabelText('Ruta del archivo');
-  for (const valor of [
-    'https://h/x.pmtiles',
-    '//h/x.pmtiles',
-    '/mapas/../x.pmtiles',
-    '/mapas/A.pmtiles',
-    '/otra/x.pmtiles',
-    '/mapas/x.pmtiles?v=1',
-    '/mapas/x.pmtiles#x',
-    '/mapas/x/y.pmtiles',
-    '/mapas/-x.pmtiles',
-    '/mapas/' + 'a'.repeat(64) + '.pmtiles',
-  ]) {
+  for (const valor of rutasInvalidas) {
     fireEvent.change(campo, { target: { value: valor } });
     fireEvent.click(screen.getByText('Vincular mapa'));
     expect(screen.getByRole('alert').textContent).toMatch(/Usa una ruta/);

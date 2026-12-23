@@ -1,3 +1,4 @@
+import { rutasInvalidas } from '../../../tests/contrato/rutas-mapa.js';
 import { expect, it } from 'vitest';
 import { distanciaM, type AreaGeoJson } from './geo.js';
 import {
@@ -9,20 +10,7 @@ import {
 } from './mapa-zona.js';
 
 it('FR-002 FR-007 SC-003 limita la ruta al archivo local', () => {
-  for (const ruta of [
-    'https://h/x.pmtiles',
-    '//h/x.pmtiles',
-    '/mapas/../x.pmtiles',
-    '/mapas/A.pmtiles',
-    '/otra/x.pmtiles',
-    '/mapas/x.pmtiles?v=1',
-    '/mapas/x.pmtiles#x',
-    '/mapas/x/y.pmtiles',
-    '/mapas/-x.pmtiles',
-    '/mapas/' + 'a'.repeat(64) + '.pmtiles',
-    ['/mapas/a.pmtiles'],
-    null,
-  ])
+  for (const ruta of [...rutasInvalidas, ['/mapas/a.pmtiles'], null])
     expect(validarRutaMapa(ruta)).toBe(false);
   for (const nombre of ['a', '1-2', 'a'.repeat(63)])
     expect(validarRutaMapa('/mapas/' + nombre + '.pmtiles')).toBe(true);

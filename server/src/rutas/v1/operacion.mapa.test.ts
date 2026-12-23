@@ -1,3 +1,4 @@
+import { rutasInvalidas } from '../../../../tests/contrato/rutas-mapa.js';
 import { expect, it } from 'vitest';
 import { conCookie, crearEntorno, CODIGO } from './prueba-operacion.js';
 
@@ -53,18 +54,7 @@ it('FR-006 exige operador incluso con una sesión municipal válida', async () =
 it('FR-007 SC-003 responde 422 con el campo inválido sin escribir', async () => {
   const { ruta, enviar } = await entorno();
   for (const [campo, valores] of Object.entries({
-    pmtilesUrl: [
-      'https://h/x.pmtiles',
-      '//h/x.pmtiles',
-      '/mapas/../x.pmtiles',
-      '/mapas/A.pmtiles',
-      '/otra/x.pmtiles',
-      '/mapas/x.pmtiles?v=1',
-      '/mapas/x.pmtiles#x',
-      '/mapas/x/y.pmtiles',
-      '/mapas/-x.pmtiles',
-      '/mapas/' + 'a'.repeat(64) + '.pmtiles',
-    ],
+    pmtilesUrl: rutasInvalidas,
     bbox: [[0, 0, 1], [0, 2, 1, 1], [0, 0, 1, 91], null],
     bytes: [0, -1, '1', 1.5],
     version: [1],

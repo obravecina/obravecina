@@ -135,7 +135,7 @@ se borra solo cuando la 2 quedó completa.
   (worker remoto, bucket o CDN aparte)
 - [ ] T031 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
   skill aws-amplify»
-- [ ] T032 Verificar FR-019: ninguna URL absoluta nueva en `apps/web/src`
+- [x] T032 Verificar FR-019: ninguna URL absoluta nueva en `apps/web/src`
   (`sin-servicios-externos.test.ts` en verde) y, si la 014 ya está unida, `pnpm csp:verificar` sin
   orígenes nuevos
 - [ ] T033 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db` y `pnpm test:e2e` en verde
