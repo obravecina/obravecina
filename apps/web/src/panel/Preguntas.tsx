@@ -1,3 +1,4 @@
+import { antiguedad, vencimiento } from './triage.js';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -38,7 +39,7 @@ const ERRORES_CONOCIDOS = [
 
 const api = (obraId: string) => `/api/v1/panel/obras/${encodeURIComponent(obraId)}`;
 
-function Insignias({ caso }: { readonly caso: CasoColaWeb }) {
+function Insignias({ caso }: { readonly caso: DetalleCasoWeb }) {
   const { t } = useTranslation();
   const claves: string[] = [];
   if (caso.via === 'emergencia') claves.push('emergencia');
@@ -364,11 +365,15 @@ function Detalle({
   );
 }
 
+const TRAZO_ALERTA = 'M12 3 2 21h20L12 3Zm0 6v6m0 2v2';
+const TRAZO_RELOJ = 'M12 6v6l4 2';
+const ESTILO_ICONO = { fill: 'none', stroke: 'currentColor', strokeWidth: 2 };
+
 function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: string) => void }) {
   const { t, i18n } = useTranslation();
   const [filtro, elegir] = useState<FiltroCola>('todos');
   const visibles = ordenarUrgentes(filtrar(casos, filtro));
-  const fecha = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short' });
+  const [ahora] = useState(Date.now);
   return (
     <>
       <div className="casos-filtros" role="group" aria-label={t('panel.casos.filtro.grupo')}>
@@ -387,11 +392,28 @@ function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: str
             const nombre = [...(principal ? [principal] : []), ...otras]
               .map((k) => t(`panel.casos.insignia.${k}`))
               .join(', ');
+            const edad = antiguedad(c.creadoEn, ahora);
+            const recibida = t(`panel.casos.triage.${edad.unidad}`, { count: edad.count });
+            const plazo = vencimiento(c, ahora);
+            const aviso = !plazo
+              ? null
+              : plazo.tipo === 'hoy'
+                ? t('panel.casos.triage.hoy')
+                : plazo.tipo === 'vencida' && !plazo.dias
+                  ? t('panel.casos.triage.vencidaHoy')
+                  : t(`panel.casos.triage.${plazo.tipo}`, { count: plazo.dias });
+            const conFicha = c.borrador === 'ficha_disponible';
+            const chip = conFicha
+              ? t('panel.casos.borrador.fichaDisponible')
+              : c.borrador === 'listo'
+                ? t('panel.casos.borrador.listo')
+                : t('panel.casos.borrador.sin');
+            const ayuda = conFicha ? t('panel.casos.borrador.fichaDisponibleAyuda') : undefined;
             const idioma = c.idioma.toLowerCase();
             return (
               <li
                 key={c.id}
-                aria-label={nombre || undefined}
+                aria-label={[nombre, recibida, aviso, chip, ayuda].filter(Boolean).join(', ')}
                 className={esUrgente(c) ? 'caso-urgente' : undefined}
               >
                 <div>
@@ -415,6 +437,11 @@ function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: str
                       defaultValue: t('panel.casos.estado.otro'),
                     })
                   )}
+                  <div>
+                    <Insignia tono={c.borrador === 'listo' ? TONO_IA : 'neutra'} ayuda={ayuda}>
+                      {chip}
+                    </Insignia>
+                  </div>
                   {c.vencido && (
                     <Insignia tono={TONO_ALERTA}>{t('panel.casos.insignia.vencido')}</Insignia>
                   )}
@@ -438,10 +465,36 @@ function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: str
                     <Insignia>{t('panel.casos.insignia.idiomaNoSoportado')}</Insignia>
                   )}
                 </div>
-                <time dateTime={c.creadoEn}>
-                  <span className="solo-lectores">{t('panel.casos.celda.fecha')}</span>
-                  {fecha.format(new Date(c.creadoEn))}
-                </time>
+                <div>
+                  <time dateTime={c.creadoEn}>
+                    <span className="solo-lectores">{t('panel.casos.celda.fecha')}</span>
+                    {recibida}
+                  </time>
+                  {aviso && c.venceEn && (
+                    <>
+                      <br />
+                      <time dateTime={c.venceEn}>
+                        <svg
+                          aria-hidden
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          style={ESTILO_ICONO}
+                        >
+                          {c.vencido ? (
+                            <path d={TRAZO_ALERTA} />
+                          ) : (
+                            <>
+                              <circle cx="12" cy="12" r="10" />
+                              <path d={TRAZO_RELOJ} />
+                            </>
+                          )}
+                        </svg>{' '}
+                        {aviso}
+                      </time>
+                    </>
+                  )}
+                </div>
                 <button type="button" onClick={() => abrir(c.id)}>
                   {t('panel.casos.abrir')}
                 </button>

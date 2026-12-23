@@ -182,6 +182,24 @@ export const es = {
       rechazado: 'Comentario rechazado.',
     },
     casos: {
+      triage: {
+        horas_one: 'Recibida hace {{count}} hora',
+        horas_other: 'Recibida hace {{count}} horas',
+        dias_one: 'Recibida hace {{count}} día',
+        dias_other: 'Recibida hace {{count}} días',
+        faltan_one: 'Vence en {{count}} día',
+        faltan_other: 'Vence en {{count}} días',
+        hoy: 'Vence hoy',
+        vencidaHoy: 'Vencida hoy',
+        vencida_one: 'Vencida hace {{count}} día',
+        vencida_other: 'Vencida hace {{count}} días',
+      },
+      borrador: {
+        listo: 'Borrador IA listo',
+        fichaDisponible: 'Ficha disponible',
+        fichaDisponibleAyuda: 'La obra tiene ficha oficial; aún sin borrador de IA',
+        sin: 'Sin borrador',
+      },
       kpi: { porAtender: 'Por atender', derivados: 'Derivados', vencidos: 'Vencidos' },
       filtro: {
         grupo: 'Filtrar preguntas',

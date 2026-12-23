@@ -105,6 +105,12 @@ export const actorActual = (perfil: PerfilPanel, sesion: SesionFuncionario): Act
   ...(sesion.credencial && { credencial: sesion.credencial }),
 });
 
+function estadoBorrador(k: CasoPanel) {
+  if (!admiteBorrador(k)) return 'sin';
+  if (k.ultimoBorrador !== null) return 'listo';
+  return k.tieneFicha ? 'ficha_disponible' : 'sin';
+}
+
 const vistaCola = (k: CasoPanel) => ({
   id: k.id,
   via: k.via,
@@ -115,6 +121,8 @@ const vistaCola = (k: CasoPanel) => ({
   idiomaNoSoportado: k.idioma === 'otro',
   requierePersona: k.requierePersona,
   vencido: k.vencido,
+  venceEn: k.venceEn?.toISOString() ?? null,
+  borrador: estadoBorrador(k),
   prioridad: k.prioridad,
   pregunta: k.pregunta,
   creadoEn: k.creadoEn.toISOString(),

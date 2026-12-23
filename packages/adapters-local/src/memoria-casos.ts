@@ -379,6 +379,10 @@ export class RepositorioCasosEnMemoria
       ultimaActualizacionEn: c.ultimaActualizacionEn,
       ultimaRespuestaEn: c.ultimaRespuestaEn,
       vencido,
+      venceEn: abierto
+        ? new Date(c.creadoEn.getTime() + this.#o.respuestaObjetivoDias * MS_DIA)
+        : null,
+      tieneFicha: Boolean(obra?.ficha),
       prioridad,
       ultimoBorrador: c.borradores.at(-1)?.texto ?? null,
       ultimaRespuesta: c.respuestas.at(-1)?.texto ?? null,

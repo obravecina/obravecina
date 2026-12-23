@@ -231,7 +231,7 @@ test('FR-020: el panel y las acciones de moderación se recorren con teclado sin
   await expect(page.getByLabel(/Citar comentario/i)).toBeFocused();
 });
 
-test('FR-020 SC-005 axe en mapa y preguntas de vecinos', async ({ page }) => {
+test('FR-014 FR-016 FR-020 SC-004 SC-005 axe en mapa y preguntas de vecinos', async ({ page }) => {
   await prepararApi(page);
   await prepararPanelMock(page);
   await page.route('**/api/v1/mapa/puntos*', (r) =>
@@ -252,7 +252,7 @@ test('FR-020 SC-005 axe en mapa y preguntas de vecinos', async ({ page }) => {
       json: {
         porEstado: { abierto: 1 },
         derivadosPorBarrera: { boton: 1, lista: 0, indeterminado: 0 },
-        vencidos: 0,
+        vencidos: 1,
       },
     }),
   );
@@ -266,6 +266,9 @@ test('FR-020 SC-005 axe en mapa y preguntas de vecinos', async ({ page }) => {
           pregunta: 'Where?',
           estado: 'abierto',
           creadoEn: '2026-12-21T10:00:00Z',
+          venceEn: '2026-12-22T10:00:00Z',
+          vencido: true,
+          borrador: 'sin',
         },
       ],
     }),

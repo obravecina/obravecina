@@ -25,7 +25,7 @@ separados; no comparten archivos salvo `es.ts`, `en.ts`, `packages/ports` y los 
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`: `panel.casos.triage.*`
+- [x] T001 [P] Claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`: `panel.casos.triage.*`
   (recibida en horas y en días, vence en días, vence hoy, vencida hoy, vencida en días) y
   `panel.casos.borrador.listo`, `.fichaDisponible` («Ficha disponible» / «Fact sheet available»),
   `.fichaDisponibleAyuda` («La obra tiene ficha oficial; aún sin borrador de IA» / «The project has
@@ -43,14 +43,14 @@ separados; no comparten archivos salvo `es.ts`, `en.ts`, `packages/ports` y los 
 
 ## Phase 2B: Foundational · panel (bloquea US2 y US3)
 
-- [ ] T005 Prueba `tests/db/casos_triage.test.sql` (FR-011, FR-020, SC-003): `vence_en < now()`
+- [x] T005 Prueba `tests/db/casos_triage.test.sql` (FR-011, FR-020, SC-003): `vence_en < now()`
   equivale a `vencido` en `abierto`, `en_revision` y `atencion_personal`, antes, justo en y después
   del plazo, con el plazo por defecto y con un valor de municipalidad; `vence_en` nulo en
   `respondido`, `cerrado` y `archivado`; `tiene_ficha` verdadero y falso; las 23 primeras columnas
   con el mismo nombre y orden; `security_invoker` activo; `anon` no lee la vista; ninguna función
   `SECURITY DEFINER` nueva. Debe fallar
-- [ ] T006 Migración `migrations/20261221001600_casos_triage.sql` (D-215) hasta pasar T005
-- [ ] T007 Ampliar los contratos de casos en `packages/adapters-local` y `packages/adapters-aws`
+- [x] T006 Migración `migrations/20261221001600_casos_triage.sql` (D-215) hasta pasar T005
+- [x] T007 Ampliar los contratos de casos en `packages/adapters-local` y `packages/adapters-aws`
   (FR-011, FR-020): `venceEn` y `tieneFicha` mapeados; `CasoPanel` en `packages/ports/src/index.ts`,
   `COLUMNAS_CASO_PANEL` y `aCasoPanel` en `backend.ts` y la consulta de `postgrest.ts` (D-216)
 
@@ -87,21 +87,21 @@ pedidos; con el endpoint caído, los marcadores se ven igual.
 **Independent Test**: casos de 1, 4 y 9 días con objetivo de 5 → «vence en 4 días», «vence en 1
 día» y «Vencida hace 4 días»; la marca de vencida coincide con el mini-KPI de la 013.
 
-- [ ] T016 [US2] Prueba `server/src/rutas/v1/panel.casos.triage.test.ts` (FR-012, SC-005): `venceEn`
+- [x] T016 [US2] Prueba `server/src/rutas/v1/panel.casos.triage.test.ts` (FR-012, SC-005): `venceEn`
   en ISO o `null`; `borrador` `listo`, `ficha_disponible` y `sin` (regla de P-1); ningún campo ni valor de la
   cola contiene el texto de un borrador guardado; `vencido`, `prioridad` y el orden sin cambios;
   ampliar `panel.casos.test.ts` con la forma nueva (C-1). **Primero**. Debe fallar
-- [ ] T017 [US2] `venceEn` y `borrador` en `vistaCola` (`server/src/rutas/v1/panel.casos.ts`) y en
+- [x] T017 [US2] `venceEn` y `borrador` en `vistaCola` (`server/src/rutas/v1/panel.casos.ts`) y en
   `CasoColaWeb` (`apps/web/src/panel/tipos.ts`) (D-217) hasta pasar T016
-- [ ] T018 [P] [US2] Prueba `apps/web/src/panel/triage.test.ts` (FR-013, FR-014, FR-015, SC-003):
+- [x] T018 [P] [US2] Prueba `apps/web/src/panel/triage.test.ts` (FR-013, FR-014, FR-015, SC-003):
   antigüedad en horas y días; faltan (hacia arriba), hoy, vencida (hacia abajo); `null` fuera de los
   estados por atender; con `vencido: true` siempre `vencida`. Debe fallar
-- [ ] T019 [US2] `apps/web/src/panel/triage.ts` (D-218) hasta pasar T018
-- [ ] T020 [US2] Ampliar `apps/web/src/panel/Preguntas.test.tsx` (FR-013, FR-014, FR-017, FR-018,
+- [x] T019 [US2] `apps/web/src/panel/triage.ts` (D-218) hasta pasar T018
+- [x] T020 [US2] Ampliar `apps/web/src/panel/Preguntas.test.tsx` (FR-013, FR-014, FR-017, FR-018,
   FR-019, C-2): celda «fecha» con antigüedad y vencimiento, en es y en; vencida con ícono y texto;
   seis celdas como en la 013; nombre accesible de la fila con el triage. Debe fallar
-- [ ] T021 [US2] Celda «fecha» en `apps/web/src/panel/Preguntas.tsx` (D-219) hasta pasar T020
-- [ ] T022 [US2] E2E `tests/e2e/panel-triage.spec.ts` (FR-014, SC-003, SC-006): casos de
+- [x] T021 [US2] Celda «fecha» en `apps/web/src/panel/Preguntas.tsx` (D-219) hasta pasar T020
+- [x] T022 [US2] E2E `tests/e2e/panel-triage.spec.ts` (FR-014, SC-003, SC-006): casos de
   demostración de 1, 4 y 9 días; filas vencidas igual al mini-KPI «vencidos»; el caso que vence
   primero se identifica sin abrir ninguno
 
@@ -110,12 +110,12 @@ día» y «Vencida hace 4 días»; la marca de vencida coincide con el mini-KPI 
 **Independent Test**: un caso con borrador, otro que admite borrador en obra con ficha y otro
 sensible → tres chips distintos; la respuesta no trae texto de borrador.
 
-- [ ] T023 [US3] Ampliar `apps/web/src/panel/Preguntas.test.tsx` (FR-016, FR-018, FR-019): «Ficha
+- [x] T023 [US3] Ampliar `apps/web/src/panel/Preguntas.test.tsx` (FR-016, FR-018, FR-019): «Ficha
   disponible» con la ayuda y el nombre accesible «La obra tiene ficha oficial; aún sin borrador de
   IA», y ningún chip con «Ficha oficial» ni «respondido»; los tres
   chips con texto en es y en, dentro de la celda «estado», en el nombre accesible. Debe fallar
-- [ ] T024 [US3] Chip `Insignia` en la celda «estado» de `Preguntas.tsx` (D-219) hasta pasar T023
-- [ ] T025 [US3] Ampliar `tests/e2e/panel-triage.spec.ts` (FR-016, SC-005, SC-006): tres chips; el
+- [x] T024 [US3] Chip `Insignia` en la celda «estado» de `Preguntas.tsx` (D-219) hasta pasar T023
+- [x] T025 [US3] Ampliar `tests/e2e/panel-triage.spec.ts` (FR-016, SC-005, SC-006): tres chips; el
   cuerpo de la respuesta de la cola no contiene el texto del borrador de semilla
 
 ## Phase 6: User Story 4 - El área en la llegada (P3, opcional) · parte A
@@ -130,9 +130,9 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
 
 - [ ] T028 [P] Ampliar `tests/e2e/panel-a11y.spec.ts` y `tests/e2e/mapa.spec.ts` (SC-004): axe sin
   violaciones serias ni críticas con áreas y triage
-- [ ] T029 [P] Verificar FR-009: `apps/web/src/sin-servicios-externos.test.ts` en verde y, si la 014
+- [x] T029 [P] Verificar FR-009: `apps/web/src/sin-servicios-externos.test.ts` en verde y, si la 014
   ya está unida, `pnpm csp:verificar` sin orígenes nuevos
-- [ ] T030 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
+- [x] T030 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
   skill aws-amplify»
 - [ ] T031 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db` y `pnpm test:e2e` en verde
 
@@ -143,3 +143,9 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
 - Las partes A y B no dependen entre sí. La B necesita la 013 unida; la US4 necesita la 011 unida.
 - T010, T011 y T018 pueden escribirse en paralelo con las tareas de su fase.
 - MVP: US1 (parte A) y US2 (parte B).
+
+## Notas de relevo
+
+El PR #56 cubre la parte B. T028 tiene cobertura de axe para el panel y queda abierta por
+las áreas del mapa. T031 queda para la ejecución completa en CI. En vista previa, comprobar
+SC-006 sin abrir casos, los tres chips en ambos idiomas y el total de vencidas.

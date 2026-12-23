@@ -2598,13 +2598,15 @@ interface FilaCasoPanel {
   ultima_actualizacion_en: string;
   ultima_respuesta_en: string | null;
   vencido: boolean;
+  vence_en: string | null;
+  tiene_ficha: boolean;
   prioridad: CasoPanel['prioridad'];
   ultimo_borrador: string | null;
   ultima_respuesta: string | null;
 }
 
 const COLUMNAS_CASO_PANEL =
-  'id,obra_id,municipalidad_id,obra_cui,obra_nombre,via,pregunta,idioma,marca,barrera,requiere_persona,estado,motivo_archivo,nota_interna,creado_en,ultima_actualizacion_en,ultima_respuesta_en,vencido,prioridad,ultimo_borrador,ultima_respuesta';
+  'id,obra_id,municipalidad_id,obra_cui,obra_nombre,via,pregunta,idioma,marca,barrera,requiere_persona,estado,motivo_archivo,nota_interna,creado_en,ultima_actualizacion_en,ultima_respuesta_en,vencido,prioridad,ultimo_borrador,ultima_respuesta,vence_en,tiene_ficha';
 
 function aCasoPanel(f: FilaCasoPanel): CasoPanel {
   return {
@@ -2626,6 +2628,8 @@ function aCasoPanel(f: FilaCasoPanel): CasoPanel {
     ultimaActualizacionEn: new Date(f.ultima_actualizacion_en),
     ultimaRespuestaEn: f.ultima_respuesta_en ? new Date(f.ultima_respuesta_en) : null,
     vencido: f.vencido,
+    venceEn: f.vence_en ? new Date(f.vence_en) : null,
+    tieneFicha: f.tiene_ficha,
     prioridad: f.prioridad,
     ultimoBorrador: f.ultimo_borrador,
     ultimaRespuesta: f.ultima_respuesta,

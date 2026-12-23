@@ -13,6 +13,8 @@ function caso(parcial: Partial<CasoColaWeb> & Pick<CasoColaWeb, 'id'>): CasoCola
     idiomaNoSoportado: false,
     requierePersona: false,
     vencido: false,
+    venceEn: null,
+    borrador: 'sin',
     prioridad: 1,
     pregunta: `Pregunta ${parcial.id}`,
     creadoEn: '2026-12-21T10:00:00.000Z',

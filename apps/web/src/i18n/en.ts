@@ -180,6 +180,24 @@ export const en: Catalogo = {
       rechazado: 'Comment rejected.',
     },
     casos: {
+      triage: {
+        horas_one: 'Received {{count}} hour ago',
+        horas_other: 'Received {{count}} hours ago',
+        dias_one: 'Received {{count}} day ago',
+        dias_other: 'Received {{count}} days ago',
+        faltan_one: 'Due in {{count}} day',
+        faltan_other: 'Due in {{count}} days',
+        hoy: 'Due today',
+        vencidaHoy: 'Overdue today',
+        vencida_one: 'Overdue by {{count}} day',
+        vencida_other: 'Overdue by {{count}} days',
+      },
+      borrador: {
+        listo: 'AI draft ready',
+        fichaDisponible: 'Fact sheet available',
+        fichaDisponibleAyuda: 'The project has an official fact sheet; no AI draft yet',
+        sin: 'No draft',
+      },
       kpi: { porAtender: 'Pending', derivados: 'Referred', vencidos: 'Overdue' },
       filtro: {
         grupo: 'Filter questions',
