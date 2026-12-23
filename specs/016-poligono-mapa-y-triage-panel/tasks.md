@@ -71,7 +71,7 @@ pedidos; con el endpoint caído, los marcadores se ven igual.
   aunque se pida tres veces; CUI nuevos se piden; un error deja la entrada vacía sin reintentar.
   Debe fallar
 - [x] T012 [US1] `apps/web/src/mapa/areas.ts` con `useAreasObra` (D-212) hasta pasar T011
-- [ ] T013 [US1] Ampliar `apps/web/src/mapa/estilo.test.ts` y `Mapa.test.tsx` (FR-005, FR-006,
+- [x] T013 [US1] Ampliar `apps/web/src/mapa/estilo.test.ts` y `Mapa.test.tsx` (FR-005, FR-006,
   FR-007, C-3): contraste del borde ≥ 3:1 sobre el fondo real y el demo; fuente `obras-areas` y capas
   `obras-area` y `obras-area-borde` antes de los marcadores; ningún manejador de clic en ellas;
   vuelven a agregarse si el mapa se recrea. Debe fallar

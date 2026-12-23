@@ -8,6 +8,18 @@ import type { PuntoPublico } from '../punto/punto.js';
 import type { AlmacenMapa, MetadatosMapa } from './sin-conexion/almacen.js';
 import type { ConfigMapa } from './zona.js';
 
+const actualizar = vi.fn();
+const area = {
+  type: 'Polygon',
+  coordinates: [
+    [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 0],
+    ],
+  ],
+};
 const historial: string[] = [];
 const estilos: unknown[] = [];
 const opcionesMapa: Record<string, unknown>[] = [];
@@ -20,7 +32,20 @@ vi.mock('maplibre-gl', () => {
       estilos.push(opciones.style);
       opcionesMapa.push(opciones);
     }
-    on() {}
+    on(evento: string, accion: () => void) {
+      historial.push(evento);
+      if (evento === 'load') accion();
+    }
+    addSource(id: string) {
+      historial.push(id);
+    }
+    addLayer(capa: { id: string }) {
+      historial.push(capa.id);
+    }
+    getSource() {
+      return { setData: actualizar };
+    }
+
     remove() {
       historial.push('mapa:quitar');
     }
@@ -42,6 +67,7 @@ vi.mock('maplibre-gl', () => {
       return this;
     }
     addTo() {
+      historial.push('marcador');
       document.body.append(this.o.element);
       marcadores.push(this.o.element);
       return this;
@@ -138,6 +164,7 @@ beforeEach(() => {
   puntos = [punto({ cui: '1234567' })];
   guardadoInicial = undefined;
   sensores.estado = { posicion: undefined, ubicacionDenegada: false };
+  actualizar.mockClear();
   historial.length = 0;
   estilos.length = 0;
   opcionesMapa.length = 0;
@@ -150,7 +177,7 @@ beforeEach(() => {
           ? new Response(JSON.stringify(puntos), {
               headers: { 'content-type': 'application/json' },
             })
-          : new Response(null),
+          : Response.json({ area, cui: '1234567' }),
       ),
     ),
   );
@@ -352,7 +379,7 @@ describe('modo de demostración y mapa real', () => {
     );
   });
 
-  it('borrar la copia restaura la lectura remota en el Protocol antes de recargar el mapa', async () => {
+  it('FR-005 FR-006 FR-007 SC-001 SC-004 capas no interactivas al borrar la copia restaura la lectura remota en el Protocol antes de recargar el mapa', async () => {
     guardadoInicial = {
       blob: new Blob([new Uint8Array(4)]),
       meta: { url: '/mapas/zona.pmtiles', tam: 4, guardadoEn: 1 },
@@ -361,6 +388,21 @@ describe('modo de demostración y mapa real', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Borrar el mapa guardado' }));
     await waitFor(() => expect(historial.filter((h) => h === 'mapa:crear')).toHaveLength(2));
 
+    await waitFor(() =>
+      expect(actualizar).toHaveBeenLastCalledWith(
+        expect.objectContaining({ features: [expect.objectContaining({ geometry: area })] }),
+      ),
+    );
+    const orden = ['load', 'obras-areas', 'obras-area', 'obras-area-borde', 'marcador'];
+    for (const inicio of [historial.indexOf('mapa:crear'), historial.lastIndexOf('mapa:crear')]) {
+      expect(
+        historial
+          .slice(inicio)
+          .filter((h) => orden.includes(h))
+          .slice(0, 5),
+      ).toEqual(orden);
+    }
+    expect(historial).not.toContain('click');
     const quitar = historial.indexOf('copia:quitar:/mapas/zona.pmtiles');
     const segundoMapa = historial.lastIndexOf('mapa:crear');
     expect(historial.indexOf('almacen:borrar')).toBeGreaterThanOrEqual(0);
