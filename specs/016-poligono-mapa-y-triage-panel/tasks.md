@@ -59,7 +59,7 @@ separados; no comparten archivos salvo `es.ts`, `en.ts`, `packages/ports` y los 
 **Independent Test**: obras de demostración → un polígono por obra con área; mover el mapa no repite
 pedidos; con el endpoint caído, los marcadores se ven igual.
 
-- [ ] T008 [US1] Prueba `server/src/rutas/v1/obras.area.test.ts` (FR-001, FR-002, FR-003): `200` con
+- [x] T008 [US1] Prueba `server/src/rutas/v1/obras.area.test.ts` (FR-001, FR-002, FR-003): `200` con
   área; `200` con `area: null`; `404 obra_no_encontrada` con `inactiva` e inexistente; `Cache-Control:
   public, max-age=300`; `ETag` estable; `304` sin cuerpo con `If-None-Match`; la ruta no lee
   cabeceras ni consultas del vecino. Debe fallar
