@@ -26,7 +26,7 @@ agrega un `.pmtiles` a Git.
 
 - [x] T001 [P] Agregar `"mapas:validar": "tsx tools/mapas/validar-extracto.ts"` en `package.json`
   (D-209)
-- [ ] T002 [P] Claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`: `operacion.mapa.*` (título,
+- [x] T002 [P] Claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`: `operacion.mapa.*` (título,
   estado, sugerido, sin sugerencia, comando, copiar, ruta, vincular, quitar, aviso de cambio de
   archivo, errores `ruta`, `bbox`, `no_encontrado`) y `mapa.sinConexion.versionNueva` (FR-020)
 

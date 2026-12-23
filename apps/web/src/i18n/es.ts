@@ -1568,6 +1568,7 @@ export const es = {
       disponible: 'Disponible sin conexión',
       borrar: 'Borrar el mapa guardado',
       borrado: 'Borramos el mapa guardado.',
+      versionNueva: 'Hay una versión nueva del mapa de tu zona.',
       nuevaVersion: 'Hay una versión más nueva del mapa.',
       actualizar: 'Actualizar el mapa guardado',
       errorRed: 'No se pudo descargar el mapa. Revisa tu conexión e inténtalo de nuevo.',
