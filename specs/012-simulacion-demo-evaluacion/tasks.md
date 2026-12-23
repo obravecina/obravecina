@@ -68,7 +68,7 @@ cero envíos y cero escrituras.
 - [x] T015 [US2] Prueba `apps/web/src/punto/PantallaPunto.simulacion.test.tsx` (FR-001, FR-002,
   FR-003, FR-010): sin marca no hay botón; la ruta directa no pide la cámara; la llegada real sigue
   exigiendo el radio
-- [ ] T016 [US2] Aviso de no disponible en `Simulacion.tsx` (FR-003)
+- [x] T016 [US2] Aviso de no disponible en `Simulacion.tsx` (FR-003)
 - [ ] T017 [US2] E2E `tests/e2e/simulacion-no-real.spec.ts` (FR-002, FR-003, SC-002)
 
 ## Phase 5: Polish

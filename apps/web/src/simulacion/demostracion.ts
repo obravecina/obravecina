@@ -1,26 +1,33 @@
 import { useEffect, useState } from 'react';
-export function useEsDemostracion(cui?: string) {
-  const [confirmado, setConfirmado] = useState<string>();
+
+export function useMarcaPublica(cui?: string) {
+  const [respuesta, guardar] = useState<{ cui: string; permitido: boolean }>();
   useEffect(() => {
-    setConfirmado(undefined);
-    if (!cui || navigator.onLine === false) return;
+    guardar(undefined);
+    if (!cui) return;
     let vigente = true;
     async function comprobar(codigo: string) {
+      let permitido = false;
       try {
-        const r = await fetch('/api/v1/publica/obras/' + encodeURIComponent(codigo), {
-          cache: 'no-store',
-        });
-        if (!r.ok) return;
-        const datos = await r.json();
-        if (vigente && datos?.obra?.demostracion === true) setConfirmado(codigo);
+        if (navigator.onLine !== false) {
+          const r = await fetch('/api/v1/publica/obras/' + encodeURIComponent(codigo), {
+            cache: 'no-store',
+          });
+          permitido = r.ok && (await r.json())?.obra?.demostracion === true;
+        }
       } catch {
         /* Sin confirmación no se habilita la cámara. */
       }
+      if (vigente) guardar({ cui: codigo, permitido });
     }
     void comprobar(cui);
     return () => {
       vigente = false;
     };
   }, [cui]);
-  return !!cui && confirmado === cui;
+  if (!cui) return false;
+  return respuesta?.cui === cui ? respuesta.permitido : undefined;
+}
+export function useEsDemostracion(cui?: string) {
+  return useMarcaPublica(cui) === true;
 }

@@ -5,7 +5,7 @@ import { Revision } from '../difuminado/Revision.js';
 import { placasBajoMetaPublicado } from '../difuminado/detectores.js';
 import { CamaraSimulada } from './CamaraSimulada.js';
 import { EtiquetaSimulacion } from './EtiquetaSimulacion.js';
-import { useEsDemostracion } from './demostracion.js';
+import { useMarcaPublica } from './demostracion.js';
 
 type Punto = { codigo: string; obra: { cui?: string }; siluetaUrl?: string | null };
 type Motivo = Parameters<ComponentProps<typeof Revision>['onError']>[0];
@@ -14,8 +14,15 @@ type Paso =
 
 export default function Simulacion({ punto }: { punto: Punto }) {
   const { t } = useTranslation();
-  const permitido = useEsDemostracion(punto.obra.cui);
-  if (!permitido) return <p role="status">{t('punto.cargando')}</p>;
+  const permitido = useMarcaPublica(punto.obra.cui);
+  if (permitido === undefined) return <p role="status">{t('punto.cargando')}</p>;
+  if (!permitido)
+    return (
+      <>
+        <p role="status">{t('simulacion.noDisponible')}</p>
+        <Volver codigo={punto.codigo} />
+      </>
+    );
   return <Recorrido punto={punto} />;
 }
 export { Simulacion };
@@ -65,11 +72,18 @@ function Recorrido({ punto }: { punto: Punto }) {
           {t('simulacion.otra')}
         </button>
       )}
-      <p>
-        <Enlace className="boton boton-secundario" href={`/p/${encodeURIComponent(punto.codigo)}`}>
-          {t('simulacion.volver')}
-        </Enlace>
-      </p>
+      <Volver codigo={punto.codigo} />
     </section>
+  );
+}
+
+function Volver({ codigo }: { codigo: string }) {
+  const { t } = useTranslation();
+  return (
+    <p>
+      <Enlace className="boton boton-secundario" href={`/p/${encodeURIComponent(codigo)}`}>
+        {t('simulacion.volver')}
+      </Enlace>
+    </p>
   );
 }
