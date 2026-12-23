@@ -1,3 +1,5 @@
+import AxeBuilder from '@axe-core/playwright';
+import { area, cui, ficha as fichaConArea } from './area-apoyo.js';
 import { expect, test } from '@playwright/test';
 import { CODIGO, PUNTO, prepararApi } from './apoyo.js';
 
@@ -63,4 +65,18 @@ test('FR-001: en dos pasos, el marcador abre la tarjeta y «Ir al punto» lleva 
   // Paso 2: ir.
   await tarjeta.getByRole('link', { name: 'Ir al punto' }).click();
   await expect(page).toHaveURL(new RegExp(`/p/${CODIGO}/llegada`));
+});
+
+test('FR-006 FR-009 SC-004 mapa con área sin infracciones graves o críticas de axe', async ({
+  page,
+}) => {
+  await prepararApi(page);
+  await page.route('**/api/v1/mapa/puntos*', (r) => r.fulfill({ json: [fichaConArea] }));
+  await page.route('**/api/v1/obras/*/area', (r) => r.fulfill({ json: { area, cui } }));
+  const respuesta = page.waitForResponse((r) => r.url().endsWith(`/api/v1/obras/${cui}/area`));
+  await page.goto('/mapa?lang=es');
+  expect((await respuesta).ok()).toBe(true);
+  await expect(page.locator('.mapa-marcador')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 });

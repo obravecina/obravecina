@@ -33,12 +33,12 @@ separados; no comparten archivos salvo `es.ts`, `en.ts`, `packages/ports` y los 
 
 ## Phase 2A: Foundational · mapa (bloquea US1 y US4)
 
-- [ ] T002 Mover `coincideEtag` de `server/src/rutas/v1/api-publica.ts` a
+- [x] T002 Mover `coincideEtag` de `server/src/rutas/v1/api-publica.ts` a
   `server/src/rutas/v1/etag.ts` (D-211, C-4); `api-publica.test.ts` sigue en verde sin cambios
-- [ ] T003 Ampliar las pruebas de contrato de puntos en `packages/adapters-local` y
+- [x] T003 Ampliar las pruebas de contrato de puntos en `packages/adapters-local` y
   `packages/adapters-aws` (FR-001): `areaDeObra` devuelve el área de una obra `activa` o
   `terminada`, `area: null` sin área y `undefined` con `inactiva` o CUI inexistente. Debe fallar
-- [ ] T004 `areaDeObra` en `packages/ports/src/index.ts` y en los dos adaptadores (D-211) hasta
+- [x] T004 `areaDeObra` en `packages/ports/src/index.ts` y en los dos adaptadores (D-211) hasta
   pasar T003
 
 ## Phase 2B: Foundational · panel (bloquea US2 y US3)
@@ -59,26 +59,26 @@ separados; no comparten archivos salvo `es.ts`, `en.ts`, `packages/ports` y los 
 **Independent Test**: obras de demostración → un polígono por obra con área; mover el mapa no repite
 pedidos; con el endpoint caído, los marcadores se ven igual.
 
-- [ ] T008 [US1] Prueba `server/src/rutas/v1/obras.area.test.ts` (FR-001, FR-002, FR-003): `200` con
+- [x] T008 [US1] Prueba `server/src/rutas/v1/obras.area.test.ts` (FR-001, FR-002, FR-003): `200` con
   área; `200` con `area: null`; `404 obra_no_encontrada` con `inactiva` e inexistente; `Cache-Control:
   public, max-age=300`; `ETag` estable; `304` sin cuerpo con `If-None-Match`; la ruta no lee
   cabeceras ni consultas del vecino. Debe fallar
-- [ ] T009 [US1] `crearRutaAreaObra` en `server/src/rutas/v1/fichas.ts` y montaje en
+- [x] T009 [US1] `crearRutaAreaObra` en `server/src/rutas/v1/fichas.ts` y montaje en
   `server/src/app.ts` junto a `crearRutaFicha` (D-211) hasta pasar T008
-- [ ] T010 [P] [US1] Ampliar `server/src/rutas/v1/puntos.test.ts` (FR-004): instantánea de los campos
+- [x] T010 [P] [US1] Ampliar `server/src/rutas/v1/puntos.test.ts` (FR-004): instantánea de los campos
   de `/mapa/puntos`, sin `area`
-- [ ] T011 [P] [US1] Prueba `apps/web/src/mapa/areas.test.ts` (FR-005, FR-008): un pedido por CUI
+- [x] T011 [P] [US1] Prueba `apps/web/src/mapa/areas.test.ts` (FR-005, FR-008): un pedido por CUI
   aunque se pida tres veces; CUI nuevos se piden; un error deja la entrada vacía sin reintentar.
   Debe fallar
-- [ ] T012 [US1] `apps/web/src/mapa/areas.ts` con `useAreasObra` (D-212) hasta pasar T011
-- [ ] T013 [US1] Ampliar `apps/web/src/mapa/estilo.test.ts` y `Mapa.test.tsx` (FR-005, FR-006,
+- [x] T012 [US1] `apps/web/src/mapa/areas.ts` con `useAreasObra` (D-212) hasta pasar T011
+- [x] T013 [US1] Ampliar `apps/web/src/mapa/estilo.test.ts` y `Mapa.test.tsx` (FR-005, FR-006,
   FR-007, C-3): contraste del borde ≥ 3:1 sobre el fondo real y el demo; fuente `obras-areas` y capas
   `obras-area` y `obras-area-borde` antes de los marcadores; ningún manejador de clic en ellas;
   vuelven a agregarse si el mapa se recrea. Debe fallar
-- [ ] T014 [US1] `capasAreaObra` y colores en `apps/web/src/mapa/estilo.ts` (D-213) y uso en
+- [x] T014 [US1] `capasAreaObra` y colores en `apps/web/src/mapa/estilo.ts` (D-213) y uso en
   `Mapa.tsx` (D-212) hasta pasar T013; si la 011 ya está unida, `minimapa-area` pasa a usar
   `capasAreaObra`
-- [ ] T015 [US1] E2E `tests/e2e/mapa-areas.spec.ts` (FR-005, FR-008, FR-009, SC-001, SC-002): diez
+- [x] T015 [US1] E2E `tests/e2e/mapa-areas.spec.ts` (FR-005, FR-008, FR-009, SC-001, SC-002): diez
   movimientos con un pedido por área como mucho; con `/obras/*/area` respondiendo 500, marcadores y
   lista funcionan; `page.on('request')` falla con otro origen
 
@@ -120,15 +120,15 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
 
 ## Phase 6: User Story 4 - El área en la llegada (P3, opcional) · parte A
 
-- [ ] T026 [US4] Ampliar `apps/web/src/punto/Llegada.test.tsx` (FR-010): con `obra.cui` pasa `area`
+- [x] T026 [US4] Ampliar `apps/web/src/punto/Llegada.test.tsx` (FR-010): con `obra.cui` pasa `area`
   a `MinimapaPMTiles`; sin CUI, sin área o con error, el minimapa se monta como en la 011. Debe
   fallar
-- [ ] T027 [US4] `useAreasObra` en `Llegada` (`apps/web/src/punto/PantallaPunto.tsx`) (D-214) hasta
+- [x] T027 [US4] `useAreasObra` en `Llegada` (`apps/web/src/punto/PantallaPunto.tsx`) (D-214) hasta
   pasar T026; ampliar `tests/e2e/llegada-minimapa.spec.ts` (FR-009, SC-002) sin otros orígenes
 
 ## Phase 7: Polish
 
-- [ ] T028 [P] Ampliar `tests/e2e/panel-a11y.spec.ts` y `tests/e2e/mapa.spec.ts` (SC-004): axe sin
+- [x] T028 [P] Ampliar `tests/e2e/panel-a11y.spec.ts` y `tests/e2e/mapa.spec.ts` (SC-004): axe sin
   violaciones serias ni críticas con áreas y triage
 - [x] T029 [P] Verificar FR-009: `apps/web/src/sin-servicios-externos.test.ts` en verde y, si la 014
   ya está unida, `pnpm csp:verificar` sin orígenes nuevos
@@ -146,6 +146,7 @@ sensible → tres chips distintos; la respuesta no trae texto de borrador.
 
 ## Notas de relevo
 
-El PR #56 cubre la parte B. T028 tiene cobertura de axe para el panel y queda abierta por
-las áreas del mapa. T031 queda para la ejecución completa en CI. En vista previa, comprobar
+El PR #56 cubre la parte B. T028 incluye axe para el panel y el mapa con áreas. T031 queda
+para la ejecución completa en CI. En vista previa, comprobar el borde, el relleno, la selección
+de marcadores y el minimapa con y sin área. Para la parte B, comprobar
 SC-006 sin abrir casos, los tres chips en ambos idiomas y el total de vencidas.

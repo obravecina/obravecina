@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { coincideEtag } from './etag.js';
 import { Hono } from 'hono';
 import type { FichaObraCaso } from '@obravecina/ports';
 import { problema } from '../../problema.js';
@@ -23,6 +25,20 @@ export function vistaFicha(f: FichaObraCaso | null) {
         datosAl: f.datosAl.toISOString(),
       }
     : null;
+}
+
+export function crearRutaAreaObra(d: DependenciasV1) {
+  return new Hono().get('/:cui/area', async (c) => {
+    const obra = await d.puntos.areaDeObra(c.req.param('cui'));
+    if (!obra) return problema(c, 404, 'obra_no_encontrada', 'Not Found');
+    const { cui, area } = obra;
+    const hash = createHash('sha256').update(JSON.stringify(area)).digest('hex').slice(0, 32);
+    const etag = `"${hash}"`;
+    c.header('Cache-Control', 'public, max-age=300');
+    c.header('ETag', `W/${etag}`);
+    if (coincideEtag(c.req.header('If-None-Match'), etag)) return c.body(null, 304);
+    return c.json({ cui, area });
+  });
 }
 
 export function crearRutaFicha(d: DependenciasV1) {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { area, cui } from './area-apoyo.js';
 import { desplazar } from '../../packages/domain/src/geo.js';
 import { CODIGO, PUNTO, prepararApi } from './apoyo.js';
 
@@ -51,7 +52,7 @@ function vigilarRed(
   return { otrosOrigenes, fugasUbicacion };
 }
 
-test('FR-002 FR-004 FR-005 FR-008 SC-001: a 140 m, acercándose y dentro del radio con minimapa, rumbo cardinal y enlace al mapa, sin otros orígenes', async ({
+test('FR-002 FR-004 FR-005 FR-008 FR-009 FR-010 SC-001 SC-002: a 140 m, acercándose y dentro del radio con minimapa, rumbo cardinal y enlace al mapa, sin otros orígenes', async ({
   page,
   context,
   baseURL,
@@ -65,13 +66,19 @@ test('FR-002 FR-004 FR-005 FR-008 SC-001: a 140 m, acercándose y dentro del rad
     pos10,
   ]);
 
-  await prepararApi(page);
+  await prepararApi(page, { cui });
+  await page.route('**/api/v1/publica/obras/*', (r) =>
+    r.fulfill({ json: { obra: { demostracion: false } } }),
+  );
+  await page.route('**/api/v1/obras/*/area', (r) => r.fulfill({ json: { area, cui } }));
+  const respuesta = page.waitForResponse((r) => r.url().endsWith(`/api/v1/obras/${cui}/area`));
   await page.route('**/api/v1/mapa/puntos*', (r) => r.fulfill({ json: [fichaMapa] }));
   await context.setGeolocation({ latitude: pos140.lat, longitude: pos140.lng, accuracy: 5 });
 
   await page.goto(`/p/${CODIGO}/llegada?lang=es`);
 
   const minimapa = page.getByRole('img', { name: /Mapa del punto Esquina del parque/ });
+  expect((await respuesta).ok()).toBe(true);
   await expect(minimapa).toBeVisible();
   await expect(page.getByText(/Estás a 140 m\. Camina hacia el noreste\./)).toBeVisible();
   await expect(page.locator('main')).not.toContainText('°');

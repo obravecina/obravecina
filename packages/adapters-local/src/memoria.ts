@@ -53,6 +53,7 @@ import {
   type RepositorioOpiniones,
   type RepositorioTemas,
   type RectanguloMapa,
+  type AreaObra,
   type RepositorioPuntos,
   type RepositorioResultados,
   type ResultadoObra,
@@ -81,8 +82,16 @@ import {
 export class RepositorioPuntosEnMemoria implements RepositorioPuntos {
   readonly #porCodigo: Map<string, PuntoFoto>;
 
-  constructor(puntos: readonly PuntoFoto[] = []) {
+  constructor(
+    puntos: readonly PuntoFoto[] = [],
+    private readonly obras: readonly (AreaObra | { cui: string; estado: 'inactiva' })[] = [],
+  ) {
     this.#porCodigo = new Map(puntos.map((p) => [p.codigo, p]));
+  }
+
+  async areaDeObra(cui: string): Promise<AreaObra | undefined> {
+    const obra = this.obras.find((o) => o.cui === cui);
+    return obra?.estado === 'inactiva' ? undefined : obra;
   }
 
   async porCodigo(codigo: string): Promise<PuntoFoto | undefined> {

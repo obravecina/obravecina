@@ -83,3 +83,12 @@ describe('estilos del mapa', () => {
     ]);
   });
 });
+
+it('FR-006 SC-004 contraste del borde sobre tierra real y demo', () => {
+  for (const estilo of [real(), estiloDemo()]) {
+    const tierra = estilo.layers.find((c) => c.id === 'tierra');
+    const fondo = tierra?.type === 'fill' ? tierra.paint?.['fill-color'] : undefined;
+    expect(typeof fondo).toBe('string');
+    expect(razon(COLOR_BORDE_AREA_OBRA, String(fondo))).toBeGreaterThanOrEqual(3);
+  }
+});

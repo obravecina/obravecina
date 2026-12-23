@@ -93,7 +93,14 @@ export function posicion(metros: number, precisionM = 5): PosicionMedida {
 
 export function montar(ahora: Date = AHORA) {
   const reloj = new RelojFijo(ahora);
-  const puntos = new RepositorioPuntosEnMemoria([PUNTO, PUNTO_INACTIVO, PUNTO_CON_SILUETA]);
+  const puntos = new RepositorioPuntosEnMemoria(
+    [PUNTO, PUNTO_INACTIVO, PUNTO_CON_SILUETA],
+    [
+      { cui: OBRA_CUI, estado: 'activa', area: AREA_OBRA },
+      { cui: OBRA_SIN_FICHA_CUI, estado: 'terminada', area: null },
+      { cui: '1111111', estado: 'inactiva' },
+    ],
+  );
   const capturas = new RepositorioCapturasEnMemoria();
   const detectores = new RepositorioDetectoresEnMemoria();
   const temas = new RepositorioTemasEnMemoria();

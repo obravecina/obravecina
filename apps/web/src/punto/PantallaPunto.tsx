@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Captura } from '../captura/Captura.js';
 import { Enlace, navegar } from '../componentes/Enlace.js';
 import { ExplicacionPermisos } from '../componentes/ExplicacionPermisos.js';
+import { useAreasObra } from '../mapa/areas.js';
 import { MinimapaPMTiles } from '../mapa/MinimapaPMTiles.js';
 import { textoDistancia } from '../mapa/textos.js';
 import { useSensores } from '../sensores/sensores.js';
@@ -123,6 +124,8 @@ function IconoIndicador({ estado }: { estado: EstadoIndicador }) {
 
 /** 011 US1/US2 (FR-004 a FR-013): llegada con minimapa, indicador de tres estados y avisos. */
 function Llegada({ punto }: { punto: PuntoPublico }) {
+  const { cui } = punto.obra;
+  const areas = useAreasObra(cui ? [cui] : []);
   const { t, i18n } = useTranslation();
   const { posicion, ubicacionDenegada } = useSensores(false);
   const [sinMapa, setSinMapa] = useState(false);
@@ -159,6 +162,7 @@ function Llegada({ punto }: { punto: PuntoPublico }) {
     <>
       {!sinMapa ? (
         <MinimapaPMTiles
+          area={cui ? (areas.get(cui) ?? undefined) : undefined}
           centro={{ lng: punto.lng, lat: punto.lat }}
           zoom={resultado.distancia ? undefined : 15}
           punto={{ lng: punto.lng, lat: punto.lat, radioM: punto.radioM }}

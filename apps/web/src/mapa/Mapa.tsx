@@ -7,7 +7,8 @@ import type { PuntoPublico } from '../punto/punto.js';
 import { useSensores } from '../sensores/sensores.js';
 import { AtribucionMapa } from './AtribucionMapa.js';
 import { ControlSinConexion } from './ControlSinConexion.js';
-import { estiloDemo, estiloReal } from './estilo.js';
+import { useAreasObra } from './areas.js';
+import { capasAreaObra, estiloDemo, estiloReal } from './estilo.js';
 import { protocoloPmtiles } from './protocolo.js';
 import { TarjetaPunto } from './TarjetaPunto.js';
 import { agruparPorObra, cercanos } from './lista.js';
@@ -158,7 +159,15 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
       };
       creado.on('moveend', alMover);
       setSinMapa(false);
-      setMapa(creado);
+      const instancia = creado;
+      instancia.on('load', () => {
+        instancia.addSource('obras-areas', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        for (const capa of capasAreaObra('obras-areas', 'obras-area')) instancia.addLayer(capa);
+        setMapa(instancia);
+      });
     } catch {
       setSinMapa(true); // Sin WebGL la lista sigue sirviendo para elegir el punto.
     }
@@ -170,6 +179,29 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
   }, [cfg, inicioListo, versionMapa, centroReal, real, pedir]);
 
   const puntos = carga.estado === 'ok' ? carga.puntos : undefined;
+
+  const cuis = useMemo(
+    () => Array.from(new Set(puntos?.flatMap((p) => (p.obra.cui ? [p.obra.cui] : [])))),
+    [puntos],
+  );
+  const areas = useAreasObra(cuis);
+  useEffect(() => {
+    if (!mapa) return;
+    type Datos = Exclude<maplibregl.GeoJSONSourceSpecification['data'], string>;
+    const features: Extract<Datos, { type: 'FeatureCollection' }>['features'] = [];
+    for (const cui of cuis) {
+      const area = areas.get(cui);
+      if (area)
+        features.push({
+          type: 'Feature',
+          properties: { cui },
+          geometry: area as unknown as Extract<Datos, { type: 'Feature' }>['geometry'],
+        });
+    }
+    mapa
+      .getSource<maplibregl.GeoJSONSource>('obras-areas')
+      ?.setData({ type: 'FeatureCollection', features });
+  }, [mapa, cuis, areas]);
 
   // Un marcador accesible (botón enfocable) por punto, y encuadre inicial alrededor de todos.
   useEffect(() => {

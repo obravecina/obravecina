@@ -61,7 +61,14 @@ export interface RectanguloMapa {
   readonly norte: number;
 }
 
+export interface AreaObra {
+  readonly cui: string;
+  readonly estado: 'activa' | 'terminada';
+  readonly area: unknown;
+}
+
 export interface RepositorioPuntos {
+  areaDeObra(cui: string): Promise<AreaObra | undefined>;
   /** El punto con ese código, activo o no; `undefined` si no existe. */
   porCodigo(codigo: string): Promise<PuntoFoto | undefined>;
   /** El punto con ese id; `undefined` si no existe. La opinión lo usa sin guardar la captura. */

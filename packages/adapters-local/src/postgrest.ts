@@ -139,6 +139,7 @@ import type {
   RepositorioGrupos,
   RepositorioHuellas,
   RepositorioOpiniones,
+  AreaObra,
   RepositorioPuntos,
   RepositorioResultados,
   RepositorioTemas,
@@ -415,6 +416,23 @@ export class RepositorioPuntosPostgrest implements RepositorioPuntos {
 
   constructor(opciones: OpcionesPostgrest) {
     this.#cliente = new ClientePostgrest(opciones);
+  }
+
+  async areaDeObra(cui: string): Promise<AreaObra | undefined> {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'obras',
+      consulta({
+        select: 'cui,estado,area',
+        cui: `eq.${cui}`,
+        estado: 'in.(activa,terminada)',
+        limit: '1',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('el área de la obra', codigoError(r.cuerpo));
+    const [obra] = filas<AreaObra>(r.cuerpo);
+
+    return obra?.estado === 'activa' || obra?.estado === 'terminada' ? obra : undefined;
   }
 
   async porCodigo(codigo: string): Promise<PuntoFoto | undefined> {

@@ -2216,3 +2216,20 @@ Vitest comprobó la privacidad de la respuesta de la ruta con un borrador guarda
 
 Las suites completas de Vitest y Playwright quedan para CI. Falta verificar en vista previa
 que se distingue el próximo vencimiento en menos de diez segundos (SC-006).
+
+## 2026-12-23 — Área de obra en el mapa y la llegada (016, parte A)
+
+Codex implementó FR-001 a FR-010. La ruta pública devuelve el área por CUI con cinco minutos
+de caché, ETag y respuesta 304. Los puntos conservan `no-store`. El mapa pide cada área una vez
+por montaje y comparte el estilo con el minimapa. Si falla la consulta, se mantienen los
+marcadores, la lista y la llegada. La parte B ya estaba integrada en el PR #56.
+
+Pasaron `pnpm lint`, `pnpm typecheck`, 229 pruebas de Vitest en 13 archivos y ocho casos de Playwright con
+Chrome local en perfil móvil, incluidos diez movimientos con respuestas 200 y 500, axe en el
+mapa y el recorrido de llegada. El caso 200 agotó el tiempo de espera durante la comprobación
+de tipos y pasó al repetir la suite de mapa por separado. Se verificaron las cabeceras del
+marco insertable, `pnpm build` con `VITE_DIFUMINADO_FALSO=1`, `pnpm fragmentos:verificar`,
+`pnpm csp:verificar` y `tests/despliegue/sin-difuminado-falso.sh`.
+
+Quedan para CI las suites completas de T031 y para la vista previa la comprobación visual
+del borde, el relleno, los marcadores y el minimapa con y sin área.
