@@ -54,7 +54,7 @@ verificación con su ID.
   (FR-020)
 - [x] T015 [US4] Prueba `apps/web/src/panel/Preguntas.test.tsx` (FR-013 a FR-018): KPI, filtros con
   conteo, urgentes primero, un chip, etiqueta de idioma, rol de solo totales
-- [ ] T016 [US4] KPI, filtros y filas en `Preguntas.tsx` (FR-016: rejilla con «Abrir» a la
+- [x] T016 [US4] KPI, filtros y filas en `Preguntas.tsx` (FR-016: rejilla con «Abrir» a la
   derecha, apilada en el teléfono); estilos en `administracion.css`
 - [ ] T017 [US4] Franja demo con `<Aviso tono="demo">` en `Panel.tsx` (FR-019)
 

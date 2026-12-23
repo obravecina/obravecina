@@ -12,6 +12,14 @@ import { ChipDatoOculto } from '../componentes/ui/ChipDatoOculto.js';
 import { Insignia } from '../componentes/ui/Insignia.js';
 import type { CasoColaWeb, DetalleCasoWeb, FrecuentePanelWeb, TotalesCasosWeb } from './tipos.js';
 
+import {
+  categoria,
+  esUrgente,
+  filtrar,
+  kpis,
+  ordenarUrgentes,
+  type FiltroCola,
+} from './cola-casos.js';
 const TONO_IA = 'ia';
 
 const MOTIVOS = ['abusiva', 'spam', 'fuera_de_tema', 'otro'] as const;
@@ -355,6 +363,89 @@ function Detalle({
   );
 }
 
+function Cola({ casos, abrir }: { casos: readonly CasoColaWeb[]; abrir: (id: string) => void }) {
+  const { t, i18n } = useTranslation();
+  const [filtro, elegir] = useState<FiltroCola>('todos');
+  const visibles = ordenarUrgentes(filtrar(casos, filtro));
+  const fecha = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short' });
+  return (
+    <>
+      <div className="casos-filtros" role="group" aria-label={t('panel.casos.filtro.grupo')}>
+        {(['todos', 'atencion_personal', 'por_atender'] as const).map((f) => (
+          <button key={f} type="button" aria-pressed={f === filtro} onClick={() => elegir(f)}>
+            {t(`panel.casos.filtro.${f}`)} ({filtrar(casos, f).length})
+          </button>
+        ))}
+      </div>
+      {!visibles.length ? (
+        <p role="status">{t(casos.length ? 'panel.casos.vaciaFiltro' : 'panel.casos.vacia')}</p>
+      ) : (
+        <ul role="list" className="casos-lista">
+          {visibles.map((c) => {
+            const { principal, otras } = categoria(c);
+            const nombre = [...(principal ? [principal] : []), ...otras]
+              .map((k) => t(`panel.casos.insignia.${k}`))
+              .join(', ');
+            const idioma = c.idioma.toLowerCase();
+            return (
+              <li
+                key={c.id}
+                aria-label={nombre || undefined}
+                className={esUrgente(c) ? 'caso-urgente' : undefined}
+              >
+                <div>
+                  <span className="solo-lectores">{t('panel.casos.celda.categoria')}</span>
+                  {principal && (
+                    <Insignia tono={esUrgente(c) ? 'alerta' : 'neutra'}>
+                      {t(`panel.casos.insignia.${principal}`)}
+                    </Insignia>
+                  )}
+                </div>
+                <div>
+                  <span className="solo-lectores">{t('panel.casos.celda.pregunta')}</span>
+                  <ChipDatoOculto texto={c.pregunta} />
+                </div>
+                <div>
+                  <span className="solo-lectores">{t('panel.casos.celda.estado')}</span>
+                  {t(`panel.casos.estado.${c.estado}` as 'panel.casos.estado.abierto', {
+                    defaultValue: t('panel.casos.estado.otro'),
+                  })}
+                  {c.vencido && <strong> {t('panel.casos.insignia.vencido')}</strong>}
+                  {c.requierePersona && c.estado !== 'atencion_personal' && (
+                    <small> {t('panel.casos.insignia.atencionPersonal')}</small>
+                  )}
+                </div>
+                <div>
+                  {idioma !== i18n.language && (
+                    <abbr
+                      aria-label={
+                        idioma === 'es' || idioma === 'en'
+                          ? t(`panel.casos.idioma.${idioma}`)
+                          : t('panel.casos.idioma.otro', { codigo: idioma })
+                      }
+                    >
+                      {idioma.toUpperCase()}
+                    </abbr>
+                  )}
+                  {c.idiomaNoSoportado && (
+                    <Insignia>{t('panel.casos.insignia.idiomaNoSoportado')}</Insignia>
+                  )}
+                </div>
+                <time dateTime={c.creadoEn}>
+                  <span className="solo-lectores">{t('panel.casos.celda.fecha')}</span>
+                  {fecha.format(new Date(c.creadoEn))}
+                </time>
+                <button type="button" onClick={() => abrir(c.id)}>
+                  {t('panel.casos.abrir')}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
 /**
  * `/panel/obras/:obraId/preguntas`: cola de casos por prioridad, con insignias; el detalle prepara
  * el borrador al abrirse (006 US2, FR-006, FR-022, FR-028). El rol de lectura solo ve la franja
@@ -409,36 +500,16 @@ export function Preguntas({ obraId, rol }: { readonly obraId: string; readonly r
         <p role="status">{t('panel.cargando')}</p>
       ) : (
         <>
-          <p>
-            {t('panel.casos.derivados', {
-              boton: totales.derivadosPorBarrera.boton,
-              lista: totales.derivadosPorBarrera.lista,
-            })}
-          </p>
-          <p>
-            {t('panel.casos.franja', {
-              abiertos:
-                (totales.porEstado['abierto'] ?? 0) +
-                (totales.porEstado['en_revision'] ?? 0) +
-                (totales.porEstado['atencion_personal'] ?? 0),
-              vencidos: totales.vencidos,
-            })}
-          </p>
+          <dl className="casos-kpi">
+            {Object.entries(kpis(totales)).map(([clave, valor]) => (
+              <div key={clave}>
+                <dt>{t(`panel.casos.kpi.${clave}` as 'panel.casos.kpi.derivados')}</dt>
+                <dd>{valor}</dd>
+              </div>
+            ))}
+          </dl>
           {!veCola && <p>{t('panel.casos.soloTotales')}</p>}
-          {veCola && cola?.length === 0 && <p>{t('panel.casos.vacia')}</p>}
-          {veCola && (
-            <ul>
-              {cola?.map((k) => (
-                <li key={k.id}>
-                  <Insignias caso={k} />
-                  <ChipDatoOculto texto={k.pregunta} />{' '}
-                  <button type="button" onClick={() => setAbierto(k.id)}>
-                    {t('panel.casos.abrir')}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {veCola && cola && <Cola casos={cola} abrir={setAbierto} />}
           {abierto && (
             <Detalle
               key={abierto}
