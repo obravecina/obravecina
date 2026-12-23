@@ -66,7 +66,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
 - [x] T011 [P] [US1] Prueba `apps/web/src/operacion/MapaZona.test.tsx` (FR-008, FR-009, FR-010,
   FR-020): sin mapa y con mapa; sugerido editable; sin sugerencia; comando con el `bbox`; `HEAD` 404
   muestra el error y no envía; `HEAD` 200 usa `Content-Length`; textos en es y en. Debe fallar
-- [ ] T012 [US1] `apps/web/src/operacion/MapaZona.tsx` y montaje en `Ficha.tsx` (D-205) hasta pasar
+- [x] T012 [US1] `apps/web/src/operacion/MapaZona.tsx` y montaje en `Ficha.tsx` (D-205) hasta pasar
   T011
 - [ ] T013 [P] [US1] Prueba `tools/mapas/validar-extracto.test.ts` (FR-012): metadatos completos
   pasan; sin cada una de las 6 capas o sin `kind` o `name` falla con un mensaje que nombra lo que

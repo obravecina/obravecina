@@ -229,3 +229,18 @@
   max-width: 100%;
   padding-inline: var(--esp-2);
 }
+
+.zona-admin .mapa-zona code {
+  overflow-wrap: anywhere;
+}
+.zona-admin .mapa-zona fieldset {
+  min-width: 0;
+}
+.zona-admin .limites-mapa {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--esp-3);
+}
+.zona-admin .mapa-zona .boton + .boton {
+  margin-inline-start: var(--esp-3);
+}

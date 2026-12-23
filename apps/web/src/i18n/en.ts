@@ -776,6 +776,8 @@ export const en: Catalogo = {
         },
         municipalidad: {
           creada: 'Municipality created',
+          mapa_vinculado: 'Zone map linked',
+          mapa_desvinculado: 'Zone map unlinked',
           marca_rechazada: 'Demonstration mark change rejected',
         },
         administradora: {

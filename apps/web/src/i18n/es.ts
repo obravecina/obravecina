@@ -780,6 +780,8 @@ export const es = {
         },
         municipalidad: {
           creada: 'Alta de municipalidad',
+          mapa_vinculado: 'Mapa de la zona vinculado',
+          mapa_desvinculado: 'Mapa de la zona desvinculado',
           marca_rechazada: 'Cambio de marca de demostración rechazado',
         },
         administradora: {

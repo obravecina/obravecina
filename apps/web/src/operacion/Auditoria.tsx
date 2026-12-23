@@ -16,6 +16,8 @@ const ACCIONES = [
   'operador.baja_rechazada',
   'operador.factor_reiniciado',
   'municipalidad.creada',
+  'municipalidad.mapa_vinculado',
+  'municipalidad.mapa_desvinculado',
   'municipalidad.marca_rechazada',
   'administradora.invitada',
   'administradora.factor_reiniciado',
