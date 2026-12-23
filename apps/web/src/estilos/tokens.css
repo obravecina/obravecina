@@ -17,6 +17,9 @@
   --linea: #d9e1ee; /* solo decorativo */
   --trazo: #cbd5e1; /* solo decorativo */
   --coral: #b3261e;
+  --urgente-borde: var(--coral);
+  --ambar-fondo: #fef3c7;
+  --ambar-borde: #b45309;
   --blanco: #ffffff;
   --tinta-texto: var(--noche);
 

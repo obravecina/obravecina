@@ -21,7 +21,7 @@ verificación con su ID.
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Tokens `--ambar-fondo`, `--ambar-borde` y `--urgente-borde` en
+- [x] T001 [P] Tokens `--ambar-fondo`, `--ambar-borde` y `--urgente-borde` en
   `apps/web/src/estilos/tokens.css`; casos nuevos en `contraste.test.ts` (FR-019)
 - [ ] T002 [P] Tono `demo` en `apps/web/src/componentes/ui/Aviso.tsx` y su prueba en `ui.test.tsx`
 
