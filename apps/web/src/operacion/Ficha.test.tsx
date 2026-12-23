@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { crearI18n } from '../i18n/index.js';
@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (entrada: RequestInfo | URL) => {
     const url = String(entrada);
     urls.push(url);
+    if (url.endsWith('/mapa')) return Response.json({ mapa: null, version: 0, bboxSugerido: null });
     if (url.endsWith('/auditoria')) return new Response('{"entradas":[],"siguiente":null}');
     if (url.includes('/configuracion?')) {
       return new Response(
@@ -92,10 +93,12 @@ describe('Ficha de la municipalidad', () => {
         /opinion|comentario|pregunta|caso|foto/i,
       );
     }
-    // Ni pide nada que no sea de la ficha, de la auditoría propia ni de sus valores resueltos.
+    // FR-008 solo añade la consulta del mapa a las lecturas de la ficha.
+    await screen.findByText('Todavía no hay un mapa vinculado.');
+    expect(urls).toContain('/api/v1/operacion/municipalidades/m-1/mapa');
     expect(
       urls.every((u) =>
-        /municipalidades\/m-1(\/auditoria)?$|configuracion\?municipalidadId=m-1$/.test(u),
+        /municipalidades\/m-1(\/(auditoria|mapa))?$|configuracion\?municipalidadId=m-1$/.test(u),
       ),
     ).toBe(true);
   });
@@ -111,7 +114,11 @@ describe('Ficha de la municipalidad', () => {
       ),
     ).toBeTruthy();
     expect(urls).toContain('/api/v1/operacion/configuracion?municipalidadId=m-1');
-    expect(screen.queryByRole('spinbutton')).toBeNull();
+    const seccion = screen.getByRole('heading', { name: 'Valores que rigen' }).closest('section');
+    if (!seccion) throw new Error('Falta la sección de configuración');
+    expect(within(seccion).queryByRole('spinbutton')).toBeNull();
+    await screen.findByText('Todavía no hay un mapa vinculado.');
+    expect(screen.getAllByRole('spinbutton')).toHaveLength(4);
     expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
   });
 

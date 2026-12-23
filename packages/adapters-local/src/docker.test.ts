@@ -127,6 +127,15 @@ const alAzar = (n: number, alfabeto: string): string =>
   Array.from({ length: n }, () => alfabeto[Math.floor(Math.random() * alfabeto.length)]).join('');
 
 const siembraPostgrest: SiembraOperacion = {
+  async obraConArea(id, estado, area) {
+    await escribirComoServicio('POST', 'obras', {
+      municipalidad_id: id,
+      cui: `MAP-${alAzar(8, alfabetoPunto)}`,
+      nombre: 'Área de prueba',
+      estado,
+      area,
+    });
+  },
   async activarAdministradora(id) {
     await escribirComoServicio('PATCH', `funcionarios?id=eq.${id}`, { estado: 'activo' });
   },
@@ -188,6 +197,7 @@ probarRepositorioOperacion(
   'PostgREST (Docker)',
   async () => ({
     operacion: new RepositorioOperacionPostgrest(opcionesPostgrestDesdeEntorno()),
+    puntos: new RepositorioPuntosPostgrest(opcionesPostgrestDesdeEntorno()),
     siembra: siembraPostgrest,
   }),
   opcionesPostgrest,

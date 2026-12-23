@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Enlace } from '../componentes/Enlace.js';
 import { PantallaConfiguracion } from '../configuracion/PantallaConfiguracion.js';
+import { MapaZona } from './MapaZona.js';
 import { Auditoria } from './Auditoria.js';
 import { InvitarAdministradora } from './Municipalidades.js';
 import { ReinicioFactor } from './ReinicioFactor.js';
@@ -13,6 +14,7 @@ import { codigoDeError, type ErrorOperacion, type FichaWeb } from './tipos.js';
  */
 export function Ficha({ id }: { readonly id: string }) {
   const { t } = useTranslation();
+  const [revision, setRevision] = useState(0);
   const [ficha, setFicha] = useState<FichaWeb>();
   const [error, setError] = useState<ErrorOperacion>();
 
@@ -103,7 +105,12 @@ export function Ficha({ id }: { readonly id: string }) {
             incrustada
             ambito={{ api: 'operacion', municipalidadId: ficha.id }}
           />
-          <Auditoria municipalidadId={ficha.id} />
+          <Auditoria key={revision} municipalidadId={ficha.id} />
+          <MapaZona
+            key={ficha.id}
+            municipalidadId={ficha.id}
+            alCambiar={() => setRevision((v) => v + 1)}
+          />
         </>
       )}
       <p>

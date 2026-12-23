@@ -21,7 +21,7 @@ function nueva() {
 
 probarRepositorioOperacion('memoria', async () => {
   const { memoria } = nueva();
-  return { operacion: memoria, siembra: memoria.siembra };
+  return { operacion: memoria, puntos: memoria, siembra: memoria.siembra };
 });
 
 probarRepositorioConfiguracion('memoria', async () => {

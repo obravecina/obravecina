@@ -78,6 +78,8 @@ AWS no conectaba.
 | 2026-12-21 | 014: cabeceras del HTML de la SPA (D-194, D-196)                    | `core-routes.md`                                                                                       | Un sitio estático sin Next.js, Nuxt, Astro ni SvelteKit no puede fijar cabeceras y `amplify.jsonc` no tiene opción para ellas. La política va en tres capas: cabeceras de Hono en `conFallbackSpa` (rutas de la SPA que llegan al cómputo por el parche del manifiesto), meta CSP en `dist/index.html` y cabeceras del service worker                                                                            |
 | 2026-12-21 | 014: origen del bucket para la CSP en el despliegue (D-195)         | `integration-overview.md`, `integration-aws.md`, `core-var.md`, `cli-json-output.md`                   | `BUCKET_NAME` y `BUCKET_REGION` son solo del servidor, así que el build recibe `OBRAVECINA_CSP_ORIGENES`. `var list --all` lista las variables que aporta la integración como líneas `KEY=VALUE`; la forma JSON de `integration get` no está documentada, así que `scripts/desplegar-preview.sh` lee `var list --all -e preview` y se detiene si no hay bucket                                                   |
 | 2026-12-21 | 014: sin COEP en producción (D-199)                                 | `core-routes.md`                                                                                       | Como `amplify.jsonc` no fija cabeceras, los scripts de los workers salen del CDN sin COEP; con COEP en el documento Chrome no los carga. Producción deja COEP fuera y el service worker deja de interceptar otros orígenes                                                                                                                                                                                       |
+| 2026-12-23 | 015-a Orden de migraciones                                          | `backend-migrations-applied.md`                                                                        | La migración nueva se ordena después de casos (016-B) para evitar que la rechace un entorno que ya aplicó esa versión.                                                                                                                                                                                                                                                                                           |
+| 2026-12-23 | 015-a Lectura y actualización de mapas                              | `backend-auth-data-api.md`                                                                             | Se paginan las áreas por id y se verifica la fila devuelta por cada cambio de versión.                                                                                                                                                                                                                                                                                                                           |
 
 ### Diferencias entre el skill y el CLI
 
@@ -2233,3 +2235,20 @@ marco insertable, `pnpm build` con `VITE_DIFUMINADO_FALSO=1`, `pnpm fragmentos:v
 
 Quedan para CI las suites completas de T031 y para la vista previa la comprobación visual
 del borde, el relleno, los marcadores y el minimapa con y sin área.
+
+## 2026-12-23 — Mapas por municipalidad (015-a)
+
+| Fecha      | Ejecutor | Avance                                                                                                                                                                                                                          |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-23 | Codex    | Implementó la migración aditiva con la RLS existente, validación de rutas y límites, consulta pública de zonas, vínculo por operador con versión y dos auditorías, ficha bilingüe y generación local con validación de PMTiles. |
+
+Se comprobó con lint, tipos, 377 pruebas Vitest de 39 archivos, el contrato de PostgREST local
+y 1267 verificaciones pgTAP en 65 archivos. El ejecutor de base se usó sin la línea de limpieza
+recursiva, sobre un proyecto de prueba nuevo. Playwright en Chrome local verificó el vínculo y
+la desvinculación con un archivo temporal, la API simulada, las solicitudes de mismo origen y
+axe. El generador se probó con un ejecutable simulado y datos locales. Pasaron el build con
+`VITE_DIFUMINADO_FALSO=1`, la guardia de difuminado, fragmentos y CSP.
+
+Quedan para CI las suites completas y para revisión manual la migración y el flujo real en
+`preview`. No se consultó la nube ni se desplegó. La selección de zona en el teléfono y las
+copias por versión quedan para 015-b.

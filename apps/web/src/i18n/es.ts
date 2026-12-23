@@ -697,6 +697,33 @@ export const es = {
       demostracion: 'De demostración',
       crear: 'Crear',
     },
+    mapa: {
+      titulo: 'Mapa de la zona',
+      sinMapa: 'Todavía no hay un mapa vinculado.',
+      estado: 'Versión {{version}} · {{tamano}}',
+      aviso: 'Si cambias el archivo, vuelve a vincularlo.',
+      limites: 'Límites del mapa en grados',
+      sugerido: 'Límites sugeridos a partir de las obras. Puedes editarlos.',
+      sinSugerencia: 'Sin obras con área. Escribe los cuatro límites.',
+      oeste: 'Oeste',
+      sur: 'Sur',
+      este: 'Este',
+      norte: 'Norte',
+      comando: 'Comando para generar el mapa',
+      copiar: 'Copiar comando',
+      copiado: 'Comando copiado',
+      ruta: 'Ruta del archivo',
+      vincular: 'Vincular mapa',
+      quitar: 'Quitar mapa',
+      errorRuta:
+        'Usa una ruta como /mapas/ejemplo.pmtiles, con letras minúsculas, números y guiones.',
+      errorBbox:
+        'Revisa los límites. El oeste debe ser menor que el este y el sur menor que el norte.',
+      noEncontrado: 'No encontramos ese archivo en este sitio.',
+      error: 'No pudimos consultar o cambiar el mapa. Inténtalo de nuevo.',
+      bytes: '{{valor}} bytes',
+      mb: '{{valor}} MB',
+    },
     ficha: {
       administradoras: 'Administradoras',
       sinAdministradoras: 'Todavía no tiene administradoras.',
@@ -753,6 +780,8 @@ export const es = {
         },
         municipalidad: {
           creada: 'Alta de municipalidad',
+          mapa_vinculado: 'Mapa de la zona vinculado',
+          mapa_desvinculado: 'Mapa de la zona desvinculado',
           marca_rechazada: 'Cambio de marca de demostración rechazado',
         },
         administradora: {

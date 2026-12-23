@@ -122,3 +122,30 @@ real en el preview hay que mirar a mano:
 2. `206` y `Content-Range` sobre el archivo real; `200` y `Content-Length` sin `Range`.
 3. Guardar, pasar a modo avión y recargar; borrar y comprobar que el mapa vuelve por red.
 4. Chrome (OPFS) y Safari (respaldo en IndexedDB); tiempo y espacio con datos móviles.
+
+## Mapas por municipalidad (015-a)
+
+En `/operacion`, abre la ficha de la municipalidad y busca **Mapa de la zona**. El rectángulo
+sugerido cubre las áreas de las obras activas y terminadas, con un kilómetro de margen por lado.
+Puedes editarlo. Si no hay áreas, completa oeste, sur, este y norte en grados.
+
+1. Copia el comando de la ficha y ejecútalo desde la raíz con Node, pnpm y go-pmtiles instalados.
+   Por ejemplo, para una zona ficticia usa
+   `scripts/generar-mapa-zona.sh --bbox -2,-1,-1,0 --nombre ejemplo`. La descarga remota de
+   Protomaps es un **paso manual del operador**. El script usa la fecha UTC de ayer. Si ese build
+   aún no existe, elige uno publicado y pasa su URL con `--fuente`. Para repetir la extracción
+   desde un archivo local usa `--fuente <archivo>`. Los agentes solo prueban con una fuente local
+   y un ejecutable simulado.
+2. El script comprueba que Git ignora el destino, extrae hasta el zoom 15 y verifica los límites,
+   las seis capas y los campos del estilo real antes de reemplazar el archivo. Anota la ruta,
+   los bytes y los límites que imprime. El archivo queda en `apps/web/public/mapas/` y nunca se
+   agrega a Git. Inclúyelo en los archivos estáticos del mismo origen al preparar la publicación.
+3. Con la migración de mapas aplicada y el archivo publicado, introduce la ruta en la ficha
+   (por ejemplo, `/mapas/ejemplo.pmtiles`) y pulsa **Vincular mapa**. La pantalla comprueba
+   `HEAD` con estado 200 y tamaño positivo. Verifica el tamaño, los límites, la versión y ambas
+   auditorías. Si reemplazas el archivo, vuelve a vincularlo para incrementar la versión.
+4. **Quitar mapa** retira el vínculo y aumenta la versión. Conserva el archivo estático.
+   `GET /api/v1/mapa/zonas` solo lista los vínculos actuales y admite cinco minutos de caché.
+
+La elección de zona en el teléfono y las copias sin conexión por versión quedan para 015-b.
+La extracción en un worker remoto y el alojamiento en un bucket o CDN aparte quedan para la fase 2.

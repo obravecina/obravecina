@@ -35,6 +35,7 @@ import {
   type Opinion,
   type PedidoSubida,
   type ProveedorClaves,
+  type ZonaMapa,
   type PuntoFoto,
   type RegistroCron,
   type Reloj,
@@ -87,6 +88,10 @@ export class RepositorioPuntosEnMemoria implements RepositorioPuntos {
     private readonly obras: readonly (AreaObra | { cui: string; estado: 'inactiva' })[] = [],
   ) {
     this.#porCodigo = new Map(puntos.map((p) => [p.codigo, p]));
+  }
+
+  async zonasMapa(): Promise<readonly ZonaMapa[]> {
+    return [];
   }
 
   async areaDeObra(cui: string): Promise<AreaObra | undefined> {

@@ -418,6 +418,21 @@ export class RepositorioPuntosPostgrest implements RepositorioPuntos {
     this.#cliente = new ClientePostgrest(opciones);
   }
 
+  async zonasMapa() {
+    const r = await this.#cliente.pedir(
+      'GET',
+      'municipalidades',
+      consulta({
+        select:
+          'municipalidadId:id,nombre,pmtilesUrl:mapa_pmtiles_url,bbox:mapa_bbox,bytes:mapa_bytes,version:mapa_version',
+        mapa_pmtiles_url: 'not.is.null',
+        order: 'id.asc',
+      }),
+    );
+    if (!r.ok) throw new ErrorDatos('zonas de mapa', codigoError(r.cuerpo));
+    return filas<Puertos009.ZonaMapa>(r.cuerpo);
+  }
+
   async areaDeObra(cui: string): Promise<AreaObra | undefined> {
     const r = await this.#cliente.pedir(
       'GET',
@@ -5612,6 +5627,84 @@ export class RepositorioOperacionPostgrest implements Puertos009.RepositorioOper
       r.cuerpo,
     )[0];
     return f && { id: f.id, nombre: f.nombre, pais: f.pais, esDemostracion: f.es_demostracion };
+  }
+
+  async areasDeObras(id: string) {
+    if (!UUID.test(id)) return [];
+    const areas: unknown[] = [];
+    // Límite de filas por lectura de la API de datos.
+    const limite = 1000;
+    for (;;) {
+      const r = await this.#pedir('GET', 'obras', {
+        select: 'area',
+        municipalidad_id: 'eq.' + id,
+        estado: 'in.(activa,terminada)',
+        area: 'not.is.null',
+        order: 'id.asc',
+        limit: String(limite),
+        offset: String(areas.length),
+      });
+      if (!r.ok) throw new ErrorDatos('áreas de obras', codigoError(r.cuerpo));
+      const pagina = filas<{ area: unknown }>(r.cuerpo);
+      areas.push(...pagina.map((f) => f.area));
+      if (pagina.length < limite) return areas;
+    }
+  }
+
+  async mapaMunicipalidad(id: string) {
+    if (!UUID.test(id)) return undefined;
+    const r = await this.#pedir('GET', 'municipalidades', {
+      select: 'pmtilesUrl:mapa_pmtiles_url,bbox:mapa_bbox,bytes:mapa_bytes,version:mapa_version',
+      id: 'eq.' + id,
+    });
+    if (!r.ok) throw new ErrorDatos('mapa municipal', codigoError(r.cuerpo));
+    const [fila] = filas<Puertos009.MapaVinculado | { pmtilesUrl: null; version: number }>(
+      r.cuerpo,
+    );
+    if (!fila) return undefined;
+    const mapa =
+      fila.pmtilesUrl === null
+        ? null
+        : { pmtilesUrl: fila.pmtilesUrl, bbox: fila.bbox, bytes: fila.bytes };
+    return { mapa, version: fila.version };
+  }
+
+  // La condición de versión y el incremento se aplican en el mismo UPDATE.
+  // Si otra escritura ganó, leemos la versión nueva antes de reintentar.
+  async #actualizarMapa(id: string, datos: Puertos009.DatosMapa | null) {
+    let ultimaVersion: number | undefined;
+    for (;;) {
+      const anterior = await this.mapaMunicipalidad(id);
+      if (!anterior) return undefined;
+      // Una escritura sin filas y sin cambio de versión no es una carrera.
+      if (anterior.version === ultimaVersion) throw new ErrorDatos('cambio de mapa', undefined);
+      ultimaVersion = anterior.version;
+      const cambios = {
+        mapa_pmtiles_url: datos?.pmtilesUrl ?? null,
+        mapa_bbox: datos?.bbox ?? null,
+        mapa_bytes: datos?.bytes ?? null,
+        mapa_version: anterior.version + 1,
+      };
+      const r = await this.#pedir(
+        'PATCH',
+        'municipalidades',
+        { id: 'eq.' + id, mapa_version: 'eq.' + anterior.version, select: 'mapa_version' },
+        cambios,
+        'return=representation',
+      );
+      if (!r.ok) throw new ErrorDatos('cambio de mapa', codigoError(r.cuerpo));
+      const [fila] = filas<{ mapa_version: number }>(r.cuerpo);
+      if (fila) return fila.mapa_version;
+    }
+  }
+
+  async vincularMapa(id: string, datos: Puertos009.DatosMapa) {
+    const version = await this.#actualizarMapa(id, datos);
+    return version === undefined ? undefined : { ...datos, version };
+  }
+
+  async quitarMapa(id: string) {
+    return (await this.#actualizarMapa(id, null)) !== undefined;
   }
 
   async listarMunicipalidades() {

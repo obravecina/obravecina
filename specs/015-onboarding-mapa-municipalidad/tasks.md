@@ -24,7 +24,7 @@ agrega un `.pmtiles` a Git.
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Agregar `"mapas:validar": "tsx tools/mapas/validar-extracto.ts"` en `package.json`
+- [x] T001 [P] Agregar `"mapas:validar": "tsx tools/mapas/validar-extracto.ts"` en `package.json`
   (D-209)
 - [ ] T002 [P] Claves nuevas en `apps/web/src/i18n/es.ts` y `en.ts`: `operacion.mapa.*` (título,
   estado, sugerido, sin sugerencia, comando, copiar, ruta, vincular, quitar, aviso de cambio de
@@ -32,23 +32,24 @@ agrega un `.pmtiles` a Git.
 
 ## Phase 2: Foundational (bloquea US1 a US3)
 
-- [ ] T003 Prueba `tests/db/municipalidades_mapa.test.sql` (FR-001, FR-002, FR-003, SC-003):
+- [x] T003 Prueba `tests/db/municipalidades_mapa.test.sql` (FR-001, FR-002, FR-003, SC-003):
   columnas nulas y `mapa_version = 0` por defecto; tabla de rutas inválidas (`https://…`, `//h/…`,
   `/mapas/../x.pmtiles`, `/mapas/A.pmtiles`, `/otra/x.pmtiles`, `/mapas/x.pmtiles?v=1`) rechazadas;
   `bbox` con 3 valores, fuera de rango, invertido o `NaN` rechazado; «todo o nada»; `anon` y
   `authenticated` no escriben; ninguna función `SECURITY DEFINER` nueva. Debe fallar
-- [ ] T004 Migración `migrations/20261221001500_municipalidades_mapa.sql` (D-201) hasta pasar T003
-- [ ] T005 [P] Prueba `packages/domain/src/mapa-zona.test.ts` (FR-002, FR-007, FR-009, FR-014,
+- [x] T004 Migración `migrations/20261221001700_municipalidades_mapa.sql` (D-201) hasta pasar T003.
+  Se ajustó el orden para que vaya después de la migración de casos de 016-B ya presente en `main`.
+- [x] T005 [P] Prueba `packages/domain/src/mapa-zona.test.ts` (FR-002, FR-007, FR-009, FR-014,
   SC-003, SC-004): misma tabla de rutas que T003; `validarBbox`; `bboxSugerido` con una y varias
   áreas, `MultiPolygon` y margen de 1000 m; `elegirZona` por id, por centro, superposición (gana la
   menor) y sin zona. Debe fallar
-- [ ] T006 `packages/domain/src/mapa-zona.ts` (D-202) hasta pasar T005; exportarlo en el índice del
+- [x] T006 `packages/domain/src/mapa-zona.ts` (D-202) hasta pasar T005; exportarlo en el índice del
   dominio
-- [ ] T007 Ampliar las pruebas de contrato `packages/adapters-local/src/operacion.contrato.ts` y
+- [x] T007 Ampliar las pruebas de contrato `packages/adapters-local/src/operacion.contrato.ts` y
   `packages/adapters-aws/src/operacion.contrato.test.ts` (FR-006): vincular sube la versión, cambiar
   la sube otra vez, quitar deja ruta, `bbox` y bytes nulos y sube la versión; `zonasMapa()` lista
   solo las vinculadas; `areasDeObras` solo `activa` y `terminada`
-- [ ] T008 Tipos y métodos en `packages/ports/src/index.ts` e implementaciones en
+- [x] T008 Tipos y métodos en `packages/ports/src/index.ts` e implementaciones en
   `packages/adapters-local/src/postgrest.ts` y `packages/adapters-aws/src/backend.ts` (D-203) hasta
   pasar T007
 
@@ -57,28 +58,28 @@ agrega un `.pmtiles` a Git.
 **Independent Test**: municipalidad con dos obras con área y un `.pmtiles` de prueba → `bbox`
 sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
 
-- [ ] T009 [US1] Prueba `server/src/rutas/v1/operacion.mapa.test.ts` (FR-006, FR-007): sin sesión
+- [x] T009 [US1] Prueba `server/src/rutas/v1/operacion.mapa.test.ts` (FR-006, FR-007): sin sesión
   401; con sesión de panel municipal 403/404 como el resto de operación; `GET` con sugerido; `PUT`
   válido 200 con versión; 422 con puntero `/pmtilesUrl`, `/bbox` y `/bytes`; campo extra 422; `DELETE`
   204; 404 con id inválido; dos auditorías por acción. **Primero** (permisos). Debe fallar
-- [ ] T010 [US1] Rutas `GET`, `PUT` y `DELETE /municipalidades/:municipalidadId/mapa` en
+- [x] T010 [US1] Rutas `GET`, `PUT` y `DELETE /municipalidades/:municipalidadId/mapa` en
   `server/src/rutas/v1/operacion.ts` (D-204) hasta pasar T009
-- [ ] T011 [P] [US1] Prueba `apps/web/src/operacion/MapaZona.test.tsx` (FR-008, FR-009, FR-010,
+- [x] T011 [P] [US1] Prueba `apps/web/src/operacion/MapaZona.test.tsx` (FR-008, FR-009, FR-010,
   FR-020): sin mapa y con mapa; sugerido editable; sin sugerencia; comando con el `bbox`; `HEAD` 404
   muestra el error y no envía; `HEAD` 200 usa `Content-Length`; textos en es y en. Debe fallar
-- [ ] T012 [US1] `apps/web/src/operacion/MapaZona.tsx` y montaje en `Ficha.tsx` (D-205) hasta pasar
+- [x] T012 [US1] `apps/web/src/operacion/MapaZona.tsx` y montaje en `Ficha.tsx` (D-205) hasta pasar
   T011
-- [ ] T013 [P] [US1] Prueba `tools/mapas/validar-extracto.test.ts` (FR-012): metadatos completos
+- [x] T013 [P] [US1] Prueba `tools/mapas/validar-extracto.test.ts` (FR-012): metadatos completos
   pasan; sin cada una de las 6 capas o sin `kind` o `name` falla con un mensaje que nombra lo que
   falta. Debe fallar
-- [ ] T014 [US1] `tools/mapas/validar-extracto.ts` (D-209) hasta pasar T013
-- [ ] T015 [US1] Prueba `tests/despliegue/generar-mapa-zona.test.ts` (FR-011, FR-012, FR-013) con un
+- [x] T014 [US1] `tools/mapas/validar-extracto.ts` (D-209) hasta pasar T013
+- [x] T015 [US1] Prueba `tests/despliegue/generar-mapa-zona.test.ts` (FR-011, FR-012, FR-013) con un
   `pmtiles` falso en el `PATH`: sin `--bbox` o con nombre inválido sale con 1; no escribe fuera de
   `apps/web/public/mapas/`; pasa `--maxzoom=15`; con validación fallida borra el archivo; con un
   archivo no ignorado por Git termina con error; no llama a `git add` ni `git commit`; imprime ruta,
   bytes y `bbox`. Debe fallar
-- [ ] T016 [US1] `scripts/generar-mapa-zona.sh` (D-209) hasta pasar T015. Solo editar y probar
-- [ ] T017 [US1] E2E `tests/e2e/operacion-mapa.spec.ts` (FR-008, FR-010, SC-001, SC-002): vincular y
+- [x] T016 [US1] `scripts/generar-mapa-zona.sh` (D-209) hasta pasar T015. Solo editar y probar
+- [x] T017 [US1] E2E `tests/e2e/operacion-mapa.spec.ts` (FR-008, FR-010, SC-001, SC-002): vincular y
   quitar con un `.pmtiles` de prueba en `apps/web/public/mapas/` creado por la prueba y borrado al
   final; ningún pedido a otro origen; axe sin violaciones serias
 
@@ -87,10 +88,10 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
 **Independent Test**: dos municipalidades, una con mapa y otra sin él → cada punto pide su
 `.pmtiles` o el del respaldo; ningún otro origen.
 
-- [ ] T018 [P] [US2] Prueba `server/src/rutas/v1/mapa.zonas.test.ts` (FR-004, FR-005): solo
+- [x] T018 [P] [US2] Prueba `server/src/rutas/v1/mapa.zonas.test.ts` (FR-004, FR-005): solo
   municipalidades con mapa; exactamente `municipalidadId`, `nombre`, `pmtilesUrl`, `bbox`, `bytes`,
   `version`; `Cache-Control: public, max-age=300`. Debe fallar
-- [ ] T019 [US2] `.get('/zonas')` en `crearRutasMapa` de `server/src/rutas/v1/puntos.ts` (D-204)
+- [x] T019 [US2] `.get('/zonas')` en `crearRutasMapa` de `server/src/rutas/v1/puntos.ts` (D-204)
   hasta pasar T018
 - [ ] T020 [P] [US2] Pruebas `apps/web/src/mapa/zonas.test.ts` y `useZonaMapa.test.ts` (FR-014,
   FR-015, FR-016): rutas inválidas de la respuesta descartadas; elección por `municipalidadId` y por
@@ -127,14 +128,14 @@ se borra solo cuando la 2 quedó completa.
 
 ## Phase 6: Polish
 
-- [ ] T029 [P] `tools/mapas/sin-pmtiles.test.ts` (SC-006, FR-013): el único `.pmtiles` versionado es
+- [x] T029 [P] `tools/mapas/sin-pmtiles.test.ts` (SC-006, FR-013): el único `.pmtiles` versionado es
   `apps/web/public/mapas/demostracion.pmtiles` (D-210)
-- [ ] T030 [P] `docs/mapas.md`: zonas por municipalidad, sección de `/operacion`, uso del script,
+- [x] T030 [P] `docs/mapas.md`: zonas por municipalidad, sección de `/operacion`, uso del script,
   que correrlo contra la fuente remota de Protomaps es un paso manual del operador (P-2) y Fase 2
   (worker remoto, bucket o CDN aparte)
-- [ ] T031 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
+- [x] T031 [P] Fila en `docs/build-log.md` con la fecha, lo hecho y las pruebas, y filas en «Uso del
   skill aws-amplify»
-- [ ] T032 Verificar FR-019: ninguna URL absoluta nueva en `apps/web/src`
+- [x] T032 Verificar FR-019: ninguna URL absoluta nueva en `apps/web/src`
   (`sin-servicios-externos.test.ts` en verde) y, si la 014 ya está unida, `pnpm csp:verificar` sin
   orígenes nuevos
 - [ ] T033 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db` y `pnpm test:e2e` en verde
@@ -146,3 +147,14 @@ se borra solo cuando la 2 quedó completa.
   unida (marcado de `ControlSinConexion`).
 - T011, T013, T018, T020 y T026 pueden escribirse en paralelo con las tareas de su fase.
 - MVP: Phases 1–4 (vincular y ver). US3 puede ir en un PR aparte.
+
+## Notas de relevo
+
+- 015-a completó las claves de operación de T002. Queda `mapa.sinConexion.versionNueva`
+  para 015-b, junto con T020 a T028. El dominio ya incluye la selección pura de T005 y T006.
+- T033 sigue abierta para las suites completas en CI. En local se ejecutaron las pruebas
+  focalizadas y pgTAP. El detalle está en `docs/build-log.md`.
+- [ ] En `preview`, confirmar la migración `20261221001700_municipalidades_mapa.sql` después de
+  016-B, comprobar el archivo de mismo origen y probar la ficha con un operador con doble factor.
+  Verificar sugerencia, versión, las dos auditorías y la lista pública al vincular, cambiar y quitar.
+  La extracción remota es manual.

@@ -58,7 +58,23 @@ export function crearRutasPuntos(d: Pick<DependenciasV1, 'puntos' | 'almacen'>) 
  * El bbox es el rectángulo visible del mapa, no la ubicación del vecino (FR-004).
  */
 export function crearRutasMapa(d: Pick<DependenciasV1, 'puntos' | 'almacen'>) {
-  return new Hono().get('/puntos', async (c) => {
+  const app = new Hono();
+  app.get('/zonas', async (c) => {
+    const zonas = await d.puntos.zonasMapa();
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.json(
+      zonas.map(({ municipalidadId, nombre, pmtilesUrl, bbox, bytes, version }) => ({
+        municipalidadId,
+        nombre,
+        pmtilesUrl,
+        bbox,
+        bytes,
+        version,
+      })),
+    );
+  });
+
+  return app.get('/puntos', async (c) => {
     const bbox = leerBbox(c.req.query('bbox'));
     if (!bbox) return problema(c, 400, 'pedido_invalido', 'Bad Request');
     const fichas = await d.puntos.listarFichasEnBbox(bbox, MAPA_PUNTOS_MAX);
