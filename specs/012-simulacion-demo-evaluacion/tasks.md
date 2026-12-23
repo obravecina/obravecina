@@ -28,7 +28,7 @@ tiene al menos una prueba o verificación con su ID; SC-005 se mide a mano.
   título de página, tomar foto, final, probar otra vez, volver, no disponible, explicación, y los
   tres motivos de cámara: sin cámara, permiso negado (con cómo volver a darlo) y cámara ocupada
   (FR-004, FR-013, FR-014, FR-015)
-- [ ] T003 Bloque `no-restricted-imports` para `apps/web/src/simulacion/**` en `eslint.config.*`
+- [x] T003 Bloque `no-restricted-imports` para `apps/web/src/simulacion/**` en `eslint.config.*`
   (D-172), con `sdkDeNube` repetido
 
 ## Phase 2: Foundational — pruebas de frontera (bloquea todo)
