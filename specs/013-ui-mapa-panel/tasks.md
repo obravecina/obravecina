@@ -79,7 +79,7 @@ verificación con su ID.
 
 - [x] T026 [P] axe en `/mapa` y «Preguntas de vecinos» (SC-005) en `panel-a11y.spec.ts`
 - [x] T027 [P] Verificar FR-021 y SC-006 con el diff contra `main`
-- [ ] T028 [P] Fila en `docs/build-log.md`
+- [x] T028 [P] Fila en `docs/build-log.md`
 - [ ] T029 `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm test:e2e` en verde
 
 ## Dependencies & Execution Order
@@ -87,3 +87,14 @@ verificación con su ID.
 - Phase 1 → Phase 2 → (US1 ∥ US4) → US3 → US2 → Polish.
 - US1 toca `mapa/`; US4 y US3 tocan `panel/`: pueden ir en paralelo entre sí. US2 vuelve a
   `Mapa.tsx` y va después de US1.
+
+## Notas de relevo
+
+Codex retomó el trabajo parcial y completó T001 a T028. Las pruebas y funciones de T003 a T008
+ya coexistían al reanudar la sesión. No se verificó su fallo inicial. T029 queda pendiente de
+las suites completas. Véase el registro de compilación de la 013.
+
+- [ ] Revisar en preview el mapa a 360 y 1280 px, el permiso de ubicación, el enlace
+      `?punto=`, la copia sin conexión y los créditos desplegables.
+- [ ] Revisar en preview el panel por rol, la franja demo, el foco con teclado, las filas de
+      preguntas en ambos idiomas y el reflujo con texto al 200 %.
