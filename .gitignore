@@ -26,4 +26,5 @@ playwright-report/
 # Mapa real de OpenStreetMap (011, docs/mapas.md): se genera en local y se coloca fuera de Git.
 # El mapa de demostración sí se versiona.
 apps/web/public/mapas/*.pmtiles
+apps/web/public/mapas/.extracto.*/
 !apps/web/public/mapas/demostracion.pmtiles
