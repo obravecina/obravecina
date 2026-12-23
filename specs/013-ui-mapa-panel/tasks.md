@@ -61,7 +61,7 @@ verificación con su ID.
 ## Phase 5: User Story 3 - Navegación del panel (P2)
 
 - [x] T018 [US3] Claves `panel.seccion.*` y `panel.configuracion.sub.*` en es y en (FR-020)
-- [ ] T019 [US3] Fila de secciones y subnavegación de Configuración en `Panel.tsx` con
+- [x] T019 [US3] Fila de secciones y subnavegación de Configuración en `Panel.tsx` con
   `gruposPanel` (FR-010, FR-011)
 - [ ] T020 [US3] Ajustar las e2e del panel que usan píldoras (C-2) y crear
   `tests/e2e/panel-navegacion.spec.ts` (FR-010, FR-011, SC-003)

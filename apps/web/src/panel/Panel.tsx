@@ -26,7 +26,7 @@ import { ConfiguracionPreguntas } from './ConfiguracionPreguntas.js';
 import { Preguntas } from './Preguntas.js';
 import { Propuestas } from './Propuestas.js';
 import { Respuestas } from './Respuestas.js';
-import { seccionActual } from './seccion.js';
+import { gruposPanel, seccionDeRuta, subpaginaDeRuta } from './navegacion.js';
 import type { ErrorPanelWeb, ObraResumen, SesionWeb } from './tipos.js';
 import '../estilos/administracion.css';
 import './entrar.css';
@@ -289,31 +289,10 @@ export function Panel({ ruta }: { readonly ruta: string }) {
     return <p>{t('panel.noDisponible')}</p>;
   }
 
-  const enlacesNav: { href: string; texto: string }[] = [];
-  if (sesion) {
-    enlacesNav.push({ href: '/panel', texto: t('panel.obras') });
-    enlacesNav.push({ href: '/panel/configuracion', texto: t('configuracion.enlace') });
-    if (veAuditoria) enlacesNav.push({ href: '/panel/auditoria', texto: t('panel.auditoria') });
-    if (veFuncionarios)
-      enlacesNav.push({ href: '/panel/funcionarios', texto: t('panel.funcionarios') });
-    if (veIntegracion) {
-      enlacesNav.push({
-        href: '/panel/integracion/claves',
-        texto: t('panel.integracion.claves.enlace'),
-      });
-      enlacesNav.push({
-        href: '/panel/integracion/envios',
-        texto: t('panel.integracion.envios.enlace'),
-      });
-      enlacesNav.push({ href: '/panel/integracion/csv', texto: t('panel.integracion.csv.enlace') });
-    }
-    if (puedeGestionarCanales(sesion.rol))
-      enlacesNav.push({
-        href: '/panel/configuracion/preguntas',
-        texto: t('panel.casos.config.enlace'),
-      });
-  }
-
+  const grupos = sesion ? gruposPanel(sesion) : [];
+  const seccion = seccionDeRuta(ruta, grupos);
+  const actual = grupos.find((g) => g.id === seccion);
+  const sub = actual?.subpaginas;
   return (
     <div className={sesion ? 'zona-admin panel-acceso panel-marco' : 'zona-admin panel-acceso'}>
       <header>
@@ -330,8 +309,15 @@ export function Panel({ ruta }: { readonly ruta: string }) {
       {sesion && (
         <NavPildoras
           etiqueta={t('panel.nav')}
-          enlaces={enlacesNav}
-          actual={seccionActual(ruta, enlacesNav)}
+          enlaces={grupos.map((g) => ({ href: g.href, texto: t(`panel.seccion.${g.id}`) }))}
+          actual={actual?.href ?? ''}
+        />
+      )}
+      {sub && (
+        <NavPildoras
+          etiqueta={t('panel.seccion.configuracion')}
+          enlaces={sub.map((g) => ({ href: g.href, texto: t(`panel.configuracion.sub.${g.id}`) }))}
+          actual={subpaginaDeRuta(ruta, sub)}
         />
       )}
       {esDemo && (
