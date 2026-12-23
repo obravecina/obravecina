@@ -61,7 +61,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
   401; con sesión de panel municipal 403/404 como el resto de operación; `GET` con sugerido; `PUT`
   válido 200 con versión; 422 con puntero `/pmtilesUrl`, `/bbox` y `/bytes`; campo extra 422; `DELETE`
   204; 404 con id inválido; dos auditorías por acción. **Primero** (permisos). Debe fallar
-- [ ] T010 [US1] Rutas `GET`, `PUT` y `DELETE /municipalidades/:municipalidadId/mapa` en
+- [x] T010 [US1] Rutas `GET`, `PUT` y `DELETE /municipalidades/:municipalidadId/mapa` en
   `server/src/rutas/v1/operacion.ts` (D-204) hasta pasar T009
 - [ ] T011 [P] [US1] Prueba `apps/web/src/operacion/MapaZona.test.tsx` (FR-008, FR-009, FR-010,
   FR-020): sin mapa y con mapa; sugerido editable; sin sugerencia; comando con el `bbox`; `HEAD` 404

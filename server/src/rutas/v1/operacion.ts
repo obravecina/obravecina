@@ -15,6 +15,10 @@ import type {
   SesionFuncionario,
 } from '@obravecina/ports';
 import {
+  bboxSugerido,
+  validarRutaMapa,
+  validarBbox,
+  validarBytesMapa,
   puedeReiniciarFactor,
   validarInvitacion,
   validarNuevaMunicipalidad,
@@ -61,6 +65,8 @@ const ACCIONES: ReadonlySet<string> = new Set<AccionAuditoriaInstalacion>([
   'operador.baja_rechazada',
   'operador.factor_reiniciado',
   'municipalidad.creada',
+  'municipalidad.mapa_vinculado',
+  'municipalidad.mapa_desvinculado',
   'municipalidad.marca_rechazada',
   'administradora.invitada',
   'administradora.factor_reiniciado',
@@ -450,6 +456,74 @@ export function crearRutasOperacion({
       ...vistaMunicipalidad(ficha),
       administradoras: ficha.administradoras.map(vistaAdministradora),
     });
+  });
+
+  const rutaMapa = '/municipalidades/:municipalidadId/mapa';
+  async function auditarMapa(
+    actor: OperadorPanel,
+    id: string,
+    accion: 'municipalidad.mapa_vinculado' | 'municipalidad.mapa_desvinculado',
+  ) {
+    const ahora = reloj.ahora();
+    const fin = anonimizarEn(ahora);
+    await operacion.agregarAuditoriaInstalacion({
+      operadorId: actor.id,
+      operadorNombre: actor.nombre,
+      accion,
+      municipalidadId: id,
+      objetivoTipo: 'municipalidad',
+      objetivoId: id,
+      creadaEn: ahora,
+      anonimizarEn: fin,
+    });
+    await operacion.auditarMunicipal({
+      municipalidad_id: id,
+      persona_id: actor.id,
+      persona_nombre: actor.nombre,
+      accion,
+      elemento_tipo: 'municipalidad',
+      elemento_id: id,
+      creada_en: ahora.toISOString(),
+      anonimizar_en: fin.toISOString(),
+    });
+  }
+
+  app.get(rutaMapa, async (c) => {
+    const id = c.req.param('municipalidadId');
+    const estado = UUID.test(id) ? await operacion.mapaMunicipalidad(id) : undefined;
+    if (!estado) return problema(c, 404, 'no_encontrado', 'Not Found');
+    return c.json({ ...estado, bboxSugerido: bboxSugerido(await operacion.areasDeObras(id)) });
+  });
+
+  app.put(rutaMapa, async (c) => {
+    const id = c.req.param('municipalidadId');
+    if (!UUID.test(id)) return problema(c, 404, 'no_encontrado', 'Not Found');
+    const leido = await leerCuerpo(c, ['pmtilesUrl', 'bbox', 'bytes']);
+    if (leido === 'tipo') return problema(c, 422, 'tipo_no_admitido', 'Unprocessable Entity');
+    const {
+      cuerpo: { pmtilesUrl, bbox, bytes },
+      errores,
+    } = leido;
+    const rutaValida = validarRutaMapa(pmtilesUrl);
+    const limitesValidos = validarBbox(bbox);
+    const tamanoValido = validarBytesMapa(bytes);
+    if (!rutaValida) errores.push({ puntero: '/pmtilesUrl', codigo: 'formato', detalle: '' });
+    if (!limitesValidos) errores.push({ puntero: '/bbox', codigo: 'fuera_de_rango', detalle: '' });
+    if (!tamanoValido) errores.push({ puntero: '/bytes', codigo: 'fuera_de_rango', detalle: '' });
+    if (!rutaValida || !limitesValidos || !tamanoValido || errores.length)
+      return problemaValidacionApi(c, errores);
+    const mapa = await operacion.vincularMapa(id, { pmtilesUrl, bbox, bytes });
+    if (!mapa) return problema(c, 404, 'no_encontrado', 'Not Found');
+    await auditarMapa(c.get('operador'), id, 'municipalidad.mapa_vinculado');
+    return c.json(mapa);
+  });
+
+  app.delete(rutaMapa, async (c) => {
+    const id = c.req.param('municipalidadId');
+    if (!UUID.test(id) || !(await operacion.quitarMapa(id)))
+      return problema(c, 404, 'no_encontrado', 'Not Found');
+    await auditarMapa(c.get('operador'), id, 'municipalidad.mapa_desvinculado');
+    return c.body(null, 204);
   });
 
   // La marca de demostración no cambia nunca: se rechaza siempre y el rechazo se audita en un
