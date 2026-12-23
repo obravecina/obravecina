@@ -9,7 +9,9 @@ import { ControlSinConexion } from './ControlSinConexion.js';
 import { estiloDemo, estiloReal } from './estilo.js';
 import { protocoloPmtiles } from './protocolo.js';
 import { TarjetaPunto } from './TarjetaPunto.js';
-import { textoDistancia } from './textos.js';
+import { agruparPorObra, cercanos } from './lista.js';
+import { useVistaLista } from './useVistaLista.js';
+import { SelectorVista } from './SelectorVista.js';
 import { distanciaAlPunto, estadoUbicacion, mismosPuntos } from './ubicacion.js';
 import { useFuenteMapa } from './useFuenteMapa.js';
 import {
@@ -229,6 +231,40 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
   const distanciaDe = (punto: PuntoPublico) =>
     posicion && ubicacion === 'ok' ? distanciaAlPunto(posicion, punto) : undefined;
 
+  const lista = useVistaLista(ubicacion);
+  const fila = (punto: PuntoPublico, distancia = distanciaDe(punto)) => (
+    <li
+      key={punto.codigo}
+      aria-current={punto.codigo === seleccion ? 'true' : undefined}
+      className={punto.codigo === seleccion ? 'mapa-lista-activa' : undefined}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('a, button')) return;
+        setSeleccion(punto.codigo);
+      }}
+    >
+      <Enlace href={`/p/${encodeURIComponent(punto.codigo)}/llegada`}>{punto.nombrePublico}</Enlace>
+      {distancia && (
+        <small>
+          {distancia.metros < 1000
+            ? t('mapa.vista.metros', { valor: distancia.metros })
+            : t('mapa.vista.km', {
+                valor: (distancia.metros / 1000).toLocaleString(i18n.language, {
+                  maximumFractionDigits: 1,
+                }),
+              })}
+        </small>
+      )}
+      <button
+        type="button"
+        className="boton boton-secundario"
+        aria-label={t('mapa.ver')}
+        aria-pressed={punto.codigo === seleccion}
+        onClick={() => setSeleccion(punto.codigo)}
+      >
+        {t('mapa.vista.ver')}
+      </button>
+    </li>
+  );
   return (
     <main className="vista-mapa">
       <h1>{t('mapa.titulo')}</h1>
@@ -269,46 +305,33 @@ export function Mapa({ config }: { config?: ConfigMapa } = {}) {
       )}
       {carga.estado === 'ok' && carga.puntos.length === 0 && <Vacio titulo={t('mapa.vacio')} />}
       {carga.estado === 'ok' && carga.puntos.length > 0 && (
-        <ul className="mapa-lista">
-          {carga.puntos.map((punto) => {
-            const distancia = distanciaDe(punto);
-            return (
-              // Clic en el área de la tarjeta: elige el punto; el enlace y los botones siguen su camino.
-              <li
-                key={punto.codigo}
-                aria-current={punto.codigo === seleccion ? 'true' : undefined}
-                className={punto.codigo === seleccion ? 'mapa-lista-activa' : undefined}
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest('a, button')) return;
-                  setSeleccion(punto.codigo);
-                }}
-              >
-                <p>
-                  <Enlace href={`/p/${encodeURIComponent(punto.codigo)}/llegada`}>
-                    {punto.nombrePublico}
-                  </Enlace>
-                </p>
-                <p>{t('mapa.obra', { nombre: punto.obra.nombre })}</p>
-                {punto.obra.cui && (
-                  <p>
-                    <Enlace href={`/obras/${encodeURIComponent(punto.obra.cui)}/proponer`}>
-                      {t('propuesta.enlace')}
+        <>
+          <SelectorVista {...lista} disponible={ubicacion === 'ok'} />
+          {lista.vista === 'cercanos' && posicion ? (
+            <ul className="mapa-lista">
+              {cercanos(carga.puntos, posicion).map(({ punto, distancia }) =>
+                fila(punto, distancia),
+              )}
+            </ul>
+          ) : (
+            agruparPorObra(carga.puntos).map(({ obra, clave, puntos: grupo }) => (
+              <section key={clave} className="mapa-obra">
+                <h2>{obra.nombre}</h2>
+                {obra.cui && (
+                  <div className="mapa-acciones">
+                    <Enlace href={`/obras/${encodeURIComponent(obra.cui)}`}>
+                      {t('mapa.obraCabecera.ver')}
                     </Enlace>
-                  </p>
+                    <Enlace href={`/obras/${encodeURIComponent(obra.cui)}/proponer`}>
+                      {t('mapa.obraCabecera.proponer')}
+                    </Enlace>
+                  </div>
                 )}
-                {distancia && <p>{textoDistancia(t, i18n.language, distancia)}</p>}
-                <button
-                  type="button"
-                  className="boton boton-secundario"
-                  aria-pressed={punto.codigo === seleccion}
-                  onClick={() => setSeleccion(punto.codigo)}
-                >
-                  {t('mapa.ver')}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                <ul className="mapa-lista">{grupo.map((p) => fila(p))}</ul>
+              </section>
+            ))
+          )}
+        </>
       )}
     </main>
   );
