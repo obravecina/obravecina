@@ -35,7 +35,8 @@ test('FR-001: desde el mapa se abre la llegada con la distancia y dentro del rad
   await expect(page.getByRole('button', { name: 'Ver el punto Esquina del parque' })).toBeVisible();
   const punto = page.getByRole('link', { name: 'Esquina del parque', exact: true });
   await expect(punto).toBeVisible();
-  await expect(page.getByText('Obra de demostración')).toBeVisible();
+  await page.getByRole('button', { name: 'Por obra' }).click();
+  await expect(page.getByRole('heading', { name: 'Obra de demostración' })).toBeVisible();
   await punto.click();
 
   await expect(page).toHaveURL(new RegExp(`/p/${CODIGO}/llegada`));
