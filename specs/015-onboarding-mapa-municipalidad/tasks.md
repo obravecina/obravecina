@@ -73,7 +73,7 @@ sugerido, vincular, versión 1 y auditoría `municipalidad.mapa_vinculado`.
   pasan; sin cada una de las 6 capas o sin `kind` o `name` falla con un mensaje que nombra lo que
   falta. Debe fallar
 - [x] T014 [US1] `tools/mapas/validar-extracto.ts` (D-209) hasta pasar T013
-- [ ] T015 [US1] Prueba `tests/despliegue/generar-mapa-zona.test.ts` (FR-011, FR-012, FR-013) con un
+- [x] T015 [US1] Prueba `tests/despliegue/generar-mapa-zona.test.ts` (FR-011, FR-012, FR-013) con un
   `pmtiles` falso en el `PATH`: sin `--bbox` o con nombre inválido sale con 1; no escribe fuera de
   `apps/web/public/mapas/`; pasa `--maxzoom=15`; con validación fallida borra el archivo; con un
   archivo no ignorado por Git termina con error; no llama a `git add` ni `git commit`; imprime ruta,
